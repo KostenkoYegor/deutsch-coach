@@ -12,364 +12,14 @@
   <!-- Touch Icon für iPad / iPhone Home-Bildschirm -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2358CC02'/%3E%3Ctext x='90' y='118' font-family='Arial,sans-serif' font-weight='900' font-size='84' fill='white' text-anchor='middle'%3EDC%3C/text%3E%3C/svg%3E" />
 
-  <!-- Duolingo-ähnliche runde Schriftart (Nunito) -->
+  <!-- Schriftart Nunito -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS & Eigene Styles -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <style>
-    :root {
-      /* Duolingo Light Palette */
-      --bg-page: #FFFFFF;
-      --bg-subtle: #F7F7F7;
-      --bg-card: #FFFFFF;
-      --bg-card-hover: #F7F7F7;
-      --bg-header: rgba(255, 255, 255, 0.94);
-      --border-color: #E5E5E5;
-      --border-strong: #CECECE;
-      --text-main: #3C3C3C;
-      --text-muted: #777777;
-      --text-light: #AFAFAF;
-
-      /* Duolingo Brand Accents */
-      --duo-green: #58CC02;
-      --duo-green-dark: #46A302;
-      --duo-green-bg: #D7FFB8;
-      --duo-green-text: #46A302;
-
-      --duo-blue: #1CB0F6;
-      --duo-blue-dark: #1899D6;
-      --duo-blue-bg: #DDF4FF;
-
-      --duo-orange: #FF9600;
-      --duo-orange-dark: #E07E00;
-      --duo-orange-bg: #FFF3D6;
-
-      --duo-yellow: #FFC800;
-      --duo-yellow-dark: #E5A500;
-
-      --duo-red: #FF4B4B;
-      --duo-red-dark: #EA2B2B;
-      --duo-red-bg: #FFDFE0;
-
-      --duo-purple: #CE82FF;
-      --duo-purple-dark: #A55EEA;
-      --duo-purple-bg: #F3E5FF;
-    }
-
-    html[data-theme="dark"] {
-      /* Official Duolingo Dark Palette */
-      --bg-page: #131F24;
-      --bg-subtle: #1A2B32;
-      --bg-card: #1A2B32;
-      --bg-card-hover: #20363F;
-      --bg-header: rgba(19, 31, 36, 0.94);
-      --border-color: #37464F;
-      --border-strong: #4B5E69;
-      --text-main: #F1F7FB;
-      --text-muted: #A3B8C2;
-      --text-light: #6E8590;
-
-      --duo-green-bg: #1B3B14;
-      --duo-green-text: #7AE826;
-      --duo-blue-bg: #153344;
-      --duo-orange-bg: #3B2B12;
-      --duo-red-bg: #3D1A1E;
-      --duo-purple-bg: #2E1F42;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      transition: background-color 0.2s ease, color 0.2s ease;
-      overscroll-behavior-y: none;
-    }
-
-    /* Prevent iOS Safari zoom on input focus */
-    input, select, textarea {
-      font-size: 16px !important;
-      font-family: 'Nunito', sans-serif;
-    }
-
-    /* Safe Area Insets for Mobile & iPadOS */
-    .safe-top {
-      padding-top: max(10px, env(safe-area-inset-top));
-    }
-    .safe-bottom {
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
-    }
-
-    /* Tactile 3D Duolingo Cards & Buttons */
-    .duo-card {
-      background-color: var(--bg-card);
-      border: 2px solid var(--border-color);
-      border-bottom-width: 4px;
-      border-radius: 20px;
-      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .duo-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      border-radius: 16px;
-      border: 2px solid transparent;
-      border-bottom-width: 5px;
-      min-height: 46px;
-      padding: 10px 18px;
-      cursor: pointer;
-      user-select: none;
-      touch-action: manipulation;
-      transition: transform 0.08s ease, border-bottom-width 0.08s ease, filter 0.15s ease;
-    }
-
-    .duo-btn:active:not(:disabled) {
-      transform: translateY(3px);
-      border-bottom-width: 2px;
-    }
-
-    .duo-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .duo-btn-green {
-      background-color: var(--duo-green);
-      border-color: var(--duo-green-dark);
-      color: #FFFFFF;
-    }
-    .duo-btn-green:hover:not(:disabled) { filter: brightness(1.04); }
-
-    .duo-btn-blue {
-      background-color: var(--duo-blue);
-      border-color: var(--duo-blue-dark);
-      color: #FFFFFF;
-    }
-    .duo-btn-blue:hover:not(:disabled) { filter: brightness(1.04); }
-
-    .duo-btn-purple {
-      background-color: var(--duo-purple);
-      border-color: var(--duo-purple-dark);
-      color: #FFFFFF;
-    }
-
-    .duo-btn-orange {
-      background-color: var(--duo-orange);
-      border-color: var(--duo-orange-dark);
-      color: #FFFFFF;
-    }
-
-    .duo-btn-red {
-      background-color: var(--duo-red);
-      border-color: var(--duo-red-dark);
-      color: #FFFFFF;
-    }
-
-    .duo-btn-ghost {
-      background-color: var(--bg-card);
-      border-color: var(--border-color);
-      color: var(--text-main);
-    }
-    .duo-btn-ghost:hover:not(:disabled) {
-      background-color: var(--bg-card-hover);
-    }
-
-    /* Duolingo Left Sidebar Navigation Items */
-    .duo-side-nav {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      width: 100%;
-      font-weight: 800;
-      font-size: 15px;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      padding: 12px 16px;
-      border-radius: 16px;
-      border: 2px solid transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-    .duo-side-nav:hover {
-      background-color: var(--bg-subtle);
-      color: var(--text-main);
-    }
-    .duo-side-nav.active {
-      background-color: var(--duo-blue-bg);
-      border-color: var(--duo-blue);
-      color: var(--duo-blue);
-    }
-
-    /* Duolingo Mobile Bottom Bar Items */
-    .duo-bottom-nav {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 2px;
-      padding: 6px 4px;
-      border-radius: 14px;
-      border: 2px solid transparent;
-      color: var(--text-muted);
-      font-weight: 800;
-      font-size: 11px;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.15s ease;
-    }
-    .duo-bottom-nav.active {
-      background-color: var(--duo-blue-bg);
-      border-color: var(--duo-blue);
-      color: var(--duo-blue);
-    }
-
-    /* Duolingo Inputs */
-    .duo-input {
-      width: 100%;
-      background-color: var(--bg-subtle);
-      border: 2px solid var(--border-color);
-      border-radius: 14px;
-      padding: 12px 14px;
-      color: var(--text-main);
-      font-weight: 700;
-      outline: none;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-    .duo-input:focus {
-      border-color: var(--duo-blue);
-      background-color: var(--bg-card);
-    }
-
-    /* Winding Path Nodes */
-    .path-node {
-      width: 78px;
-      height: 74px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 30px;
-      font-weight: 900;
-      border: 3px solid transparent;
-      border-bottom-width: 8px;
-      cursor: pointer;
-      position: relative;
-      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
-      user-select: none;
-    }
-    .path-node:active {
-      transform: translateY(4px);
-      border-bottom-width: 4px;
-    }
-    .path-node.completed {
-      background-color: var(--duo-yellow);
-      border-color: var(--duo-yellow-dark);
-      color: #6B4700;
-    }
-    .path-node.active-7 {
-      background-color: var(--duo-green);
-      border-color: var(--duo-green-dark);
-      color: #FFFFFF;
-    }
-    .path-node.active-6 {
-      background-color: var(--duo-blue);
-      border-color: var(--duo-blue-dark);
-      color: #FFFFFF;
-    }
-    .path-node.pending {
-      background-color: var(--bg-subtle);
-      border-color: var(--border-strong);
-      color: var(--text-muted);
-    }
-
-    @keyframes floatBounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
-    }
-    .start-bubble {
-      animation: floatBounce 1.8s ease-in-out infinite;
-    }
-
-    /* Choice Tiles */
-    .duo-choice {
-      width: 100%;
-      text-align: left;
-      background-color: var(--bg-card);
-      border: 2px solid var(--border-color);
-      border-bottom-width: 5px;
-      border-radius: 16px;
-      padding: 14px 18px;
-      font-weight: 700;
-      font-size: 17px;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      cursor: pointer;
-      transition: all 0.1s ease;
-    }
-    .duo-choice:hover:not(:disabled) {
-      background-color: var(--bg-card-hover);
-    }
-    .duo-choice:active:not(:disabled) {
-      transform: translateY(3px);
-      border-bottom-width: 2px;
-    }
-    .duo-choice.selected {
-      background-color: var(--duo-blue-bg);
-      border-color: var(--duo-blue);
-      color: var(--duo-blue);
-    }
-    .duo-choice.correct {
-      background-color: var(--duo-green-bg);
-      border-color: var(--duo-green);
-      color: var(--duo-green-text);
-    }
-    .duo-choice.wrong {
-      background-color: var(--duo-red-bg);
-      border-color: var(--duo-red);
-      color: var(--duo-red);
-    }
-
-    /* Word Bank Pills */
-    .word-pill {
-      background-color: var(--bg-card);
-      border: 2px solid var(--border-color);
-      border-bottom-width: 4px;
-      border-radius: 14px;
-      padding: 10px 16px;
-      font-weight: 800;
-      font-size: 16px;
-      color: var(--text-main);
-      cursor: pointer;
-      user-select: none;
-      transition: transform 0.08s ease;
-    }
-    .word-pill:active {
-      transform: translateY(2px);
-      border-bottom-width: 2px;
-    }
-    .word-pill.used {
-      opacity: 0.25;
-      pointer-events: none;
-    }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -400,13 +50,12 @@
     </div>
   </header>
 
-  <!-- ==================== RESPONSIVE APP SHELL (SIDEBAR + MAIN + RIGHT WIDGETS) ==================== -->
+  <!-- ==================== RESPONSIVE APP SHELL ==================== -->
   <div class="flex-1 w-full max-w-[1440px] mx-auto flex">
 
-    <!-- LEFT NAVIGATION SIDEBAR (Tablet Compact Rail `md:` & Full Duolingo Sidebar `xl:`) -->
+    <!-- LEFT NAVIGATION SIDEBAR -->
     <aside class="hidden md:flex flex-col justify-between sticky top-0 h-screen border-r-2 p-3 xl:p-5 w-[88px] xl:w-[272px] shrink-0 select-none" style="border-color: var(--border-color); background-color: var(--bg-page);">
-      <div class="space-y-6">
-        <!-- Brand Logo -->
+      <div class="space-y-4">
         <div class="flex items-center justify-center xl:justify-start gap-3 px-1 pt-1">
           <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-black text-xl shrink-0" style="background-color: var(--duo-green); border-bottom: 4px solid var(--duo-green-dark);">
             DC
@@ -417,11 +66,25 @@
           </div>
         </div>
 
-        <!-- Vertical Duolingo Nav Buttons -->
-        <nav class="space-y-2">
+        <nav class="space-y-1">
           <button data-nav="lernpfad" onclick="switchTab('lernpfad')" class="duo-side-nav active justify-center xl:justify-start" title="Lernpfad">
             <span class="text-2xl">🗺️</span>
             <span class="hidden xl:inline">Lernpfad</span>
+          </button>
+
+          <button data-nav="wortschatz" onclick="switchTab('wortschatz')" class="duo-side-nav justify-center xl:justify-start" title="Wortschatz (1.500 Wörter)">
+            <span class="text-2xl">📚</span>
+            <span class="hidden xl:inline">Wortschatz</span>
+          </button>
+
+          <button data-nav="training" onclick="switchTab('training')" class="duo-side-nav justify-center xl:justify-start" title="Training & Spiele">
+            <span class="text-2xl">🎮</span>
+            <span class="hidden xl:inline">Training</span>
+          </button>
+
+          <button data-nav="theorie" onclick="switchTab('theorie')" class="duo-side-nav justify-center xl:justify-start" title="Theorie & Regeln">
+            <span class="text-2xl">📖</span>
+            <span class="hidden xl:inline">Theorie</span>
           </button>
 
           <button data-nav="fehler" onclick="switchTab('fehler')" class="duo-side-nav justify-center xl:justify-start relative" title="Fehlertraining">
@@ -442,9 +105,8 @@
         </nav>
       </div>
 
-      <!-- Bottom Sidebar Controls: Theme Switcher + Active Profile Pill -->
       <div class="space-y-2.5">
-        <button onclick="toggleTheme()" class="duo-side-nav justify-center xl:justify-start border-2" style="border-color: var(--border-color);" title="Design wechseln (Hell / Dunkel)">
+        <button onclick="toggleTheme()" class="duo-side-nav justify-center xl:justify-start border-2" style="border-color: var(--border-color);" title="Design wechseln">
           <span data-theme-icon class="text-xl">🌙</span>
           <span data-theme-label class="hidden xl:inline text-xs">Dunkelmodus</span>
         </button>
@@ -459,22 +121,20 @@
       </div>
     </aside>
 
-    <!-- CENTER WORKSPACE (Fluid on all screens: Phone, iPad Air 11" 2360x1640, Desktop) -->
+    <!-- CENTER WORKSPACE -->
     <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-10">
 
       <!-- ==================== VIEW 1: LERNPFAD ==================== -->
       <section id="view-lernpfad" class="max-w-2xl mx-auto space-y-7">
-        
-        <!-- Grade Filter & Welcome Header -->
         <div class="duo-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5">
-            <div class="w-13 h-13 w-12 h-12 rounded-2xl flex items-center justify-center text-3xl shrink-0" style="background-color: var(--duo-green-bg);">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-3xl shrink-0" style="background-color: var(--duo-green-bg);">
               🦉
             </div>
             <div>
               <h1 class="text-lg sm:text-xl font-black">Gymnasium-Lernpfad</h1>
               <p class="text-xs sm:text-sm font-bold" style="color: var(--text-muted);">
-                ideen deutsch 7 (12 Module) & Basiswissen Klasse 6 (8 Module)
+                20 Module · 60 Unterthemen · Je 100 KI-Übungen pro Unterthema
               </p>
             </div>
           </div>
@@ -485,11 +145,120 @@
           </div>
         </div>
 
-        <!-- Winding Stepped Path Container -->
         <div id="learningPathContainer" class="space-y-10 pb-6"></div>
       </section>
 
-      <!-- ==================== VIEW 2: FEHLERTRAINING ==================== -->
+      <!-- ==================== VIEW 2: WORTSCHATZ (1.500 WÖRTER) ==================== -->
+      <section id="view-wortschatz" class="hidden max-w-5xl mx-auto space-y-6">
+        <div class="duo-card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-black">📚 Grundwortschatz Gymnasium (1.500 Wörter)</h1>
+              <p class="text-xs sm:text-sm font-bold" style="color: var(--text-muted);">
+                15 Themengebiete · Nomen, Verben, Adjektive, Adverbien & Konnektoren direkt im Spiel trainieren
+              </p>
+            </div>
+            <span id="vocabStatsBadge" class="px-3 py-1.5 rounded-xl text-xs font-black shrink-0" style="background-color: var(--duo-green-bg); color: var(--duo-green-text);">
+              0 / 1.500 gelernt
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input id="vocabSearchInput" type="text" oninput="renderVocabView()" class="duo-input md:col-span-2" placeholder="🔍 Wort, Bedeutung oder Beispielsatz suchen..." />
+            <select id="vocabPosFilter" onchange="renderVocabView()" class="duo-input font-extrabold">
+              <option value="all">Alle Wortarten (1.500)</option>
+              <option value="N">Nomen (Substantive)</option>
+              <option value="V">Verben (Zeitwörter)</option>
+              <option value="A">Adjektive (Eigenschaftswörter)</option>
+              <option value="D">Adverbien (Umstandswörter)</option>
+              <option value="P">Präpositionen & Konjunktionen</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 15 Themen-Kategorien -->
+        <div id="vocabCategoriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <!-- Detailansicht der gewählten Kategorie / Suchtreffer -->
+        <div id="vocabDetailSection" class="duo-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 pb-4" style="border-color: var(--border-color);">
+            <div>
+              <div id="vocabActiveCatTag" class="text-xs font-black uppercase tracking-wider" style="color: var(--duo-blue);">Kategorie 1</div>
+              <h2 id="vocabActiveCatTitle" class="text-lg sm:text-xl font-black">Schule, Bildung & Wissenschaft</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="launchVocabInTraining('karteikarten')" class="duo-btn duo-btn-blue text-xs py-2 px-3">
+                🗂️ Karteikarten
+              </button>
+              <button onclick="launchVocabInTraining('sprint-def')" class="duo-btn duo-btn-green text-xs py-2 px-3">
+                🎮 Kategorie im Training spielen
+              </button>
+            </div>
+          </div>
+
+          <div id="vocabWordListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: TRAINING (12 SPIELE) ==================== -->
+      <section id="view-training" class="hidden max-w-5xl mx-auto space-y-6">
+        <div class="duo-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-xl sm:text-2xl font-black tracking-tight uppercase">Interaktives Sprachtraining</h1>
+            <p class="text-xs sm:text-sm font-bold mt-0.5" style="color: var(--text-muted);">
+              12 abwechslungsreiche Trainingsmodi für Grammatik, Rechtschreibung & deinen 1.500-Wörter-Schatz
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select id="trainingCategorySelect" onchange="renderTrainingHub()" class="duo-input font-extrabold text-sm min-w-[240px]">
+              <option value="all">Alle Regeln & Stilmittel</option>
+              <option value="rechtschreibung">Rechtschreibung & Fremdwörter</option>
+              <option value="grammatik">Grammatik, Verben & Fälle</option>
+              <option value="stilmittel">Stilmittel & Fachbegriffe</option>
+              <option value="fehler">Mein Fehler-Pool</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="trainingGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div class="duo-card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="background-color: var(--duo-purple-bg); border-color: var(--duo-purple);">
+          <div>
+            <h3 class="font-black text-base" style="color: var(--duo-purple-dark);">✨ Trainings-Deck mit KI erweitern</h3>
+            <p class="text-xs font-bold mt-0.5" style="color: var(--text-main);">
+              Generiere sofort 15 neue Gymnasium-Begriffe, Fremdwörter & Diktatsätze für alle 12 Spiele.
+            </p>
+          </div>
+          <button id="boostTrainingDeckBtn" onclick="boostTrainingDeckWithAI()" class="duo-btn duo-btn-purple shrink-0 text-sm">
+            🚀 +15 Begriffe generieren
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: THEORIE ==================== -->
+      <section id="view-theorie" class="hidden max-w-4xl mx-auto space-y-6">
+        <div class="duo-card p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl font-black">📖 Theorie & Regelwerk (Gymnasium)</h1>
+              <p class="text-xs sm:text-sm font-bold" style="color: var(--text-muted);">
+                Klare Erklärungen, Übersichten & Merksätze zu allen Modulen und Unterthemen
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="thFilterAll" onclick="setTheoryFilter('all')" class="duo-btn duo-btn-green text-xs py-2 px-3">Alle</button>
+              <button id="thFilter7" onclick="setTheoryFilter('7')" class="duo-btn duo-btn-ghost text-xs py-2 px-3">Klasse 7</button>
+              <button id="thFilter6" onclick="setTheoryFilter('6')" class="duo-btn duo-btn-ghost text-xs py-2 px-3">Klasse 6</button>
+            </div>
+          </div>
+
+          <input id="theorySearchInput" type="text" oninput="renderTheoryView()" class="duo-input" placeholder="🔍 Nach Regel, Thema oder Begriff suchen (z. B. Konjunktiv, Komma, das/dass, Passiv, Kasus)..." />
+        </div>
+
+        <div id="theoryContentContainer" class="space-y-6"></div>
+      </section>
+
+      <!-- ==================== VIEW 5: FEHLERTRAINING ==================== -->
       <section id="view-fehler" class="hidden max-w-4xl mx-auto space-y-6">
         <div class="duo-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="border-color: var(--duo-red); background-color: var(--duo-red-bg);">
           <div class="flex items-center gap-4">
@@ -499,7 +268,7 @@
             <div>
               <h2 class="text-xl font-black" style="color: var(--duo-red);">Personalisiertes Fehlertraining</h2>
               <p class="text-sm font-bold" style="color: var(--text-main);">
-                Hier landen automatisch alle Aufgaben, bei denen du noch unsicher warst. Löse sie richtig, um sie abzuhaken!
+                Hier landen automatisch alle Aufgaben und Wörter, bei denen du noch unsicher warst.
               </p>
             </div>
           </div>
@@ -511,10 +280,8 @@
         <div id="mistakesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
       </section>
 
-      <!-- ==================== VIEW 3: KI-COACH ==================== -->
+      <!-- ==================== VIEW 6: KI-COACH ==================== -->
       <section id="view-kicoach" class="hidden max-w-4xl mx-auto space-y-6">
-        
-        <!-- Sub-tool selector -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <button id="kiSubBtn-generator" onclick="switchKiSubtool('generator')" class="duo-card p-5 text-left cursor-pointer border-2" style="border-color: var(--duo-purple); background-color: var(--duo-purple-bg);">
             <div class="text-3xl mb-2">✨</div>
@@ -535,7 +302,6 @@
           </button>
         </div>
 
-        <!-- Tool A: KI-Aufgaben-Generator -->
         <div id="kiTool-generator" class="duo-card p-6 space-y-5">
           <div>
             <h3 class="text-xl font-black">✨ KI-Aufgaben-Generator</h3>
@@ -558,22 +324,21 @@
 
           <div class="flex flex-wrap items-center gap-3">
             <button id="generateKiQuizBtn" onclick="generateAiQuiz()" class="duo-btn duo-btn-purple">
-              🚀 4 KI-Übungen starten
+              🚀 10 KI-Übungen starten
             </button>
             <span id="kiGenStatus" class="text-sm font-extrabold" style="color: var(--text-muted);"></span>
           </div>
         </div>
 
-        <!-- Tool B: Foto-Check -->
         <div id="kiTool-foto" class="hidden duo-card p-6 space-y-5">
           <div>
             <h3 class="text-xl font-black">📸 Foto-Check für Heft & Arbeitsblatt</h3>
-            <p class="text-sm font-bold" style="color: var(--text-muted);">Lade ein Foto deiner Aufgabe hoch. Der KI-Lehrer verrät keine fertigen Lösungen zum Abschreiben, sondern gibt gezielte Denkanstöße.</p>
+            <p class="text-sm font-bold" style="color: var(--text-muted);">Lade ein Foto deiner Aufgabe hoch. Der KI-Lehrer gibt gezielte Denkanstöße.</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Foto auswählen oder aufnehmen (Kamera)</label>
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Foto auswählen oder aufnehmen</label>
               <input id="fotoInput" type="file" accept="image/*" onchange="previewUploadedPhoto(event)" class="duo-input cursor-pointer" />
             </div>
             <div>
@@ -593,11 +358,10 @@
           <div id="fotoResultBox" class="hidden p-5 rounded-2xl border-2 text-base leading-relaxed font-semibold whitespace-pre-wrap" style="background-color: var(--bg-subtle); border-color: var(--border-color);"></div>
         </div>
 
-        <!-- Tool C: Text-Werkstatt -->
         <div id="kiTool-text" class="hidden duo-card p-6 space-y-5">
           <div>
             <h3 class="text-xl font-black">✍️ Text-Werkstatt (Inhaltsangabe & Stellungnahme)</h3>
-            <p class="text-sm font-bold" style="color: var(--text-muted);">Füge deinen Entwurf ein. Du erhältst konkretes Gymnasium-Feedback zu Aufbau, Zeitform (Präsens), Ausdruck und Zeichensetzung.</p>
+            <p class="text-sm font-bold" style="color: var(--text-muted);">Füge deinen Entwurf ein. Du erhältst konkretes Gymnasium-Feedback zu Aufbau, Zeitform und Ausdruck.</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -624,10 +388,8 @@
         </div>
       </section>
 
-      <!-- ==================== VIEW 4: PROFIL & ADMIN ==================== -->
+      <!-- ==================== VIEW 7: PROFIL & ADMIN ==================== -->
       <section id="view-admin" class="hidden max-w-4xl mx-auto space-y-6">
-        
-        <!-- Card 1: Schüler-Profil & Geräte-Sync -->
         <div class="duo-card p-6 space-y-4">
           <div class="flex items-start justify-between flex-wrap gap-3">
             <div>
@@ -641,18 +403,12 @@
 
           <div class="flex flex-col sm:flex-row gap-3">
             <input id="profileCodeInput" type="text" class="duo-input uppercase tracking-wider font-black" placeholder="z. B. DANIEL-7G-11" />
-            <button onclick="activateProfileCode()" class="duo-btn duo-btn-green shrink-0">
-              Profilcode aktivieren
-            </button>
-            <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost shrink-0" title="Jetzt aus Cloud aktualisieren">
-              🔄 Sync
-            </button>
+            <button onclick="activateProfileCode()" class="duo-btn duo-btn-green shrink-0">Profilcode aktivieren</button>
+            <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost shrink-0">🔄 Sync</button>
           </div>
 
           <div class="flex flex-wrap gap-3 pt-1">
-            <button onclick="exportBackupJson()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">
-              ⬇️ Lernstand als JSON sichern
-            </button>
+            <button onclick="exportBackupJson()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">⬇️ Lernstand als JSON sichern</button>
             <label class="duo-btn duo-btn-ghost text-sm py-2 px-4 cursor-pointer">
               ⬆️ Lernstand-Backup laden
               <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
@@ -660,7 +416,6 @@
           </div>
         </div>
 
-        <!-- Admin Lock Banner -->
         <div id="adminLockedBanner" class="duo-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="background-color: #1A2B32; border-color: #37464F; color: #FFFFFF;">
           <div>
             <span class="text-xs font-black uppercase tracking-widest" style="color: var(--duo-yellow);">Admin-Bereich geschützt</span>
@@ -673,9 +428,7 @@
           </div>
         </div>
 
-        <!-- Unlocked Admin Panel -->
         <div id="adminUnlockedContainer" class="hidden space-y-6">
-          
           <div class="duo-card p-5 flex items-center justify-between gap-4" style="background-color: #1A2B32; border-color: #37464F; color: #FFFFFF;">
             <div>
               <span class="text-xs font-black uppercase tracking-widest" style="color: var(--duo-green);">Admin-Modus entsperrt</span>
@@ -684,7 +437,6 @@
             <button onclick="lockAdmin()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">Sperren</button>
           </div>
 
-          <!-- Card 2: API, Model & Cloud Sync -->
           <div class="duo-card p-6 space-y-5">
             <h3 class="text-lg font-black">🔑 Gemini API, Modell-Auswahl & Cloud-Sync</h3>
 
@@ -707,7 +459,7 @@
               </div>
 
               <div>
-                <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Firebase Realtime Database URL (optional für Cloud-Sync)</label>
+                <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Firebase Realtime Database URL (optional)</label>
                 <input id="firebaseUrlInput" type="url" class="duo-input" placeholder="https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app/" />
               </div>
 
@@ -718,18 +470,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
-              <button onclick="saveAdminSettings()" class="duo-btn duo-btn-green">
-                Alle Einstellungen speichern
-              </button>
-              <button onclick="testGeminiConnection()" class="duo-btn duo-btn-blue">
-                🔌 KI-Verbindung testen
-              </button>
+              <button onclick="saveAdminSettings()" class="duo-btn duo-btn-green">Alle Einstellungen speichern</button>
+              <button onclick="testGeminiConnection()" class="duo-btn duo-btn-blue">🔌 KI-Verbindung testen</button>
             </div>
 
             <div id="adminTestResult" class="hidden p-4 rounded-2xl border-2 font-extrabold text-sm"></div>
           </div>
 
-          <!-- Card 3: Lern-Analyse & Fortschritt -->
           <div class="duo-card p-6 space-y-5">
             <h3 class="text-lg font-black">📊 Lern-Analyse & Fortschritt</h3>
 
@@ -753,76 +500,60 @@
             </div>
 
             <div>
-              <div class="text-xs font-black uppercase tracking-wider mb-2" style="color: var(--text-muted);">Aktuelles Fehlerprotokoll (Schwachstellen):</div>
+              <div class="text-xs font-black uppercase tracking-wider mb-2" style="color: var(--text-muted);">Aktuelles Fehlerprotokoll:</div>
               <div id="adminMistakeSummary" class="space-y-2 text-sm font-bold"></div>
             </div>
           </div>
 
-          <!-- Card 4: KI-System-Prompt -->
           <div class="duo-card p-6 space-y-4">
             <div class="flex items-center justify-between flex-wrap gap-2">
               <div>
-                <h3 class="text-lg font-black">🧠 KI-System-Prompt (Charakter & Strenge)</h3>
-                <p class="text-xs font-bold" style="color: var(--text-muted);">Passe Strenge, Hilfestellung und Fokus des KI-Tutors direkt im Browser an.</p>
+                <h3 class="text-lg font-black">🧠 KI-System-Prompt</h3>
+                <p class="text-xs font-bold" style="color: var(--text-muted);">Passe Strenge und Hilfestellung des KI-Tutors an.</p>
               </div>
-              <button onclick="resetSystemPrompt()" class="text-xs font-extrabold underline cursor-pointer" style="color: var(--duo-blue);">
-                Standard wiederherstellen
-              </button>
+              <button onclick="resetSystemPrompt()" class="text-xs font-extrabold underline cursor-pointer" style="color: var(--duo-blue);">Standard wiederherstellen</button>
             </div>
-
             <textarea id="systemPromptTextarea" rows="5" class="duo-input text-sm leading-relaxed"></textarea>
-
-            <button onclick="saveSystemPrompt()" class="duo-btn duo-btn-purple">
-              System-Prompt speichern
-            </button>
+            <button onclick="saveSystemPrompt()" class="duo-btn duo-btn-purple">System-Prompt speichern</button>
           </div>
 
-          <!-- Card 5: Bug-Log & Gemeldete Aufgaben -->
           <div class="duo-card p-6 space-y-4">
             <div class="flex items-center justify-between flex-wrap gap-3">
               <div>
                 <h3 class="text-lg font-black">🐞 Bug-Log & Gemeldete Aufgaben</h3>
-                <p class="text-xs font-bold" style="color: var(--text-muted);">Gemeldete Aufgaben („Aufgabe melden“) sowie automatische API-/Laufzeit-Fehler</p>
+                <p class="text-xs font-bold" style="color: var(--text-muted);">Gemeldete Aufgaben sowie API-/Laufzeit-Fehler</p>
               </div>
               <div class="flex items-center gap-2">
-                <button onclick="copyBugLogs()" class="duo-btn duo-btn-purple text-xs py-2 px-3">
-                  📋 Bericht für Gemini kopieren
-                </button>
-                <button onclick="clearBugLogs()" class="duo-btn duo-btn-ghost text-xs py-2 px-3">
-                  Log leeren
-                </button>
+                <button onclick="copyBugLogs()" class="duo-btn duo-btn-purple text-xs py-2 px-3">📋 Bericht kopieren</button>
+                <button onclick="clearBugLogs()" class="duo-btn duo-btn-ghost text-xs py-2 px-3">Log leeren</button>
               </div>
             </div>
-
             <div id="bugLogsContainer" class="space-y-2.5"></div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- RIGHT STICKY DASHBOARD WIDGETS (iPad Air 11" Landscape & Desktop Monitors `lg:`) -->
+    <!-- RIGHT STICKY DASHBOARD WIDGETS -->
     <aside class="hidden lg:block w-[340px] xl:w-[368px] shrink-0 p-5 pr-6">
       <div class="sticky top-5 space-y-5">
-        
-        <!-- Top Duolingo Stats Strip -->
         <div class="flex items-center justify-between gap-2">
-          <button onclick="switchTab('admin')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border-2 font-extrabold text-sm cursor-pointer transition" style="background-color: var(--bg-card); border-color: var(--border-color);" title="Profil wechseln">
+          <button onclick="switchTab('admin')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border-2 font-extrabold text-sm cursor-pointer transition" style="background-color: var(--bg-card); border-color: var(--border-color);">
             <span>👤</span>
             <span data-profile-text class="truncate">SCHUELER-7G</span>
           </button>
 
-          <div class="flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl border-2 font-extrabold text-sm" style="background-color: var(--duo-orange-bg); border-color: var(--duo-orange); color: var(--duo-orange);" title="Lernserie">
+          <div class="flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl border-2 font-extrabold text-sm" style="background-color: var(--duo-orange-bg); border-color: var(--duo-orange); color: var(--duo-orange);">
             <span>🔥</span>
             <span data-streak-text>1 Tage</span>
           </div>
 
-          <div class="flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl border-2 font-extrabold text-sm" style="background-color: var(--duo-blue-bg); border-color: var(--duo-blue); color: var(--duo-blue);" title="Erfahrungspunkte">
+          <div class="flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl border-2 font-extrabold text-sm" style="background-color: var(--duo-blue-bg); border-color: var(--duo-blue); color: var(--duo-blue);">
             <span>⚡</span>
             <span data-xp-text>0 XP</span>
           </div>
         </div>
 
-        <!-- Widget 1: Tagesziel & Lernfortschritt -->
         <div class="duo-card p-5 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="font-black text-base">🏆 Dein Tagesziel</h3>
@@ -830,9 +561,7 @@
           </div>
 
           <div class="flex items-center gap-3.5">
-            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background-color: var(--duo-orange-bg);">
-              ⚡
-            </div>
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background-color: var(--duo-orange-bg);">⚡</div>
             <div class="flex-1">
               <div class="text-xs font-extrabold mb-1.5" style="color: var(--text-muted);">Sammle 60 XP pro Tag (4 Übungen)</div>
               <div class="h-3.5 rounded-full overflow-hidden" style="background-color: var(--border-color);">
@@ -853,21 +582,19 @@
           </div>
         </div>
 
-        <!-- Widget 2: Schwachstellen-Radar -->
         <div class="duo-card p-5 space-y-3.5">
           <div class="flex items-center justify-between">
             <h3 class="font-black text-base">🎯 Schwachstellen-Radar</h3>
             <span id="rightMistakePill" class="text-xs font-black px-2.5 py-1 rounded-lg" style="background-color: var(--bg-subtle); color: var(--text-muted);">0 offen</span>
           </div>
           <p id="rightMistakeText" class="text-xs font-bold leading-relaxed" style="color: var(--text-muted);">
-            Alle bisherigen Aufgaben sitzen sicher! Starte eine neue Einheit im Lernpfad.
+            Alle bisherigen Aufgaben sitzen sicher!
           </p>
           <button id="rightMistakeBtn" onclick="startMistakeSession()" disabled class="duo-btn duo-btn-red w-full text-sm">
             Fehler gezielt üben
           </button>
         </div>
 
-        <!-- Widget 3: Cloud-Sync Status -->
         <div class="duo-card p-5 space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="font-black text-base">☁️ Cloud-Synchronisation</h3>
@@ -879,48 +606,74 @@
             Fortschritt wird automatisch unter <strong data-profile-text>SCHUELER-7G</strong> gespeichert.
           </p>
           <div class="flex gap-2">
-            <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost flex-1 text-xs py-2">
-              🔄 Jetzt abgleichen
-            </button>
-            <button onclick="switchTab('admin')" class="duo-btn duo-btn-ghost text-xs py-2 px-3" title="Einstellungen">
-              ⚙️
-            </button>
+            <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost flex-1 text-xs py-2">🔄 Jetzt abgleichen</button>
+            <button onclick="switchTab('admin')" class="duo-btn duo-btn-ghost text-xs py-2 px-3">⚙️</button>
           </div>
         </div>
-
       </div>
     </aside>
   </div>
 
   <!-- ==================== MOBILE BOTTOM TAB BAR (< 768px) ==================== -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 px-2 pt-1.5 safe-bottom grid grid-cols-4 gap-1" style="background-color: var(--bg-header); border-color: var(--border-color); backdrop-filter: blur(12px);">
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 px-1 pt-1.5 safe-bottom grid grid-cols-7 gap-0.5" style="background-color: var(--bg-header); border-color: var(--border-color); backdrop-filter: blur(12px);">
     <button data-nav="lernpfad" onclick="switchTab('lernpfad')" class="duo-bottom-nav active">
-      <span class="text-xl leading-none">🗺️</span>
-      <span>Lernpfad</span>
+      <span class="text-base leading-none">🗺️</span>
+      <span>Pfad</span>
+    </button>
+    <button data-nav="wortschatz" onclick="switchTab('wortschatz')" class="duo-bottom-nav">
+      <span class="text-base leading-none">📚</span>
+      <span>Wörter</span>
+    </button>
+    <button data-nav="training" onclick="switchTab('training')" class="duo-bottom-nav">
+      <span class="text-base leading-none">🎮</span>
+      <span>Spiel</span>
+    </button>
+    <button data-nav="theorie" onclick="switchTab('theorie')" class="duo-bottom-nav">
+      <span class="text-base leading-none">📖</span>
+      <span>Regeln</span>
     </button>
     <button data-nav="fehler" onclick="switchTab('fehler')" class="duo-bottom-nav relative">
-      <span class="text-xl leading-none">🎯</span>
+      <span class="text-base leading-none">🎯</span>
       <span>Fehler</span>
-      <span data-mistake-badge class="hidden absolute top-1 right-4 px-1.5 py-0.2 text-[10px] font-black rounded-full text-white" style="background-color: var(--duo-red);">0</span>
+      <span data-mistake-badge class="hidden absolute top-1 right-1 px-1 text-[9px] font-black rounded-full text-white" style="background-color: var(--duo-red);">0</span>
     </button>
     <button data-nav="kicoach" onclick="switchTab('kicoach')" class="duo-bottom-nav">
-      <span class="text-xl leading-none">🤖</span>
-      <span>KI-Coach</span>
+      <span class="text-base leading-none">🤖</span>
+      <span>KI</span>
     </button>
     <button data-nav="admin" onclick="switchTab('admin')" class="duo-bottom-nav">
-      <span class="text-xl leading-none">⚙️</span>
+      <span class="text-base leading-none">⚙️</span>
       <span>Profil</span>
     </button>
   </nav>
 
-  <!-- ==================== FULLSCREEN DUOLINGO LESSON ARENA MODAL ==================== -->
+  <!-- ==================== MODAL 1: MODUL & UNTERTHEMEN AUSWAHL ==================== -->
+  <div id="moduleDetailModal" class="hidden fixed inset-0 z-40 flex items-center justify-center p-4" style="background-color: rgba(15, 23, 28, 0.72); backdrop-filter: blur(4px);">
+    <div class="duo-card w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="p-5 border-b-2 flex items-center justify-between gap-3" style="border-color: var(--border-color);">
+        <div class="flex items-center gap-3">
+          <div id="modModalIcon" class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background-color: var(--duo-green-bg);">✍️</div>
+          <div>
+            <div id="modModalUnit" class="text-xs font-black uppercase tracking-wider" style="color: var(--text-muted);">Klasse 7</div>
+            <h2 id="modModalTitle" class="text-lg sm:text-xl font-black">Modultitel</h2>
+          </div>
+        </div>
+        <button onclick="closeModuleModal()" class="w-10 h-10 rounded-xl border-2 flex items-center justify-center font-black text-lg cursor-pointer" style="border-color: var(--border-color);">✕</button>
+      </div>
+
+      <div id="modModalSubtopicsList" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+
+      <div class="p-4 border-t-2 flex flex-wrap items-center justify-between gap-3" style="border-color: var(--border-color); background-color: var(--bg-subtle);">
+        <span id="modModalTotalProgress" class="text-xs font-black" style="color: var(--text-muted);">Gesamt: 0 / 300 Übungen</span>
+        <button id="modModalMixBtn" class="duo-btn duo-btn-blue text-sm">🎲 Modul-Mix starten (10 Aufgaben)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: FULLSCREEN DUOLINGO LESSON ARENA ==================== -->
   <div id="lessonModal" class="hidden fixed inset-0 z-50 flex flex-col" style="background-color: var(--bg-page);">
-    
-    <!-- Lesson Top Progress Bar -->
     <div class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-4 safe-top">
-      <button onclick="closeLessonModal()" class="w-10 h-10 rounded-xl flex items-center justify-center text-2xl font-black cursor-pointer" style="color: var(--text-muted);" aria-label="Schließen">
-        ✕
-      </button>
+      <button onclick="closeLessonModal()" class="w-10 h-10 rounded-xl flex items-center justify-center text-2xl font-black cursor-pointer" style="color: var(--text-muted);">✕</button>
       <div class="flex-1 h-4 rounded-full overflow-hidden" style="background-color: var(--border-color);">
         <div id="lessonProgressBar" class="h-full rounded-full transition-all duration-300 relative" style="width: 10%; background-color: var(--duo-green);">
           <div class="h-1.5 mx-2 mt-1 rounded-full bg-white opacity-30"></div>
@@ -932,26 +685,26 @@
       </div>
     </div>
 
-    <!-- Question Workspace -->
     <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 flex flex-col justify-center max-w-3xl w-full mx-auto">
-      <div class="space-y-5">
+      <div id="lessonLoadingOverlay" class="hidden text-center py-12 space-y-4">
+        <div class="text-5xl animate-bounce">🦉</div>
+        <h3 class="text-xl font-black">KI erstellt 10 neue Übungen...</h3>
+        <p class="text-sm font-bold" style="color: var(--text-muted);">Ohne Wiederholungen, genau passend zum Gymnasium-Lehrplan.</p>
+      </div>
+
+      <div id="lessonQuestionCard" class="space-y-5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <span id="questionTopicTag" class="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full" style="background-color: var(--duo-purple-bg); color: var(--duo-purple-dark);">
-            Grammatik
-          </span>
-          <button onclick="reportCurrentQuestion()" class="text-xs font-extrabold px-3 py-1.5 rounded-xl border cursor-pointer transition" style="border-color: var(--border-color); color: var(--text-muted);">
-            🚩 Aufgabe melden
-          </button>
+          <span id="questionTopicTag" class="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full" style="background-color: var(--duo-purple-bg); color: var(--duo-purple-dark);">Grammatik</span>
+          <div class="flex items-center gap-2">
+            <span id="questionCounterBadge" class="text-xs font-black px-2.5 py-1 rounded-lg border" style="border-color: var(--border-color); color: var(--text-muted);">1 / 10</span>
+            <button onclick="reportCurrentQuestion()" class="text-xs font-extrabold px-3 py-1.5 rounded-xl border cursor-pointer transition" style="border-color: var(--border-color); color: var(--text-muted);">🚩 Melden</button>
+          </div>
         </div>
 
-        <h2 id="questionPromptText" class="text-xl sm:text-2xl font-black leading-snug">
-          Frage wird geladen...
-        </h2>
+        <h2 id="questionPromptText" class="text-xl sm:text-2xl font-black leading-snug">Frage wird geladen...</h2>
 
-        <!-- Option A: Multiple Choice -->
         <div id="mcOptionsContainer" class="space-y-3"></div>
 
-        <!-- Option B: Fill in the blank -->
         <div id="gapFillContainer" class="hidden space-y-3">
           <input id="gapAnswerInput" type="text" class="duo-input text-lg font-extrabold" placeholder="Deine Lösung eingeben..." onkeydown="if(event.key==='Enter') handleCheckOrNext()" />
           <div class="flex flex-wrap gap-2">
@@ -966,7 +719,6 @@
           </div>
         </div>
 
-        <!-- Option C: Word Bank -->
         <div id="wordBankContainer" class="hidden space-y-4">
           <div id="assembledSentenceBox" class="min-h-[68px] p-3.5 rounded-2xl border-2 border-dashed flex flex-wrap gap-2 items-center" style="border-color: var(--border-strong); background-color: var(--bg-subtle);"></div>
           <div id="wordPoolBox" class="flex flex-wrap gap-2.5 pt-2"></div>
@@ -974,10 +726,8 @@
       </div>
     </div>
 
-    <!-- Duolingo Bottom Check / Feedback Drawer -->
     <div id="lessonFooter" class="border-t-2 transition-colors duration-200 safe-bottom" style="border-color: var(--border-color); background-color: var(--bg-page);">
       <div class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-        
         <div id="feedbackBannerContent" class="flex items-start gap-3">
           <div id="feedbackIcon" class="hidden w-12 h-12 rounded-full items-center justify-center text-2xl font-black shrink-0 bg-white"></div>
           <div>
@@ -986,1857 +736,38 @@
           </div>
         </div>
 
-        <button id="lessonActionBtn" onclick="handleCheckOrNext()" class="duo-btn duo-btn-green min-w-[180px] text-base uppercase tracking-wider shrink-0">
-          Prüfen
-        </button>
+        <button id="lessonActionBtn" onclick="handleCheckOrNext()" class="duo-btn duo-btn-green min-w-[180px] text-base uppercase tracking-wider shrink-0">Prüfen</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
-  <script>
-    // 1. DEFAULT SYSTEM PROMPT & CURRICULUM DATA (12 Modules Kl. 7 + 8 Modules Kl. 6)
-    const DEFAULT_SYSTEM_PROMPT = `Du bist ein erfahrener, motivierender Deutschlehrer an einem deutschen Gymnasium (Klassenstufe 7, mit Wiederholung der Grundlagen aus Klasse 6).
-Sprich den Schüler freundlich mit „du“ an und verwende die korrekten Fachbegriffe des Gymnasiums (z. B. Prädikat, Satzgefüge, Konjunktiv I/II, Vorgangspassiv, Adverbialsatz, Präsens-Pflicht in der Inhaltsangabe).
-WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfach fertige Lösungen zum Abschreiben, sondern gib klare Regeln, Merksätze und gezielte Denkanstöße.`;
-
-    const MODULES = [
-      // KLASSE 7 (12 Module · ideen deutsch 7)
-      {
-        id: 'k7-m01', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '✍️',
-        title: 'Getrennt- und Zusammenschreibung',
-        subtitle: 'Verb+Verb, Substantiv+Verb & Adjektiv+Verb (S. 167–175)',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Adjektiv + Verb',
-            prompt: '„Da Jonas seine Karteikarten vergessen hatte, musste er sein Referat vor der Klasse völlig ___ .“',
-            options: ['frei sprechen', 'freisprechen', 'Freisprechen', 'frei-sprechen'],
-            correct: 0,
-            rule: 'Adjektiv + Verb: Behält das Adjektiv seine wörtliche Bedeutung (ohne Manuskript sprechen), schreibt man getrennt; entsteht eine neue Gesamtbedeutung (z. B. vor Gericht freisprechen), schreibt man zusammen.'
-          },
-          {
-            type: 'mc',
-            topic: 'Verb + Verb',
-            prompt: 'Welche Schreibweise ist im folgenden Satz richtig? „Am Wochenende wollen wir im See ___ .“',
-            options: ['schwimmen gehen', 'schwimmengehen', 'Schwimmen gehen', 'schwimmendgehen'],
-            correct: 0,
-            rule: 'Verb + Verb: Zwei Infinitive schreibt man grundsätzlich getrennt (schwimmen gehen, sitzen bleiben).'
-          },
-          {
-            type: 'gap',
-            topic: 'Substantiv + Verb',
-            prompt: 'Ergänze korrekt: „Beim Fahrradfahren muss man immer ___ (acht geben / achtgeben).“',
-            answer: 'achtgeben',
-            altAnswers: ['acht geben'],
-            rule: 'Bei verblassten Substantiven wie „achtgeben“ (auch: stattfinden, teilnehmen) schreibt man zusammen.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m02', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '🔠',
-        title: 'Groß- und Kleinschreibung',
-        subtitle: 'Nominalisierungen nach Artikeln, Präpositionen & Pronomen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Nominalisierung von Adjektiven',
-            prompt: '„Nach der langen Wanderung wünschten sich alle nur noch etwas ___ .“',
-            options: ['Kühles', 'kühles', 'kühl', 'Kühl'],
-            correct: 0,
-            rule: 'Nach unbestimmten Mengenangaben wie „etwas, nichts, viel, wenig, alles“ werden Adjektive großgeschrieben (etwas Kühles).'
-          },
-          {
-            type: 'mc',
-            topic: 'Nominalisierung von Verben',
-            prompt: '„Beim ___ (lesen) spannender Bücher vergisst Mia oft die Zeit.“',
-            options: ['Lesen', 'lesen', 'lesend', 'gelesen'],
-            correct: 0,
-            rule: 'Verschmilzt eine Präposition mit einem Artikel (beim = bei dem, zum = zu dem, ins = in das), wird das nachfolgende Verb großgeschrieben.'
-          },
-          {
-            type: 'mc',
-            topic: 'Tageszeiten',
-            prompt: '„Am ___ (morgen) schien die Sonne, aber ___ (morgen) soll es regnen.“',
-            options: ['Morgen / morgen', 'morgen / Morgen', 'Morgen / Morgen', 'morgen / morgen'],
-            correct: 0,
-            rule: 'Nach Artikel/Präposition („am Morgen“) steht das Nomen groß; als reines Adverb („morgen“ = am nächsten Tag) schreibt man klein.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m03', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '🔗',
-        title: 'Das- oder dass-Schreibung',
-        subtitle: 'Artikel/Relativpronomen vs. unterordnende Konjunktion',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'das vs. dass',
-            prompt: '„Das Buch, ___ du mir empfohlen hast, ist wirklich spannend.“',
-            options: ['das', 'dass', 'daß', 'des'],
-            correct: 0,
-            rule: 'Ersatzprobe: Lässt sich das Wort durch „dieses“ oder „welches“ ersetzen (Das Buch, welches du mir empfohlen hast...), schreibt man „das“ mit einem s.'
-          },
-          {
-            type: 'mc',
-            topic: 'das vs. dass',
-            prompt: '„Wir hoffen sehr, ___ der Zug trotz des Schnees pünktlich ankommt.“',
-            options: ['dass', 'das', 'welches', 'dieses'],
-            correct: 0,
-            rule: 'Hier leitet das Wort einen Nebensatz ein und lässt sich nicht durch „dieses/welches“ ersetzen → Konjunktion „dass“ mit Doppel-s.'
-          },
-          {
-            type: 'gap',
-            topic: 'das vs. dass',
-            prompt: 'Setze „das“ oder „dass“ ein: „Es freut mich, ___ dir das Geschenk gefällt.“',
-            answer: 'dass',
-            rule: 'Nach Verben des Sagens, Denkens oder Fühlens („es freut mich“) folgt die Konjunktion „dass“.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m04', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '📍',
-        title: 'Kommasetzung im Satzgefüge',
-        subtitle: 'Nebensätze, Relativsätze und erweiterte Infinitivgruppen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Infinitivgruppe mit „um ... zu“',
-            prompt: 'Wo fehlt im folgenden Satz ein Komma? „Lukas trainiert jeden Tag um beim Turnier eine Medaille zu gewinnen.“',
-            options: ['vor „um“', 'nach „um“', 'vor „eine“', 'Kein Komma nötig'],
-            correct: 0,
-            rule: 'Infinitivgruppen, die mit „um, ohne, statt, anstatt, außer, als“ eingeleitet werden, müssen immer durch ein Komma abgetrennt werden.'
-          },
-          {
-            type: 'words',
-            topic: 'Satzgefüge mit Komma',
-            prompt: 'Bringe den Satz mit korrekter Kommasetzung in die richtige Reihenfolge:',
-            words: ['Obwohl', 'es', 'regnete,', 'gingen', 'wir', 'spazieren.'],
-            answer: 'Obwohl es regnete, gingen wir spazieren.',
-            rule: 'Steht der Nebensatz am Satzanfang, trennt ein Komma ihn vom Hauptsatz, und das finite Verb des Hauptsatzes („gingen“) folgt direkt nach dem Komma.'
-          },
-          {
-            type: 'mc',
-            topic: 'Eingeschobener Relativsatz',
-            prompt: 'Welcher Satz ist richtig interpunktiert?',
-            options: [
-              'Mein Fahrrad, das erst zwei Jahre alt ist, hat einen Platten.',
-              'Mein Fahrrad, das erst zwei Jahre alt ist hat einen Platten.',
-              'Mein Fahrrad das erst zwei Jahre alt ist, hat einen Platten.',
-              'Mein Fahrrad das erst zwei Jahre alt ist hat einen Platten.'
-            ],
-            correct: 0,
-            rule: 'Ein eingeschobener Nebensatz (Relativsatz) wird vorne und hinten durch paarige Kommas eingeschlossen.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m05', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '💬',
-        title: 'Konjunktiv I (Indirekte Rede)',
-        subtitle: 'Aussagen sachlich wiedergeben & Ersatzformen anwenden',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Konjunktiv I Bildung',
-            prompt: 'Setze in die indirekte Rede: Direkt: „Ich bin morgen im Training.“ → Er sagt, er ___ morgen im Training.',
-            options: ['sei', 'ist', 'wäre', 'seid'],
-            correct: 0,
-            rule: 'Das Verb „sein“ bildet als einziges Verb im Konjunktiv I eigene, eindeutige Formen in allen Personen (ich sei, du seiest, er/sie/es sei).'
-          },
-          {
-            type: 'mc',
-            topic: 'Ersatzform mit Konjunktiv II',
-            prompt: 'Direkt: „Wir kommen pünktlich.“ → Sie berichten, sie ___ pünktlich. (Warum nicht „kommen“?)',
-            options: ['kämen (Ersatzform Konjunktiv II)', 'kommen (Indikativ)', 'gekommen', 'kam'],
-            correct: 0,
-            rule: 'Stimmt der Konjunktiv I („sie kommen“) mit dem Indikativ überein, weicht man auf den Konjunktiv II („sie kämen“) aus, um die indirekte Rede eindeutig zu kennzeichnen.'
-          },
-          {
-            type: 'gap',
-            topic: 'Konjunktiv I',
-            prompt: 'Ergänze den Konjunktiv I von „haben“: „Die Trainerin erklärt, sie ___ einen neuen Plan.“',
-            answer: 'habe',
-            rule: 'Stamm des Infinitivs (hab-) + Konjunktiv-Endung -e = „sie habe“.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m06', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '💭',
-        title: 'Konjunktiv II (Irrealis & Wünsche)',
-        subtitle: 'Unwirkliche Bedingungen & höfliche Bitten formulieren',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Starke Verben im Konjunktiv II',
-            prompt: '„Wenn ich mehr Zeit ___, ___ ich noch ein Buch lesen.“',
-            options: ['hätte / würde', 'hatte / werde', 'habe / will', 'hätte / werde'],
-            correct: 0,
-            rule: 'Der Konjunktiv II wird vom Präteritumstamm abgeleitet und erhält bei a, o, u einen Umlaut (hatte → hätte).'
-          },
-          {
-            type: 'mc',
-            topic: 'Konjunktiv II ohne „würde“',
-            prompt: 'Wie lautet die elegante Konjunktiv-II-Form von „wissen“ (3. Person Singular)? „Wenn er das doch nur ___!“',
-            options: ['wüsste', 'wusste', 'weiß', 'wisse'],
-            correct: 0,
-            rule: 'Präteritum: er wusste → Konjunktiv II mit Umlaut: er wüsste.'
-          },
-          {
-            type: 'words',
-            topic: 'Irrealer Bedingungssatz',
-            prompt: 'Bilde einen korrekten irrealen Wunschsatz:',
-            words: ['Wenn', 'doch', 'schon', 'Wochenende', 'wäre!'],
-            answer: 'Wenn doch schon Wochenende wäre!',
-            rule: 'Irreale Wunschsätze werden oft mit „Wenn“ eingeleitet, enthalten Modalpartikeln wie „doch/nur“ und enden mit dem finiten Verb im Konjunktiv II.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m07', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '⚙️',
-        title: 'Aktiv und Vorgangspassiv',
-        subtitle: 'Handlungen in den Mittelpunkt stellen (werden + Partizip II)',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Vorgangspassiv Präsens',
-            prompt: 'Forme ins Vorgangspassiv um: „Der Hausmeister repariert das Fenster.“',
-            options: [
-              'Das Fenster wird vom Hausmeister repariert.',
-              'Das Fenster wurde vom Hausmeister repariert.',
-              'Das Fenster ist repariert.',
-              'Der Hausmeister wird das Fenster reparieren.'
-            ],
-            correct: 0,
-            rule: 'Das Akkusativobjekt des Aktivsatzes („das Fenster“) wird zum Subjekt des Passivsatzes. Bildung: Form von „werden“ + Partizip II.'
-          },
-          {
-            type: 'mc',
-            topic: 'Passiv Präteritum',
-            prompt: 'Welche Zeitform liegt vor? „Die Brücke wurde im letzten Jahr gebaut.“',
-            options: ['Vorgangspassiv Präteritum', 'Vorgangspassiv Präsens', 'Vorgangspassiv Perfekt', 'Aktiv Präteritum'],
-            correct: 0,
-            rule: '„wurde“ (Präteritum von werden) + „gebaut“ (Partizip II) = Vorgangspassiv Präteritum.'
-          },
-          {
-            type: 'gap',
-            topic: 'Partizip II im Passiv',
-            prompt: 'Ergänze das fehlende Hilfsverb: „In der Bibliothek ___ leise gesprochen.“',
-            answer: 'wird',
-            rule: 'Unpersönliches Passiv im Präsens: „Es wird leise gesprochen“ / „In der Bibliothek wird leise gesprochen“.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m08', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '🧩',
-        title: 'Adverbialsätze bestimmen',
-        subtitle: 'Kausal-, Konzessiv-, Konsekutiv-, Final- & Temporalsätze',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Konzessivsatz (Einräumung)',
-            prompt: 'Welche Art von Adverbialsatz ist unterstrichen? „_Obwohl der Berg steil war_, erreichten wir den Gipfel.“',
-            options: ['Konzessivsatz (Gegengrund)', 'Kausalsatz (Grund)', 'Finalsatz (Zweck/Absicht)', 'Temporalsatz (Zeit)'],
-            correct: 0,
-            rule: 'Konjunktionen wie „obwohl, obgleich, wenngleich“ leiten einen Konzessivsatz ein, der einen Gegengrund (eine Einräumung) nennt.'
-          },
-          {
-            type: 'mc',
-            topic: 'Finalsatz (Zweck / Absicht)',
-            prompt: '„Lena lernt Vokabeln, _damit sie im Austausch gut sprechen kann_.“ Um welchen Nebensatz handelt es sich?',
-            options: ['Finalsatz', 'Konsekutivsatz', 'Modalsatz', 'Kausalsatz'],
-            correct: 0,
-            rule: 'Mit „damit“ (oder „um ... zu“) fragt man „Wozu? / Mit welcher Absicht?“ → Finalsatz.'
-          },
-          {
-            type: 'mc',
-            topic: 'Konsekutivsatz (Folge)',
-            prompt: '„Es war so glatt, _dass mehrere Autos stehen bleiben mussten_.“',
-            options: ['Konsekutivsatz (Folge)', 'Kausalsatz (Grund)', 'Konditionalsatz (Bedingung)', 'Konzessivsatz (Gegengrund)'],
-            correct: 0,
-            rule: '„so ..., dass“ gibt die Folge einer Handlung an → Konsekutivsatz.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m09', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '🏗️',
-        title: 'Gliedsätze & Satzgefüge',
-        subtitle: 'Subjekt-, Objekt- und Attributsätze erkennen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Objektsatz',
-            prompt: 'Welche Satzgliedfunktion übernimmt der Nebensatz? „Alle wissen, _dass Wasser bei 100 °C kocht_.“',
-            options: ['Objektsatz (Wen oder was wissen alle?)', 'Subjektsatz', 'Attributsatz', 'Temporalsatz'],
-            correct: 0,
-            rule: 'Ersetzt ein Nebensatz das Akkusativobjekt des Hauptsatzes (Frage: Wen oder was?), handelt es sich um einen Objektsatz.'
-          },
-          {
-            type: 'mc',
-            topic: 'Subjektsatz',
-            prompt: '„_Wer zuletzt lacht_, lacht am besten.“ Welche Funktion hat der Nebensatz?',
-            options: ['Subjektsatz (Wer oder was lacht am besten?)', 'Objektsatz', 'Attributsatz', 'Finalsatz'],
-            correct: 0,
-            rule: 'Fragt man mit „Wer oder was?“ nach dem Nebensatz, vertritt er das Subjekt → Subjektsatz.'
-          },
-          {
-            type: 'mc',
-            topic: 'Attributsatz',
-            prompt: '„Die Hoffnung, _dass das Wetter besser wird_, gaben wir nicht auf.“',
-            options: ['Attributsatz (bezieht sich auf „die Hoffnung“)', 'Subjektsatz', 'Kausalsatz', 'Finalsatz'],
-            correct: 0,
-            rule: 'Ein Attributsatz beschreibt ein Nomen des Hauptsatzes („die Hoffnung“) näher (Frage: Welche Hoffnung?).'
-          }
-        ]
-      },
-      {
-        id: 'k7-m10', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '📰',
-        title: 'Die Inhaltsangabe (Gymnasium)',
-        subtitle: 'Einleitungssatz, Präsens-Pflicht & Sachlichkeit',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Zeitform in der Inhaltsangabe',
-            prompt: 'In welcher Zeitform muss eine Inhaltsangabe am Gymnasium verfasst werden (auch wenn die Geschichte im Präteritum steht)?',
-            options: ['Im Präsens (Vorzeitigkeit im Perfekt)', 'Im Präteritum', 'Im Futur I', 'Im Plusquamperfekt'],
-            correct: 0,
-            rule: 'Grundregel der Inhaltsangabe: Ereignisse werden sachlich im Präsens zusammengefasst; was vorher geschah, steht im Perfekt.'
-          },
-          {
-            type: 'mc',
-            topic: 'Bestandteile des Einleitungssatzes',
-            prompt: 'Welche Informationen gehören zwingend in den Einleitungssatz einer Inhaltsangabe?',
-            options: [
-              'Autor, Titel, Textsorte, Erscheinungsjahr/Quelle und Kernthema',
-              'Die eigene Meinung und eine Bewertung des Schlusses',
-              'Wörtliche Zitate aus der Höhepunktszene',
-              'Nur der Name der Hauptfigur'
-            ],
-            correct: 0,
-            rule: 'Der Einleitungssatz beantwortet die W-Fragen: Wer (Autor) hat was (Textsorte & Titel) wann veröffentlicht und worum geht es (Kernthema)?'
-          },
-          {
-            type: 'mc',
-            topic: 'Stil der Inhaltsangabe',
-            prompt: 'Welcher Satz passt stilistisch in eine sachliche Inhaltsangabe?',
-            options: [
-              'Der Protagonist entscheidet sich schließlich, seinem Freund die Wahrheit zu sagen.',
-              'Ich fand es total spannend, als er endlich die Wahrheit sagte!',
-              '„Ich sage dir jetzt die Wahrheit!“, rief er laut.',
-              'Hoffentlich geht die Geschichte gut aus.'
-            ],
-            correct: 0,
-            rule: 'Keine wörtliche Rede (stattdessen indirekte Rede), keine Spannungsmache und keine persönliche Wertung.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m11', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '⚖️',
-        title: 'Argumentieren & Stellungnahme',
-        subtitle: 'Der Dreischritt: Behauptung – Begründung – Beispiel',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Aufbau eines Arguments',
-            prompt: 'In welcher Reihenfolge ist ein vollständiges Argument im Gymnasium aufgebaut?',
-            options: [
-              'Behauptung (These) → Begründung → Beispiel / Beleg',
-              'Beispiel → Schlussfolgerung → Thema',
-              'Gegenargument → Einleitung → Grußformel',
-              'Nur eine persönliche Behauptung ohne Beleg'
-            ],
-            correct: 0,
-            rule: 'Der klassische Argumentations-Dreischritt (3-B-Modell): Behauptung aufstellen, mit „weil/da“ begründen und durch ein konkretes Beispiel belegen.'
-          },
-          {
-            type: 'mc',
-            topic: 'Überleitungen & Konnektoren',
-            prompt: 'Welcher Konnektor leitet ein starkes Gegenargument ein?',
-            options: ['Demgegenüber ist jedoch zu bedenken, dass...', 'Außerdem kommt hinzu, dass...', 'Beispielsweise zeigt sich dies...', 'Zusammenfassend lässt sich sagen...'],
-            correct: 0,
-            rule: '„Demgegenüber / Andererseits / Einzuwenden ist jedoch“ signalisiert klar den Wechsel von Pro zu Contra.'
-          },
-          {
-            type: 'words',
-            topic: 'Argument formulieren',
-            prompt: 'Setze den Begründungssatz korrekt zusammen:',
-            words: ['Ein', 'Schulgarten', 'ist', 'sinnvoll,', 'weil', 'Schüler', 'Praxis', 'erleben.'],
-            answer: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.',
-            rule: 'Im Nebensatz mit „weil“ steht das konjugierte Verb („erleben“) ganz am Ende.'
-          }
-        ]
-      },
-      {
-        id: 'k7-m12', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '🎓',
-        title: 'Fremdwörter & Stilmittel',
-        subtitle: 'Fachbegriffe richtig schreiben & sprachliche Bilder erkennen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Rhetorische Stilmittel',
-            prompt: 'Welches Stilmittel liegt vor? „Die Zeit rennt wie ein geölter Blitz.“',
-            options: ['Vergleich (mit „wie“)', 'Metapher (ohne „wie“)', 'Alliteration', 'Rhetorische Frage'],
-            correct: 0,
-            rule: 'Ein Vergleich verknüpft zwei Bereiche ausdrücklich mit einem Vergleichswort („wie“, „als“). Ohne „wie“ wäre es eine Metapher.'
-          },
-          {
-            type: 'mc',
-            topic: 'Fremdwörter Rechtschreibung',
-            prompt: 'Welche Schreibweise ist korrekt?',
-            options: ['Rhythmus & Atmosphäre', 'Rythmus & Athmosphäre', 'Rhythmus & Athmosphäre', 'Rythmus & Atmosphäre'],
-            correct: 0,
-            rule: 'Griechische Herkunft: „Rhythmus“ mit rh und th; „Atmosphäre“ ohne th am Anfang (atmo-).'
-          },
-          {
-            type: 'mc',
-            topic: 'Personifikation',
-            prompt: '„Der kalte Wind heulte wütend um die Hausecke.“ Welches Stilmittel wird genutzt?',
-            options: ['Personifikation (Vermenschlichung)', 'Antithese', 'Anapher', 'Hyperbel'],
-            correct: 0,
-            rule: 'Einer Naturerscheinung („Wind“) wird eine menschliche Eigenschaft/Handlung („wütend heulen“) zugeschrieben → Personifikation.'
-          }
-        ]
-      },
-
-      // BASISWISSEN KLASSE 6 (8 Module)
-      {
-        id: 'k6-m01', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🏷️',
-        title: 'Wortarten sicher bestimmen',
-        subtitle: 'Pronomen, Präpositionen & Konjunktionen unterscheiden',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Präpositionen',
-            prompt: 'Zu welcher Wortart gehört das markierte Wort? „Wir treffen uns _vor_ dem Kino.“',
-            options: ['Präposition (Verhältniswort)', 'Konjunktion (Bindewort)', 'Adverb', 'Pronomen'],
-            correct: 0,
-            rule: 'Präpositionen (vor, hinter, auf, unter, mit) stehen vor einem Nomen/Pronomen und bestimmen dessen Fall (hier Dativ: vor dem Kino).'
-          },
-          {
-            type: 'mc',
-            topic: 'Konjunktionen',
-            prompt: 'Welche Wortart verbindet hier zwei Sätze? „Ich bleibe zu Hause, _denn_ ich bin erkältet.“',
-            options: ['Konjunktion', 'Präposition', 'Artikel', 'Interjektion'],
-            correct: 0,
-            rule: 'Konjunktionen (und, aber, denn, weil, obwohl) verbinden Wörter, Wortgruppen oder ganze Sätze.'
-          },
-          {
-            type: 'mc',
-            topic: 'Possessivpronomen',
-            prompt: '„Ist das _dein_ Heft?“ – Welche Pronomenart ist „dein“?',
-            options: ['Possessivpronomen (besitzanzeigend)', 'Demonstrativpronomen', 'Relativpronomen', 'Reflexivpronomen'],
-            correct: 0,
-            rule: 'Possessivpronomen (mein, dein, sein, ihr, unser, euer) zeigen Besitz oder Zugehörigkeit an.'
-          }
-        ]
-      },
-      {
-        id: 'k6-m02', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🎯',
-        title: 'Die vier Fälle (Kasus)',
-        subtitle: 'Nominativ, Genitiv, Dativ & Akkusativ sicher erfragen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Genitiv erkennen',
-            prompt: 'In welchem Fall steht die markierte Wortgruppe? „Das Fell _des kleinen Hundes_ ist weich.“',
-            options: ['Genitiv (Wessen Fell?)', 'Dativ (Wem?)', 'Akkusativ (Wen oder was?)', 'Nominativ (Wer oder was?)'],
-            correct: 0,
-            rule: 'Mit „Wessen?“ fragt man nach dem Genitiv (2. Fall).'
-          },
-          {
-            type: 'mc',
-            topic: 'Präpositionen mit Genitiv',
-            prompt: 'Welche Form ist standardsprachlich richtig? „___ des starken Regens fiel das Spiel aus.“',
-            options: ['Wegen des starken Regens', 'Wegen dem starken Regen', 'Wegen den starken Regen', 'Wegen der starke Regen'],
-            correct: 0,
-            rule: 'Die Präpositionen „wegen, trotz, während, aufgrund“ verlangen im Gymnasium den Genitiv!'
-          },
-          {
-            type: 'gap',
-            topic: 'Dativ vs. Akkusativ',
-            prompt: 'Ergänze den richtigen Artikel: „Ich helfe ___ (der) neuen Mitschüler bei den Hausaufgaben.“',
-            answer: 'dem',
-            rule: 'Das Verb „helfen“ verlangt den Dativ (Wem helfe ich? → dem neuen Mitschüler).'
-          }
-        ]
-      },
-      {
-        id: 'k6-m03', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🧱',
-        title: 'Satzglieder & Umstellprobe',
-        subtitle: 'Subjekt, Prädikat, Objekte & adverbiale Bestimmungen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Adverbiale Bestimmung der Zeit',
-            prompt: 'Welches Satzglied ist markiert? „_Nach der Schule_ spielt Tim mit seinen Freunden.“',
-            options: ['Temporaladverbiale (Wann?)', 'Lokaladverbiale (Wo?)', 'Dativobjekt', 'Subjekt'],
-            correct: 0,
-            rule: 'Die Frage „Wann?“ ermittelt die adverbiale Bestimmung der Zeit (Temporaladverbiale).'
-          },
-          {
-            type: 'mc',
-            topic: 'Mehrteiliges Prädikat',
-            prompt: 'Was bildet im folgenden Satz das Prädikat? „Morgen _wird_ unsere Klasse ins Museum _fahren_.“',
-            options: ['wird ... fahren (Satzklammer)', 'wird', 'fahren', 'unsere Klasse'],
-            correct: 0,
-            rule: 'Besteht das Prädikat aus Hilfsverb und Infinitiv/Partizip, bilden beide Teile zusammen die Satzklammer.'
-          },
-          {
-            type: 'mc',
-            topic: 'Akkusativobjekt',
-            prompt: '„Die Lehrerin lobt _den fleißigen Schüler_.“ Welches Satzglied ist markiert?',
-            options: ['Akkusativobjekt (Wen oder was?)', 'Dativobjekt (Wem?)', 'Subjekt', 'Genitivobjekt'],
-            correct: 0,
-            rule: 'Frage: „Wen oder was lobt die Lehrerin?“ → Akkusativobjekt.'
-          }
-        ]
-      },
-      {
-        id: 'k6-m04', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '⏳',
-        title: 'Zeitformen des Verbs (Tempora)',
-        subtitle: 'Präsens, Präteritum, Perfekt, Plusquamperfekt & Futur',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Plusquamperfekt (Vorvergangenheit)',
-            prompt: 'Welche Zeitform steht hier? „Nachdem er die Hausaufgaben _gemacht hatte_, ging er raus.“',
-            options: ['Plusquamperfekt', 'Perfekt', 'Präteritum', 'Futur II'],
-            correct: 0,
-            rule: '„hatte/war“ (Präteritum) + Partizip II = Plusquamperfekt (drückt aus, was vor einem Ereignis in der Vergangenheit stattfand).'
-          },
-          {
-            type: 'mc',
-            topic: 'Starke Verben im Präteritum',
-            prompt: 'Wie lautet das Präteritum von „schwimmen“ (3. Person Singular)?',
-            options: ['er schwamm', 'er schwimmte', 'er geschwommen', 'er schwimmt'],
-            correct: 0,
-            rule: '„schwimmen“ ist ein starkes Verb mit Ablaut: schwimmen – schwamm – geschwommen.'
-          },
-          {
-            type: 'gap',
-            topic: 'Futur I bilden',
-            prompt: 'Bilde das Futur I: „Morgen ___ (wir / schreiben) einen Vokabeltest.“',
-            answer: 'werden wir schreiben',
-            altAnswers: ['werden wir einen Vokabeltest schreiben'],
-            rule: 'Futur I = konjugierte Form von „werden“ + Infinitiv.'
-          }
-        ]
-      },
-      {
-        id: 'k6-m05', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🔊',
-        title: 'Dehnung und Schärfung',
-        subtitle: 'Kurze und lange Selbstlaute (Vokale) sicher hören',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'ck und tz nach kurzem Vokal',
-            prompt: 'Welche Schreibweise ist richtig?',
-            options: ['die Katze & die Brücke', 'die Katze & die Brüke', 'die Kaze & die Brücke', 'die Kaze & die Brüke'],
-            correct: 0,
-            rule: 'Nach einem kurz gesprochenen Vokal steht statt kk → ck und statt zz → tz (nie nach Konsonanten wie l, n, r!).'
-          },
-          {
-            type: 'mc',
-            topic: 'Kein ck/tz nach Konsonant',
-            prompt: 'Welches Wort ist richtig geschrieben?',
-            options: ['das Herz & die Wolke', 'das Hertz & die Wolcke', 'das Herz & die Wolcke', 'das Hertz & die Wolke'],
-            correct: 0,
-            rule: 'Merksatz: Nach l, m, n, r – das merke ja – steht nie tz und nie ck!'
-          },
-          {
-            type: 'mc',
-            topic: 'Dehnungs-h',
-            prompt: 'Vor welchen Konsonanten steht häufig ein Dehnungs-h?',
-            options: ['Vor l, m, n, r (z. B. Stuhl, nehmen, Sohn, fahren)', 'Vor p, t, k', 'Vor s, ß, z', 'Vor b, d, g'],
-            correct: 0,
-            rule: 'Das Dehnungs-h steht fast ausschließlich vor den Sonoranten l, m, n, r.'
-          }
-        ]
-      },
-      {
-        id: 'k6-m06', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🐍',
-        title: 's-Laute: s, ss oder ß',
-        subtitle: 'Vokallänge prüfen (Heysesche s-Schreibung)',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'ss vs. ß',
-            prompt: '„Auf der ___ (Straße / Strasse) lief ein kleiner ___ (Hase / Hasse).“',
-            options: ['Straße / Hase', 'Strasse / Hase', 'Straße / Hasse', 'Strasse / Hasse'],
-            correct: 0,
-            rule: 'Nach langem Vokal („Stra-ße“) steht bei stimmlosem s-Laut ein „ß“; bei stimmhaftem (summendem) s („Ha-se“) ein einfaches „s“.'
-          },
-          {
-            type: 'mc',
-            topic: 'Kurzer Vokal → ss',
-            prompt: 'Welche Schreibweise stimmt? „Er ___ (floss / floß) schnell den Berg hinab.“',
-            options: ['floss', 'floß', 'flos', 'flohs'],
-            correct: 0,
-            rule: '„floss“ wird mit kurzem o gesprochen → nach kurzem Vokal steht „ss“ (anders als beim lang gesprochenen „Floß“ auf dem Wasser!).'
-          },
-          {
-            type: 'gap',
-            topic: 's, ss oder ß',
-            prompt: 'Ergänze richtig: „Zum Nachtisch gibt es heute Erdbeeren mit ___ (süßer / süsser) Sahne.“',
-            answer: 'süßer',
-            rule: 'Der Vokal „ü“ in „süß“ wird lang gesprochen → daher „ß“.'
-          }
-        ]
-      },
-      {
-        id: 'k6-m07', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🗨️',
-        title: 'Wörtliche Rede & Zeichensetzung',
-        subtitle: 'Anführungszeichen und Begleitsatz richtig setzen',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Nachgestellter Begleitsatz',
-            prompt: 'Welcher Satz ist fehlerfrei?',
-            options: [
-              '„Kommst du heute mit ins Schwimmbad?“, fragte Mia.',
-              '„Kommst du heute mit ins Schwimmbad“, fragte Mia?',
-              '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.',
-              '„Kommst du heute mit ins Schwimmbad?“, fragte Mia'
-            ],
-            correct: 0,
-            rule: 'Fragezeichen und Ausrufezeichen der wörtlichen Rede bleiben vor dem Schlusszeichen stehen; danach folgt das Komma vor dem Begleitsatz.'
-          },
-          {
-            type: 'mc',
-            topic: 'Aussagesatz vor Begleitsatz',
-            prompt: 'Wie endet ein Aussagesatz in der wörtlichen Rede, wenn der Begleitsatz folgt?',
-            options: [
-              '„Ich habe mein Heft vergessen“, sagte Paul.',
-              '„Ich habe mein Heft vergessen.“, sagte Paul.',
-              '„Ich habe mein Heft vergessen.“ sagte Paul.',
-              '„Ich habe mein Heft vergessen“ sagte Paul.'
-            ],
-            correct: 0,
-            rule: 'Bei einem Aussagesatz fällt der Punkt innerhalb der Anführungszeichen weg; das Komma steht nach dem Schlusszeichen.'
-          },
-          {
-            type: 'words',
-            topic: 'Vorangestellter Begleitsatz',
-            prompt: 'Setze den Satz mit vorangestelltem Begleitsatz zusammen:',
-            words: ['Der', 'Lehrer', 'rief:', '„Bitte', 'schlagt', 'Seite', '42', 'auf!“'],
-            answer: 'Der Lehrer rief: „Bitte schlagt Seite 42 auf!“',
-            rule: 'Nach dem vorangestellten Begleitsatz steht ein Doppelpunkt, und die wörtliche Rede beginnt groß.'
-          }
-        ]
-      },
-      {
-        id: 'k6-m08', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🔍',
-        title: 'Relativsätze & Relativpronomen',
-        subtitle: 'Genus & Numerus vom Bezugswort, Kasus vom Nebensatz',
-        questions: [
-          {
-            type: 'mc',
-            topic: 'Relativpronomen im Dativ',
-            prompt: '„Die Freundin, ___ ich mein Fahrrad geliehen habe, bringt es heute zurück.“',
-            options: ['der', 'die', 'denen', 'dessen'],
-            correct: 0,
-            rule: 'Bezugswort: „die Freundin“ (Femininum Singular). Im Nebensatz verlangt „leihen“ den Dativ (Wem habe ich es geliehen? → der Freundin).'
-          },
-          {
-            type: 'mc',
-            topic: 'Relativpronomen Plural Dativ',
-            prompt: '„Die Schüler, ___ das Projekt besonders Spaß machte, präsentierten stolz.“',
-            options: ['denen', 'die', 'der', 'deren'],
-            correct: 0,
-            rule: 'Plural Dativ (Wem machte es Spaß? → den Schülern) → Relativpronomen „denen“.'
-          },
-          {
-            type: 'gap',
-            topic: 'Relativpronomen',
-            prompt: 'Ergänze das Relativpronomen: „Das Konzert, ___ gestern stattfand, war ausverkauft.“',
-            answer: 'das',
-            altAnswers: ['welches'],
-            rule: 'Bezugswort: „das Konzert“ (Neutrum Singular Nominativ) → „das“.'
-          }
-        ]
-      }
-    ];
-
-    // 2. APPLICATION STATE & STORAGE
-    const STORAGE_KEYS = {
-      theme: 'dc_theme',
-      profileId: 'dc_profile_id',
-      apiKey: 'dc_api_key',
-      model: 'dc_model',
-      customModel: 'dc_custom_model',
-      firebaseUrl: 'dc_firebase_url',
-      adminPin: 'dc_admin_pin',
-      systemPrompt: 'dc_system_prompt',
-      state: 'dc_state'
-    };
-
-    let appState = {
-      xp: 0,
-      streak: 1,
-      lastActiveDate: new Date().toISOString().slice(0, 10),
-      stats: {
-        solved: 0,
-        correct: 0,
-        completedModules: []
-      },
-      mistakes: [],
-      bugLogs: [],
-      updatedAt: new Date().toISOString()
-    };
-
-    let gradeFilter = 'all';
-    let isAdminUnlocked = false;
-    let activeSession = null;
-    let uploadedPhotoBase64 = null;
-    let uploadedPhotoMime = 'image/jpeg';
-
-    // 3. INITIALIZATION
-    function initApp() {
-      const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
-      applyTheme(savedTheme);
-
-      const rawState = localStorage.getItem(STORAGE_KEYS.state);
-      if (rawState) {
-        try {
-          const parsed = JSON.parse(rawState);
-          appState = mergeStateWithDefaults(parsed);
-        } catch (e) {
-          console.warn('Could not parse local state', e);
-        }
-      }
-
-      updateStreakOnOpen();
-
-      const profileId = localStorage.getItem(STORAGE_KEYS.profileId) || 'SCHUELER-7G';
-      document.getElementById('profileCodeInput').value = profileId;
-      updateAllProfileText(profileId);
-
-      document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE_KEYS.apiKey) || '';
-      const savedModel = localStorage.getItem(STORAGE_KEYS.model) || 'gemini-4-hydrogen';
-      document.getElementById('modelSelect').value = savedModel;
-      document.getElementById('customModelInput').value = localStorage.getItem(STORAGE_KEYS.customModel) || '';
-      toggleCustomModelInput();
-
-      const fbUrl = localStorage.getItem(STORAGE_KEYS.firebaseUrl) || '';
-      document.getElementById('firebaseUrlInput').value = fbUrl;
-
-      document.getElementById('systemPromptTextarea').value =
-        localStorage.getItem(STORAGE_KEYS.systemPrompt) || DEFAULT_SYSTEM_PROMPT;
-
-      renderAll();
-
-      if (fbUrl && profileId) {
-        pullFromFirebase(false);
-      }
-    }
-
-    function mergeStateWithDefaults(parsed) {
-      return {
-        xp: Number(parsed?.xp) || 0,
-        streak: Number(parsed?.streak) || 1,
-        lastActiveDate: parsed?.lastActiveDate || new Date().toISOString().slice(0, 10),
-        stats: {
-          solved: Number(parsed?.stats?.solved) || 0,
-          correct: Number(parsed?.stats?.correct) || 0,
-          completedModules: Array.isArray(parsed?.stats?.completedModules) ? parsed.stats.completedModules : []
-        },
-        mistakes: Array.isArray(parsed?.mistakes) ? parsed.mistakes : [],
-        bugLogs: Array.isArray(parsed?.bugLogs) ? parsed.bugLogs : [],
-        updatedAt: parsed?.updatedAt || new Date().toISOString()
-      };
-    }
-
-    function updateStreakOnOpen() {
-      const today = new Date().toISOString().slice(0, 10);
-      if (appState.lastActiveDate !== today) {
-        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-        if (appState.lastActiveDate === yesterday) {
-          appState.streak = (appState.streak || 1) + 1;
-        } else if (!appState.lastActiveDate) {
-          appState.streak = 1;
-        }
-        appState.lastActiveDate = today;
-        saveStateLocal();
-      }
-    }
-
-    // 4. THEME SWITCHER
-    function applyTheme(theme) {
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem(STORAGE_KEYS.theme, theme);
-      document.querySelectorAll('[data-theme-icon]').forEach(el => {
-        el.textContent = theme === 'dark' ? '☀️' : '🌙';
-      });
-      document.querySelectorAll('[data-theme-label]').forEach(el => {
-        el.textContent = theme === 'dark' ? 'Hellmodus' : 'Dunkelmodus';
-      });
-    }
-
-    function toggleTheme() {
-      const current = document.documentElement.getAttribute('data-theme') || 'light';
-      applyTheme(current === 'dark' ? 'light' : 'dark');
-    }
-
-    // 5. NAVIGATION & RENDERING
-    function switchTab(tabName) {
-      ['lernpfad', 'fehler', 'kicoach', 'admin'].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
-      });
-      document.querySelectorAll('[data-nav]').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-nav') === tabName);
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      renderAll();
-    }
-
-    function switchKiSubtool(tool) {
-      ['generator', 'foto', 'text'].forEach(k => {
-        document.getElementById(`kiTool-${k}`).classList.toggle('hidden', k !== tool);
-        const btn = document.getElementById(`kiSubBtn-${k}`);
-        if (k === tool) {
-          btn.style.borderColor = 'var(--duo-purple)';
-          btn.style.backgroundColor = 'var(--duo-purple-bg)';
-        } else {
-          btn.style.borderColor = 'var(--border-color)';
-          btn.style.backgroundColor = 'var(--bg-card)';
-        }
-      });
-    }
-
-    function setGradeFilter(filter) {
-      gradeFilter = filter;
-      document.getElementById('filterAllBtn').className = `duo-btn ${filter === 'all' ? 'duo-btn-green' : 'duo-btn-ghost'} text-xs sm:text-sm py-2 px-3.5`;
-      document.getElementById('filter7Btn').className = `duo-btn ${filter === '7' ? 'duo-btn-green' : 'duo-btn-ghost'} text-xs sm:text-sm py-2 px-3.5`;
-      document.getElementById('filter6Btn').className = `duo-btn ${filter === '6' ? 'duo-btn-blue' : 'duo-btn-ghost'} text-xs sm:text-sm py-2 px-3.5`;
-      renderLearningPath();
-    }
-
-    function updateAllProfileText(code) {
-      document.querySelectorAll('[data-profile-text]').forEach(el => {
-        el.textContent = code;
-      });
-    }
-
-    function renderAll() {
-      // Sync XP & Streak across Mobile Header & Desktop Right Sidebar
-      document.querySelectorAll('[data-xp-text]').forEach(el => {
-        el.textContent = `${appState.xp} XP`;
-      });
-      document.querySelectorAll('[data-streak-text]').forEach(el => {
-        el.textContent = el.closest('header') ? `${appState.streak}` : `${appState.streak} Tage`;
-      });
-
-      const mCount = appState.mistakes.length;
-      document.querySelectorAll('[data-mistake-badge]').forEach(badge => {
-        badge.textContent = mCount;
-        badge.classList.toggle('hidden', mCount === 0);
-      });
-
-      // Right Sidebar Daily Goal & Module Progress
-      const goalXP = Math.min(60, appState.xp % 60 === 0 && appState.xp > 0 ? 60 : appState.xp % 60);
-      const goalPct = Math.max(6, Math.round((goalXP / 60) * 100));
-      document.getElementById('rightGoalBadge').textContent = `${goalXP} / 60 XP`;
-      document.getElementById('rightGoalBar').style.width = `${goalPct}%`;
-
-      const comp7 = appState.stats.completedModules.filter(id => id.startsWith('k7-')).length;
-      const comp6 = appState.stats.completedModules.filter(id => id.startsWith('k6-')).length;
-      document.getElementById('rightMod7').textContent = `${comp7} / 12`;
-      document.getElementById('rightMod6').textContent = `${comp6} / 8`;
-
-      // Right Sidebar Mistake Radar
-      const rightMistakePill = document.getElementById('rightMistakePill');
-      const rightMistakeText = document.getElementById('rightMistakeText');
-      const rightMistakeBtn = document.getElementById('rightMistakeBtn');
-      if (mCount === 0) {
-        rightMistakePill.textContent = '0 offen';
-        rightMistakePill.style.backgroundColor = 'var(--bg-subtle)';
-        rightMistakePill.style.color = 'var(--text-muted)';
-        rightMistakeText.textContent = 'Alle bisherigen Aufgaben sitzen sicher! Starte eine neue Einheit im Lernpfad.';
-        rightMistakeBtn.disabled = true;
-      } else {
-        rightMistakePill.textContent = `${mCount} offen`;
-        rightMistakePill.style.backgroundColor = 'var(--duo-red-bg)';
-        rightMistakePill.style.color = 'var(--duo-red)';
-        rightMistakeText.textContent = `Du hast ${mCount} gespeicherte Schwachstelle${mCount > 1 ? 'n' : ''}. Kurze Wiederholung festigt die Regel dauerhaft.`;
-        rightMistakeBtn.disabled = false;
-      }
-
-      updateSyncIndicators();
-      renderLearningPath();
-      renderMistakesView();
-      renderAdminStats();
-      renderBugLogs();
-    }
-
-    function updateSyncIndicators() {
-      const fbUrl = (localStorage.getItem(STORAGE_KEYS.firebaseUrl) || '').trim();
-      const detailPill = document.getElementById('syncDetailPill');
-
-      document.querySelectorAll('[data-sync-badge]').forEach(badge => {
-        if (fbUrl) {
-          badge.textContent = '• Cloud-Sync aktiv';
-          badge.style.color = 'var(--duo-green-text)';
-          if (badge.classList.contains('border')) {
-            badge.style.backgroundColor = 'var(--duo-green-bg)';
-            badge.style.borderColor = 'var(--duo-green)';
-          }
-        } else {
-          badge.textContent = '• Lokal aktiv';
-          badge.style.color = 'var(--text-muted)';
-          if (badge.classList.contains('border')) {
-            badge.style.backgroundColor = 'var(--bg-subtle)';
-            badge.style.borderColor = 'var(--border-color)';
-          }
-        }
-      });
-
-      if (fbUrl) {
-        detailPill.textContent = '☁️ Firebase Cloud-Sync verbunden';
-        detailPill.style.backgroundColor = 'var(--duo-green-bg)';
-        detailPill.style.borderColor = 'var(--duo-green)';
-        detailPill.style.color = 'var(--duo-green-text)';
-      } else {
-        detailPill.textContent = 'Lokaler Browser-Speicher aktiv';
-        detailPill.style.backgroundColor = 'var(--bg-subtle)';
-        detailPill.style.borderColor = 'var(--border-color)';
-        detailPill.style.color = 'var(--text-muted)';
-      }
-    }
-
-    // Winding Duolingo Path Renderer (Responsive offsets for Phone, iPad & Desktop)
-    function renderLearningPath() {
-      const container = document.getElementById('learningPathContainer');
-      const filtered = MODULES.filter(m => gradeFilter === 'all' || m.grade === gradeFilter);
-
-      const units = {};
-      filtered.forEach(m => {
-        if (!units[m.unit]) units[m.unit] = [];
-        units[m.unit].push(m);
-      });
-
-      const unitColors = [
-        { bg: 'var(--duo-green)', border: 'var(--duo-green-dark)' },
-        { bg: 'var(--duo-blue)', border: 'var(--duo-blue-dark)' },
-        { bg: 'var(--duo-purple)', border: 'var(--duo-purple-dark)' },
-        { bg: 'var(--duo-orange)', border: 'var(--duo-orange-dark)' }
-      ];
-
-      // Responsive offset scale so mobile screens never clip horizontally
-      const isNarrowMobile = window.innerWidth < 480;
-      const baseOffsets = isNarrowMobile
-        ? [0, 34, 48, 24, -24, -48, -34, 0]
-        : [0, 56, 82, 40, -40, -82, -56, 0];
-
-      let html = '';
-      let unitIndex = 0;
-      let firstUncompletedFound = false;
-
-      Object.entries(units).forEach(([unitName, mods]) => {
-        const col = unitColors[unitIndex % unitColors.length];
-        unitIndex++;
-
-        html += `
-          <div class="space-y-6">
-            <!-- Duolingo Unit Banner -->
-            <div class="p-5 rounded-2xl text-white flex items-center justify-between gap-4" style="background-color: ${col.bg}; border-bottom: 5px solid ${col.border};">
-              <div>
-                <div class="text-xs font-black uppercase tracking-widest opacity-90">
-                  ${mods[0].grade === '7' ? 'Gymnasium Klasse 7' : 'Basiswissen Klasse 6'}
-                </div>
-                <h2 class="text-lg sm:text-xl font-black mt-0.5">${unitName}</h2>
-              </div>
-              <span class="text-2xl sm:text-3xl shrink-0">${mods[0].icon}</span>
-            </div>
-
-            <!-- Winding Stepped Nodes -->
-            <div class="flex flex-col items-center space-y-6 py-2 overflow-x-clip">
-        `;
-
-        mods.forEach((mod, idx) => {
-          const isCompleted = appState.stats.completedModules.includes(mod.id);
-          const isNextUp = !isCompleted && !firstUncompletedFound;
-          if (isNextUp) firstUncompletedFound = true;
-
-          const offset = baseOffsets[idx % baseOffsets.length];
-          let nodeClass = 'pending';
-          if (isCompleted) nodeClass = 'completed';
-          else if (isNextUp) nodeClass = mod.grade === '7' ? 'active-7' : 'active-6';
-
-          html += `
-            <div class="flex flex-col items-center relative" style="transform: translateX(${offset}px);">
-              ${isNextUp ? `
-                <div class="start-bubble mb-2 px-3.5 py-1 rounded-xl font-black text-xs uppercase tracking-wider border-2 shadow-sm" style="background-color: var(--bg-card); border-color: var(--border-color); color: ${mod.grade === '7' ? 'var(--duo-green)' : 'var(--duo-blue)'};">
-                  START
-                </div>
-              ` : ''}
-
-              <button onclick="startModule('${mod.id}')" class="path-node ${nodeClass}" title="${mod.title}">
-                <span>${isCompleted ? '👑' : mod.icon}</span>
-              </button>
-
-              <div onclick="startModule('${mod.id}')" class="mt-2.5 max-w-[230px] sm:max-w-[250px] text-center cursor-pointer px-3 py-1.5 rounded-xl border transition" style="background-color: var(--bg-card); border-color: var(--border-color);">
-                <div class="text-xs font-black leading-tight">${mod.title}</div>
-                <div class="text-[11px] font-bold mt-0.5" style="color: var(--text-muted);">${mod.questions.length} Übungen</div>
-              </div>
-            </div>
-          `;
-        });
-
-        html += `</div></div>`;
-      });
-
-      container.innerHTML = html;
-    }
-
-    function renderMistakesView() {
-      const container = document.getElementById('mistakesListContainer');
-      const startBtn = document.getElementById('startMistakeDrillBtn');
-
-      if (appState.mistakes.length === 0) {
-        startBtn.disabled = true;
-        container.innerHTML = `
-          <div class="md:col-span-2 duo-card p-8 text-center space-y-2">
-            <div class="text-4xl">🎉</div>
-            <h3 class="text-lg font-black">Keine offenen Schwachstellen!</h3>
-            <p class="text-sm font-bold" style="color: var(--text-muted);">Alle bisherigen Aufgaben wurden gemeistert. Starte eine neue Einheit im Lernpfad!</p>
-          </div>
-        `;
-        return;
-      }
-
-      startBtn.disabled = false;
-      container.innerHTML = appState.mistakes.map((m, idx) => `
-        <div class="duo-card p-5 space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-black uppercase px-2.5 py-1 rounded-lg" style="background-color: var(--duo-red-bg); color: var(--duo-red);">
-              ${escapeHtml(m.topic || 'Wiederholung')} · ${m.count || 1}×
-            </span>
-            <button onclick="removeMistake(${idx})" class="text-xs font-extrabold underline cursor-pointer" style="color: var(--text-muted);">
-              Als gelernt markieren
-            </button>
-          </div>
-          <p class="font-extrabold text-sm leading-snug">${escapeHtml(m.prompt)}</p>
-          <p class="text-xs font-bold" style="color: var(--text-muted);">
-            Deine Antwort: <span style="color: var(--duo-red);">${escapeHtml(m.userAnswer || '—')}</span> · Richtige Lösung: <span style="color: var(--duo-green-text);">${escapeHtml(m.correctAnswer || '')}</span>
-          </p>
+  <!-- ==================== MODAL 3: TRAINING ARCADE GAME MODAL (12 SPIELE) ==================== -->
+  <div id="gameModal" class="hidden fixed inset-0 z-50 flex flex-col" style="background-color: var(--bg-page);">
+    <div class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-4 safe-top border-b-2" style="border-color: var(--border-color);">
+      <div class="flex items-center gap-3">
+        <button onclick="closeTrainingGame()" class="w-10 h-10 rounded-xl border-2 flex items-center justify-center text-xl font-black cursor-pointer" style="border-color: var(--border-color);">✕</button>
+        <div>
+          <div id="gameModalTitle" class="font-black text-base sm:text-lg">Sprachtraining</div>
+          <div id="gameModalSubtitle" class="text-xs font-bold" style="color: var(--text-muted);">Runde 1 / 8</div>
         </div>
-      `).join('');
-    }
-
-    function renderAdminStats() {
-      const solved = appState.stats.solved || 0;
-      const correct = appState.stats.correct || 0;
-      const acc = solved > 0 ? Math.round((correct / solved) * 100) : 0;
-
-      const comp7 = appState.stats.completedModules.filter(id => id.startsWith('k7-')).length;
-      const comp6 = appState.stats.completedModules.filter(id => id.startsWith('k6-')).length;
-
-      document.getElementById('statAccuracy').textContent = `${acc}%`;
-      document.getElementById('statSolved').textContent = solved;
-      document.getElementById('statMod7').textContent = `${comp7} / 12`;
-      document.getElementById('statMod6').textContent = `${comp6} / 8`;
-
-      const summaryBox = document.getElementById('adminMistakeSummary');
-      if (appState.mistakes.length === 0) {
-        summaryBox.innerHTML = `<div class="p-3.5 rounded-xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-muted);">Keine offenen Schwachstellen im Fehlerprotokoll.</div>`;
-      } else {
-        summaryBox.innerHTML = appState.mistakes.map(m => `
-          <div class="p-3.5 rounded-xl border" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
-            <strong>${escapeHtml(m.topic)}:</strong> ${escapeHtml(m.rule || '')}
-            <span style="color: var(--text-muted);">(${m.count || 1}×): „${escapeHtml(m.prompt)}“ → Schüler: <em>${escapeHtml(m.userAnswer || '')}</em></span>
-          </div>
-        `).join('');
-      }
-    }
-
-    function renderBugLogs() {
-      const container = document.getElementById('bugLogsContainer');
-      if (!appState.bugLogs || appState.bugLogs.length === 0) {
-        container.innerHTML = `<div class="p-4 rounded-xl border text-sm font-bold" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-muted);">Keine gemeldeten Aufgaben oder Fehler vorhanden.</div>`;
-        return;
-      }
-      container.innerHTML = appState.bugLogs.map(b => `
-        <div class="p-4 rounded-xl border space-y-1" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-black text-sm" style="color: var(--duo-red);">${escapeHtml(b.title)}</span>
-            <span class="text-xs font-bold" style="color: var(--text-muted);">${escapeHtml(b.timestamp || '')}</span>
-          </div>
-          <p class="text-xs font-bold break-words">${escapeHtml(b.detail)}</p>
-          ${b.hint ? `<p class="text-xs font-semibold" style="color: var(--text-muted);">Hinweis: ${escapeHtml(b.hint)}</p>` : ''}
-        </div>
-      `).join('');
-    }
-
-    // 6. INTERACTIVE DUOLINGO QUIZ ARENA
-    function startModule(moduleId) {
-      const mod = MODULES.find(m => m.id === moduleId);
-      if (!mod) return;
-      launchLessonSession({
-        moduleId: mod.id,
-        title: mod.title,
-        questions: JSON.parse(JSON.stringify(mod.questions)),
-        isMistakeMode: false
-      });
-    }
-
-    function startMistakeSession() {
-      if (appState.mistakes.length === 0) return;
-      const drillQuestions = appState.mistakes.map(m => ({
-        type: 'gap',
-        topic: m.topic || 'Fehlertraining',
-        prompt: m.prompt,
-        answer: m.correctAnswer,
-        rule: m.rule || 'Wiederhole die Regel sorgfältig.',
-        mistakeRefPrompt: m.prompt
-      }));
-      launchLessonSession({
-        moduleId: null,
-        title: 'Fehlertraining',
-        questions: drillQuestions,
-        isMistakeMode: true
-      });
-    }
-
-    function launchLessonSession({ moduleId, title, questions, isMistakeMode }) {
-      activeSession = {
-        moduleId,
-        title,
-        questions,
-        index: 0,
-        sessionXP: 0,
-        answered: false,
-        selectedOption: null,
-        wordSelection: [],
-        isMistakeMode
-      };
-      document.getElementById('lessonModal').classList.remove('hidden');
-      renderCurrentQuestion();
-    }
-
-    function closeLessonModal() {
-      document.getElementById('lessonModal').classList.add('hidden');
-      activeSession = null;
-      renderAll();
-    }
-
-    function renderCurrentQuestion() {
-      if (!activeSession) return;
-      const q = activeSession.questions[activeSession.index];
-      const total = activeSession.questions.length;
-      const pct = Math.max(8, Math.round((activeSession.index / total) * 100));
-
-      document.getElementById('lessonProgressBar').style.width = `${pct}%`;
-      document.getElementById('lessonSessionXP').textContent = `+${activeSession.sessionXP}`;
-      document.getElementById('questionTopicTag').textContent = `${activeSession.title} · ${q.topic || 'Übung'}`;
-      document.getElementById('questionPromptText').textContent = q.prompt;
-
-      const footer = document.getElementById('lessonFooter');
-      footer.style.backgroundColor = 'var(--bg-page)';
-      footer.style.borderColor = 'var(--border-color)';
-      document.getElementById('feedbackIcon').classList.add('hidden');
-      document.getElementById('feedbackHeadline').textContent = '';
-      document.getElementById('feedbackExplanation').textContent = '';
-
-      const actionBtn = document.getElementById('lessonActionBtn');
-      actionBtn.textContent = 'Prüfen';
-      actionBtn.className = 'duo-btn duo-btn-green min-w-[180px] text-base uppercase tracking-wider shrink-0';
-
-      activeSession.answered = false;
-      activeSession.selectedOption = null;
-      activeSession.wordSelection = [];
-
-      const mcBox = document.getElementById('mcOptionsContainer');
-      const gapBox = document.getElementById('gapFillContainer');
-      const wordBox = document.getElementById('wordBankContainer');
-
-      mcBox.classList.add('hidden');
-      gapBox.classList.add('hidden');
-      wordBox.classList.add('hidden');
-
-      if (q.type === 'mc') {
-        mcBox.classList.remove('hidden');
-        mcBox.innerHTML = q.options.map((opt, idx) => `
-          <button type="button" id="mcOpt-${idx}" onclick="selectMcOption(${idx})" class="duo-choice">
-            <span class="w-8 h-8 rounded-lg border-2 flex items-center justify-center text-xs font-black shrink-0" style="border-color: var(--border-color);">
-              ${idx + 1}
-            </span>
-            <span>${escapeHtml(opt)}</span>
-          </button>
-        `).join('');
-      } else if (q.type === 'gap') {
-        gapBox.classList.remove('hidden');
-        const inp = document.getElementById('gapAnswerInput');
-        inp.value = '';
-        inp.disabled = false;
-        setTimeout(() => inp.focus(), 80);
-      } else if (q.type === 'words') {
-        wordBox.classList.remove('hidden');
-        const shuffled = [...q.words].sort(() => Math.random() - 0.5);
-        activeSession.shuffledWords = shuffled;
-        renderWordBank();
-      }
-    }
-
-    function selectMcOption(idx) {
-      if (!activeSession || activeSession.answered) return;
-      activeSession.selectedOption = idx;
-      const q = activeSession.questions[activeSession.index];
-      q.options.forEach((_, i) => {
-        document.getElementById(`mcOpt-${i}`).classList.toggle('selected', i === idx);
-      });
-    }
-
-    function insertUmlaut(char) {
-      const inp = document.getElementById('gapAnswerInput');
-      if (!inp || inp.disabled) return;
-      const start = inp.selectionStart || inp.value.length;
-      const end = inp.selectionEnd || inp.value.length;
-      inp.value = inp.value.slice(0, start) + char + inp.value.slice(end);
-      inp.focus();
-      inp.setSelectionRange(start + 1, start + 1);
-    }
-
-    function renderWordBank() {
-      const assembledBox = document.getElementById('assembledSentenceBox');
-      const poolBox = document.getElementById('wordPoolBox');
-
-      if (activeSession.wordSelection.length === 0) {
-        assembledBox.innerHTML = `<span class="text-sm font-bold" style="color: var(--text-light);">Tippe auf die Wortbausteine unten...</span>`;
-      } else {
-        assembledBox.innerHTML = activeSession.wordSelection.map((wordIdx, pos) => `
-          <button type="button" onclick="removeWordFromSentence(${pos})" class="word-pill">
-            ${escapeHtml(activeSession.shuffledWords[wordIdx])}
-          </button>
-        `).join('');
-      }
-
-      poolBox.innerHTML = activeSession.shuffledWords.map((word, idx) => {
-        const isUsed = activeSession.wordSelection.includes(idx);
-        return `
-          <button type="button" onclick="addWordToSentence(${idx})" class="word-pill ${isUsed ? 'used' : ''}">
-            ${escapeHtml(word)}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function addWordToSentence(wordIdx) {
-      if (!activeSession || activeSession.answered) return;
-      if (!activeSession.wordSelection.includes(wordIdx)) {
-        activeSession.wordSelection.push(wordIdx);
-        renderWordBank();
-      }
-    }
-
-    function removeWordFromSentence(pos) {
-      if (!activeSession || activeSession.answered) return;
-      activeSession.wordSelection.splice(pos, 1);
-      renderWordBank();
-    }
-
-    function handleCheckOrNext() {
-      if (!activeSession) return;
-      if (!activeSession.answered) {
-        evaluateCurrentAnswer();
-      } else {
-        advanceToNextQuestion();
-      }
-    }
-
-    function evaluateCurrentAnswer() {
-      const q = activeSession.questions[activeSession.index];
-      let isCorrect = false;
-      let userAnswerText = '';
-      let correctAnswerText = '';
-
-      if (q.type === 'mc') {
-        if (activeSession.selectedOption === null) return;
-        isCorrect = activeSession.selectedOption === q.correct;
-        userAnswerText = q.options[activeSession.selectedOption];
-        correctAnswerText = q.options[q.correct];
-
-        q.options.forEach((_, idx) => {
-          const btn = document.getElementById(`mcOpt-${idx}`);
-          btn.disabled = true;
-          btn.classList.remove('selected');
-          if (idx === q.correct) btn.classList.add('correct');
-          else if (idx === activeSession.selectedOption && !isCorrect) btn.classList.add('wrong');
-        });
-      } else if (q.type === 'gap') {
-        const inp = document.getElementById('gapAnswerInput');
-        userAnswerText = inp.value.trim();
-        if (!userAnswerText) return;
-        inp.disabled = true;
-        correctAnswerText = q.answer;
-        const valid = [q.answer, ...(q.altAnswers || [])].map(s => s.trim().toLowerCase());
-        isCorrect = valid.includes(userAnswerText.toLowerCase());
-      } else if (q.type === 'words') {
-        if (activeSession.wordSelection.length === 0) return;
-        userAnswerText = activeSession.wordSelection.map(i => activeSession.shuffledWords[i]).join(' ');
-        correctAnswerText = q.answer;
-        isCorrect = userAnswerText.trim() === q.answer.trim();
-      }
-
-      activeSession.answered = true;
-      appState.stats.solved = (appState.stats.solved || 0) + 1;
-
-      const footer = document.getElementById('lessonFooter');
-      const icon = document.getElementById('feedbackIcon');
-      const headline = document.getElementById('feedbackHeadline');
-      const explanation = document.getElementById('feedbackExplanation');
-      const actionBtn = document.getElementById('lessonActionBtn');
-
-      icon.classList.remove('hidden');
-      icon.classList.add('flex');
-
-      if (isCorrect) {
-        appState.stats.correct = (appState.stats.correct || 0) + 1;
-        appState.xp = (appState.xp || 0) + 15;
-        activeSession.sessionXP += 15;
-        document.getElementById('lessonSessionXP').textContent = `+${activeSession.sessionXP}`;
-
-        appState.mistakes = appState.mistakes.filter(m => m.prompt !== q.prompt);
-
-        footer.style.backgroundColor = 'var(--duo-green-bg)';
-        footer.style.borderColor = 'var(--duo-green)';
-        icon.textContent = '✓';
-        icon.style.color = 'var(--duo-green)';
-        headline.textContent = ['Ausgezeichnet! +15 XP', 'Genau richtig! +15 XP', 'Starke Leistung! +15 XP'][Math.floor(Math.random() * 3)];
-        headline.style.color = 'var(--duo-green-text)';
-        explanation.textContent = q.rule || '';
-        explanation.style.color = 'var(--text-main)';
-
-        actionBtn.textContent = 'Weiter';
-        actionBtn.className = 'duo-btn duo-btn-green min-w-[180px] text-base uppercase tracking-wider shrink-0';
-      } else {
-        recordMistake({
-          topic: q.topic || activeSession.title,
-          rule: q.rule || '',
-          prompt: q.prompt,
-          userAnswer: userAnswerText,
-          correctAnswer: correctAnswerText
-        });
-
-        footer.style.backgroundColor = 'var(--duo-red-bg)';
-        footer.style.borderColor = 'var(--duo-red)';
-        icon.textContent = '✕';
-        icon.style.color = 'var(--duo-red)';
-        headline.textContent = `Richtige Lösung: ${correctAnswerText}`;
-        headline.style.color = 'var(--duo-red)';
-        explanation.textContent = q.rule || '';
-        explanation.style.color = 'var(--text-main)';
-
-        actionBtn.textContent = 'Verstanden';
-        actionBtn.className = 'duo-btn duo-btn-red min-w-[180px] text-base uppercase tracking-wider shrink-0';
-      }
-
-      persistAndSync();
-    }
-
-    function advanceToNextQuestion() {
-      if (!activeSession) return;
-      activeSession.index++;
-      if (activeSession.index < activeSession.questions.length) {
-        renderCurrentQuestion();
-      } else {
-        document.getElementById('lessonProgressBar').style.width = '100%';
-        if (activeSession.moduleId && !appState.stats.completedModules.includes(activeSession.moduleId)) {
-          appState.stats.completedModules.push(activeSession.moduleId);
-          appState.xp += 25;
-        }
-        persistAndSync();
-        closeLessonModal();
-      }
-    }
-
-    function recordMistake({ topic, rule, prompt, userAnswer, correctAnswer }) {
-      const existing = appState.mistakes.find(m => m.prompt === prompt);
-      if (existing) {
-        existing.count = (existing.count || 1) + 1;
-        existing.userAnswer = userAnswer;
-        existing.timestamp = new Date().toISOString();
-      } else {
-        appState.mistakes.unshift({
-          topic,
-          rule,
-          prompt,
-          userAnswer,
-          correctAnswer,
-          count: 1,
-          timestamp: new Date().toISOString()
-        });
-      }
-    }
-
-    function removeMistake(idx) {
-      appState.mistakes.splice(idx, 1);
-      persistAndSync();
-      renderAll();
-    }
-
-    function reportCurrentQuestion() {
-      if (!activeSession) return;
-      const q = activeSession.questions[activeSession.index];
-      addBugLog(
-        `Gemeldete Aufgabe · ${activeSession.title}`,
-        `Frage: "${q.prompt}" | Erwartete Antwort: "${q.type === 'mc' ? q.options[q.correct] : q.answer}"`,
-        'Vom Schüler im Unterricht gemeldet'
-      );
-      alert('Danke! Die Aufgabe wurde im Admin-Bug-Log gespeichert.');
-    }
-
-    document.addEventListener('keydown', (e) => {
-      if (!activeSession || document.getElementById('lessonModal').classList.contains('hidden')) return;
-      const q = activeSession.questions[activeSession.index];
-      if (q.type === 'mc' && !activeSession.answered && ['1', '2', '3', '4'].includes(e.key)) {
-        const idx = Number(e.key) - 1;
-        if (idx < q.options.length) selectMcOption(idx);
-      } else if (e.key === 'Enter' && q.type !== 'gap') {
-        e.preventDefault();
-        handleCheckOrNext();
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      renderLearningPath();
-    });
-
-    // 7. GEMINI AI INTEGRATION
-    function getActiveModel() {
-      const sel = document.getElementById('modelSelect').value;
-      if (sel === 'custom') {
-        return (document.getElementById('customModelInput').value || 'gemini-4-hydrogen').trim();
-      }
-      return sel;
-    }
-
-    async function callGeminiAPI(promptText, imagePart = null, forceJson = false) {
-      const apiKey = (localStorage.getItem(STORAGE_KEYS.apiKey) || '').trim();
-      if (!apiKey) {
-        throw new Error('Kein Gemini API-Schlüssel hinterlegt. Bitte unter „Profil & Admin“ eintragen.');
-      }
-
-      const primaryModel = getActiveModel();
-      const systemInstruction = localStorage.getItem(STORAGE_KEYS.systemPrompt) || DEFAULT_SYSTEM_PROMPT;
-
-      const parts = [{ text: promptText }];
-      if (imagePart) {
-        parts.push({ inlineData: imagePart });
-      }
-
-      const payload = {
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.5,
-          ...(forceJson ? { responseMimeType: 'application/json' } : {})
-        }
-      };
-
-      const modelsToTry = [primaryModel, 'gemini-4-hydrogen', 'gemini-3.8-flash'].filter((v, i, a) => a.indexOf(v) === i);
-      let lastErr = null;
-
-      for (const model of modelsToTry) {
-        try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!res.ok) {
-            const errBody = await res.text();
-            throw new Error(`API-Fehler ${res.status}: ${errBody}`);
-          }
-
-          const data = await res.json();
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!text) throw new Error('Leere Antwort von Gemini erhalten.');
-          return { text, usedModel: model };
-        } catch (err) {
-          lastErr = err;
-          addBugLog(`API-Fehler · ${model}`, err.message, model !== modelsToTry[modelsToTry.length - 1] ? 'Fallback genutzt' : 'Endgültiger Fehler');
-        }
-      }
-
-      throw lastErr || new Error('Unbekannter API-Fehler');
-    }
-
-    async function generateAiQuiz() {
-      const topic = document.getElementById('kiTopicInput').value.trim() || 'Deutsche Grammatik Klasse 7';
-      const level = document.getElementById('kiLevelSelect').value;
-      const btn = document.getElementById('generateKiQuizBtn');
-      const status = document.getElementById('kiGenStatus');
-
-      btn.disabled = true;
-      status.textContent = '⏳ KI erstellt interaktive Übungen...';
-
-      const prompt = `Erstelle genau 4 abwechslungsreiche, interaktive Deutsch-Übungen für ein deutsches Gymnasium (Klasse 7) zum Thema "${topic}" auf dem Niveau "${level}".
-Gib ausschließlich ein valides JSON-Array mit 4 Objekten im folgenden Format zurück:
-[
-  {
-    "type": "mc",
-    "topic": "${topic}",
-    "prompt": "Aufgabenstellung oder Lückensatz",
-    "options": ["Richtige Option", "Falsche Option 1", "Falsche Option 2", "Falsche Option 3"],
-    "correct": 0,
-    "rule": "Kurzer, klarer Merksatz zur Erklärung"
-  }
-]`;
-
-      try {
-        const { text } = await callGeminiAPI(prompt, null, true);
-        const cleaned = text.replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(cleaned);
-        if (!Array.isArray(parsed) || parsed.length === 0) {
-          throw new Error('Ungültiges Aufgabenformat erhalten.');
-        }
-
-        const normalized = parsed.map(item => {
-          const correctStr = item.options[item.correct || 0];
-          const shuffledOpts = [...item.options].sort(() => Math.random() - 0.5);
-          return {
-            type: 'mc',
-            topic: item.topic || topic,
-            prompt: item.prompt,
-            options: shuffledOpts,
-            correct: shuffledOpts.indexOf(correctStr),
-            rule: item.rule || ''
-          };
-        });
-
-        status.textContent = '';
-        launchLessonSession({
-          moduleId: null,
-          title: `KI-Training: ${topic}`,
-          questions: normalized,
-          isMistakeMode: false
-        });
-      } catch (err) {
-        status.textContent = `❌ ${err.message}`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function previewUploadedPhoto(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 1400;
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-            else { w = Math.round(w * maxDim / h); h = maxDim; }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-          uploadedPhotoBase64 = dataUrl.split(',')[1];
-          uploadedPhotoMime = 'image/jpeg';
-
-          document.getElementById('fotoPreviewImg').src = dataUrl;
-          document.getElementById('fotoPreviewBox').classList.remove('hidden');
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function analyzeWorkbookPhoto() {
-      if (!uploadedPhotoBase64) {
-        alert('Bitte wähle zuerst ein Foto aus.');
-        return;
-      }
-      const note = document.getElementById('fotoNoteInput').value.trim();
-      const btn = document.getElementById('analyzeFotoBtn');
-      const resultBox = document.getElementById('fotoResultBox');
-
-      btn.disabled = true;
-      resultBox.classList.remove('hidden');
-      resultBox.textContent = '⏳ Foto wird analysiert...';
-
-      const prompt = `Schau dir dieses Foto aus dem Deutsch-Arbeitsheft / Schulheft an. ${note ? 'Frage des Schülers: ' + note : ''}
-Analysiere das Handschriftliche oder die Aufgabenstellung, lobe was schon gut ist, weise auf eventuelle Fehler hin und erkläre die passende Grammatik-/Rechtschreibregel – aber gib keine fertigen Lösungen zum bloßen Abschreiben vor.`;
-
-      try {
-        const { text } = await callGeminiAPI(prompt, { mimeType: uploadedPhotoMime, data: uploadedPhotoBase64 }, false);
-        resultBox.textContent = text;
-      } catch (err) {
-        resultBox.textContent = `❌ Fehler: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    async function analyzeStudentText() {
-      const textType = document.getElementById('textTypeSelect').value;
-      const draft = document.getElementById('studentDraftTextarea').value.trim();
-      if (!draft) {
-        alert('Bitte gib zuerst einen Textentwurf ein.');
-        return;
-      }
-
-      const btn = document.getElementById('analyzeTextBtn');
-      const resultBox = document.getElementById('textResultBox');
-
-      btn.disabled = true;
-      resultBox.classList.remove('hidden');
-      resultBox.textContent = '⏳ Dein Text wird ausgewertet...';
-
-      const prompt = `Bewerte folgenden Schülerentwurf (Klasse 7 Gymnasium) für die Textsorte „${textType}“.
-Strukturiere dein Feedback übersichtlich in 3 Abschnitte:
-1. Das gelingt dir schon gut
-2. Fachliche & sprachliche Hinweise (Zeitform, Aufbau, Ausdruck, Zeichensetzung)
-3. Konkrete Überarbeitungstipps (als Hilfestellung, ohne den gesamten Text neu zu schreiben)
-
-Schülertext:
-"""
-${draft}
-"""`;
-
-      try {
-        const { text } = await callGeminiAPI(prompt, null, false);
-        resultBox.textContent = text;
-      } catch (err) {
-        resultBox.textContent = `❌ Fehler: ${err.message}`;
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    // 8. ADMIN & FIREBASE CLOUD SYNC
-    function unlockAdmin() {
-      const entered = document.getElementById('adminPinInput').value.trim();
-      const savedPin = localStorage.getItem(STORAGE_KEYS.adminPin) || '1234';
-      if (entered === savedPin) {
-        isAdminUnlocked = true;
-        document.getElementById('adminPinInput').value = '';
-        document.getElementById('adminLockedBanner').classList.add('hidden');
-        document.getElementById('adminUnlockedContainer').classList.remove('hidden');
-        renderAll();
-      } else {
-        alert('Falscher Admin-PIN!');
-      }
-    }
-
-    function lockAdmin() {
-      isAdminUnlocked = false;
-      document.getElementById('adminLockedBanner').classList.remove('hidden');
-      document.getElementById('adminUnlockedContainer').classList.add('hidden');
-    }
-
-    function toggleCustomModelInput() {
-      const isCustom = document.getElementById('modelSelect').value === 'custom';
-      document.getElementById('customModelInput').classList.toggle('hidden', !isCustom);
-    }
-
-    function saveAdminSettings() {
-      const apiKey = document.getElementById('apiKeyInput').value.trim();
-      const model = document.getElementById('modelSelect').value;
-      const customModel = document.getElementById('customModelInput').value.trim();
-      const fbUrl = document.getElementById('firebaseUrlInput').value.trim();
-      const newPin = document.getElementById('newPinInput').value.trim();
-
-      localStorage.setItem(STORAGE_KEYS.apiKey, apiKey);
-      localStorage.setItem(STORAGE_KEYS.model, model);
-      localStorage.setItem(STORAGE_KEYS.customModel, customModel);
-      localStorage.setItem(STORAGE_KEYS.firebaseUrl, fbUrl);
-
-      if (newPin && newPin.length >= 4) {
-        localStorage.setItem(STORAGE_KEYS.adminPin, newPin);
-        document.getElementById('newPinInput').value = '';
-      }
-
-      updateSyncIndicators();
-      const box = document.getElementById('adminTestResult');
-      box.classList.remove('hidden');
-      box.style.backgroundColor = 'var(--duo-green-bg)';
-      box.style.borderColor = 'var(--duo-green)';
-      box.style.color = 'var(--duo-green-text)';
-      box.textContent = '✅ Einstellungen erfolgreich gespeichert!';
-
-      if (fbUrl) {
-        pushToFirebase();
-      }
-    }
-
-    async function testGeminiConnection() {
-      saveAdminSettings();
-      const box = document.getElementById('adminTestResult');
-      box.classList.remove('hidden');
-      box.style.backgroundColor = 'var(--bg-subtle)';
-      box.style.borderColor = 'var(--border-color)';
-      box.style.color = 'var(--text-main)';
-      box.textContent = '⏳ Teste Verbindung zu Gemini...';
-
-      try {
-        const { usedModel } = await callGeminiAPI('Antworte exakt mit: OK', null, false);
-        box.style.backgroundColor = 'var(--duo-green-bg)';
-        box.style.borderColor = 'var(--duo-green)';
-        box.style.color = 'var(--duo-green-text)';
-        box.textContent = `✅ Verbindung zum DeutschCoach erfolgreich! (Aktives Modell: ${usedModel})`;
-      } catch (err) {
-        box.style.backgroundColor = 'var(--duo-red-bg)';
-        box.style.borderColor = 'var(--duo-red)';
-        box.style.color = 'var(--duo-red)';
-        box.textContent = `❌ Verbindung fehlgeschlagen: ${err.message}`;
-      }
-    }
-
-    function saveSystemPrompt() {
-      const val = document.getElementById('systemPromptTextarea').value.trim();
-      localStorage.setItem(STORAGE_KEYS.systemPrompt, val || DEFAULT_SYSTEM_PROMPT);
-      alert('System-Prompt gespeichert!');
-    }
-
-    function resetSystemPrompt() {
-      document.getElementById('systemPromptTextarea').value = DEFAULT_SYSTEM_PROMPT;
-      localStorage.setItem(STORAGE_KEYS.systemPrompt, DEFAULT_SYSTEM_PROMPT);
-    }
-
-    function getCleanFirebaseProfileEndpoint() {
-      const rawUrl = (localStorage.getItem(STORAGE_KEYS.firebaseUrl) || '').trim();
-      const profileId = (localStorage.getItem(STORAGE_KEYS.profileId) || 'SCHUELER-7G').trim();
-      if (!rawUrl || !profileId) return null;
-      const base = rawUrl.replace(/\/+$/, '');
-      return `${base}/profiles/${encodeURIComponent(profileId)}.json`;
-    }
-
-    async function activateProfileCode() {
-      const code = document.getElementById('profileCodeInput').value.trim().toUpperCase();
-      if (!code) {
-        alert('Bitte einen gültigen Profilcode eingeben (z. B. DANIEL-7G-11).');
-        return;
-      }
-      localStorage.setItem(STORAGE_KEYS.profileId, code);
-      document.getElementById('profileCodeInput').value = code;
-      updateAllProfileText(code);
-
-      await pullFromFirebase(true);
-    }
-
-    function saveStateLocal() {
-      appState.updatedAt = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEYS.state, JSON.stringify(appState));
-    }
-
-    async function persistAndSync() {
-      saveStateLocal();
-      await pushToFirebase();
-    }
-
-    async function pushToFirebase() {
-      const endpoint = getCleanFirebaseProfileEndpoint();
-      if (!endpoint) return;
-      try {
-        await fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(appState)
-        });
-        updateSyncIndicators();
-      } catch (err) {
-        console.warn('Firebase push failed:', err);
-      }
-    }
-
-    async function pullFromFirebase(showFeedback = false) {
-      const endpoint = getCleanFirebaseProfileEndpoint();
-      if (!endpoint) {
-        if (showFeedback) alert('Profilcode lokal aktiviert (noch keine Firebase-URL hinterlegt).');
-        renderAll();
-        return;
-      }
-
-      try {
-        const res = await fetch(endpoint);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const cloudData = await res.json();
-
-        if (cloudData && typeof cloudData === 'object') {
-          appState = mergeStateWithDefaults(cloudData);
-          saveStateLocal();
-          if (showFeedback) alert(`✅ Cloud-Profil geladen (${appState.xp} XP).`);
-        } else {
-          await pushToFirebase();
-          if (showFeedback) alert('✅ Neues Cloud-Profil in Firebase angelegt!');
-        }
-        renderAll();
-      } catch (err) {
-        console.warn('Firebase pull failed:', err);
-        if (showFeedback) alert(`⚠️ Cloud-Sync Fehler: ${err.message}`);
-      }
-    }
-
-    function addBugLog(title, detail, hint = '') {
-      appState.bugLogs = appState.bugLogs || [];
-      appState.bugLogs.unshift({
-        title,
-        detail,
-        hint,
-        timestamp: new Date().toLocaleString('de-DE')
-      });
-      if (appState.bugLogs.length > 30) appState.bugLogs.length = 30;
-      persistAndSync();
-      renderBugLogs();
-    }
-
-    function clearBugLogs() {
-      appState.bugLogs = [];
-      persistAndSync();
-      renderBugLogs();
-    }
-
-    function copyBugLogs() {
-      const report = JSON.stringify(appState.bugLogs, null, 2);
-      navigator.clipboard?.writeText(report);
-      alert('Bug-Log in die Zwischenablage kopiert!');
-    }
-
-    function exportBackupJson() {
-      const profileId = localStorage.getItem(STORAGE_KEYS.profileId) || 'SCHUELER-7G';
-      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `deutschcoach-${profileId}-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    }
-
-    function importBackupJson(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          appState = mergeStateWithDefaults(parsed);
-          await persistAndSync();
-          renderAll();
-          alert('✅ Backup erfolgreich geladen!');
-        } catch (err) {
-          alert('❌ Ungültige JSON-Datei.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    initApp();
-  </script>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div id="gameTimerBadge" class="hidden px-3 py-1.5 rounded-xl border-2 font-black text-sm" style="background-color: var(--duo-orange-bg); border-color: var(--duo-orange); color: var(--duo-orange);">⏱️ 60s</div>
+        <div id="gameLivesBadge" class="hidden px-3 py-1.5 rounded-xl border-2 font-black text-sm" style="background-color: var(--duo-red-bg); border-color: var(--duo-red); color: var(--duo-red);">❤️❤️❤️</div>
+        <div class="px-3 py-1.5 rounded-xl border-2 font-black text-sm" style="background-color: var(--duo-blue-bg); border-color: var(--duo-blue); color: var(--duo-blue);">⚡ <span id="gameSessionXP">+0</span></div>
+      </div>
+    </div>
+
+    <div id="gameStageContainer" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 max-w-3xl w-full mx-auto flex flex-col justify-center"></div>
+  </div>
+
+  <!-- ==================== MODULARE SKRIPTE (8 DATEIEN) ==================== -->
+  <script src="curriculum.js"></script>
+  <script src="training-data.js"></script>
+  <script src="wortschatz-part1.js"></script>
+  <script src="wortschatz-part2.js"></script>
+  <script src="games.js"></script>
+  <script src="engine.js"></script>
 </body>
 </html>
