@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>DeutschCoach · Gymnasium Kl. 6 & 7</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link href="[https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap](https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap)" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -52,6 +52,22 @@
           <span class="nav-label">PROFIL & ADMIN</span>
         </button>
       </nav>
+
+      <!-- Unten links: Hell-/Dunkelmodus & Aktives Profil -->
+      <div class="sidebar-footer">
+        <button type="button" class="sidebar-theme-btn" id="sidebar-theme-btn" onclick="toggleDarkMode()">
+          <span class="theme-btn-icon" id="sidebar-theme-icon">🌙</span>
+          <span class="theme-btn-label" id="sidebar-theme-label">DUNKELMODUS</span>
+        </button>
+
+        <div class="sidebar-profile-card" onclick="switchTab('profil')" role="button" tabindex="0" title="Profil & Sync öffnen">
+          <span class="sidebar-profile-avatar">👤</span>
+          <div class="sidebar-profile-meta">
+            <div class="sidebar-profile-code profile-code-display">SCHUELER-7G</div>
+            <div class="sidebar-profile-status" id="sidebar-sync-label">• Lokal aktiv</div>
+          </div>
+        </div>
+      </div>
     </aside>
 
     <!-- Mittlerer Hauptbereich -->
@@ -63,7 +79,10 @@
           <span class="mobile-brand-name">DeutschCoach</span>
         </div>
         <div class="mobile-pills">
-          <button class="stat-chip chip-profile" id="mobile-profile-btn" onclick="switchTab('profil')">
+          <button type="button" class="stat-chip" onclick="toggleDarkMode()" title="Hell-/Dunkelmodus">
+            <span class="mobile-theme-icon">🌙</span>
+          </button>
+          <button type="button" class="stat-chip chip-profile" id="mobile-profile-btn" onclick="switchTab('profil')">
             👤 <span class="profile-code-display">SCHUELER-7G</span>
           </button>
           <div class="stat-chip chip-streak">🔥 <span class="streak-display">1</span></div>
@@ -79,7 +98,7 @@
     <aside class="right-sidebar" aria-label="Fortschritt und Synchronisation">
       <!-- Obere Status-Pills -->
       <div class="top-stats-bar">
-        <button class="stat-chip chip-profile" id="header-profile-btn" onclick="switchTab('profil')" title="Profil wechseln">
+        <button type="button" class="stat-chip chip-profile" id="header-profile-btn" onclick="switchTab('profil')" title="Profil wechseln">
           <span>👤</span>
           <span class="profile-code-display">SCHUELER-7G</span>
         </button>
@@ -127,7 +146,7 @@
           <span class="pill-badge pill-gray" id="weakness-count-pill">0 offen</span>
         </div>
         <p class="widget-desc" id="weakness-radar-text">Alle bisherigen Aufgaben sitzen sicher!</p>
-        <button class="duo-btn btn-coral-soft w-full" id="weakness-practice-btn" onclick="startWeaknessDrill()">
+        <button type="button" class="duo-btn btn-coral-soft w-full" id="weakness-practice-btn" onclick="startWeaknessDrill()">
           Fehler gezielt üben
         </button>
       </section>
@@ -142,10 +161,10 @@
           Fortschritt wird automatisch unter <strong class="profile-code-display">SCHUELER-7G</strong> gespeichert.
         </p>
         <div class="widget-action-row">
-          <button class="duo-btn btn-outline flex-1" id="btn-sync-now" onclick="syncNow()">
+          <button type="button" class="duo-btn btn-outline flex-1" id="btn-sync-now" onclick="syncNow()">
             🔄 Jetzt abgleichen
           </button>
-          <button class="duo-btn btn-outline btn-icon-only" onclick="switchTab('profil')" title="Sync-Einstellungen">
+          <button type="button" class="duo-btn btn-outline btn-icon-only" onclick="switchTab('profil')" title="Sync-Einstellungen">
             ⚙️
           </button>
         </div>
@@ -155,31 +174,31 @@
 
   <!-- Untere Navigation (nur Smartphone) -->
   <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
-    <button class="mobile-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
+    <button type="button" class="mobile-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
       <span>🗺️</span>
       <small>Pfad</small>
     </button>
-    <button class="mobile-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
+    <button type="button" class="mobile-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
       <span>🗂️</span>
       <small>Wörter</small>
     </button>
-    <button class="mobile-nav-item" data-tab="training" onclick="switchTab('training')">
+    <button type="button" class="mobile-nav-item" data-tab="training" onclick="switchTab('training')">
       <span>🎮</span>
       <small>Spiele</small>
     </button>
-    <button class="mobile-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
+    <button type="button" class="mobile-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
       <span>📖</span>
       <small>Theorie</small>
     </button>
-    <button class="mobile-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
+    <button type="button" class="mobile-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
       <span>🎯</span>
       <small>Fehler</small>
     </button>
-    <button class="mobile-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
+    <button type="button" class="mobile-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
       <span>🤖</span>
       <small>KI</small>
     </button>
-    <button class="mobile-nav-item" data-tab="profil" onclick="switchTab('profil')">
+    <button type="button" class="mobile-nav-item" data-tab="profil" onclick="switchTab('profil')">
       <span>⚙️</span>
       <small>Profil</small>
     </button>
@@ -190,13 +209,13 @@
     <div class="modal-card modal-theory">
       <div class="modal-top">
         <span class="pill-badge pill-blue" id="theory-modal-badge">Klasse 7 · Grammatik</span>
-        <button class="modal-close-btn" onclick="closeTheoryModal()" aria-label="Schließen">✕</button>
+        <button type="button" class="modal-close-btn" onclick="closeTheoryModal()" aria-label="Schließen">✕</button>
       </div>
       <h2 class="modal-title" id="theory-modal-title">Thema</h2>
       <div id="theory-modal-body" class="theory-modal-content"></div>
       <div class="modal-footer">
-        <button class="duo-btn btn-outline" onclick="closeTheoryModal()">Schließen</button>
-        <button class="duo-btn btn-green" id="theory-start-btn">Übung starten 🚀</button>
+        <button type="button" class="duo-btn btn-outline" onclick="closeTheoryModal()">Schließen</button>
+        <button type="button" class="duo-btn btn-green" id="theory-start-btn">Übung starten 🚀</button>
       </div>
     </div>
   </div>
@@ -205,7 +224,7 @@
   <div id="exercise-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-exercise">
       <div class="exercise-top-bar">
-        <button class="modal-close-btn" onclick="closeExerciseModal()" title="Übung abbrechen">✕</button>
+        <button type="button" class="modal-close-btn" onclick="closeExerciseModal()" title="Übung abbrechen">✕</button>
         <div class="exercise-progress-track">
           <div class="exercise-progress-fill" id="exercise-progress-bar" style="width: 0%;"></div>
         </div>
@@ -217,8 +236,8 @@
       <div id="exercise-feedback" class="exercise-feedback hidden"></div>
 
       <div class="exercise-footer">
-        <button class="duo-btn btn-outline" id="exercise-hint-btn" onclick="showExerciseHint()">💡 Tipp</button>
-        <button class="duo-btn btn-green" id="exercise-check-btn" onclick="handleExercisePrimaryAction()">Prüfen</button>
+        <button type="button" class="duo-btn btn-outline" id="exercise-hint-btn" onclick="showExerciseHint()">💡 Tipp</button>
+        <button type="button" class="duo-btn btn-green" id="exercise-check-btn" onclick="handleExercisePrimaryAction()">Prüfen</button>
       </div>
     </div>
   </div>
