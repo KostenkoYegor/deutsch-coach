@@ -24,14 +24,14 @@
         <button class="nav-btn" data-view="theorie">📖 Theorie</button>
         <button class="nav-btn" data-view="fehler">🎯 Fehlertraining <span id="error-count-badge" style="margin-left:auto; font-size:0.75rem; padding:2px 7px; border-radius:99px; background:var(--duo-red-bg); color:var(--duo-red);">0</span></button>
         <button class="nav-btn" data-view="werkstatt">🤖 KI-Coach</button>
-        <button class="nav-btn" data-view="profil">⚙️ Profil &amp; Sync</button>
+        <button class="nav-btn" data-view="profil">⚙️ Profil &amp; Admin</button>
       </nav>
     </aside>
 
     <div class="main-column" style="flex:1; min-width:0;">
       <header class="topbar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
         <div style="font-weight:800; font-size:0.9rem; color:var(--muted);">
-          Profil: <strong>SCHUELER-7G</strong> · <span id="cloud-status">☁️ Cloud bereit</span>
+          Profil: <strong>SCHUELER-7G</strong> · <span id="cloud-status">💾 Lokal aktiv</span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <span class="stat-pill" id="header-streak">🔥 1 Tage</span>
@@ -59,73 +59,5 @@
   <script src="wortschatz-part2.js"></script>
   <script src="games.js"></script>
   <script src="engine.js"></script>
-
-  <script>
-    // Firebase Realtime Database Sync-Brücke
-    (function () {
-      const FB_URL = 'https://deutsch-coach-4b692-default-rtdb.europe-west1.firebasedatabase.app/users/SCHUELER-7G.json';
-      const origSaveState = window.saveState;
-
-      async function pushToFirebase() {
-        if (typeof state === 'undefined') return;
-        const badge = document.getElementById('cloud-status');
-        try {
-          const payload = {
-            xp: state.xp,
-            streak: state.streak,
-            dailyXP: state.dailyXP,
-            dailyGoal: state.dailyGoal,
-            lastActiveDate: state.lastActiveDate,
-            completedLessons: state.completedLessons,
-            errorBank: state.errorBank,
-            masteredVocab: state.masteredVocab,
-            gameHighScores: state.gameHighScores,
-            updatedAt: Date.now()
-          };
-          await fetch(FB_URL, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          if (badge) badge.textContent = '☁️ Synchronisiert';
-        } catch (e) {
-          if (badge) badge.textContent = '⚠️ Lokal gespeichert';
-        }
-      }
-
-      async function pullFromFirebase() {
-        if (typeof state === 'undefined') return;
-        const badge = document.getElementById('cloud-status');
-        try {
-          const res = await fetch(FB_URL);
-          if (!res.ok) return;
-          const remote = await res.json();
-          if (!remote) return;
-          state.xp = Math.max(state.xp || 0, remote.xp || 0);
-          state.streak = Math.max(state.streak || 1, remote.streak || 1);
-          state.completedLessons = { ...state.completedLessons, ...(remote.completedLessons || {}) };
-          state.masteredVocab = { ...state.masteredVocab, ...(remote.masteredVocab || {}) };
-          state.gameHighScores = { ...state.gameHighScores, ...(remote.gameHighScores || {}) };
-          if (Array.isArray(remote.errorBank) && remote.errorBank.length > (state.errorBank || []).length) {
-            state.errorBank = remote.errorBank;
-          }
-          if (typeof origSaveState === 'function') origSaveState();
-          if (typeof switchView === 'function') switchView(currentView || 'pfad');
-          if (badge) badge.textContent = '☁️ Synchronisiert';
-        } catch (e) {
-          if (badge) badge.textContent = '⚠️ Offline-Modus';
-        }
-      }
-
-      if (typeof origSaveState === 'function') {
-        window.saveState = function () {
-          origSaveState();
-          pushToFirebase();
-        };
-      }
-
-      window.addEventListener('load', pullFromFirebase);
-    })();
-  </script>
 </body>
 </html>
