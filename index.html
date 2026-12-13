@@ -2,57 +2,231 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>DeutschCoach · Gymnasium Klasse 7</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DeutschCoach · Gymnasium Kl. 6 & 7</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <div class="brand" style="display:flex; align-items:center; gap:10px; margin-bottom:18px;">
-        <div style="width:40px; height:40px; border-radius:12px; background:var(--duo-green); color:#fff; font-weight:900; display:flex; align-items:center; justify-content:center;">DC</div>
-        <div>
-          <div style="font-weight:900; font-size:1.05rem; color:var(--duo-green-text);">DeutschCoach</div>
-          <div style="font-size:0.76rem; color:var(--muted);">Gymnasium · Kl. 7</div>
+  <div class="app-layout">
+    <!-- Linke Seitenleiste (Desktop & iPad) -->
+    <aside class="left-sidebar" aria-label="Hauptnavigation">
+      <div class="brand-header" onclick="switchTab('lernpfad')" role="button" tabindex="0">
+        <div class="brand-logo">DC</div>
+        <div class="brand-text">
+          <div class="brand-title">DeutschCoach</div>
+          <div class="brand-subtitle">Gymnasium · KL. 6 & 7</div>
         </div>
       </div>
 
-      <nav class="nav-list" style="display:flex; flex-direction:column; gap:8px;">
-        <button class="nav-btn active" data-view="pfad">🗺️ Lernpfad</button>
-        <button class="nav-btn" data-view="wortschatz">🗂️ Wortschatz</button>
-        <button class="nav-btn" data-view="training">🎮 Training (12)</button>
-        <button class="nav-btn" data-view="theorie">📖 Theorie</button>
-        <button class="nav-btn" data-view="fehler">🎯 Fehlertraining <span id="error-count-badge" style="margin-left:auto; font-size:0.75rem; padding:2px 7px; border-radius:99px; background:var(--duo-red-bg); color:var(--duo-red);">0</span></button>
-        <button class="nav-btn" data-view="werkstatt">🤖 KI-Coach</button>
-        <button class="nav-btn" data-view="profil">⚙️ Profil &amp; Admin</button>
+      <nav class="side-nav">
+        <button class="side-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
+          <span class="nav-icon">🗺️</span>
+          <span class="nav-label">LERNPFAD</span>
+        </button>
+        <button class="side-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
+          <span class="nav-icon">🗂️</span>
+          <span class="nav-label">WORTSCHATZ</span>
+        </button>
+        <button class="side-nav-item" data-tab="training" onclick="switchTab('training')">
+          <span class="nav-icon">🎮</span>
+          <span class="nav-label">TRAINING</span>
+        </button>
+        <button class="side-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
+          <span class="nav-icon">📖</span>
+          <span class="nav-label">THEORIE</span>
+        </button>
+        <button class="side-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label">FEHLERTRAINING</span>
+          <span class="nav-badge hidden" id="nav-error-badge">0</span>
+        </button>
+        <button class="side-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
+          <span class="nav-icon">🤖</span>
+          <span class="nav-label">KI-COACH</span>
+        </button>
+        <button class="side-nav-item" data-tab="profil" onclick="switchTab('profil')">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">PROFIL & ADMIN</span>
+        </button>
       </nav>
     </aside>
 
-    <div class="main-column" style="flex:1; min-width:0;">
-      <header class="topbar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-        <div style="font-weight:800; font-size:0.9rem; color:var(--muted);">
-          Profil: <strong>SCHUELER-7G</strong> · <span id="cloud-status">💾 Lokal aktiv</span>
+    <!-- Mittlerer Hauptbereich -->
+    <main class="main-stage">
+      <!-- Kompakte Statusleiste für Mobilgeräte -->
+      <div class="mobile-top-bar">
+        <div class="mobile-brand" onclick="switchTab('lernpfad')">
+          <span class="brand-logo-sm">DC</span>
+          <span class="mobile-brand-name">DeutschCoach</span>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <span class="stat-pill" id="header-streak">🔥 1 Tage</span>
-          <span class="stat-pill" id="header-xp">⚡ 0 XP</span>
-          <span class="stat-pill" id="header-level">🏅 Level 1</span>
-          <span class="stat-pill" id="header-daily">🎯 0/100 XP</span>
+        <div class="mobile-pills">
+          <button class="stat-chip chip-profile" id="mobile-profile-btn" onclick="switchTab('profil')">
+            👤 <span class="profile-code-display">SCHUELER-7G</span>
+          </button>
+          <div class="stat-chip chip-streak">🔥 <span class="streak-display">1</span></div>
+          <div class="stat-chip chip-xp">⚡ <span class="xp-display">0</span></div>
         </div>
-      </header>
+      </div>
 
-      <main id="app-main">
-        <section id="view-pfad" class="app-view"><div id="pfad-content"></div></section>
-        <section id="view-wortschatz" class="app-view" style="display:none;"><div id="wortschatz-content"></div></section>
-        <section id="view-training" class="app-view" style="display:none;"><div id="training-content"></div></section>
-        <section id="view-theorie" class="app-view" style="display:none;"><div id="theorie-content"></div></section>
-        <section id="view-fehler" class="app-view" style="display:none;"><div id="fehler-content"></div></section>
-        <section id="view-werkstatt" class="app-view" style="display:none;"><div id="werkstatt-content"></div></section>
-        <section id="view-profil" class="app-view" style="display:none;"><div id="profil-content"></div></section>
-      </main>
+      <!-- Dynamischer Seiteninhalt -->
+      <div id="main-view" class="main-view"></div>
+    </main>
+
+    <!-- Rechte Seitenleiste (Status & Widgets) -->
+    <aside class="right-sidebar" aria-label="Fortschritt und Synchronisation">
+      <!-- Obere Status-Pills -->
+      <div class="top-stats-bar">
+        <button class="stat-chip chip-profile" id="header-profile-btn" onclick="switchTab('profil')" title="Profil wechseln">
+          <span>👤</span>
+          <span class="profile-code-display">SCHUELER-7G</span>
+        </button>
+        <div class="stat-chip chip-streak" title="Aktuelle Lernserie">
+          <span>🔥</span>
+          <span><span class="streak-display">1</span> Tage</span>
+        </div>
+        <div class="stat-chip chip-xp" title="Gesammelte Erfahrungspunkte">
+          <span>⚡</span>
+          <span><span class="xp-display">0</span> XP</span>
+        </div>
+      </div>
+
+      <!-- Widget 1: Tagesziel -->
+      <section class="widget-card">
+        <div class="widget-header">
+          <h3 class="widget-title">🏆 Dein Tagesziel</h3>
+          <span class="pill-badge pill-green" id="daily-goal-pill">0 / 60 XP</span>
+        </div>
+        <div class="daily-goal-row">
+          <div class="goal-bolt-icon">⚡</div>
+          <div class="goal-progress-wrap">
+            <div class="goal-caption" id="daily-goal-caption">Sammle 60 XP pro Tag (4 Übungen)</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="daily-goal-bar" style="width: 4%;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="widget-subgrid">
+          <div class="mini-stat-box">
+            <div class="mini-stat-label">KLASSE 7</div>
+            <div class="mini-stat-value text-green" id="stat-kl7">0 / 12</div>
+          </div>
+          <div class="mini-stat-box">
+            <div class="mini-stat-label">KLASSE 6</div>
+            <div class="mini-stat-value text-blue" id="stat-kl6">0 / 8</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Widget 2: Schwachstellen-Radar -->
+      <section class="widget-card">
+        <div class="widget-header">
+          <h3 class="widget-title">🎯 Schwachstellen-Radar</h3>
+          <span class="pill-badge pill-gray" id="weakness-count-pill">0 offen</span>
+        </div>
+        <p class="widget-desc" id="weakness-radar-text">Alle bisherigen Aufgaben sitzen sicher!</p>
+        <button class="duo-btn btn-coral-soft w-full" id="weakness-practice-btn" onclick="startWeaknessDrill()">
+          Fehler gezielt üben
+        </button>
+      </section>
+
+      <!-- Widget 3: Cloud-Synchronisation -->
+      <section class="widget-card">
+        <div class="widget-header">
+          <h3 class="widget-title">☁️ Cloud-Synchronisation</h3>
+          <span class="pill-badge pill-gray" id="sync-status-pill">• Lokal aktiv</span>
+        </div>
+        <p class="widget-desc" id="sync-status-text">
+          Fortschritt wird automatisch unter <strong class="profile-code-display">SCHUELER-7G</strong> gespeichert.
+        </p>
+        <div class="widget-action-row">
+          <button class="duo-btn btn-outline flex-1" id="btn-sync-now" onclick="syncNow()">
+            🔄 Jetzt abgleichen
+          </button>
+          <button class="duo-btn btn-outline btn-icon-only" onclick="switchTab('profil')" title="Sync-Einstellungen">
+            ⚙️
+          </button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Untere Navigation (nur Smartphone) -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+    <button class="mobile-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
+      <span>🗺️</span>
+      <small>Pfad</small>
+    </button>
+    <button class="mobile-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
+      <span>🗂️</span>
+      <small>Wörter</small>
+    </button>
+    <button class="mobile-nav-item" data-tab="training" onclick="switchTab('training')">
+      <span>🎮</span>
+      <small>Spiele</small>
+    </button>
+    <button class="mobile-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
+      <span>📖</span>
+      <small>Theorie</small>
+    </button>
+    <button class="mobile-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
+      <span>🎯</span>
+      <small>Fehler</small>
+    </button>
+    <button class="mobile-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
+      <span>🤖</span>
+      <small>KI</small>
+    </button>
+    <button class="mobile-nav-item" data-tab="profil" onclick="switchTab('profil')">
+      <span>⚙️</span>
+      <small>Profil</small>
+    </button>
+  </nav>
+
+  <!-- Modal: Theorie & Merkwissen vor der Übung -->
+  <div id="theory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-theory">
+      <div class="modal-top">
+        <span class="pill-badge pill-blue" id="theory-modal-badge">Klasse 7 · Grammatik</span>
+        <button class="modal-close-btn" onclick="closeTheoryModal()" aria-label="Schließen">✕</button>
+      </div>
+      <h2 class="modal-title" id="theory-modal-title">Thema</h2>
+      <div id="theory-modal-body" class="theory-modal-content"></div>
+      <div class="modal-footer">
+        <button class="duo-btn btn-outline" onclick="closeTheoryModal()">Schließen</button>
+        <button class="duo-btn btn-green" id="theory-start-btn">Übung starten 🚀</button>
+      </div>
     </div>
   </div>
 
+  <!-- Modal: Interaktiver Übungs-Player -->
+  <div id="exercise-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-exercise">
+      <div class="exercise-top-bar">
+        <button class="modal-close-btn" onclick="closeExerciseModal()" title="Übung abbrechen">✕</button>
+        <div class="exercise-progress-track">
+          <div class="exercise-progress-fill" id="exercise-progress-bar" style="width: 0%;"></div>
+        </div>
+        <div class="exercise-counter" id="exercise-counter">1 / 8</div>
+      </div>
+
+      <div id="exercise-body" class="exercise-body"></div>
+
+      <div id="exercise-feedback" class="exercise-feedback hidden"></div>
+
+      <div class="exercise-footer">
+        <button class="duo-btn btn-outline" id="exercise-hint-btn" onclick="showExerciseHint()">💡 Tipp</button>
+        <button class="duo-btn btn-green" id="exercise-check-btn" onclick="handleExercisePrimaryAction()">Prüfen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast-Benachrichtigungen -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Skripte in fester Abhängigkeitsreihenfolge -->
   <script src="curriculum.js"></script>
   <script src="training-data.js"></script>
   <script src="wortschatz-part1.js"></script>
