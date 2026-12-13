@@ -1,93 +1,81 @@
 // ============================================================================
-// DeutschCoach · Gymnasium Kl. 6 & 7 — 12 Interaktive Lernspiele
+// Daniel DeutschCoach · 12 Interaktive Lernspiele mit Illustrationen & Audio
 // ============================================================================
 
 (function () {
   "use strict";
 
-  const GAMES_CATALOG = [
-    { id: "artikel", icon: "⚡", title: "Artikel-Blitz", desc: "Bestimme blitzschnell der, die oder das bei anspruchsvollen Nomen.", rounds: 8 },
-    { id: "wortart", icon: "🔤", title: "Wortarten-Jäger", desc: "Ordne Wörter sicher den Wortarten Nomen, Verb, Adjektiv & Co. zu.", rounds: 8 },
-    { id: "bedeutung", icon: "🧠", title: "Vokabel-Duell", desc: "Finde die exakte Bedeutung zu Begriffen aus dem Gymnasium-Wortschatz.", rounds: 8 },
-    { id: "memory", icon: "🃏", title: "Wort-Memory", desc: "Decke 6 zusammengehörige Paare aus Begriff und Erklärung auf.", rounds: 6 },
-    { id: "luecke", icon: "✍️", title: "Lückentext-Meister", desc: "Setze das passende Wort in den unvollständigen Beispielsatz ein.", rounds: 8 },
-    { id: "wahrfalsch", icon: "⚖️", title: "Wahr oder Falsch?", desc: "Prüfe im Sekundentakt, ob die angegebene Bedeutung zum Wort passt.", rounds: 8 },
-    { id: "grammatik", icon: "🎯", title: "Grammatik-Sprint", desc: "Gemischte Prüfungsfragen aus allen 20 Modulen der 6. und 7. Klasse.", rounds: 8 },
-    { id: "konjunktiv", icon: "👑", title: "Konjunktiv & Tempus", desc: "Trainiere indirekte Rede, Konjunktiv I/II und alle sechs Zeitformen.", rounds: 6 },
-    { id: "komma", icon: "✒️", title: "Komma- & Rechtschreib-Profi", desc: "Meistere Relativsätze, Infinitivgruppen und Groß-/Kleinschreibung.", rounds: 6 },
-    { id: "wortfeld", icon: "🔍", title: "Ausdruck & Stil", desc: "Ersetze schwache Allerweltswörter durch präzise Gymnasium-Ausdrücke.", rounds: 8 },
-    { id: "anagramm", icon: "🧩", title: "Buchstaben-Salat", desc: "Entziffere verwürfelte Begriffe mithilfe ihres Beispielsatzes.", rounds: 6 },
-    { id: "endboss", icon: "🏆", title: "Gymnasium-Endboss", desc: "10 Runden Gemischtes Finale aus Wortschatz und Grammatik (+20 XP).", rounds: 10 }
-  ];
-
-  const gameSession = {
-    activeGame: null,
-    round: 0,
-    totalRounds: 8,
-    score: 0,
-    answered: false,
-    currentTask: null,
-    memoryCards: [],
-    flippedIndices: [],
-    matchedPairs: 0,
-    lockBoard: false
-  };
-
+  // --------------------------------------------------------------------------
+  // 1. Hilfsfunktionen & Dynamischer Daten-Zugriff
+  // --------------------------------------------------------------------------
   function esc(str) {
     return String(str ?? "")
-      .replace(/&/g, "\x26amp;")
-      .replace(/</g, "\x26lt;")
-      .replace(/>/g, "\x26gt;")
-      .replace(/"/g, "\x26quot;");
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
   }
 
-  function shuffleArr(arr) {
-    const a = arr.slice();
-    for (let i = a.length - 1; i > 0; i--) {
+  function shuffleArr(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+      [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-    return a;
+    return arr;
   }
 
-  function getVocabPool() {
-    if (Array.isArray(window.ALL_VOCAB) && window.ALL_VOCAB.length > 0) {
-      return window.ALL_VOCAB;
+  function playSfx(type) {
+    if (typeof window.playSoundEffect === "function") {
+      window.playSoundEffect(type);
     }
-    return [
-      { id: "v1", pos: "N", word: "die Erörterung", meaning: "sachliche Untersuchung eines Problems", example: "Wir schreiben eine Erörterung." },
-      { id: "v2", pos: "V", word: "analysieren", meaning: "genau untersuchen und zerlegen", example: "Wir analysieren das Gedicht." },
-      { id: "v3", pos: "ADJ", word: "prägnant", meaning: "kurz und treffend formuliert", example: "Eine prägnante Zusammenfassung." },
-      { id: "v4", pos: "N", word: "das Argument", meaning: "Begründung für eine Behauptung", example: "Ein überzeugendes Argument." }
+  }
+
+  function getFullVocabPool() {
+    const seen = new Set();
+    const out = [];
+    const sources = [
+      typeof VOCAB_PART1 !== "undefined" ? VOCAB_PART1 : null,
+      typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : null,
+      typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : null,
+      typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : null
     ];
+    sources.forEach((src) => {
+      if (!Array.isArray(src)) return;
+      src.forEach((item) => {
+        if (!item || !item.word || !item.meaning) return;
+        const key = String(item.word).trim().toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(item);
+      });
+    });
+    return out;
   }
 
-  function getCurriculumPool(filterKeyword = "") {
-    const rawMods =
+  function getCurriculumMcPool() {
+    const pool = [];
+    const mods =
       (typeof MODULES !== "undefined" && Array.isArray(MODULES) && MODULES) ||
       (typeof CURRICULUM_MODULES !== "undefined" && Array.isArray(CURRICULUM_MODULES) && CURRICULUM_MODULES) ||
       [];
-    const extraBank =
-      (typeof EXTRA_EXERCISES !== "undefined" && EXTRA_EXERCISES) ||
-      (typeof TRAINING_DATA !== "undefined" && TRAINING_DATA) ||
-      {};
 
-    const pool = [];
-    rawMods.forEach((m) => {
+    mods.forEach((m) => {
       const subs = m.subtopics || m.topics || [];
-      subs.forEach((s) => {
-        const matchKey = !filterKeyword || `${m.title} ${s.title}`.toLowerCase().includes(filterKeyword);
-        if (!matchKey) return;
-        const qs = [...(s.seedQuestions || s.questions || []), ...(Array.isArray(extraBank[s.id]) ? extraBank[s.id] : [])];
+      subs.forEach((st) => {
+        const qs = st.seedQuestions || st.questions || [];
         qs.forEach((q) => {
           if (Array.isArray(q.options) && q.options.length >= 2) {
-            const ans = typeof q.correct === "number" ? q.options[q.correct] : (q.answer || q.options[0]);
+            const ans =
+              typeof q.correct === "number" && q.options[q.correct] !== undefined
+                ? String(q.options[q.correct])
+                : String(q.answer || q.correct || q.options[0]);
             pool.push({
-              prompt: q.q || q.question,
-              options: q.options.slice(),
-              answer: String(ans),
-              explanation: q.explanation || "",
-              topic: s.title || m.title
+              topic: st.title || m.title || "Grammatik",
+              prompt: q.q || q.question || q.prompt,
+              options: q.options.map(String),
+              answer: ans,
+              explanation: q.explanation || ""
             });
           }
         });
@@ -96,57 +84,767 @@
     return pool;
   }
 
+  function normalizePosName(pos) {
+    const map = {
+      N: "Nomen",
+      V: "Verb",
+      ADJ: "Adjektiv",
+      ADV: "Adverb",
+      KONJ: "Konjunktion",
+      PRÄP: "Präposition",
+      PHR: "Redewendung"
+    };
+    return map[String(pos || "").toUpperCase()] || "Nomen";
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. Kuratierte Gymnasium-Aufgabenbänke (Kl. 6 & 7) für Spezial-Spiele
+  // --------------------------------------------------------------------------
+  const SPECIAL_BANKS = {
+    konjunktiv: [
+      {
+        topic: "Konjunktiv I (Indirekte Rede)",
+        prompt: "Setze in die indirekte Rede: Tim sagt: „Ich habe keine Zeit.“ → Tim sagt, er ___ keine Zeit.",
+        options: ["habe", "hatte", "hätte", "hat"],
+        answer: "habe",
+        explanation: "In der indirekten Rede verwendet man standardsprachlich den Konjunktiv I (er habe)."
+      },
+      {
+        topic: "Konjunktiv II (Irrealis)",
+        prompt: "Welche Form drückt einen irrealen Wunsch aus? „Wenn ich doch schneller ___!“",
+        options: ["wäre", "bin", "sei", "war"],
+        answer: "wäre",
+        explanation: "Irreale Wunschsätze stehen im Konjunktiv II (wäre)."
+      },
+      {
+        topic: "Plusquamperfekt (Vorzeitigkeit)",
+        prompt: "Nachdem der Schiedsrichter das Spiel ___, jubelten die Fans.",
+        options: ["abgepfiffen hatte", "abpfiff", "abgepfiffen hat", "abpfeifen wird"],
+        answer: "abgepfiffen hatte",
+        explanation: "Nach ‚nachdem‘ im Hauptsatz-Präteritum steht die Vorzeitigkeit im Plusquamperfekt."
+      },
+      {
+        topic: "Futur II (Abgeschlossene Zukunft)",
+        prompt: "Bis morgen Abend ___ Daniel alle Vokabeln gelernt ___.",
+        options: ["wird … haben", "hat … werden", "würde … haben", "ist … worden"],
+        answer: "wird … haben",
+        explanation: "Futur II = werden (Personalform) + Partizip II + haben/sein."
+      },
+      {
+        topic: "Konjunktiv I Ersatzregel",
+        prompt: "Lena behauptet: „Sie gehen ins Stadion.“ (Konjunktiv I = Indikativ) → Lena behauptet, sie ___ ins Stadion.",
+        options: ["gingen", "gehen", "gegangen sind", "ging"],
+        answer: "gingen",
+        explanation: "Wenn Konjunktiv I und Indikativ gleich lauten (sie gehen), weicht man auf Konjunktiv II (sie gingen) aus."
+      },
+      {
+        topic: "Aktiv & Passiv",
+        prompt: "Wandle ins Vorgangspassiv (Präteritum) um: „Der Stürmer schoss das Tor.“",
+        options: [
+          "Das Tor wurde vom Stürmer geschossen.",
+          "Das Tor wird vom Stürmer geschossen.",
+          "Das Tor war vom Stürmer geschossen.",
+          "Das Tor hat der Stürmer geschossen."
+        ],
+        answer: "Das Tor wurde vom Stürmer geschossen.",
+        explanation: "Präteritum Aktiv (schoss) → Präteritum Vorgangspassiv (wurde geschossen)."
+      },
+      {
+        topic: "Konjunktiv II ohne ‚würde‘",
+        prompt: "Welche starke Konjunktiv-II-Form von ‚finden‘ ist stilistisch am besten?",
+        options: ["fände", "würde finden", "fand", "finde"],
+        answer: "fände",
+        explanation: "Bei häufigen starken Verben bevorzugt man im Gymnasium die direkte Konjunktiv-II-Form (fände)."
+      },
+      {
+        topic: "Tempus-Erkennung",
+        prompt: "In welcher Zeitform steht der Satz: „Wir werden das Finale gewinnen“?",
+        options: ["Futur I", "Futur II", "Perfekt", "Präsens"],
+        answer: "Futur I",
+        explanation: "werden + Infinitiv = Futur I."
+      }
+    ],
+    komma: [
+      {
+        topic: "Kommasetzung · Relativsatz",
+        prompt: "Wo fehlt das Komma? „Der Spieler der das Siegtor schoss wurde gefeiert.“",
+        options: [
+          "Der Spieler, der das Siegtor schoss, wurde gefeiert.",
+          "Der Spieler der, das Siegtor schoss, wurde gefeiert.",
+          "Der Spieler, der das Siegtor, schoss wurde gefeiert.",
+          "Der Spieler der das Siegtor schoss, wurde gefeiert."
+        ],
+        answer: "Der Spieler, der das Siegtor schoss, wurde gefeiert.",
+        explanation: "Eingeschobene Relativsätze werden vorne und hinten durch ein Komma eingeschlossen."
+      },
+      {
+        topic: "das oder dass?",
+        prompt: "Wähle die richtige Schreibung: „Ich hoffe, ___ wir am Samstag gewinnen.“",
+        options: ["dass", "das", "daß", "dess"],
+        answer: "dass",
+        explanation: "Hier steht die Konjunktion ‚dass‘ (nicht durch ‚dieses/welches‘ ersetzbar)."
+      },
+      {
+        topic: "Erweiterter Infinitiv mit ‚zu‘",
+        prompt: "Welche Zeichensetzung ist richtig?",
+        options: [
+          "Er versuchte, den Ball ins obere Eck zu schießen.",
+          "Er versuchte den Ball, ins obere Eck zu schießen.",
+          "Er, versuchte den Ball ins obere Eck zu schießen.",
+          "Er versuchte den Ball ins obere Eck, zu schießen."
+        ],
+        answer: "Er versuchte, den Ball ins obere Eck zu schießen.",
+        explanation: "Erweiterte Infinitivgruppen mit ‚zu‘ werden durch ein Komma abgetrennt."
+      },
+      {
+        topic: "Groß- und Kleinschreibung",
+        prompt: "Welche Schreibweise ist korrekt?",
+        options: [
+          "Beim Lesen spannender Bücher vergeht die Zeit schnell.",
+          "Beim lesen spannender Bücher vergeht die Zeit schnell.",
+          "Beim Lesen spannender bücher vergeht die Zeit schnell.",
+          "beim Lesen spannender Bücher vergeht die Zeit schnell."
+        ],
+        answer: "Beim Lesen spannender Bücher vergeht die Zeit schnell.",
+        explanation: "Nach ‚beim‘ (bei dem) wird das Verb nominalisiert und großgeschrieben (beim Lesen)."
+      },
+      {
+        topic: "Getrennt- und Zusammenschreibung",
+        prompt: "Was ist richtig? „Wir müssen heute noch für die Klassenarbeit ___.“",
+        options: ["üben und zusammenarbeiten", "üben und zusammen arbeiten", "Üben und zusammenarbeiten", "üben und Zusammenarbeiten"],
+        answer: "üben und zusammenarbeiten",
+        explanation: "‚zusammenarbeiten‘ bildet eine neue Gesamtbedeutung und wird zusammengeschrieben."
+      },
+      {
+        topic: "Nominalisierte Adjektive",
+        prompt: "Welche Form ist richtig? „Wir wünschen dir alles ___ zum Geburtstag!“",
+        options: ["Gute", "gute", "Gutes", "gutes"],
+        answer: "Gute",
+        explanation: "Nach ‚alles‘ wird das Adjektiv nominalisiert und großgeschrieben: alles Gute."
+      },
+      {
+        topic: "s-Laute (ss oder ß)",
+        prompt: "Nach kurzem Vokal steht Doppel-s. Welches Wort ist richtig geschrieben?",
+        options: ["der Fluss", "der Fluß", "die Straßse", "das Maßs"],
+        answer: "der Fluss",
+        explanation: "‚Fluss‘ hat ein kurzes u → ss. (‚Straße‘ und ‚Maß‘ haben lange Vokale → ß)."
+      },
+      {
+        topic: "Komma bei Konjunktionen",
+        prompt: "Vor welcher Konjunktion steht IMMER ein Komma?",
+        options: ["obwohl", "und", "oder", "sowie"],
+        answer: "obwohl",
+        explanation: "‚obwohl‘ leitet einen untergeordneten Nebensatz ein und verlangt immer ein Komma."
+      }
+    ],
+    ausdruck: [
+      {
+        topic: "Treffende Verben statt ‚sagen‘",
+        prompt: "Ersetze ‚sagen‘ treffend: „Der Zeuge ___ vor Gericht, die Wahrheit gesehen zu haben.“",
+        options: ["beteuerte", "flüsterte leise", "nuschelte", "plapperte"],
+        answer: "beteuerte",
+        explanation: "‚beteuern‘ bedeutet nachdrücklich und ernsthaft versichern – passend für einen Aufsatz."
+      },
+      {
+        topic: "Treffende Verben statt ‚machen‘",
+        prompt: "Ersetze ‚machen‘ im Aufsatz: „Die Wissenschaftler ___ ein wichtiges Experiment ___.“",
+        options: ["führten … durch", "taten … hin", "machten … fertig", "stellten … rum"],
+        answer: "führten … durch",
+        explanation: "‚ein Experiment durchführen‘ ist der präzise schriftsprachliche Ausdruck."
+      },
+      {
+        topic: "Anschauliche Adjektive",
+        prompt: "Welches Adjektiv ersetzt ‚sehr groß‘ am ausdrucksstärksten? „Ein ___ Bauwerk ragte empor.“",
+        options: ["gigantisches", "ziemlich großes", "mega großes", "recht hohes"],
+        answer: "gigantisches",
+        explanation: "‚gigantisch‘ oder ‚gewaltig‘ ersetzt blasse Steigerungen mit ‚sehr‘."
+      },
+      {
+        topic: "Treffende Verben statt ‚gehen‘",
+        prompt: "Wie bewegt sich jemand, der heimlich und leise unterwegs ist?",
+        options: ["schleichen", "stampfen", "stürmen", "schlendern"],
+        answer: "schleichen",
+        explanation: "‚schleichen‘ beschreibt eine leise, vorsichtige Fortbewegung."
+      },
+      {
+        topic: "Argumentieren · Überleitungen",
+        prompt: "Welche Formulierung leitet in einer Erörterung ein Gegenargument elegant ein?",
+        options: [
+          "Demgegenüber muss jedoch bedacht werden, dass …",
+          "Und dann kommt noch dazu, dass …",
+          "Außerdem finde ich voll blöd, dass …",
+          "Also wie gesagt, es ist so, dass …"
+        ],
+        answer: "Demgegenüber muss jedoch bedacht werden, dass …",
+        explanation: "Sachliche Konnektoren wie ‚demgegenüber‘ verknüpfen Pro- und Kontra-Argumente."
+      },
+      {
+        topic: "Vermeidung von Wortwiederholungen",
+        prompt: "Welches Wort ersetzt ‚Problem‘ in einem Sachtext am besten?",
+        options: ["Herausforderung", "Sache", "Ding", "Zeug"],
+        answer: "Herausforderung",
+        explanation: "‚Herausforderung‘ oder ‚Schwierigkeit‘ ist präzise und stilistisch angemessen."
+      }
+    ],
+    satzglieder: [
+      {
+        topic: "Satzglieder bestimmen",
+        prompt: "Welches Satzglied ist unterstrichen? „[Den neuen Fußball] schenkte ihm sein Onkel.“",
+        options: ["Akkusativobjekt", "Subjekt", "Dativobjekt", "Prädikat"],
+        answer: "Akkusativobjekt",
+        explanation: "Frage: Wen oder was schenkte ihm sein Onkel? → Den neuen Fußball (4. Fall = Akkusativ)."
+      },
+      {
+        topic: "Dativobjekt erkennen",
+        prompt: "Womit erfragt man das Dativobjekt?",
+        options: ["Wem?", "Wen oder was?", "Wessen?", "Wer oder was?"],
+        answer: "Wem?",
+        explanation: "Das Dativobjekt steht im 3. Fall und wird mit ‚Wem?‘ erfragt."
+      },
+      {
+        topic: "Adverbiale Bestimmung",
+        prompt: "Welche Adverbiale liegt vor? „[Wegen des starken Regens] wurde das Training abgebrochen.“",
+        options: ["Kausaladverbiale (Grund)", "Temporaladverbiale (Zeit)", "Lokaladverbiale (Ort)", "Modaladverbiale (Art und Weise)"],
+        answer: "Kausaladverbiale (Grund)",
+        explanation: "Frage: Warum / Aus welchem Grund? → Kausaladverbiale."
+      },
+      {
+        topic: "Subjekt im Satz",
+        prompt: "Bestimme das Subjekt: „Morgen früh fährt unsere Mannschaft nach München.“",
+        options: ["unsere Mannschaft", "Morgen früh", "nach München", "fährt"],
+        answer: "unsere Mannschaft",
+        explanation: "Frage: Wer oder was fährt morgen früh nach München? → unsere Mannschaft."
+      },
+      {
+        topic: "Umstellprobe",
+        prompt: "Wozu nutzt man im Deutschunterricht die Umstellprobe?",
+        options: [
+          "Um die Grenzen von Satzgliedern zu erkennen",
+          "Um Nomen von Adjektiven zu unterscheiden",
+          "Um die richtige Zeitform zu bestimmen",
+          "Um Fremdwörter richtig zu trennen"
+        ],
+        answer: "Um die Grenzen von Satzgliedern zu erkennen",
+        explanation: "Alles, was gemeinsam vor das finite Verb verschoben werden kann, bildet ein Satzglied."
+      },
+      {
+        topic: "Genitivobjekt / Attribut",
+        prompt: "Wessen Rucksack liegt dort? „Der Rucksack [des Torwarts] liegt neben dem Pfosten.“",
+        options: ["Genitivattribut", "Dativobjekt", "Subjekt", "Prädikativ"],
+        answer: "Genitivattribut",
+        explanation: "‚des Torwarts‘ gehört eng zum Nomen ‚Der Rucksack‘ und ist daher ein Genitivattribut."
+      }
+    ],
+    antonyme: [
+      {
+        topic: "Gegenteile (Antonyme)",
+        prompt: "Wie lautet das genaue Gegenteil von ‚optimistisch‘?",
+        options: ["pessimistisch", "realistisch", "fantastisch", "energisch"],
+        answer: "pessimistisch",
+        explanation: "optimistisch (zuversichtlich) ↔ pessimistisch (schwarzseherisch)."
+      },
+      {
+        topic: "Gegenteile (Antonyme)",
+        prompt: "Was ist das Gegenteil von ‚abstrakt‘?",
+        options: ["konkret", "komplex", "indirekt", "theoretisch"],
+        answer: "konkret",
+        explanation: "abstrakt (begrifflich, unanschaulich) ↔ konkret (greifbar, anschaulich)."
+      },
+      {
+        topic: "Synonyme (Sinnverwandte Wörter)",
+        prompt: "Welches Wort hat dieselbe Bedeutung wie ‚akribisch‘?",
+        options: ["äußerst sorgfältig", "oberflächlich", "hastig", "zufällig"],
+        answer: "äußerst sorgfältig",
+        explanation: "akribisch = sehr genau, bis ins kleinste Detail sorgfältig."
+      },
+      {
+        topic: "Gegenteile (Antonyme)",
+        prompt: "Wie lautet das Gegenteil von ‚tolerant‘?",
+        options: ["intolerant / engstirnig", "großzügig", "geduldig", "aufgeschlossen"],
+        answer: "intolerant / engstirnig",
+        explanation: "tolerant (duldsam, offen) ↔ intolerant / engstirnig."
+      },
+      {
+        topic: "Synonyme (Sinnverwandte Wörter)",
+        prompt: "Welches Verb ist ein Synonym für ‚analysieren‘?",
+        options: ["genau untersuchen", "zusammenfassen", "vermuten", "ignorieren"],
+        answer: "genau untersuchen",
+        explanation: "analysieren = systematisch in Einzelteile zerlegen und untersuchen."
+      },
+      {
+        topic: "Gegenteile (Antonyme)",
+        prompt: "Was ist das Gegenteil von ‚konsequent‘?",
+        options: ["inkonsequent / unbeständig", "zielstrebig", "entschlossen", "beharrlich"],
+        answer: "inkonsequent / unbeständig",
+        explanation: "konsequent (folgerichtigen Prinzipien treu) ↔ inkonsequent."
+      }
+    ]
+  };
+
+  // --------------------------------------------------------------------------
+  // 3. Definition der 12 visuellen Lernspiele (mit eigenen SVG-Illustrationen)
+  // --------------------------------------------------------------------------
+  const GAMES_CATALOG = [
+    {
+      id: "artikel-blitz",
+      tag: "ARTIKEL-SPRINT",
+      tagBg: "rgba(255, 150, 0, 0.16)",
+      tagColor: "#FF9600",
+      accentColor: "#FF9600",
+      title: "Artikel-Blitz",
+      desc: "Bestimme blitzschnell der, die oder das bei anspruchsvollen Nomen.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <circle cx="48" cy="48" r="28" fill="#FF9600" opacity="0.18"/>
+        <path d="M46 14L25 46H41L38 70L60 38H44L46 14Z" fill="#FF9600"/>
+        <circle cx="24" cy="24" r="9" fill="#FFC800"/>
+      </svg>`
+    },
+    {
+      id: "wortarten-jaeger",
+      tag: "WORTARTEN",
+      tagBg: "rgba(28, 176, 246, 0.16)",
+      tagColor: "#1CB0F6",
+      accentColor: "#1CB0F6",
+      title: "Wortarten-Jäger",
+      desc: "Ordne Wörter sicher den Wortarten Nomen, Verb, Adjektiv & Co. zu.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <rect x="14" y="18" width="26" height="24" rx="6" fill="#58CC02"/>
+        <text x="27" y="34" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">N</text>
+        <rect x="44" y="22" width="26" height="24" rx="6" fill="#1CB0F6"/>
+        <text x="57" y="38" text-anchor="middle" fill="#fff" font-weight="900" font-size="13">V</text>
+        <rect x="28" y="46" width="28" height="24" rx="6" fill="#FFC800"/>
+        <text x="42" y="62" text-anchor="middle" fill="#78350F" font-weight="900" font-size="12">ADJ</text>
+      </svg>`
+    },
+    {
+      id: "vokabel-duell",
+      tag: "WORTSCHATZ",
+      tagBg: "rgba(206, 130, 255, 0.18)",
+      tagColor: "#CE82FF",
+      accentColor: "#CE82FF",
+      title: "Vokabel-Duell",
+      desc: "Finde die exakte Bedeutung zu Begriffen aus dem Gymnasium-Wortschatz.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <rect x="12" y="20" width="34" height="36" rx="9" fill="#1CB0F6"/>
+        <circle cx="29" cy="34" r="6" fill="#fff"/>
+        <path d="M19 48C22 42 36 42 39 48" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <rect x="40" y="28" width="32" height="34" rx="9" fill="#CE82FF"/>
+        <circle cx="56" cy="41" r="6" fill="#fff"/>
+        <path d="M47 54C50 48 62 48 65 54" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "wort-memory",
+      tag: "GEDÄCHTNIS",
+      tagBg: "rgba(88, 204, 2, 0.16)",
+      tagColor: "#58CC02",
+      accentColor: "#58CC02",
+      title: "Wort-Memory",
+      desc: "Decke 6 zusammengehörige Paare aus Begriff und Erklärung auf.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <rect x="14" y="20" width="26" height="34" rx="7" fill="#FF9600" transform="rotate(-10 27 37)"/>
+        <rect x="40" y="24" width="28" height="36" rx="7" fill="#58CC02" transform="rotate(8 54 42)"/>
+        <circle cx="54" cy="40" r="7" fill="#fff"/>
+        <path d="M51 40L53.5 42.5L58 37.5" stroke="#58CC02" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "lueckentext-meister",
+      tag: "KONTEXT",
+      tagBg: "rgba(0, 205, 156, 0.16)",
+      tagColor: "#00CD9C",
+      accentColor: "#00CD9C",
+      title: "Lückentext-Meister",
+      desc: "Setze das passende Wort in den unvollständigen Beispielsatz ein.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <rect x="12" y="22" width="60" height="12" rx="6" fill="#94A3B8" opacity="0.35"/>
+        <rect x="12" y="42" width="24" height="12" rx="6" fill="#94A3B8" opacity="0.35"/>
+        <rect x="40" y="40" width="32" height="16" rx="6" fill="#00CD9C"/>
+        <path d="M52 48L55 51L61 45" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "wahr-oder-falsch",
+      tag: "REAKTION",
+      tagBg: "rgba(255, 200, 0, 0.18)",
+      tagColor: "#EAB308",
+      accentColor: "#FFC800",
+      title: "Wahr oder Falsch?",
+      desc: "Prüfe im Sekundentakt, ob die angegebene Bedeutung zum Wort passt.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <circle cx="44" cy="44" r="24" fill="#FFC800" opacity="0.22"/>
+        <circle cx="44" cy="44" r="18" stroke="#FFC800" stroke-width="4.5" fill="none"/>
+        <path d="M44 32V44L52 49" stroke="#FF9600" stroke-width="4" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "grammatik-sprint",
+      tag: "20 MODULE",
+      tagBg: "rgba(255, 75, 75, 0.16)",
+      tagColor: "#FF4B4B",
+      accentColor: "#FF4B4B",
+      title: "Grammatik-Sprint",
+      desc: "Gemischte Prüfungsfragen aus allen 20 Modulen der 6. und 7. Klasse.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <circle cx="46" cy="46" r="24" fill="#FF4B4B"/>
+        <circle cx="46" cy="46" r="15" fill="#fff"/>
+        <circle cx="46" cy="46" r="7" fill="#FF4B4B"/>
+        <path d="M22 22L38 38" stroke="#FFC800" stroke-width="4" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "konjunktiv-tempus",
+      tag: "ZEITFORMEN",
+      tagBg: "rgba(255, 150, 0, 0.16)",
+      tagColor: "#FF9600",
+      accentColor: "#FF9600",
+      title: "Konjunktiv & Tempus",
+      desc: "Trainiere indirekte Rede, Konjunktiv I/II und alle sechs Zeitformen.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <path d="M20 56L26 28L42 40L58 28L64 56H20Z" fill="#FFC800"/>
+        <rect x="20" y="58" width="44" height="7" rx="3.5" fill="#FF9600"/>
+        <circle cx="26" cy="24" r="4" fill="#FF9600"/>
+        <circle cx="42" cy="34" r="4" fill="#FF9600"/>
+        <circle cx="58" cy="24" r="4" fill="#FF9600"/>
+      </svg>`
+    },
+    {
+      id: "komma-profi",
+      tag: "RECHTSCHREIBUNG",
+      tagBg: "rgba(28, 176, 246, 0.16)",
+      tagColor: "#1CB0F6",
+      accentColor: "#1CB0F6",
+      title: "Komma- & Rechtschreib-Profi",
+      desc: "Meistere Relativsätze, Infinitivgruppen und Groß-/Kleinschreibung.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <rect x="18" y="18" width="48" height="48" rx="14" fill="#1CB0F6" opacity="0.18"/>
+        <path d="M28 54L52 30L58 36L34 60H28V54Z" fill="#1CB0F6"/>
+        <circle cx="56" cy="56" r="6" fill="#58CC02"/>
+      </svg>`
+    },
+    {
+      id: "ausdruck-stil",
+      tag: "AUFSATZ-STIL",
+      tagBg: "rgba(206, 130, 255, 0.18)",
+      tagColor: "#CE82FF",
+      accentColor: "#CE82FF",
+      title: "Ausdruck & Stil",
+      desc: "Ersetze schwache Allerweltswörter durch präzise Gymnasium-Ausdrücke.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <circle cx="40" cy="40" r="18" stroke="#CE82FF" stroke-width="6" fill="rgba(206,130,255,0.15)"/>
+        <path d="M53 53L66 66" stroke="#CE82FF" stroke-width="7" stroke-linecap="round"/>
+      </svg>`
+    },
+    {
+      id: "satzglieder-profi",
+      tag: "SATZBAU",
+      tagBg: "rgba(88, 204, 2, 0.16)",
+      tagColor: "#58CC02",
+      accentColor: "#58CC02",
+      title: "Satzglieder-Detektiv",
+      desc: "Erkenne Subjekt, Prädikat, Objekte und Adverbiale durch die Umstellprobe.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <rect x="14" y="24" width="24" height="24" rx="6" fill="#58CC02"/>
+        <rect x="44" y="24" width="26" height="24" rx="6" fill="#1CB0F6"/>
+        <rect x="24" y="52" width="36" height="14" rx="6" fill="#FF9600"/>
+      </svg>`
+    },
+    {
+      id: "synonym-antonym",
+      tag: "BEDEUTUNG",
+      tagBg: "rgba(0, 205, 156, 0.16)",
+      tagColor: "#00CD9C",
+      accentColor: "#00CD9C",
+      title: "Gegenteile & Synonyme",
+      desc: "Finde treffende Gegenwörter und sinnverwandte Ausdrücke für Texte.",
+      art: `<svg viewBox="0 0 84 84" width="76" height="76">
+        <path d="M22 34H60L50 24" stroke="#00CD9C" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+        <path d="M62 52H24L34 62" stroke="#1CB0F6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      </svg>`
+    }
+  ];
+
+  // --------------------------------------------------------------------------
+  // 4. Spiel-Zustand & Haupt-Ansicht
+  // --------------------------------------------------------------------------
+  const gameState = {
+    activeGame: null,
+    rounds: [],
+    step: 0,
+    score: 0,
+    answered: false,
+    chosen: null,
+    // Memory-spezifisch
+    memoryTiles: [],
+    memoryFlipped: [],
+    memoryMatchedCount: 0,
+    memoryBusy: false
+  };
+
   window.renderTrainingView = function renderTrainingView() {
     const container = document.getElementById("main-view");
     if (!container) return;
 
-    if (!gameSession.activeGame) {
-      container.innerHTML = `
-        <div class="hero-banner">
-          <div class="hero-left">
-            <div class="hero-mascot">🎮</div>
-            <div>
-              <h1 class="hero-title">Trainings-Arena · 12 Lernspiele</h1>
-              <p class="hero-subtitle">Trainiere 1.500 Gymnasium-Wörter und alle Grammatik-Module spielerisch mit XP-Belohnung.</p>
-            </div>
+    if (gameState.activeGame) {
+      renderActiveGameStage(container);
+      return;
+    }
+
+    const totalWords = getFullVocabPool().length;
+
+    container.innerHTML = `
+      <div class="hero-banner">
+        <div class="hero-left">
+          <div class="hero-mascot">🎮</div>
+          <div>
+            <h1 class="hero-title">Trainings-Arena · 12 Lernspiele</h1>
+            <p class="hero-subtitle">Trainiere ${totalWords.toLocaleString("de-DE")} Gymnasium-Wörter und alle 20 Grammatik-Module spielerisch mit XP-Belohnung.</p>
           </div>
         </div>
+        <span class="pill-badge pill-green">${totalWords.toLocaleString("de-DE")} Wörter aktiv</span>
+      </div>
 
-        <div class="games-grid">
-          ${GAMES_CATALOG.map(
-            (g) => `
-            <article class="game-card" onclick="startMiniGame('${g.id}')">
-              <div class="game-card-icon">${g.icon}</div>
+      <div class="games-grid">
+        ${GAMES_CATALOG.map(
+          (g) => `
+          <article class="game-card" style="border-bottom: 4px solid ${g.accentColor};" onclick="startMiniGame('${g.id}')">
+            <div class="game-card-content">
+              <span class="game-card-tag" style="background:${g.tagBg}; color:${g.tagColor};">${esc(g.tag)}</span>
               <h3 class="game-card-title">${esc(g.title)}</h3>
               <p class="game-card-desc">${esc(g.desc)}</p>
-              <div style="margin-top:auto; padding-top:8px;">
-                <span class="duo-btn btn-blue btn-sm w-full">Spielen ▶</span>
-              </div>
-            </article>
-          `
-          ).join("")}
+            </div>
+            <div class="game-card-art" aria-hidden="true">${g.art}</div>
+            <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">
+              Spielen ▶
+            </button>
+          </article>
+        `
+        ).join("")}
+      </div>
+    `;
+  };
+
+  window.exitMiniGame = function exitMiniGame() {
+    gameState.activeGame = null;
+    window.renderTrainingView();
+  };
+
+  // --------------------------------------------------------------------------
+  // 5. Spiel-Generator (baut 8 Runden aus Wortschatz & Grammatik)
+  // --------------------------------------------------------------------------
+  window.startMiniGame = function startMiniGame(gameId) {
+    const meta = GAMES_CATALOG.find((g) => g.id === gameId);
+    if (!meta) return;
+
+    const vocab = getFullVocabPool();
+    gameState.activeGame = meta;
+    gameState.step = 0;
+    gameState.score = 0;
+    gameState.answered = false;
+    gameState.chosen = null;
+
+    if (gameId === "wort-memory") {
+      const pick6 = shuffleArr(vocab).slice(0, 6);
+      const tiles = [];
+      pick6.forEach((item, idx) => {
+        tiles.push({ uid: `w_${idx}`, pairId: idx, text: item.word, type: "word" });
+        tiles.push({ uid: `m_${idx}`, pairId: idx, text: item.meaning, type: "meaning" });
+      });
+      gameState.memoryTiles = shuffleArr(tiles);
+      gameState.memoryFlipped = [];
+      gameState.memoryMatchedCount = 0;
+      gameState.memoryBusy = false;
+      window.renderTrainingView();
+      return;
+    }
+
+    let rounds = [];
+
+    if (gameId === "artikel-blitz") {
+      const nouns = vocab.filter((v) => /^(der|die|das)\s+/i.test(String(v.word).trim()));
+      rounds = shuffleArr(nouns)
+        .slice(0, 8)
+        .map((n) => {
+          const match = String(n.word).trim().match(/^(der|die|das)\s+(.+)$/i);
+          const art = match ? match[1].toLowerCase() : "der";
+          const bare = match ? match[2] : n.word;
+          return {
+            topic: "Artikel-Blitz",
+            speakWord: n.word,
+            prompt: `Welcher Artikel gehört zu „${bare}“? (${n.meaning})`,
+            options: ["der", "die", "das"],
+            answer: art,
+            explanation: `Richtig heißt es: ${n.word}.`
+          };
+        });
+    } else if (gameId === "wortarten-jaeger") {
+      const allPos = ["Nomen", "Verb", "Adjektiv", "Adverb", "Konjunktion", "Präposition"];
+      rounds = shuffleArr(vocab)
+        .slice(0, 8)
+        .map((v) => {
+          const correctPos = normalizePosName(v.pos);
+          const distractors = shuffleArr(allPos.filter((p) => p !== correctPos)).slice(0, 3);
+          return {
+            topic: "Wortarten-Jäger",
+            speakWord: v.word,
+            prompt: `Zu welcher Wortart gehört „${v.word}“?`,
+            options: shuffleArr([correctPos, ...distractors]),
+            answer: correctPos,
+            explanation: `„${v.word}“ ist ein ${correctPos} (${v.meaning}).`
+          };
+        });
+    } else if (gameId === "vokabel-duell") {
+      rounds = shuffleArr(vocab)
+        .slice(0, 8)
+        .map((v) => {
+          const distractors = shuffleArr(vocab.filter((x) => x.word !== v.word))
+            .slice(0, 3)
+            .map((x) => x.meaning);
+          return {
+            topic: "Vokabel-Duell",
+            speakWord: v.word,
+            prompt: `Was bedeutet der Begriff „${v.word}“?`,
+            options: shuffleArr([v.meaning, ...distractors]),
+            answer: v.meaning,
+            explanation: `${v.word}: ${v.meaning}. Beispiel: „${v.example || ""}“`
+          };
+        });
+    } else if (gameId === "lueckentext-meister") {
+      const withSentence = vocab.filter((v) => {
+        if (!v.example) return false;
+        const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
+        return bare.length >= 4 && v.example.toLowerCase().includes(bare.toLowerCase());
+      });
+      rounds = shuffleArr(withSentence)
+        .slice(0, 8)
+        .map((v) => {
+          const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
+          const regex = new RegExp(bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+          const matchedToken = (v.example.match(regex) || [bare])[0];
+          const masked = v.example.replace(regex, "________");
+          const distractors = shuffleArr(
+            vocab.filter((x) => x.word !== v.word && String(x.pos) === String(v.pos))
+          )
+            .slice(0, 3)
+            .map((x) => String(x.word).replace(/^(der|die|das)\s+/i, "").trim());
+          return {
+            topic: "Lückentext-Meister",
+            speakWord: v.example,
+            prompt: `Ergänze das fehlende Wort: „${masked}“`,
+            options: shuffleArr([matchedToken, ...distractors]),
+            answer: matchedToken,
+            explanation: `Vollständiger Satz: „${v.example}“ (${v.meaning})`
+          };
+        });
+    } else if (gameId === "wahr-oder-falsch") {
+      rounds = shuffleArr(vocab)
+        .slice(0, 8)
+        .map((v) => {
+          const isTrue = Math.random() >= 0.5;
+          const other = vocab[Math.floor(Math.random() * vocab.length)];
+          const shownMeaning = isTrue ? v.meaning : other.word !== v.word ? other.meaning : "ein Musikinstrument";
+          return {
+            topic: "Wahr oder Falsch?",
+            speakWord: v.word,
+            prompt: `Stimmt diese Erklärung?\n„${v.word}“ = ${shownMeaning}`,
+            options: ["✓ Wahr", "✕ Falsch"],
+            answer: isTrue ? "✓ Wahr" : "✕ Falsch",
+            explanation: `„${v.word}“ bedeutet: ${v.meaning}.`
+          };
+        });
+    } else if (gameId === "grammatik-sprint") {
+      rounds = shuffleArr(getCurriculumMcPool()).slice(0, 8);
+    } else if (gameId === "konjunktiv-tempus") {
+      rounds = shuffleArr(SPECIAL_BANKS.konjunktiv).slice(0, 8);
+    } else if (gameId === "komma-profi") {
+      rounds = shuffleArr(SPECIAL_BANKS.komma).slice(0, 8);
+    } else if (gameId === "ausdruck-stil") {
+      rounds = shuffleArr(SPECIAL_BANKS.ausdruck).slice(0, 6);
+    } else if (gameId === "satzglieder-profi") {
+      rounds = shuffleArr(SPECIAL_BANKS.satzglieder).slice(0, 6);
+    } else if (gameId === "synonym-antonym") {
+      rounds = shuffleArr(SPECIAL_BANKS.antonyme).slice(0, 6);
+    }
+
+    if (!rounds || rounds.length === 0) {
+      rounds = shuffleArr(SPECIAL_BANKS.konjunktiv).slice(0, 6);
+    }
+
+    gameState.rounds = rounds;
+    window.renderTrainingView();
+  };
+
+  // --------------------------------------------------------------------------
+  // 6. Aktive Spiel-Bühne rendern (Quiz-Spiele & Wort-Memory)
+  // --------------------------------------------------------------------------
+  function renderActiveGameStage(container) {
+    const g = gameState.activeGame;
+
+    // Sonderfall: Wort-Memory
+    if (g.id === "wort-memory") {
+      const doneAll = gameState.memoryMatchedCount >= 6;
+      if (doneAll) {
+        container.innerHTML = `
+          <div class="game-stage-box" style="text-align:center; padding:34px 20px;">
+            <div style="font-size:52px; margin-bottom:10px;">🏆⚽</div>
+            <h2 style="margin:0 0 8px; font-size:24px;">Wort-Memory gemeistert!</h2>
+            <p style="color:var(--text-muted); font-size:16px; margin:0 0 20px;">
+              Alle 6 Paare gefunden · <strong>+60 XP</strong> gutgeschrieben!
+            </p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button type="button" class="duo-btn btn-green" onclick="startMiniGame('wort-memory')">Nochmal spielen ↻</button>
+              <button type="button" class="duo-btn btn-outline" onclick="exitMiniGame()">Zurück zur Übersicht</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="game-stage-box">
+          <div class="game-stage-header">
+            <div>
+              <span class="pill-badge pill-green">${gameState.memoryMatchedCount} / 6 Paare</span>
+              <h2 style="margin:6px 0 0; font-size:20px;">${esc(g.title)}</h2>
+            </div>
+            <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">✕ Beenden</button>
+          </div>
+
+          <div class="memory-grid">
+            ${gameState.memoryTiles
+              .map((tile, idx) => {
+                const isMatched = Boolean(tile.matched);
+                const isFlipped = isMatched || gameState.memoryFlipped.includes(idx);
+                let cls = "memory-tile";
+                if (isMatched) cls += " matched";
+                else if (isFlipped) cls += " flipped";
+
+                return `
+                  <button type="button" class="${cls}" onclick="flipMemoryTile(${idx})" ${isMatched ? "disabled" : ""}>
+                    ${isFlipped ? esc(tile.text) : "⚽ ?"}
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
         </div>
       `;
       return;
     }
 
-    const g = gameSession.activeGame;
-    if (g.id === "memory") {
-      renderMemoryStage(container, g);
-      return;
-    }
-
-    if (gameSession.round >= gameSession.totalRounds) {
-      const xpWon = gameSession.score * (g.id === "endboss" ? 20 : 12);
+    // Abschlussbildschirm für alle Runden-Spiele
+    if (gameState.step >= gameState.rounds.length) {
+      const total = gameState.rounds.length;
+      const bonusXP = 20;
       container.innerHTML = `
-        <div class="game-stage-box" style="text-align:center; padding:32px 20px;">
-          <div style="font-size:54px; margin-bottom:10px;">🏆</div>
-          <h2 style="margin:0 0 8px; font-size:24px; font-weight:900;">${esc(g.title)} beendet!</h2>
-          <p style="font-size:15.5px; color:var(--text-muted); margin:0 0 20px;">
-            Treffer: <strong>${gameSession.score} / ${gameSession.totalRounds}</strong> · Verdient: <strong>+${xpWon} XP</strong>
+        <div class="game-stage-box" style="text-align:center; padding:34px 20px;">
+          <div style="font-size:52px; margin-bottom:10px;">🏆⚽</div>
+          <h2 style="margin:0 0 8px; font-size:24px;">${esc(g.title)} beendet!</h2>
+          <p style="color:var(--text-muted); font-size:16px; margin:0 0 20px;">
+            <strong>${gameState.score} von ${total}</strong> richtig · <strong>+${gameState.score * 10 + bonusXP} XP</strong> gesammelt!
           </p>
-          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-            <button type="button" class="duo-btn btn-green" onclick="startMiniGame('${g.id}')">Nochmal spielen 🔄</button>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="duo-btn btn-green" onclick="startMiniGame('${g.id}')">Noch eine Runde ↻</button>
             <button type="button" class="duo-btn btn-outline" onclick="exitMiniGame()">Alle 12 Spiele</button>
           </div>
         </div>
@@ -154,306 +852,142 @@
       return;
     }
 
-    const t = gameSession.currentTask;
+    const q = gameState.rounds[gameState.step];
+    const safeSpeak = q.speakWord ? esc(q.speakWord).replace(/'/g, "\\'") : "";
+
     container.innerHTML = `
       <div class="game-stage-box">
         <div class="game-stage-header">
-          <div>
-            <span class="pill-badge pill-blue">${g.icon} ${esc(g.title)}</span>
-            <span class="pill-badge pill-green" style="margin-left:6px;">Punkte: ${gameSession.score}</span>
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="pill-badge pill-blue">Runde ${gameState.step + 1} / ${gameState.rounds.length}</span>
+            <span class="pill-badge pill-green">Treffer: ${gameState.score}</span>
+            ${
+              safeSpeak
+                ? `<button type="button" class="duo-btn btn-outline btn-sm" onclick="speakGermanWord('${safeSpeak}')" title="Vorlesen">🔊 Anhören</button>`
+                : ""
+            }
           </div>
-          <div style="display:flex; align-items:center; gap:10px;">
-            <span style="font-size:13px; font-weight:800; color:var(--text-muted);">Runde ${gameSession.round + 1} / ${gameSession.totalRounds}</span>
-            <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">Beenden ✕</button>
-          </div>
+          <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">✕ Beenden</button>
         </div>
 
-        <div style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
-          ${esc(t.subtitle || "")}
+        <div style="font-size:12.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+          ${esc(g.title)} · ${esc(q.topic || "")}
         </div>
-        <h3 style="margin:0 0 14px; font-size:19px; font-weight:900; line-height:1.4;">${esc(t.prompt)}</h3>
+        <div style="font-size:19px; font-weight:800; line-height:1.45; white-space:pre-line; margin-bottom:16px;">
+          ${esc(q.prompt)}
+        </div>
 
         <div class="game-options-grid">
-          ${t.options
+          ${q.options
             .map((opt, idx) => {
               let cls = "game-option-btn";
-              if (gameSession.answered) {
-                if (opt === t.answer) cls += " correct";
-                else if (opt === t.picked) cls += " wrong";
+              if (gameState.answered) {
+                if (opt === q.answer) cls += " correct";
+                else if (gameState.chosen === opt) cls += " wrong";
               }
-              return `<button type="button" class="${cls}" onclick="answerMiniGameOption(${idx})" ${
-                gameSession.answered ? "disabled" : ""
-              }>${esc(opt)}</button>`;
+              return `
+                <button type="button" class="${cls}" onclick="answerMiniGameOption(${idx})" ${
+                gameState.answered ? "disabled" : ""
+              }>
+                  ${esc(opt)}
+                </button>
+              `;
             })
             .join("")}
         </div>
 
         ${
-          gameSession.answered
-            ? `<div class="exercise-feedback ${t.picked === t.answer ? "ok" : "err"}" style="margin-top:16px;">
+          gameState.answered
+            ? `<div class="exercise-feedback ${gameState.chosen === q.answer ? "ok" : "err"}" style="margin-top:16px;">
                  ${
-                   t.picked === t.answer
-                     ? `✅ <strong>Richtig!</strong> ${esc(t.explanation || "")}`
-                     : `❌ <strong>Nicht ganz.</strong> Richtige Antwort: <strong>${esc(t.answer)}</strong>. ${esc(t.explanation || "")}`
+                   gameState.chosen === q.answer
+                     ? `⚽ <strong>Richtig! (+10 XP)</strong>`
+                     : `❌ <strong>Nicht ganz.</strong> Richtige Antwort: <strong>${esc(q.answer)}</strong>`
                  }
+                 ${q.explanation ? `<br><small>${esc(q.explanation)}</small>` : ""}
                </div>
                <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-                 <button type="button" class="duo-btn btn-blue" onclick="nextMiniGameRound()">Nächste Runde ➔</button>
+                 <button type="button" class="duo-btn btn-blue" onclick="nextMiniGameStep()">Weiter ▶</button>
                </div>`
             : ""
         }
       </div>
     `;
-  };
-
-  window.startMiniGame = function startMiniGame(gameId) {
-    const g = GAMES_CATALOG.find((x) => x.id === gameId) || GAMES_CATALOG[0];
-    gameSession.activeGame = g;
-    gameSession.round = 0;
-    gameSession.totalRounds = g.rounds;
-    gameSession.score = 0;
-    gameSession.answered = false;
-
-    if (g.id === "memory") {
-      initMemoryGame();
-    } else {
-      gameSession.currentTask = buildTaskForGame(g.id);
-    }
-    window.renderTrainingView();
-  };
-
-  window.exitMiniGame = function exitMiniGame() {
-    gameSession.activeGame = null;
-    window.renderTrainingView();
-  };
+  }
 
   window.answerMiniGameOption = function answerMiniGameOption(idx) {
-    if (gameSession.answered || !gameSession.currentTask) return;
-    const t = gameSession.currentTask;
-    const chosen = t.options[idx];
-    t.picked = chosen;
-    gameSession.answered = true;
+    if (gameState.answered) return;
+    const q = gameState.rounds[gameState.step];
+    if (!q || q.options[idx] === undefined) return;
 
-    if (chosen === t.answer) {
-      gameSession.score += 1;
-      const pts = gameSession.activeGame.id === "endboss" ? 20 : 12;
-      if (typeof window.awardXP === "function") window.awardXP(pts);
-    } else if (typeof window.recordWeakness === "function") {
-      window.recordWeakness({
-        topic: gameSession.activeGame.title,
-        question: t.prompt,
-        answer: t.answer,
-        explanation: t.explanation || ""
-      });
-    }
-    window.renderTrainingView();
-  };
+    const chosen = q.options[idx];
+    gameState.chosen = chosen;
+    gameState.answered = true;
 
-  window.nextMiniGameRound = function nextMiniGameRound() {
-    gameSession.round += 1;
-    gameSession.answered = false;
-    if (gameSession.round < gameSession.totalRounds) {
-      gameSession.currentTask = buildTaskForGame(gameSession.activeGame.id);
-    }
-    window.renderTrainingView();
-  };
-
-  function buildTaskForGame(gameId) {
-    const vocab = getVocabPool();
-
-    if (gameId === "artikel") {
-      const nouns = vocab.filter((v) => /^(der|die|das)\s+/i.test(v.word));
-      const item = nouns[Math.floor(Math.random() * nouns.length)] || { word: "das Argument", meaning: "Begründung" };
-      const match = item.word.match(/^(der|die|das)\s+(.+)$/i);
-      const art = match ? match[1].toLowerCase() : "das";
-      const bare = match ? match[2] : item.word;
-      return {
-        subtitle: "Welcher bestimmte Artikel passt?",
-        prompt: `___ ${bare} (${item.meaning})`,
-        options: ["der", "die", "das"],
-        answer: art,
-        explanation: `Korrekt heißt es: „${art} ${bare}“.`
-      };
-    }
-
-    if (gameId === "wortart") {
-      const posLabels = { N: "Nomen", V: "Verb", ADJ: "Adjektiv", ADV: "Adverb", KONJ: "Konjunktion", PRÄP: "Präposition" };
-      const valid = vocab.filter((v) => posLabels[v.pos]);
-      const item = valid[Math.floor(Math.random() * valid.length)] || vocab[0];
-      const correctLabel = posLabels[item.pos] || "Nomen";
-      const distractors = shuffleArr(Object.values(posLabels).filter((x) => x !== correctLabel)).slice(0, 3);
-      return {
-        subtitle: "Bestimme die Wortart",
-        prompt: `Zu welcher Wortart gehört „${item.word}“?`,
-        options: shuffleArr([correctLabel, ...distractors]),
-        answer: correctLabel,
-        explanation: `„${item.word}“ ist ein ${correctLabel} (${item.meaning}).`
-      };
-    }
-
-    if (gameId === "wahrfalsch") {
-      const a = vocab[Math.floor(Math.random() * vocab.length)];
-      const b = vocab[Math.floor(Math.random() * vocab.length)];
-      const isTrue = Math.random() > 0.45;
-      const shownMeaning = isTrue ? a.meaning : b.meaning;
-      const reallyTrue = shownMeaning === a.meaning;
-      return {
-        subtitle: "Stimmt diese Erklärung?",
-        prompt: `„${a.word}“ bedeutet: „${shownMeaning}“`,
-        options: ["Stimmt (Wahr)", "Stimmt nicht (Falsch)"],
-        answer: reallyTrue ? "Stimmt (Wahr)" : "Stimmt nicht (Falsch)",
-        explanation: `„${a.word}“ bedeutet: ${a.meaning}.`
-      };
-    }
-
-    if (gameId === "luecke") {
-      const candidates = vocab.filter((v) => v.example && v.word.split(" ").length <= 2);
-      const item = candidates[Math.floor(Math.random() * candidates.length)] || vocab[0];
-      const bareWord = item.word.replace(/^(der|die|das)\s+/i, "");
-      const masked = item.example.replace(new RegExp(bareWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "______");
-      const others = shuffleArr(vocab.filter((x) => x.id !== item.id))
-        .slice(0, 3)
-        .map((x) => x.word.replace(/^(der|die|das)\s+/i, ""));
-      return {
-        subtitle: `Bedeutung: ${item.meaning}`,
-        prompt: masked !== item.example ? masked : `Welches Wort passt zu: „${item.meaning}“?`,
-        options: shuffleArr([bareWord, ...others]),
-        answer: bareWord,
-        explanation: `Vollständiger Satz: „${item.example}“`
-      };
-    }
-
-    if (gameId === "anagramm") {
-      const candidates = vocab.filter((v) => {
-        const w = v.word.replace(/^(der|die|das)\s+/i, "");
-        return w.length >= 6 && w.length <= 12 && !w.includes(" ");
-      });
-      const item = candidates[Math.floor(Math.random() * candidates.length)] || { word: "Argument", meaning: "Begründung" };
-      const clean = item.word.replace(/^(der|die|das)\s+/i, "");
-      const scrambled = shuffleArr(clean.split("")).join(" · ").toUpperCase();
-      const others = shuffleArr(candidates.filter((x) => x.id !== item.id))
-        .slice(0, 3)
-        .map((x) => x.word.replace(/^(der|die|das)\s+/i, ""));
-      return {
-        subtitle: `Hinweis: ${item.meaning}`,
-        prompt: `Entziffere das Wort: ${scrambled}`,
-        options: shuffleArr([clean, ...others]),
-        answer: clean,
-        explanation: `Gesucht war „${clean}“.`
-      };
-    }
-
-    if (gameId === "grammatik" || gameId === "konjunktiv" || gameId === "komma" || gameId === "endboss") {
-      const kw = gameId === "konjunktiv" ? "konjunktiv" : gameId === "komma" ? "komma" : "";
-      const cPool = getCurriculumPool(kw);
-      const fallbackPool = cPool.length > 0 ? cPool : getCurriculumPool("");
-      if (fallbackPool.length > 0 && (gameId !== "endboss" || Math.random() > 0.45)) {
-        const q = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
-        return {
-          subtitle: q.topic,
-          prompt: q.prompt,
-          options: q.options,
+    if (chosen === q.answer) {
+      playSfx("correct");
+      gameState.score += 1;
+      if (typeof window.awardXP === "function") window.awardXP(10);
+    } else {
+      playSfx("wrong");
+      if (typeof window.recordWeakness === "function") {
+        window.recordWeakness({
+          topic: gameState.activeGame?.title || "Lernspiel",
+          question: q.prompt,
           answer: q.answer,
-          explanation: q.explanation
-        };
+          explanation: q.explanation || ""
+        });
       }
     }
 
-    // Standard: Vokabel-Duell / Ausdruck & Stil
-    const item = vocab[Math.floor(Math.random() * vocab.length)];
-    const distractors = shuffleArr(vocab.filter((v) => v.id !== item.id))
-      .slice(0, 3)
-      .map((v) => v.meaning);
-    return {
-      subtitle: "Wortschatz-Check",
-      prompt: `Was bedeutet „${item.word}“?`,
-      options: shuffleArr([item.meaning, ...distractors]),
-      answer: item.meaning,
-      explanation: `Beispiel: „${item.example}“`
-    };
-  }
+    window.renderTrainingView();
+  };
 
-  // --------------------------------------------------------------------------
-  // Memory-Spiel (6 Paare)
-  // --------------------------------------------------------------------------
-  function initMemoryGame() {
-    const vocab = shuffleArr(getVocabPool()).slice(0, 6);
-    const cards = [];
-    vocab.forEach((v, idx) => {
-      cards.push({ pairId: idx, text: v.word, flipped: false, matched: false });
-      cards.push({ pairId: idx, text: v.meaning, flipped: false, matched: false });
-    });
-    gameSession.memoryCards = shuffleArr(cards);
-    gameSession.flippedIndices = [];
-    gameSession.matchedPairs = 0;
-    gameSession.lockBoard = false;
-  }
+  window.nextMiniGameStep = function nextMiniGameStep() {
+    gameState.step += 1;
+    gameState.answered = false;
+    gameState.chosen = null;
 
-  function renderMemoryStage(container, g) {
-    const done = gameSession.matchedPairs >= 6;
-    container.innerHTML = `
-      <div class="game-stage-box">
-        <div class="game-stage-header">
-          <div>
-            <span class="pill-badge pill-blue">${g.icon} ${esc(g.title)}</span>
-            <span class="pill-badge pill-green" style="margin-left:6px;">Paare: ${gameSession.matchedPairs} / 6</span>
-          </div>
-          <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">Beenden ✕</button>
-        </div>
+    if (gameState.step >= gameState.rounds.length) {
+      playSfx("complete");
+      if (typeof window.awardXP === "function") window.awardXP(20);
+    }
 
-        ${
-          done
-            ? `<div style="text-align:center; padding:24px 10px;">
-                 <div style="font-size:48px; margin-bottom:8px;">🎉</div>
-                 <h3 style="margin:0 0 8px; font-size:21px; font-weight:900;">Alle 6 Paare gefunden! (+60 XP)</h3>
-                 <button type="button" class="duo-btn btn-green" onclick="startMiniGame('memory')">Neue Runde 🔄</button>
-               </div>`
-            : `<div class="memory-grid">
-                 ${gameSession.memoryCards
-                   .map((c, idx) => {
-                     const cls = c.matched ? "memory-tile matched" : c.flipped ? "memory-tile flipped" : "memory-tile";
-                     return `<button type="button" class="${cls}" onclick="flipMemoryCard(${idx})">
-                       ${c.flipped || c.matched ? esc(c.text) : "❓"}
-                     </button>`;
-                   })
-                   .join("")}
-               </div>`
-        }
-      </div>
-    `;
-  }
+    window.renderTrainingView();
+  };
 
-  window.flipMemoryCard = function flipMemoryCard(idx) {
-    if (gameSession.lockBoard) return;
-    const card = gameSession.memoryCards[idx];
-    if (!card || card.flipped || card.matched) return;
+  window.flipMemoryTile = function flipMemoryTile(idx) {
+    if (gameState.memoryBusy) return;
+    if (gameState.memoryFlipped.includes(idx)) return;
+    const tile = gameState.memoryTiles[idx];
+    if (!tile || tile.matched) return;
 
-    card.flipped = true;
-    gameSession.flippedIndices.push(idx);
+    gameState.memoryFlipped.push(idx);
     window.renderTrainingView();
 
-    if (gameSession.flippedIndices.length === 2) {
-      const [i1, i2] = gameSession.flippedIndices;
-      const c1 = gameSession.memoryCards[i1];
-      const c2 = gameSession.memoryCards[i2];
-      gameSession.lockBoard = true;
+    if (gameState.memoryFlipped.length === 2) {
+      const [i1, i2] = gameState.memoryFlipped;
+      const t1 = gameState.memoryTiles[i1];
+      const t2 = gameState.memoryTiles[i2];
 
-      if (c1.pairId === c2.pairId) {
-        setTimeout(() => {
-          c1.matched = true;
-          c2.matched = true;
-          gameSession.matchedPairs += 1;
-          gameSession.flippedIndices = [];
-          gameSession.lockBoard = false;
-          if (typeof window.awardXP === "function") window.awardXP(10);
-          window.renderTrainingView();
-        }, 350);
+      if (t1.pairId === t2.pairId) {
+        playSfx("correct");
+        t1.matched = true;
+        t2.matched = true;
+        gameState.memoryFlipped = [];
+        gameState.memoryMatchedCount += 1;
+        if (typeof window.awardXP === "function") window.awardXP(10);
+
+        if (gameState.memoryMatchedCount >= 6) {
+          setTimeout(() => playSfx("complete"), 250);
+        }
+        window.renderTrainingView();
       } else {
+        playSfx("wrong");
+        gameState.memoryBusy = true;
         setTimeout(() => {
-          c1.flipped = false;
-          c2.flipped = false;
-          gameSession.flippedIndices = [];
-          gameSession.lockBoard = false;
+          gameState.memoryFlipped = [];
+          gameState.memoryBusy = false;
           window.renderTrainingView();
         }, 850);
       }
