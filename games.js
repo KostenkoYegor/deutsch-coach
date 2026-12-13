@@ -8,12 +8,12 @@
   // --------------------------------------------------------------------------
   // 1. Hilfsfunktionen & Dynamischer Daten-Zugriff
   // --------------------------------------------------------------------------
-  function esc(str) {
+   function esc(str) {
     return String(str ?? "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function shuffleArr(list) {
