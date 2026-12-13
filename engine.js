@@ -29,7 +29,44 @@
   ];
 
   // --------------------------------------------------------------------------
-  // 2. Globaler App-Zustand
+  // 2. Vektor-Icons (Duolingo-Look)
+  // --------------------------------------------------------------------------
+  const SVG_ICONS = {
+    star: `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M14 3.5L17.1 9.8L24 10.8L19 15.7L20.2 22.6L14 19.3L7.8 22.6L9 15.7L4 10.8L10.9 9.8L14 3.5Z" fill="#FFFFFF"/></svg>`,
+    crown: `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M4.5 20.5H23.5L25 9.5L19 14L14 6.5L9 14L3 9.5L4.5 20.5Z" fill="#78350F"/><rect x="4.5" y="21.5" width="19" height="2.5" rx="1.2" fill="#78350F"/></svg>`,
+    book: `<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M5 6.5C5 5.7 5.7 5 6.5 5H13V22H6.5C5.7 22 5 21.3 5 20.5V6.5Z" fill="#FFFFFF" fill-opacity="0.95"/><path d="M15 5H21.5C22.3 5 23 5.7 23 6.5V20.5C23 21.3 22.3 22 21.5 22H15V5Z" fill="#FFFFFF" fill-opacity="0.8"/></svg>`,
+    dumbbell: `<svg viewBox="0 0 28 28" width="27" height="27" aria-hidden="true"><rect x="4" y="9.5" width="3.5" height="9" rx="1.5" fill="#FFFFFF"/><rect x="20.5" y="9.5" width="3.5" height="9" rx="1.5" fill="#FFFFFF"/><rect x="8.5" y="12.5" width="11" height="3" rx="1.2" fill="#FFFFFF"/></svg>`,
+    hints: `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="3" y="2.5" width="14" height="15" rx="2.5" fill="#FFFFFF"/><path d="M6.5 6.5H13.5M6.5 10H13.5M6.5 13.5H10.5" stroke="#46A302" stroke-width="2" stroke-linecap="round"/></svg>`,
+    owlMascot: `<svg viewBox="0 0 84 84" width="76" height="76" aria-hidden="true">
+      <ellipse cx="42" cy="76" rx="24" ry="5" fill="rgba(0,0,0,0.18)"/>
+      <path d="M20 42C20 24 30 16 42 16C54 16 64 24 64 42C64 60 55 70 42 70C29 70 20 60 20 42Z" fill="#58CC02"/>
+      <path d="M23 22L19 13L29 18Z" fill="#58CC02"/>
+      <path d="M61 22L65 13L55 18Z" fill="#58CC02"/>
+      <path d="M28 48C28 40 34 36 42 36C50 36 56 40 56 48C56 58 50 65 42 65C34 65 28 58 28 48Z" fill="#89E219"/>
+      <circle cx="33" cy="34" r="9.5" fill="#FFFFFF"/>
+      <circle cx="51" cy="34" r="9.5" fill="#FFFFFF"/>
+      <circle cx="34.5" cy="34" r="4.5" fill="#131F24"/>
+      <circle cx="49.5" cy="34" r="4.5" fill="#131F24"/>
+      <circle cx="36" cy="32.5" r="1.5" fill="#FFFFFF"/>
+      <circle cx="51" cy="32.5" r="1.5" fill="#FFFFFF"/>
+      <path d="M38 41.5L42 47L46 41.5H38Z" fill="#FF9600"/>
+      <path d="M15 44C12 48 14 55 20 55" stroke="#46A302" stroke-width="5" stroke-linecap="round" fill="none"/>
+      <path d="M69 44C72 48 70 55 64 55" stroke="#46A302" stroke-width="5" stroke-linecap="round" fill="none"/>
+    </svg>`,
+    owlAvatarSmall: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+      <circle cx="24" cy="25" r="17" fill="#58CC02"/>
+      <path d="M12 14L10 8L17 11Z" fill="#58CC02"/>
+      <path d="M36 14L38 8L31 11Z" fill="#58CC02"/>
+      <circle cx="18.5" cy="22" r="5.5" fill="#FFFFFF"/>
+      <circle cx="29.5" cy="22" r="5.5" fill="#FFFFFF"/>
+      <circle cx="19.5" cy="22" r="2.6" fill="#131F24"/>
+      <circle cx="28.5" cy="22" r="2.6" fill="#131F24"/>
+      <path d="M21.5 27.5L24 31L26.5 27.5H21.5Z" fill="#FF9600"/>
+    </svg>`
+  };
+
+  // --------------------------------------------------------------------------
+  // 3. Globaler App-Zustand
   // --------------------------------------------------------------------------
   const appState = {
     activeTab: "lernpfad",
@@ -68,7 +105,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 3. Hell- & Dunkelmodus
+  // 4. Hell- & Dunkelmodus
   // --------------------------------------------------------------------------
   function applyThemeMode(isDark) {
     appState.darkMode = Boolean(isDark);
@@ -98,7 +135,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 4. Hilfsfunktionen
+  // 5. Hilfsfunktionen
   // --------------------------------------------------------------------------
   function todayKey() {
     const d = new Date();
@@ -122,6 +159,30 @@
       .replace(/</g, "\x26lt;")
       .replace(/>/g, "\x26gt;")
       .replace(/"/g, "\x26quot;");
+  }
+
+  // Formatiert sowohl Strings als auch Beispiel-Objekte aus curriculum.js sauber
+  function formatExampleHtml(ex) {
+    if (typeof ex === "string") {
+      return escapeHtml(ex);
+    }
+    if (ex && typeof ex === "object") {
+      const wrong = ex.wrong || ex.bad || ex.incorrect || ex.falsch;
+      const right = ex.right || ex.good || ex.correct || ex.richtig;
+      const note = ex.note || ex.explanation || ex.info || ex.hint;
+      if (wrong && right) {
+        return `<span style="color:#ff4b4b; text-decoration:line-through;">${escapeHtml(wrong)}</span> → <strong style="color:#58cc02;">${escapeHtml(right)}</strong>${
+          note ? ` <span style="opacity:0.85;">(${escapeHtml(note)})</span>` : ""
+        }`;
+      }
+      const mainText = ex.sentence || ex.text || ex.example || ex.beispiel || ex.q || right || wrong;
+      if (mainText) {
+        return `<strong>${escapeHtml(mainText)}</strong>${note ? ` — <span>${escapeHtml(note)}</span>` : ""}`;
+      }
+      const vals = Object.values(ex).filter((v) => typeof v === "string" || typeof v === "number");
+      if (vals.length > 0) return escapeHtml(vals.join(" · "));
+    }
+    return "";
   }
 
   function shuffle(arr) {
@@ -167,7 +228,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. Curriculum- & Trainingsdaten-Adapter (20 Module · 60 Unterthemen)
+  // 6. Curriculum- & Trainingsdaten-Adapter (20 Module · 60 Unterthemen)
   // --------------------------------------------------------------------------
   let cachedModules = null;
 
@@ -220,7 +281,6 @@
           moduleTitle: mod.title || `Modul ${mIdx + 1}`,
           grade: gradeNum,
           title: st.title || st.name || `Unterthema ${sIdx + 1}`,
-          icon: st.icon || mod.icon || ["📘", "✍️", "🧠", "🎯", "⭐"][sIdx % 5],
           theory: {
             rule:
               theoryObj.rule ||
@@ -244,7 +304,6 @@
         title: mod.title || `Modul ${mIdx + 1}`,
         category: mod.category || mod.area || (gradeNum === 7 ? "Deutsch Klasse 7" : "Basiswissen Klasse 6"),
         description: mod.description || mod.desc || `${subtopics.length} Trainings-Einheiten`,
-        icon: mod.icon || "📚",
         themeClass: themes[mIdx % themes.length],
         nodeColorClass: nodeColors[mIdx % nodeColors.length],
         subtopics
@@ -316,7 +375,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6. Profil-Verwaltung, Persistence & Firebase Cloud-Sync
+  // 7. Profil-Verwaltung, Persistence & Firebase Cloud-Sync
   // --------------------------------------------------------------------------
   function createEmptyProfile(code) {
     return {
@@ -507,7 +566,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 7. XP, Fortschritt & Schwachstellen-Tracker
+  // 8. XP, Fortschritt & Schwachstellen-Tracker
   // --------------------------------------------------------------------------
   window.awardXP = function awardXP(amount) {
     const pts = Math.max(0, Number(amount) || 0);
@@ -653,7 +712,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 8. Navigation zwischen den 7 Hauptbereichen
+  // 9. Navigation zwischen den 7 Hauptbereichen
   // --------------------------------------------------------------------------
   window.switchTab = function switchTab(tabName) {
     appState.activeTab = tabName;
@@ -681,9 +740,6 @@
       case "training":
         if (typeof window.renderTrainingView === "function") {
           window.renderTrainingView();
-        } else {
-          const el = document.getElementById("main-view");
-          if (el) el.innerHTML = `<div class="duo-card"><p>Lernspiele werden geladen – bitte prüfe <code>games.js</code>.</p></div>`;
         }
         break;
       case "theorie":
@@ -704,11 +760,49 @@
   }
 
   // --------------------------------------------------------------------------
-  // 9. ANSICHT 1: LERNPFAD (20 Module · 60 Unterthemen im Duolingo-Pfad)
+  // 10. ANSICHT 1: LERNPFAD (Duolingo-Pfad mit STARTEN-Tooltip & HINWEISE)
   // --------------------------------------------------------------------------
   window.setGradeFilter = function setGradeFilter(filterVal) {
     appState.gradeFilter = filterVal;
     renderLernpfadView();
+  };
+
+  window.openModuleHints = function openModuleHints(modId) {
+    const mod = getNormalizedModules().find((m) => m.id === modId);
+    if (!mod || mod.subtopics.length === 0) return;
+
+    const modal = document.getElementById("theory-modal");
+    const badge = document.getElementById("theory-modal-badge");
+    const title = document.getElementById("theory-modal-title");
+    const body = document.getElementById("theory-modal-body");
+    const startBtn = document.getElementById("theory-start-btn");
+
+    if (badge) badge.textContent = `Klasse ${mod.grade} · Modul ${mod.index} · Hinweise`;
+    if (title) title.textContent = mod.title;
+    if (body) {
+      body.innerHTML = mod.subtopics
+        .map(
+          (sub, i) => `
+          <div style="margin-bottom:16px; padding-bottom:14px; border-bottom:1.5px solid var(--border-color);">
+            <div style="font-size:16px; font-weight:800; margin-bottom:6px;">${i + 1}. ${escapeHtml(sub.title)}</div>
+            <div class="theory-rule-box">${escapeHtml(sub.theory.rule)}</div>
+            ${
+              sub.theory.merksatz
+                ? `<div class="theory-merksatz">💡 <strong>Merksatz:</strong> ${escapeHtml(sub.theory.merksatz)}</div>`
+                : ""
+            }
+          </div>
+        `
+        )
+        .join("");
+    }
+    if (startBtn) {
+      startBtn.onclick = () => {
+        closeTheoryModal();
+        startSubtopicPractice(mod.subtopics[0].id);
+      };
+    }
+    if (modal) modal.classList.remove("hidden");
   };
 
   function renderLernpfadView() {
@@ -728,6 +822,17 @@
     });
 
     const completedMap = appState.profile?.completedSubtopics || {};
+    let firstOpenSubId = null;
+    for (const m of visibleMods) {
+      for (const s of m.subtopics) {
+        if (!completedMap[s.id]) {
+          firstOpenSubId = s.id;
+          break;
+        }
+      }
+      if (firstOpenSubId) break;
+    }
+
     const snakeOffsets = [
       "offset-0",
       "offset-right-1",
@@ -742,7 +847,7 @@
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
-          <div class="hero-mascot">🦉</div>
+          <div class="hero-mascot">${SVG_ICONS.owlAvatarSmall}</div>
           <div>
             <h1 class="hero-title">Gymnasium-Lernpfad</h1>
             <p class="hero-subtitle">${allMods.length} Module · ${totalSubs} Unterthemen · Je 100 KI-Übungen pro Unterthema</p>
@@ -762,21 +867,23 @@
       </div>
 
       <div class="path-meta-header">
-        <h2 class="path-meta-title">
-          🧭 Lernpfad · ${
-            appState.gradeFilter === "6"
-              ? "Basiswissen 6. Klasse Gymnasium"
-              : appState.gradeFilter === "7"
-              ? "Deutsch 7. Klasse Gymnasium"
-              : "Deutsch 6. & 7. Klasse Gymnasium"
-          }
-        </h2>
-        <div class="path-meta-sub">
-          Tagesziel: ${appState.profile?.dailyXP || 0} / ${DEFAULT_DAILY_GOAL} XP · Aktuelle Serie: ${appState.profile?.streak || 1} Tag(e)
+        <div>
+          <h2 class="path-meta-title">
+            ${
+              appState.gradeFilter === "6"
+                ? "Basiswissen 6. Klasse Gymnasium"
+                : appState.gradeFilter === "7"
+                ? "Deutsch 7. Klasse Gymnasium"
+                : "Deutsch 6. & 7. Klasse Gymnasium"
+            }
+          </h2>
+          <div class="path-meta-sub">
+            Tagesmission: ${appState.profile?.dailyXP || 0} / ${DEFAULT_DAILY_GOAL} XP · Serie: ${appState.profile?.streak || 1} Tag(e)
+          </div>
         </div>
         <div class="path-meta-badges">
-          <span style="cursor:pointer;" onclick="switchTab('training')">🎮 12 Lernspiele</span>
-          <span style="cursor:pointer;" onclick="switchTab('wortschatz')">📖 ${totalVocab.toLocaleString("de-DE")} Wörter</span>
+          <button type="button" class="duo-btn btn-outline btn-sm" onclick="switchTab('training')">🎮 12 Lernspiele</button>
+          <button type="button" class="duo-btn btn-outline btn-sm" onclick="switchTab('wortschatz')">📘 ${totalVocab.toLocaleString("de-DE")} Wörter</button>
         </div>
       </div>
 
@@ -792,39 +899,58 @@
                     <div class="unit-banner ${mod.themeClass}">
                       <div>
                         <div class="unit-banner-eyebrow">KLASSE ${mod.grade} · MODUL ${mod.index} · ${escapeHtml(mod.category)}</div>
-                        <h3 class="unit-banner-title">${mod.icon} ${escapeHtml(mod.title)}</h3>
-                        <p class="unit-banner-desc">${escapeHtml(mod.description)}</p>
+                        <h3 class="unit-banner-title">${escapeHtml(mod.title)}</h3>
+                        <p class="unit-banner-desc">${escapeHtml(mod.description)} (${doneInMod}/${mod.subtopics.length} abgeschlossen)</p>
                       </div>
-                      <div class="unit-banner-progress">${doneInMod} / ${mod.subtopics.length} ✓</div>
+                      <div class="unit-banner-right">
+                        <button type="button" class="unit-hints-btn" onclick="openModuleHints('${mod.id}')">
+                          ${SVG_ICONS.hints}
+                          <span>HINWEISE</span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div class="path-nodes-column">
-                      ${mod.subtopics
-                        .map((sub, sIdx) => {
-                          const info = completedMap[sub.id];
-                          const isDone = Boolean(info);
-                          const offsetCls = snakeOffsets[(mod.index + sIdx) % snakeOffsets.length];
-                          const btnColor = isDone ? "node-completed" : mod.nodeColorClass;
-                          const extraAiCount = (appState.profile?.aiGeneratedQuestions?.[sub.id] || []).length;
-                          const totalAvailable = sub.questions.length + extraAiCount;
+                    <div class="path-stage-relative">
+                      ${mod.index % 2 === 1 ? `<div class="path-mascot-float">${SVG_ICONS.owlMascot}</div>` : ""}
 
-                          return `
-                          <div class="path-node-wrapper ${offsetCls}">
-                            <button type="button" class="path-node-btn ${btnColor}" onclick="openTheoryForSubtopic('${sub.id}')" title="${escapeHtml(
-                            sub.title
-                          )}">
-                              <span>${isDone ? "⭐" : sub.icon}</span>
-                              <span class="path-node-badge">${isDone ? `✓${info.runs || 1}` : `${totalAvailable} Aufg.`}</span>
-                            </button>
-                            <div class="path-node-label">${escapeHtml(sub.title)}</div>
-                            <div class="path-node-actions">
-                              <button type="button" class="duo-btn btn-outline btn-sm" onclick="openTheoryForSubtopic('${sub.id}')">📖 Theorie</button>
-                              <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Üben ▶</button>
+                      <div class="path-nodes-column">
+                        ${mod.subtopics
+                          .map((sub, sIdx) => {
+                            const info = completedMap[sub.id];
+                            const isDone = Boolean(info);
+                            const isCurrent = sub.id === firstOpenSubId;
+                            const offsetCls = snakeOffsets[(mod.index + sIdx) % snakeOffsets.length];
+                            const btnColor = isDone ? "node-completed" : mod.nodeColorClass;
+                            const extraAiCount = (appState.profile?.aiGeneratedQuestions?.[sub.id] || []).length;
+                            const totalAvailable = sub.questions.length + extraAiCount;
+
+                            let nodeSvg = SVG_ICONS.star;
+                            if (isDone) nodeSvg = SVG_ICONS.crown;
+                            else if (sIdx === 1) nodeSvg = SVG_ICONS.book;
+                            else if (sIdx === 2) nodeSvg = SVG_ICONS.dumbbell;
+
+                            return `
+                            <div class="path-node-wrapper ${offsetCls}">
+                              ${isCurrent ? `<div class="path-start-bubble">STARTEN</div>` : ""}
+                              <div class="path-node-circle-wrap">
+                                ${isCurrent ? `<div class="path-node-active-ring"></div>` : ""}
+                                <button type="button" class="path-node-btn ${btnColor}"
+                                  onclick="${isCurrent ? `startSubtopicPractice('${sub.id}')` : `openTheoryForSubtopic('${sub.id}')`}"
+                                  title="${escapeHtml(sub.title)}">
+                                  ${nodeSvg}
+                                  <span class="path-node-badge">${isDone ? `✓${info.runs || 1}` : `${totalAvailable}`}</span>
+                                </button>
+                              </div>
+                              <div class="path-node-label">${escapeHtml(sub.title)}</div>
+                              <div class="path-node-actions">
+                                <button type="button" class="duo-btn btn-outline btn-sm" onclick="openTheoryForSubtopic('${sub.id}')">Regeln</button>
+                                <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Üben ▶</button>
+                              </div>
                             </div>
-                          </div>
-                        `;
-                        })
-                        .join("")}
+                          `;
+                          })
+                          .join("")}
+                      </div>
                     </div>
                   </section>
                 `;
@@ -836,7 +962,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 10. Theorie-Modal & Interaktiver Übungs-Player
+  // 11. Theorie-Modal & Interaktiver Duolingo-Übungs-Player
   // --------------------------------------------------------------------------
   window.openTheoryForSubtopic = function openTheoryForSubtopic(subId) {
     const sub = findSubtopicById(subId);
@@ -849,11 +975,12 @@
     const startBtn = document.getElementById("theory-start-btn");
 
     if (badge) badge.textContent = `Klasse ${sub.grade} · ${sub.moduleTitle}`;
-    if (title) title.textContent = `${sub.icon} ${sub.title}`;
+    if (title) title.textContent = sub.title;
     if (body) {
+      const formattedExamples = sub.theory.examples.map(formatExampleHtml).filter(Boolean);
       body.innerHTML = `
         <div class="theory-rule-box">
-          <strong>📌 Regel & Erklärung:</strong><br>
+          <strong>Regel & Erklärung:</strong><br>
           ${escapeHtml(sub.theory.rule)}
         </div>
         ${
@@ -862,11 +989,11 @@
             : ""
         }
         ${
-          sub.theory.examples.length > 0
+          formattedExamples.length > 0
             ? `<div>
                 <strong style="font-size:13.5px;">Beispiele aus dem Unterricht:</strong>
                 <ul class="theory-examples">
-                  ${sub.theory.examples.map((ex) => `<li>${escapeHtml(ex)}</li>`).join("")}
+                  ${formattedExamples.map((html) => `<li>${html}</li>`).join("")}
                 </ul>
               </div>`
             : ""
@@ -994,9 +1121,9 @@
       if (body) {
         body.innerHTML = `
           <div style="text-align:center; padding: 18px 8px;">
-            <div style="font-size:52px; margin-bottom:8px;">🎉</div>
-            <h2 style="margin:0 0 8px; font-size:23px; font-weight:900;">Übung abgeschlossen!</h2>
-            <p style="color:var(--text-muted); font-size:15px; margin:0 0 18px;">
+            <div style="margin-bottom:10px;">${SVG_ICONS.owlMascot}</div>
+            <h2 style="margin:0 0 8px; font-size:24px; font-weight:700;">Lektion abgeschlossen!</h2>
+            <p style="color:var(--text-muted); font-size:15.5px; margin:0 0 20px;">
               <strong>${s.correctCount} von ${s.questions.length}</strong> Aufgaben richtig (${pct}%) · <strong>+${s.earnedXP} XP</strong> gesammelt!
             </p>
             ${
@@ -1010,7 +1137,7 @@
         `;
       }
       if (checkBtn) {
-        checkBtn.textContent = "Fertig & Schließen";
+        checkBtn.textContent = "WEITER";
         checkBtn.className = "duo-btn btn-green";
       }
       return;
@@ -1023,7 +1150,7 @@
     if (fb && !s.answered) fb.classList.add("hidden");
     if (hintBtn) hintBtn.classList.remove("hidden");
     if (checkBtn) {
-      checkBtn.textContent = s.answered ? "Weiter ➔" : "Prüfen";
+      checkBtn.textContent = s.answered ? "WEITER" : "PRÜFEN";
       checkBtn.className = s.answered ? "duo-btn btn-blue" : "duo-btn btn-green";
     }
 
@@ -1043,7 +1170,10 @@
               }
               return `<button type="button" class="${cls}" onclick="selectExerciseOption(${i})" ${
                 s.answered ? "disabled" : ""
-              }>${escapeHtml(opt)}</button>`;
+              }>
+                <span class="option-key-badge">${i + 1}</span>
+                <span>${escapeHtml(opt)}</span>
+              </button>`;
             })
             .join("")}
         </div>
@@ -1053,7 +1183,7 @@
         <div class="sentence-dropzone">
           ${
             s.selectedWords.length === 0
-              ? `<span style="color:var(--text-light); font-size:13px; font-weight:700;">Klicke unten auf die Wörter, um den Satz zu bilden…</span>`
+              ? `<span style="color:var(--text-light); font-size:13.5px; font-weight:700;">Klicke unten auf die Wörter, um den Satz zu bilden…</span>`
               : s.selectedWords
                   .map(
                     (wordIdx, pos) =>
@@ -1098,10 +1228,13 @@
 
     if (body) {
       body.innerHTML = `
-        <div style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.5px;">
+        <div style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">
           ${escapeHtml(q.topic || s.title)}
         </div>
-        <h3 class="exercise-question-title">${escapeHtml(q.prompt)}</h3>
+        <div class="exercise-character-row">
+          <div class="exercise-owl-avatar">${SVG_ICONS.owlAvatarSmall}</div>
+          <div class="exercise-speech-bubble">${escapeHtml(q.prompt)}</div>
+        </div>
         ${interactiveHtml}
       `;
     }
@@ -1116,6 +1249,7 @@
     const s = appState.session;
     if (!s || s.answered) return;
     const q = s.questions[s.index];
+    if (!q || !q.options || q.options[idx] === undefined) return;
     s.selectedOption = q.options[idx];
     renderCurrentExerciseStep();
   };
@@ -1251,8 +1385,27 @@
     renderCurrentExerciseStep();
   };
 
+  // Tastatursteuerung im Übungs-Player (1-4 wählt Antwort, Enter prüft / geht weiter)
+  document.addEventListener("keydown", (e) => {
+    const s = appState.session;
+    if (!s) return;
+    if (e.key === "Escape") {
+      closeExerciseModal();
+      return;
+    }
+    if (e.key === "Enter" && document.activeElement?.id !== "exercise-text-input") {
+      e.preventDefault();
+      handleExercisePrimaryAction();
+      return;
+    }
+    if (!s.answered && ["1", "2", "3", "4"].includes(e.key)) {
+      const idx = Number(e.key) - 1;
+      selectExerciseOption(idx);
+    }
+  });
+
   // --------------------------------------------------------------------------
-  // 11. ANSICHT 2: WORTSCHATZ (1.500 Wörter · Suche, Filter & Audio)
+  // 12. ANSICHT 2: WORTSCHATZ (1.500 Wörter · Suche, Filter & Audio)
   // --------------------------------------------------------------------------
   window.renderWortschatzView = function renderWortschatzView() {
     const container = document.getElementById("main-view");
@@ -1301,7 +1454,7 @@
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
-          <div class="hero-mascot">🗂️</div>
+          <div class="hero-mascot">📘</div>
           <div>
             <h1 class="hero-title">Gymnasium-Wortschatz (${allVocab.length.toLocaleString("de-DE")} Wörter)</h1>
             <p class="hero-subtitle">Bereits gemeistert: <strong>${learnedCount} / ${allVocab.length}</strong> Begriffe · Mit Vorlesefunktion & Beispielsätzen</p>
@@ -1425,7 +1578,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 12. ANSICHT 4: THEORIE-BIBLIOTHEK
+  // 13. ANSICHT 4: THEORIE-BIBLIOTHEK (mit sauber formatierten Beispielen)
   // --------------------------------------------------------------------------
   function renderTheorieView() {
     const container = document.getElementById("main-view");
@@ -1449,7 +1602,7 @@
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
-          <div class="hero-mascot">📖</div>
+          <div class="hero-mascot">📒</div>
           <div>
             <h1 class="hero-title">Grammatik- & Methoden-Bibliothek</h1>
             <p class="hero-subtitle">Alle Regeln, Merksätze und Beispiele der 6. und 7. Klasse kompakt nachschlagen.</p>
@@ -1469,14 +1622,15 @@
 
       <div class="theory-list">
         ${entries
-          .map(
-            ({ mod, sub }) => `
+          .map(({ mod, sub }) => {
+            const formattedExamples = sub.theory.examples.map(formatExampleHtml).filter(Boolean);
+            return `
             <article class="theory-card">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                 <span class="pill-badge pill-blue">Klasse ${mod.grade} · ${escapeHtml(mod.title)}</span>
-                <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Thema üben 🚀</button>
+                <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Thema üben ▶</button>
               </div>
-              <h3 style="margin:10px 0 6px; font-size:18px; font-weight:900;">${sub.icon} ${escapeHtml(sub.title)}</h3>
+              <h3 style="margin:10px 0 6px; font-size:18px; font-weight:700;">${escapeHtml(sub.title)}</h3>
               <div class="theory-rule-box">${escapeHtml(sub.theory.rule)}</div>
               ${
                 sub.theory.merksatz
@@ -1484,15 +1638,15 @@
                   : ""
               }
               ${
-                sub.theory.examples.length > 0
+                formattedExamples.length > 0
                   ? `<ul class="theory-examples">
-                      ${sub.theory.examples.map((ex) => `<li>${escapeHtml(ex)}</li>`).join("")}
+                      ${formattedExamples.map((html) => `<li>${html}</li>`).join("")}
                     </ul>`
                   : ""
               }
             </article>
-          `
-          )
+          `;
+          })
           .join("")}
       </div>
     `;
@@ -1509,7 +1663,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 13. ANSICHT 5: FEHLERTRAINING
+  // 14. ANSICHT 5: FEHLERTRAINING
   // --------------------------------------------------------------------------
   function renderFehlertrainingView() {
     const container = document.getElementById("main-view");
@@ -1528,7 +1682,7 @@
         </div>
         ${
           list.length > 0
-            ? `<button type="button" class="duo-btn btn-red" onclick="startWeaknessDrill()">Alle ${list.length} Fehler jetzt üben 🚀</button>`
+            ? `<button type="button" class="duo-btn btn-red" onclick="startWeaknessDrill()">Alle ${list.length} Fehler jetzt üben ▶</button>`
             : ""
         }
       </div>
@@ -1536,10 +1690,10 @@
       ${
         list.length === 0
           ? `<div class="duo-card" style="text-align:center; padding:34px 20px;">
-               <div style="font-size:48px; margin-bottom:10px;">🌟</div>
-               <h3 style="margin:0 0 6px; font-size:19px; font-weight:900;">Keine offenen Schwachstellen!</h3>
+               <div style="margin-bottom:10px;">${SVG_ICONS.owlMascot}</div>
+               <h3 style="margin:0 0 6px; font-size:19px; font-weight:700;">Keine offenen Schwachstellen!</h3>
                <p style="color:var(--text-muted); margin:0 0 18px;">Alle bisherigen Aufgaben sitzen sicher. Starte neue Einheiten im Lernpfad!</p>
-               <button type="button" class="duo-btn btn-green" onclick="switchTab('lernpfad')">Zum Lernpfad 🗺️</button>
+               <button type="button" class="duo-btn btn-green" onclick="switchTab('lernpfad')">Zum Lernpfad</button>
              </div>`
           : `<div class="theory-list">
               ${list
@@ -1552,7 +1706,7 @@
                         <span class="pill-badge pill-gray">${escapeHtml(w.topic)}</span>
                       </div>
                       <div style="font-size:15.5px; font-weight:800; margin-bottom:6px;">${escapeHtml(w.question)}</div>
-                      <div style="font-size:13.5px; color:#22c55e; font-weight:800;">Lösung: ${escapeHtml(w.answer)}</div>
+                      <div style="font-size:13.5px; color:#58cc02; font-weight:800;">Lösung: ${escapeHtml(w.answer)}</div>
                       ${
                         w.explanation
                           ? `<div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">${escapeHtml(w.explanation)}</div>`
@@ -1577,7 +1731,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 14. ANSICHT 6: KI-COACH & KI-AUFGABENGENERATOR
+  // 15. ANSICHT 6: KI-COACH & KI-AUFGABENGENERATOR
   // --------------------------------------------------------------------------
   async function callGeminiModel(userPrompt, systemInstruction = null) {
     const apiKey = (appState.adminConfig.apiKey || "").trim();
@@ -1659,7 +1813,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
-          <div class="hero-mascot">🤖</div>
+          <div class="hero-mascot">${SVG_ICONS.owlAvatarSmall}</div>
           <div>
             <h1 class="hero-title">Persönlicher KI-Deutsch-Coach</h1>
             <p class="hero-subtitle">Aktives Modell: <strong>${escapeHtml(activeModel)}</strong> · ${
@@ -1739,7 +1893,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
   };
 
   // --------------------------------------------------------------------------
-  // 15. ANSICHT 7: PROFIL & ADMIN STEUERZENTRALE
+  // 16. ANSICHT 7: PROFIL & ADMIN STEUERZENTRALE
   // --------------------------------------------------------------------------
   function renderProfilAdminView() {
     const container = document.getElementById("main-view");
@@ -1756,7 +1910,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
       <div class="admin-stack">
         <section class="duo-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
-            <h2 style="margin:0; font-size:18px; font-weight:900;">👤 Schüler-Profil & Geräte-Sync</h2>
+            <h2 style="margin:0; font-size:19px; font-weight:700;">Schüler-Profil & Geräte-Sync</h2>
             <button type="button" class="duo-btn btn-outline btn-sm" onclick="toggleDarkMode()">
               ${appState.darkMode ? "☀️ Hellmodus aktivieren" : "🌙 Dunkelmodus aktivieren"}
             </button>
@@ -1777,7 +1931,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
                 (pCode) => `
                 <button type="button" class="filter-pill btn-sm ${pCode === prof.code ? "active" : ""}"
                   onclick="activateProfileCode('${escapeHtml(pCode)}')">
-                  👤 ${escapeHtml(pCode)}
+                  ${escapeHtml(pCode)}
                 </button>
               `
               )
@@ -1808,7 +1962,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
             <div class="admin-banner-eyebrow">${appState.adminLocked ? "ADMIN-MODUS GESPERRT" : "ADMIN-MODUS ENTSPERRT"}</div>
             <h2 class="admin-banner-title">Steuerzentrale · DeutschCoach Gymnasium</h2>
           </div>
-          <button type="button" class="duo-btn btn-dark btn-sm" style="border:1.5px solid #334155;" onclick="toggleAdminLock()">
+          <button type="button" class="duo-btn btn-dark btn-sm" style="border:1.5px solid #37464f;" onclick="toggleAdminLock()">
             ${appState.adminLocked ? "Entsperren 🔓" : "Sperren"}
           </button>
         </section>
@@ -1817,7 +1971,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
           appState.adminLocked
             ? ""
             : `<section class="duo-card">
-                <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">🔑 Gemini API, Modell-Auswahl & Cloud-Sync</h2>
+                <h2 style="margin:0 0 14px; font-size:19px; font-weight:700;">Gemini API, Modell-Auswahl & Cloud-Sync</h2>
 
                 <div class="form-grid-2">
                   <div class="form-field">
@@ -1871,7 +2025,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
                   </button>
                 </div>
 
-                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:1.5px solid var(--border-color);">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:2px solid var(--border-color);">
                   <button type="button" class="duo-btn btn-outline btn-sm" onclick="awardXP(100); renderProfilAdminView(); showToast('+100 Test-XP gutgeschrieben');">
                     ⚡ +100 Test-XP
                   </button>
@@ -1883,7 +2037,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
         }
 
         <section class="duo-card">
-          <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">📊 Lern-Analyse & Fortschritt (${escapeHtml(prof.code)})</h2>
+          <h2 style="margin:0 0 14px; font-size:19px; font-weight:700;">Lern-Analyse & Fortschritt (${escapeHtml(prof.code)})</h2>
 
           <div class="stats-grid-4">
             <div class="stat-tile">
@@ -1896,7 +2050,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
             </div>
             <div class="stat-tile">
               <div class="stat-tile-label">Module Kl. 7</div>
-              <div class="stat-tile-value" style="color:#6366f1;">${modStats.kl7Done} / ${modStats.kl7Total}</div>
+              <div class="stat-tile-value text-blue">${modStats.kl7Done} / ${modStats.kl7Total}</div>
             </div>
             <div class="stat-tile">
               <div class="stat-tile-label">Module Kl. 6</div>
@@ -2069,7 +2223,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
   };
 
   // --------------------------------------------------------------------------
-  // 16. Start-Initialisierung
+  // 17. Start-Initialisierung
   // --------------------------------------------------------------------------
   function bootApp() {
     loadAppStorage();
