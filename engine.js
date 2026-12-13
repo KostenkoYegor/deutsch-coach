@@ -1,4 +1,4 @@
-// ==================== HAUPT-ENGINE: LERNPFAD, FEHLERCOACH, KI & SYNC ====================
+// ==================== HAUPT-ENGINE: LERNPFAD, FEHLERCOACH, KI & CLOUD-SYNC ====================
 const STORAGE_KEY = 'gymnasium_deutsch_trainer_v3';
 
 const DEFAULT_STATE = {
@@ -14,6 +14,8 @@ const DEFAULT_STATE = {
   customDecks: [],
   settings: {
     darkMode: false,
+    firebaseUrl: '',
+    firebaseSecret: '',
     apiKey: '',
     geminiModel: 'gemini-2.5-flash',
     pin: '2468'
@@ -23,6 +25,7 @@ const DEFAULT_STATE = {
 let state = loadState();
 let currentView = 'pfad';
 let activeLesson = null;
+let adminUnlocked = false;
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
@@ -59,6 +62,7 @@ function saveState() {
     console.warn('Speichern fehlgeschlagen:', e);
   }
   updateTopStats();
+  pushToCloud();
 }
 
 function addXP(amount) {
@@ -124,6 +128,7 @@ function toggleDarkMode() {
   state.settings.darkMode = !state.settings.darkMode;
   applyTheme();
   saveState();
+  if (currentView === 'profil') renderProfilView();
 }
 
 function normalizeViewName(name) {
@@ -472,7 +477,7 @@ function renderWerkstattView() {
     <div class="card" style="padding:18px; margin-bottom:16px;">
       <h2 style="margin:0 0 4px 0; font-size:1.35rem;">🤖 KI-Tutor & Heft-Check (Gymnasium Klasse 7)</h2>
       <div style="font-size:0.88rem; color:var(--muted);">
-        ${hasKey ? '✅ Gemini KI verbunden – bereit für Aufsatz-Analyse & Foto-Korrektur.' : 'ℹ️ Tipp: Hinterlege im Bereich „Profil & Sync“ einen Gemini API-Schlüssel für die vollautomatische KI-Korrektur.'}
+        ${hasKey ? '✅ Gemini KI verbunden – bereit für Aufsatz-Analyse & Foto-Korrektur.' : 'ℹ️ Tipp: Im Bereich „Profil & Admin“ kann dein Mentor den KI-Schlüssel freischalten.'}
       </div>
     </div>
 
@@ -524,7 +529,7 @@ function previewAIPhoto(input) {
 async function callGeminiAPI(parts) {
   const apiKey = state.settings && state.settings.apiKey;
   if (!apiKey) {
-    throw new Error('Kein Gemini API-Schlüssel hinterlegt. Bitte unter „Profil & Sync“ eintragen.');
+    throw new Error('Kein Gemini API-Schlüssel hinterlegt. Bitte im Admin-Bereich eintragen.');
   }
   const model = state.settings.geminiModel || 'gemini-2.5-flash';
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -559,7 +564,7 @@ async function runAITextCheck() {
       <h3 style="margin-top:0;">📊 Basis-Textanalyse (Offline-Modus)</h3>
       <p><strong>Wortanzahl:</strong> ${words} Wörter · <strong>Sätze:</strong> ${sentences} · <strong>Ø Satzlänge:</strong> ${sentences ? Math.round(words / sentences) : 0} Wörter</p>
       <p>Prüfe besonders: 1) Steht bei einer Inhaltsangabe alles im <strong>Präsens</strong>? 2) Sind alle Nebensätze (<em>weil, dass, obwohl, die/der/das</em>) mit <strong>Kommas</strong> abgetrennt? 3) Wurden Nominalisierungen (<em>beim Lesen, etwas Gutes</em>) großgeschrieben?</p>
-      <div style="font-size:0.84rem; color:var(--muted);">Für eine vollständige KI-Korrektur mit Verbesserungsvorschlägen hinterlege bitte den Gemini API-Schlüssel unter „Profil & Sync“.</div>
+      <div style="font-size:0.84rem; color:var(--muted);">Für eine vollständige KI-Korrektur muss im Admin-Bereich der Gemini API-Schlüssel hinterlegt sein.</div>
     `;
     return;
   }
@@ -626,43 +631,142 @@ async function generateCustomAIDeck(topic) {
   }
 }
 
-// ==================== PROFIL, SYNC & MENTOR-EINSTELLUNGEN ====================
-function createSyncCode() {
-  const payload = {
-    xp: state.xp,
-    streak: state.streak,
-    dailyXP: state.dailyXP,
-    dailyGoal: state.dailyGoal,
-    completedLessons: state.completedLessons,
-    errorBank: state.errorBank,
-    masteredVocab: state.masteredVocab,
-    gameHighScores: state.gameHighScores
-  };
-  return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+// ==================== PROFIL, CLOUD-SYNC & ADMIN-BEREICH ====================
+function getFirebaseEndpoint() {
+  const base = (state.settings?.firebaseUrl || '').trim().replace(/\/+$/, '');
+  const secret = (state.settings?.firebaseSecret || '').trim();
+  if (!base || secret.length < 12) return '';
+  return `${base}/vault/${encodeURIComponent(secret)}/SCHUELER-7G.json`;
 }
 
-function importSyncCode(codeStr) {
+async function pushToCloud() {
+  const url = getFirebaseEndpoint();
+  const badge = document.getElementById('cloud-status');
+  if (!url) {
+    if (badge) badge.textContent = '💾 Lokal aktiv';
+    return;
+  }
   try {
-    const decoded = JSON.parse(decodeURIComponent(escape(atob(codeStr.trim()))));
-    state.xp = Math.max(state.xp || 0, decoded.xp || 0);
-    state.streak = Math.max(state.streak || 1, decoded.streak || 1);
-    state.completedLessons = { ...state.completedLessons, ...(decoded.completedLessons || {}) };
-    state.masteredVocab = { ...state.masteredVocab, ...(decoded.masteredVocab || {}) };
-    state.gameHighScores = { ...state.gameHighScores, ...(decoded.gameHighScores || {}) };
-    if (Array.isArray(decoded.errorBank)) state.errorBank = decoded.errorBank;
-    saveState();
-    alert('✅ Lernstand erfolgreich synchronisiert!');
-    renderProfilView();
+    const payload = {
+      xp: state.xp,
+      streak: state.streak,
+      dailyXP: state.dailyXP,
+      dailyGoal: state.dailyGoal,
+      lastActiveDate: state.lastActiveDate,
+      completedLessons: state.completedLessons,
+      errorBank: state.errorBank,
+      masteredVocab: state.masteredVocab,
+      gameHighScores: state.gameHighScores,
+      updatedAt: Date.now()
+    };
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (badge) badge.textContent = '☁️ Cloud synchronisiert';
   } catch (e) {
-    alert('❌ Ungültiger Profilcode.');
+    if (badge) badge.textContent = '⚠️ Cloud-Fehler';
+  }
+}
+
+async function pullFromCloud(silent = true) {
+  const url = getFirebaseEndpoint();
+  const badge = document.getElementById('cloud-status');
+  if (!url) {
+    if (badge) badge.textContent = '💾 Lokal aktiv';
+    return;
+  }
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const remote = await res.json();
+    if (remote) {
+      state.xp = Math.max(state.xp || 0, remote.xp || 0);
+      state.streak = Math.max(state.streak || 1, remote.streak || 1);
+      if (remote.dailyGoal) state.dailyGoal = remote.dailyGoal;
+      state.completedLessons = { ...state.completedLessons, ...(remote.completedLessons || {}) };
+      state.masteredVocab = { ...state.masteredVocab, ...(remote.masteredVocab || {}) };
+      state.gameHighScores = { ...state.gameHighScores, ...(remote.gameHighScores || {}) };
+      if (Array.isArray(remote.errorBank)) {
+        const mergedMap = new Map();
+        [...(state.errorBank || []), ...remote.errorBank].forEach(item => {
+          if (item && item.term) mergedMap.set(item.term, item);
+        });
+        state.errorBank = Array.from(mergedMap.values());
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateTopStats();
+      switchView(currentView || 'pfad');
+    }
+    if (badge) badge.textContent = '☁️ Cloud synchronisiert';
+    if (!silent) alert('✅ Lernstand erfolgreich aus der Cloud aktualisiert!');
+  } catch (e) {
+    if (badge) badge.textContent = '⚠️ Offline-Modus';
+    if (!silent) alert('❌ Cloud-Verbindung fehlgeschlagen. Prüfe URL, Secret-Token und Firebase-Regeln.');
+  }
+}
+
+function applySetupHashIfPresent() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#setup=')) return false;
+  try {
+    const encoded = hash.slice('#setup='.length);
+    const cfg = JSON.parse(decodeURIComponent(escape(atob(encoded))));
+    if (cfg.firebaseUrl) state.settings.firebaseUrl = cfg.firebaseUrl.trim();
+    if (cfg.firebaseSecret) state.settings.firebaseSecret = cfg.firebaseSecret.trim();
+    if (cfg.apiKey) state.settings.apiKey = cfg.apiKey.trim();
+    if (cfg.geminiModel) state.settings.geminiModel = cfg.geminiModel;
+    if (cfg.dailyGoal) state.dailyGoal = Number(cfg.dailyGoal) || 100;
+    if (cfg.pin) state.settings.pin = String(cfg.pin);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function copyIpadSetupLink() {
+  const payload = {
+    firebaseUrl: state.settings.firebaseUrl || '',
+    firebaseSecret: state.settings.firebaseSecret || '',
+    apiKey: state.settings.apiKey || '',
+    geminiModel: state.settings.geminiModel || 'gemini-2.5-flash',
+    dailyGoal: state.dailyGoal || 100,
+    pin: state.settings.pin || '2468'
+  };
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const baseUrl = window.location.origin + window.location.pathname;
+  const setupLink = `${baseUrl}#setup=${encoded}`;
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(setupLink);
+    alert('✅ Einrichtungs-Link für das iPad kopiert!\n\nÖffne diesen Link einmal im Safari auf dem iPad – alle Schlüssel werden dort sicher gespeichert und sofort aus der Adresszeile entfernt.');
+  } else {
+    prompt('Kopiere diesen Einrichtungs-Link für das iPad:', setupLink);
+  }
+}
+
+function unlockAdminPanel() {
+  const entered = prompt('Admin-PIN eingeben (Standard: 2468):');
+  if (entered === null) return;
+  if (entered.trim() === String(state.settings?.pin || '2468')) {
+    adminUnlocked = true;
+    renderProfilView();
+  } else {
+    alert('❌ Falscher PIN.');
   }
 }
 
 function exportBackupJSON() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const safeCopy = structuredClone(state);
+  delete safeCopy.settings.apiKey;
+  delete safeCopy.settings.firebaseSecret;
+  const blob = new Blob([JSON.stringify(safeCopy, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `deutsch-trainer-backup-${todayISO()}.json`;
+  a.download = `deutsch-trainer-lernstand-${todayISO()}.json`;
   a.click();
 }
 
@@ -673,10 +777,11 @@ function importBackupJSON(fileInput) {
   reader.onload = e => {
     try {
       const parsed = JSON.parse(e.target.result);
-      state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+      const keepSettings = { ...state.settings };
+      state = { ...structuredClone(DEFAULT_STATE), ...parsed, settings: { ...keepSettings, ...(parsed.settings || {}) } };
       applyTheme();
       saveState();
-      alert('✅ Backup erfolgreich geladen!');
+      alert('✅ Lernstand geladen!');
       renderProfilView();
     } catch (err) {
       alert('❌ Fehler beim Lesen der JSON-Datei.');
@@ -691,16 +796,86 @@ function renderProfilView() {
 
   const vocabDone = Object.keys(state.masteredVocab || {}).length;
   const lessonsDone = Object.keys(state.completedLessons || {}).length;
-  const syncCode = createSyncCode();
+  const cloudConfigured = !!getFirebaseEndpoint();
+
+  const adminHtml = !adminUnlocked ? `
+    <div class="card" style="padding:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+      <div>
+        <h3 style="margin:0 0 4px 0;">🔐 Admin-Bereich (Nur für Mentor)</h3>
+        <div style="font-size:0.86rem; color:var(--muted);">API-Schlüssel, Datenbank-Anbindung, Tagesziel &amp; iPad-Einrichtung</div>
+      </div>
+      <button class="btn-primary" onclick="unlockAdminPanel()">PIN eingeben &amp; öffnen</button>
+    </div>
+  ` : `
+    <div class="card" style="padding:18px; border:2px solid var(--duo-blue);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <h3 style="margin:0;">🛠️ Admin-Konfiguration (Nur lokal auf diesem Gerät gespeichert)</h3>
+        <button class="btn-secondary" style="padding:6px 11px; font-size:0.82rem;" onclick="adminUnlocked=false; renderProfilView();">🔒 Sperren</button>
+      </div>
+
+      <div style="display:grid; gap:11px; max-width:560px;">
+        <label style="font-size:0.86rem; font-weight:700;">
+          Firebase Realtime Database URL:
+          <input id="cfg-fb-url" type="url" value="${state.settings.firebaseUrl || ''}" placeholder="https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app"
+                 style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
+        </label>
+
+        <label style="font-size:0.86rem; font-weight:700;">
+          Geheimer Datenbank-Token (mind. 12 Zeichen, z. B. dc-7g-k9m4x8p2q7):
+          <input id="cfg-fb-secret" type="password" value="${state.settings.firebaseSecret || ''}" placeholder="Mindestens 12 Zeichen..."
+                 style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
+        </label>
+
+        <label style="font-size:0.86rem; font-weight:700;">
+          Gemini API-Schlüssel (für Aufsatz- &amp; Foto-Korrektur):
+          <input id="cfg-api-key" type="password" value="${state.settings.apiKey || ''}" placeholder="AIza..."
+                 style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
+        </label>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <label style="font-size:0.86rem; font-weight:700;">
+            KI-Modell:
+            <select id="cfg-model" style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);">
+              <option value="gemini-2.5-flash" ${state.settings.geminiModel === 'gemini-2.5-flash' ? 'selected' : ''}>Gemini 2.5 Flash</option>
+              <option value="gemini-2.5-pro" ${state.settings.geminiModel === 'gemini-2.5-pro' ? 'selected' : ''}>Gemini 2.5 Pro</option>
+            </select>
+          </label>
+
+          <label style="font-size:0.86rem; font-weight:700;">
+            Tagesziel (XP):
+            <input id="cfg-daily-goal" type="number" min="20" max="500" step="10" value="${state.dailyGoal || 100}"
+                   style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
+          </label>
+        </div>
+
+        <label style="font-size:0.86rem; font-weight:700;">
+          Neuer Admin-PIN:
+          <input id="cfg-pin" type="text" maxlength="8" value="${state.settings.pin || '2468'}"
+                 style="width:160px; display:block; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
+        </label>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+          <button class="btn-primary" onclick="saveMentorSettings()">💾 Speichern &amp; verbinden</button>
+          <button class="btn-secondary" onclick="copyIpadSetupLink()">🔗 Setup-Link für iPad kopieren</button>
+          <button class="btn-secondary" onclick="pullFromCloud(false)">🔄 Stand vom iPad abrufen</button>
+        </div>
+      </div>
+    </div>
+  `;
 
   host.innerHTML = `
     <div class="card" style="padding:18px; margin-bottom:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <div>
-          <h2 style="margin:0 0 4px 0; font-size:1.35rem;">👤 Lernstand, Geräte-Sync & Einstellungen</h2>
-          <div style="font-size:0.88rem; color:var(--muted);">Übertrage deinen Fortschritt bequem zwischen Laptop und iPad</div>
+          <h2 style="margin:0 0 4px 0; font-size:1.35rem;">👤 Schüler-Fortschritt (SCHUELER-7G)</h2>
+          <div style="font-size:0.88rem; color:var(--muted);">
+            Sync-Status: <strong>${cloudConfigured ? '☁️ Mit geschützter Cloud verbunden' : '💾 Nur lokal auf diesem Gerät'}</strong>
+          </div>
         </div>
-        <button class="btn-secondary" onclick="toggleDarkMode()">${state.settings.darkMode ? '☀️ Heller Modus' : '🌙 Dunkler Modus'}</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${cloudConfigured ? `<button class="btn-secondary" onclick="pullFromCloud(false)">🔄 Abgleichen</button>` : ''}
+          <button class="btn-secondary" onclick="toggleDarkMode()">${state.settings.darkMode ? '☀️ Heller Modus' : '🌙 Dunkler Modus'}</button>
+        </div>
       </div>
 
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-top:16px;">
@@ -721,63 +896,43 @@ function renderProfilView() {
           <div style="font-size:0.8rem; color:var(--muted);">Lernserie</div>
         </div>
       </div>
-    </div>
 
-    <div class="card" style="padding:18px; margin-bottom:16px;">
-      <h3 style="margin:0 0 8px 0;">🔄 Schnell-Sync (iPad ↔ Laptop)</h3>
-      <p style="font-size:0.86rem; color:var(--muted); margin-top:0;">Kopiere deinen aktuellen Profilcode oder füge einen Code vom anderen Gerät ein:</p>
-      <textarea id="sync-code-box" rows="3" style="width:100%; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text); font-family:monospace; font-size:0.8rem; margin-bottom:10px;">${syncCode}</textarea>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="btn-primary" onclick="navigator.clipboard?.writeText(document.getElementById('sync-code-box').value); alert('Profilcode kopiert!');">📋 Code kopieren</button>
-        <button class="btn-secondary" onclick="importSyncCode(document.getElementById('sync-code-box').value)">📥 Code einspielen</button>
-        <button class="btn-secondary" onclick="exportBackupJSON()">💾 JSON-Backup speichern</button>
-        <label class="btn-secondary" style="cursor:pointer; display:inline-flex; align-items:center;">
-          📂 JSON laden <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(this)" />
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px;">
+        <button class="btn-secondary" style="font-size:0.82rem;" onclick="exportBackupJSON()">💾 Lernstand sichern (JSON)</button>
+        <label class="btn-secondary" style="font-size:0.82rem; cursor:pointer; display:inline-flex; align-items:center;">
+          📂 Lernstand laden <input type="file" accept=".json" style="display:none;" onchange="importBackupJSON(this)" />
         </label>
       </div>
     </div>
 
-    <div class="card" style="padding:18px;">
-      <h3 style="margin:0 0 8px 0;">🔐 Mentor- & KI-Einstellungen</h3>
-      <div style="display:grid; gap:10px; max-width:520px;">
-        <label style="font-size:0.86rem; font-weight:700;">
-          Gemini API-Schlüssel (für Aufsatz- & Foto-Korrektur):
-          <input id="cfg-api-key" type="password" value="${state.settings.apiKey || ''}" placeholder="AIza..."
-                 style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
-        </label>
-        <label style="font-size:0.86rem; font-weight:700;">
-          KI-Modell:
-          <select id="cfg-model" style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);">
-            <option value="gemini-2.5-flash" ${state.settings.geminiModel === 'gemini-2.5-flash' ? 'selected' : ''}>Gemini 2.5 Flash (schnell & ideal für Alltag/Fotos)</option>
-            <option value="gemini-2.5-pro" ${state.settings.geminiModel === 'gemini-2.5-pro' ? 'selected' : ''}>Gemini 2.5 Pro (tiefgehende Aufsatz-Analyse)</option>
-          </select>
-        </label>
-        <label style="font-size:0.86rem; font-weight:700;">
-          Tagesziel (XP):
-          <input id="cfg-daily-goal" type="number" min="20" max="500" step="10" value="${state.dailyGoal || 100}"
-                 style="width:100%; margin-top:4px; padding:10px; border-radius:10px; border:2px solid var(--border); background:var(--bg); color:var(--text);" />
-        </label>
-        <div>
-          <button class="btn-primary" onclick="saveMentorSettings()">💾 Einstellungen speichern</button>
-        </div>
-      </div>
-    </div>
+    ${adminHtml}
   `;
 }
 
 function saveMentorSettings() {
+  const fbUrlInp = document.getElementById('cfg-fb-url');
+  const fbSecInp = document.getElementById('cfg-fb-secret');
   const keyInp = document.getElementById('cfg-api-key');
   const modInp = document.getElementById('cfg-model');
   const goalInp = document.getElementById('cfg-daily-goal');
+  const pinInp = document.getElementById('cfg-pin');
+
+  if (fbUrlInp) state.settings.firebaseUrl = fbUrlInp.value.trim();
+  if (fbSecInp) state.settings.firebaseSecret = fbSecInp.value.trim();
   if (keyInp) state.settings.apiKey = keyInp.value.trim();
   if (modInp) state.settings.geminiModel = modInp.value;
   if (goalInp) state.dailyGoal = Math.max(20, Number(goalInp.value) || 100);
+  if (pinInp && pinInp.value.trim().length >= 4) state.settings.pin = pinInp.value.trim();
+
   saveState();
-  alert('✅ Einstellungen gespeichert!');
+  pullFromCloud(true);
+  renderProfilView();
+  alert('✅ Einstellungen gespeichert! Keine Schlüssel sind im GitHub-Code hinterlegt.');
 }
 
 // ==================== INITIALISIERUNG ====================
 document.addEventListener('DOMContentLoaded', () => {
+  const configuredViaLink = applySetupHashIfPresent();
   applyTheme();
   updateTopStats();
 
@@ -789,4 +944,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   switchView('pfad');
+  pullFromCloud(true);
+
+  if (configuredViaLink) {
+    alert('✅ iPad erfolgreich eingerichtet! Cloud-Sync und KI-Coach sind jetzt aktiv.');
+  }
 });
