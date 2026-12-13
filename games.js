@@ -8,12 +8,24 @@
   // --------------------------------------------------------------------------
   // 1. Hilfsfunktionen & Dynamischer Daten-Zugriff
   // --------------------------------------------------------------------------
-   function esc(str) {
+  function esc(str) {
     return String(str ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """)
+      .replace(/'/g, "'");
+  }
+
+  function escJsAttr(str) {
+    return String(str ?? "")
+      .replace(/\\/g, "\\\\")
+      .replace(/'/g, "\\'")
+      .replace(/\r?\n/g, " ")
+      .replace(/&/g, "&")
+      .replace(/</g, "<")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
   }
 
   function shuffleArr(list) {
@@ -35,19 +47,31 @@
     const seen = new Set();
     const out = [];
     const sources = [
-      typeof VOCAB_PART1 !== "undefined" ? VOCAB_PART1 : null,
-      typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : null,
-      typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : null,
-      typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : null
+      typeof VOCAB_PART1 !== "undefined" ? VOCAB_PART1 : window.VOCAB_PART1,
+      typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : window.VOCAB_PART2,
+      typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : window.VOCAB_PART3,
+      typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4,
+      typeof WORTSCHATZ_PART1 !== "undefined" ? WORTSCHATZ_PART1 : window.WORTSCHATZ_PART1,
+      typeof WORTSCHATZ_PART2 !== "undefined" ? WORTSCHATZ_PART2 : window.WORTSCHATZ_PART2,
+      typeof WORTSCHATZ_PART3 !== "undefined" ? WORTSCHATZ_PART3 : window.WORTSCHATZ_PART3,
+      typeof WORTSCHATZ_PART4 !== "undefined" ? WORTSCHATZ_PART4 : window.WORTSCHATZ_PART4
     ];
     sources.forEach((src) => {
       if (!Array.isArray(src)) return;
       src.forEach((item) => {
-        if (!item || !item.word || !item.meaning) return;
-        const key = String(item.word).trim().toLowerCase();
+        if (!item) return;
+        const word = item.word || item.term;
+        const meaning = item.meaning || item.definition;
+        if (!word || !meaning) return;
+        const key = String(word).trim().toLowerCase();
         if (seen.has(key)) return;
         seen.add(key);
-        out.push(item);
+        out.push({
+          ...item,
+          word,
+          meaning,
+          pos: item.pos || item.category || "N"
+        });
       });
     });
     return out;
@@ -75,7 +99,7 @@
               prompt: q.q || q.question || q.prompt,
               options: q.options.map(String),
               answer: ans,
-              explanation: q.explanation || ""
+              explanation: q.explanation || q.rule || ""
             });
           }
         });
@@ -87,14 +111,22 @@
   function normalizePosName(pos) {
     const map = {
       N: "Nomen",
+      NOMEN: "Nomen",
+      SUBSTANTIV: "Nomen",
       V: "Verb",
+      VERB: "Verb",
       ADJ: "Adjektiv",
+      ADJEKTIV: "Adjektiv",
       ADV: "Adverb",
+      ADVERB: "Adverb",
       KONJ: "Konjunktion",
+      KONJUNKTION: "Konjunktion",
       PRÄP: "Präposition",
-      PHR: "Redewendung"
+      PRÄPOSITION: "Präposition",
+      PHR: "Redewendung",
+      REDEWENDUNG: "Redewendung"
     };
-    return map[String(pos || "").toUpperCase()] || "Nomen";
+    return map[String(pos || "").trim().toUpperCase()] || "Nomen";
   }
 
   // --------------------------------------------------------------------------
@@ -581,8 +613,8 @@
     memoryBusy: false
   };
 
-  window.renderTrainingView = function renderTrainingView() {
-    const container = document.getElementById("main-view");
+  window.renderTrainingView = function renderTrainingView(targetContainer) {
+    const container = targetContainer || document.getElementById("main-view");
     if (!container) return;
 
     if (gameState.activeGame) {
@@ -622,6 +654,10 @@
         ).join("")}
       </div>
     `;
+  };
+
+  window.renderTrainingGamesTab = function renderTrainingGamesTab(container) {
+    window.renderTrainingView(container);
   };
 
   window.exitMiniGame = function exitMiniGame() {
@@ -706,7 +742,7 @@
             prompt: `Was bedeutet der Begriff „${v.word}“?`,
             options: shuffleArr([v.meaning, ...distractors]),
             answer: v.meaning,
-            explanation: `${v.word}: ${v.meaning}. Beispiel: „${v.example || ""}“`
+            explanation: `${v.word}: ${v.meaning}.${v.example ? ` Beispiel: „${v.example}“` : ""}`
           };
         });
     } else if (gameId === "lueckentext-meister") {
@@ -742,7 +778,7 @@
         .map((v) => {
           const isTrue = Math.random() >= 0.5;
           const other = vocab[Math.floor(Math.random() * vocab.length)];
-          const shownMeaning = isTrue ? v.meaning : other.word !== v.word ? other.meaning : "ein Musikinstrument";
+          const shownMeaning = isTrue ? v.meaning : other && other.word !== v.word ? other.meaning : "ein Musikinstrument";
           return {
             topic: "Wahr oder Falsch?",
             speakWord: v.word,
@@ -853,7 +889,7 @@
     }
 
     const q = gameState.rounds[gameState.step];
-    const safeSpeak = q.speakWord ? esc(q.speakWord).replace(/'/g, "\\'") : "";
+    const safeSpeak = q.speakWord ? escJsAttr(q.speakWord) : "";
 
     container.innerHTML = `
       <div class="game-stage-box">
