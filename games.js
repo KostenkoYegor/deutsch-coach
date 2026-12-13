@@ -1,880 +1,460 @@
 // ============================================================================
-// DeutschCoach · Gymnasium Kl. 6 & 7 — 12 Interaktive Lernspiele & Audio
+// DeutschCoach · Gymnasium Kl. 6 & 7 — 12 Interaktive Lernspiele
 // ============================================================================
 
 (function () {
-  // --------------------------------------------------------------------------
-  // 1. Deutsche Sprachausgabe (Web Speech API)
-  // --------------------------------------------------------------------------
-  window.speakGermanWord = function speakGermanWord(text, slow = false) {
-    if (!text || typeof window === "undefined" || !("speechSynthesis" in window)) {
-      if (typeof window.showToast === "function") {
-        window.showToast("Sprachausgabe wird in diesem Browser nicht unterstützt.");
-      }
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(String(text));
-      utter.lang = "de-DE";
-      utter.rate = slow ? 0.72 : 0.96;
-      utter.pitch = 1.0;
+  "use strict";
 
-      const voices = window.speechSynthesis.getVoices();
-      const deVoice =
-        voices.find((v) => v.lang === "de-DE" && /Google|Anna|Markus|Helena|Petra|Siri/i.test(v.name)) ||
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("de"));
-      if (deVoice) utter.voice = deVoice;
-
-      window.speechSynthesis.speak(utter);
-    } catch (err) {
-      console.warn("TTS Fehler:", err);
-    }
-  };
-
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-  }
-
-  // --------------------------------------------------------------------------
-  // 2. Hilfsfunktionen & Vokabel-Zugriff
-  // --------------------------------------------------------------------------
-  const DEFAULT_POS_NAMES = {
-    N: "Nomen",
-    V: "Verb",
-    ADJ: "Adjektiv",
-    ADV: "Adverb",
-    KONJ: "Konjunktion",
-    PRÄP: "Präposition",
-    PHR: "Redewendung"
-  };
-
-  function getPosLabel(code) {
-    if (typeof POS_MAP !== "undefined" && POS_MAP[code]) return POS_MAP[code];
-    return DEFAULT_POS_NAMES[code] || code || "Wort";
-  }
-
-  function getVocabPool(categoryFilter = "all") {
-    const raw = Array.isArray(window.ALL_VOCAB) ? window.ALL_VOCAB : [];
-    if (raw.length === 0) {
-      return [
-        { id: "fb_1", cat: 0, pos: "N", word: "die Erörterung", meaning: "eine sachliche Auseinandersetzung mit einer Streitfrage", example: "In der 7. Klasse schreiben wir unsere erste Erörterung." },
-        { id: "fb_2", cat: 0, pos: "N", word: "das Argument", meaning: "eine begründete Aussage zur Unterstützung einer Meinung", example: "Ein starkes Argument überzeugt durch klare Belege." },
-        { id: "fb_3", cat: 1, pos: "V", word: "behaupten", meaning: "etwas als Tatsache hinstellen", example: "Er behauptet, dass das Buch spannender als der Film ist." },
-        { id: "fb_4", cat: 2, pos: "ADJ", word: "sachlich", meaning: "nüchtern, objektiv und ohne übertriebene Gefühle", example: "Bitte bleib in der Diskussion immer sachlich." }
-      ];
-    }
-    if (categoryFilter === "all" || categoryFilter === null || categoryFilter === undefined) {
-      return raw;
-    }
-    const catNum = Number(categoryFilter);
-    const filtered = raw.filter((item) => Number(item.cat) === catNum);
-    return filtered.length >= 6 ? filtered : raw;
-  }
-
-  function getCategoryOptions() {
-    if (typeof VOCAB_CATEGORIES !== "undefined" && Array.isArray(VOCAB_CATEGORIES)) {
-      return VOCAB_CATEGORIES.map((c, idx) =>
-        typeof c === "string" ? { id: idx, name: c } : { id: c.id ?? idx, name: c.name || c.title || `Kategorie ${idx + 1}` }
-      );
-    }
-    const cats = new Set(getVocabPool("all").map((v) => v.cat));
-    return Array.from(cats)
-      .sort((a, b) => a - b)
-      .map((id) => ({ id, name: `Themenbereich ${id + 1}` }));
-  }
-
-  function shuffle(arr) {
-    const copy = arr.slice();
-    for (let i = copy.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [copy[i], copy[j]] = [copy[j], copy[i]];
-    }
-    return copy;
-  }
-
-  function sampleItems(pool, count, excludeId = null) {
-    const filtered = excludeId ? pool.filter((x) => x.id !== excludeId) : pool.slice();
-    return shuffle(filtered).slice(0, count);
-  }
-
-  function escapeHtml(str) {
-    return String(str ?? "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
-  }
-
-  function stripArticle(word) {
-    return String(word || "")
-      .replace(/^(der|die|das)\s+/i, "")
-      .trim();
-  }
-
-  function extractArticle(word) {
-    const m = String(word || "").match(/^(der|die|das)\s+/i);
-    return m ? m[1].toLowerCase() : null;
-  }
-
-  function grantGameXP(amount, label) {
-    if (typeof window.awardXP === "function") {
-      window.awardXP(amount, label);
-    }
-  }
-
-  function logGameMistake(vocabItem, promptText, correctAnswer) {
-    if (typeof window.recordWeakness === "function") {
-      window.recordWeakness({
-        id: "game_" + (vocabItem?.id || Date.now()),
-        topic: "Wortschatz-Training",
-        question: promptText,
-        answer: correctAnswer,
-        explanation: vocabItem ? `${vocabItem.word} = ${vocabItem.meaning}` : ""
-      });
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // 3. Katalog der 12 Lernspiele
-  // --------------------------------------------------------------------------
-  const GAME_CATALOG = [
-    {
-      id: "def_match",
-      icon: "🎯",
-      title: "Definitionen-Match",
-      desc: "Ordne präzisen deutschen Umschreibungen das treffende Oberstufen-Wort zu.",
-      xpPerHit: 8,
-      rounds: 8
-    },
-    {
-      id: "article_blitz",
-      icon: "📰",
-      title: "Artikel-Blitz (der / die / das)",
-      desc: "Trainiere blitzschnell das richtige Genus deutscher Nomen ohne Zögern.",
-      xpPerHit: 7,
-      rounds: 10
-    },
-    {
-      id: "cloze_pro",
-      icon: "✍️",
-      title: "Lückensatz-Profi",
-      desc: "Setze das passende Wort in einen echten Beispielsatz aus dem Unterricht ein.",
-      xpPerHit: 9,
-      rounds: 8
-    },
-    {
-      id: "anagram",
-      icon: "🔤",
-      title: "Buchstaben-Salat",
-      desc: "Bringe die durcheinandergewürfelten Buchstaben in die richtige Reihenfolge.",
-      xpPerHit: 10,
-      rounds: 6
-    },
-    {
-      id: "memory",
-      icon: "🧠",
-      title: "Wort-Memory (4 Paare)",
-      desc: "Finde zusammengehörige Paare aus Begriff und passender Bedeutung.",
-      xpPerHit: 12,
-      rounds: 4
-    },
-    {
-      id: "true_false",
-      icon: "⚡",
-      title: "Richtig oder Falsch?",
-      desc: "Entscheide im Schnell-Check, ob Begriff und Erklärung zusammenpassen.",
-      xpPerHit: 6,
-      rounds: 10
-    },
-    {
-      id: "listening",
-      icon: "🔊",
-      title: "Hörverstehen & Diktat",
-      desc: "Höre dir das deutsche Wort an und wähle oder schreibe es fehlerfrei.",
-      xpPerHit: 10,
-      rounds: 7
-    },
-    {
-      id: "pos_detective",
-      icon: "🏷️",
-      title: "Wortarten-Detektiv",
-      desc: "Bestimme sicher: Nomen, Verb, Adjektiv, Adverb, Konjunktion oder Präposition?",
-      xpPerHit: 7,
-      rounds: 8
-    },
-    {
-      id: "sentence_builder",
-      icon: "🧩",
-      title: "Satz-Puzzle (Wortstellung)",
-      desc: "Baue aus einzelnen Wortkarten einen grammatisch korrekten deutschen Satz.",
-      xpPerHit: 11,
-      rounds: 6
-    },
-    {
-      id: "reverse_match",
-      icon: "🎭",
-      title: "Bedeutungs-Jäger",
-      desc: "Wähle zu einem vorgegebenen Ausdruck die exakte Definition aus 4 Optionen.",
-      xpPerHit: 8,
-      rounds: 8
-    },
-    {
-      id: "spelling_type",
-      icon: "⌨️",
-      title: "Rechtschreib-Sprint",
-      desc: "Tippe das gesuchte Wort inklusive Groß-/Kleinschreibung und Umlauten ein.",
-      xpPerHit: 12,
-      rounds: 6
-    },
-    {
-      id: "allround_mix",
-      icon: "🏆",
-      title: "Gymnasium-Allround-Mix",
-      desc: "Der gemischte 10-Runden-Test aus Artikeln, Lückensätzen und Definitionen.",
-      xpPerHit: 12,
-      rounds: 10
-    }
+  const GAMES_CATALOG = [
+    { id: "artikel", icon: "⚡", title: "Artikel-Blitz", desc: "Bestimme blitzschnell der, die oder das bei anspruchsvollen Nomen.", rounds: 8 },
+    { id: "wortart", icon: "🔤", title: "Wortarten-Jäger", desc: "Ordne Wörter sicher den Wortarten Nomen, Verb, Adjektiv & Co. zu.", rounds: 8 },
+    { id: "bedeutung", icon: "🧠", title: "Vokabel-Duell", desc: "Finde die exakte Bedeutung zu Begriffen aus dem Gymnasium-Wortschatz.", rounds: 8 },
+    { id: "memory", icon: "🃏", title: "Wort-Memory", desc: "Decke 6 zusammengehörige Paare aus Begriff und Erklärung auf.", rounds: 6 },
+    { id: "luecke", icon: "✍️", title: "Lückentext-Meister", desc: "Setze das passende Wort in den unvollständigen Beispielsatz ein.", rounds: 8 },
+    { id: "wahrfalsch", icon: "⚖️", title: "Wahr oder Falsch?", desc: "Prüfe im Sekundentakt, ob die angegebene Bedeutung zum Wort passt.", rounds: 8 },
+    { id: "grammatik", icon: "🎯", title: "Grammatik-Sprint", desc: "Gemischte Prüfungsfragen aus allen 20 Modulen der 6. und 7. Klasse.", rounds: 8 },
+    { id: "konjunktiv", icon: "👑", title: "Konjunktiv & Tempus", desc: "Trainiere indirekte Rede, Konjunktiv I/II und alle sechs Zeitformen.", rounds: 6 },
+    { id: "komma", icon: "✒️", title: "Komma- & Rechtschreib-Profi", desc: "Meistere Relativsätze, Infinitivgruppen und Groß-/Kleinschreibung.", rounds: 6 },
+    { id: "wortfeld", icon: "🔍", title: "Ausdruck & Stil", desc: "Ersetze schwache Allerweltswörter durch präzise Gymnasium-Ausdrücke.", rounds: 8 },
+    { id: "anagramm", icon: "🧩", title: "Buchstaben-Salat", desc: "Entziffere verwürfelte Begriffe mithilfe ihres Beispielsatzes.", rounds: 6 },
+    { id: "endboss", icon: "🏆", title: "Gymnasium-Endboss", desc: "10 Runden Gemischtes Finale aus Wortschatz und Grammatik (+20 XP).", rounds: 10 }
   ];
 
-  window.GAME_CATALOG = GAME_CATALOG;
-
-  // --------------------------------------------------------------------------
-  // 4. Spielzustand
-  // --------------------------------------------------------------------------
-  const gameState = {
-    selectedCategory: "all",
+  const gameSession = {
     activeGame: null,
     round: 0,
     totalRounds: 8,
     score: 0,
-    hits: 0,
-    locked: false,
-    currentChallenge: null,
-    // Für Anagramm / Satz-Puzzle
-    selectedTiles: [],
-    // Für Memory
+    answered: false,
+    currentTask: null,
     memoryCards: [],
-    memoryFlipped: [],
-    memoryMatchedCount: 0
+    flippedIndices: [],
+    matchedPairs: 0,
+    lockBoard: false
   };
 
-  // --------------------------------------------------------------------------
-  // 5. Hauptansicht "TRAINING" rendern
-  // --------------------------------------------------------------------------
+  function esc(str) {
+    return String(str ?? "")
+      .replace(/&/g, "\x26amp;")
+      .replace(/</g, "\x26lt;")
+      .replace(/>/g, "\x26gt;")
+      .replace(/"/g, "\x26quot;");
+  }
+
+  function shuffleArr(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getVocabPool() {
+    if (Array.isArray(window.ALL_VOCAB) && window.ALL_VOCAB.length > 0) {
+      return window.ALL_VOCAB;
+    }
+    return [
+      { id: "v1", pos: "N", word: "die Erörterung", meaning: "sachliche Untersuchung eines Problems", example: "Wir schreiben eine Erörterung." },
+      { id: "v2", pos: "V", word: "analysieren", meaning: "genau untersuchen und zerlegen", example: "Wir analysieren das Gedicht." },
+      { id: "v3", pos: "ADJ", word: "prägnant", meaning: "kurz und treffend formuliert", example: "Eine prägnante Zusammenfassung." },
+      { id: "v4", pos: "N", word: "das Argument", meaning: "Begründung für eine Behauptung", example: "Ein überzeugendes Argument." }
+    ];
+  }
+
+  function getCurriculumPool(filterKeyword = "") {
+    const rawMods =
+      (typeof MODULES !== "undefined" && Array.isArray(MODULES) && MODULES) ||
+      (typeof CURRICULUM_MODULES !== "undefined" && Array.isArray(CURRICULUM_MODULES) && CURRICULUM_MODULES) ||
+      [];
+    const extraBank =
+      (typeof EXTRA_EXERCISES !== "undefined" && EXTRA_EXERCISES) ||
+      (typeof TRAINING_DATA !== "undefined" && TRAINING_DATA) ||
+      {};
+
+    const pool = [];
+    rawMods.forEach((m) => {
+      const subs = m.subtopics || m.topics || [];
+      subs.forEach((s) => {
+        const matchKey = !filterKeyword || `${m.title} ${s.title}`.toLowerCase().includes(filterKeyword);
+        if (!matchKey) return;
+        const qs = [...(s.seedQuestions || s.questions || []), ...(Array.isArray(extraBank[s.id]) ? extraBank[s.id] : [])];
+        qs.forEach((q) => {
+          if (Array.isArray(q.options) && q.options.length >= 2) {
+            const ans = typeof q.correct === "number" ? q.options[q.correct] : (q.answer || q.options[0]);
+            pool.push({
+              prompt: q.q || q.question,
+              options: q.options.slice(),
+              answer: String(ans),
+              explanation: q.explanation || "",
+              topic: s.title || m.title
+            });
+          }
+        });
+      });
+    });
+    return pool;
+  }
+
   window.renderTrainingView = function renderTrainingView() {
     const container = document.getElementById("main-view");
     if (!container) return;
 
-    if (gameState.activeGame) {
-      renderActiveGameStage(container);
-      return;
-    }
-
-    const cats = getCategoryOptions();
-    const totalWords = getVocabPool("all").length;
-
-    container.innerHTML = `
-      <div class="hero-banner">
-        <div class="hero-left">
-          <div class="hero-mascot">🎮</div>
-          <div>
-            <h1 class="hero-title">12 Lernspiele · Wortschatz & Grammatik</h1>
-            <p class="hero-subtitle">Trainiere ${totalWords.toLocaleString("de-DE")} Begriffe spielerisch und sammle dabei XP für dein Tagesziel.</p>
-          </div>
-        </div>
-        <div style="min-width: 220px;">
-          <select class="form-select" id="game-category-select" onchange="setGameCategory(this.value)" aria-label="Themenbereich wählen">
-            <option value="all" ${gameState.selectedCategory === "all" ? "selected" : ""}>📚 Alle Kategorien (${totalWords} Wörter)</option>
-            ${cats
-              .map(
-                (c) =>
-                  `<option value="${c.id}" ${String(gameState.selectedCategory) === String(c.id) ? "selected" : ""}>${escapeHtml(
-                    c.name
-                  )}</option>`
-              )
-              .join("")}
-          </select>
-        </div>
-      </div>
-
-      <div class="games-grid">
-        ${GAME_CATALOG.map(
-          (g) => `
-          <div class="game-card" onclick="startLearningGame('${g.id}')" role="button" tabindex="0">
-            <div style="display:flex; align-items:center; justify-content:space-between;">
-              <span class="game-card-icon">${g.icon}</span>
-              <span class="pill-badge pill-green">+${g.xpPerHit} XP / Treffer</span>
-            </div>
-            <h3 class="game-card-title">${escapeHtml(g.title)}</h3>
-            <p class="game-card-desc">${escapeHtml(g.desc)}</p>
-            <div style="margin-top:auto; padding-top:6px;">
-              <span class="duo-btn btn-blue btn-sm w-full">Jetzt spielen ▶</span>
-            </div>
-          </div>
-        `
-        ).join("")}
-      </div>
-    `;
-  };
-
-  window.setGameCategory = function setGameCategory(val) {
-    gameState.selectedCategory = val;
-  };
-
-  window.exitLearningGame = function exitLearningGame() {
-    gameState.activeGame = null;
-    gameState.currentChallenge = null;
-    renderTrainingView();
-  };
-
-  // --------------------------------------------------------------------------
-  // 6. Spiel starten & Runden-Generator
-  // --------------------------------------------------------------------------
-  window.startLearningGame = function startLearningGame(gameId) {
-    const meta = GAME_CATALOG.find((g) => g.id === gameId);
-    if (!meta) return;
-
-    gameState.activeGame = meta;
-    gameState.round = 1;
-    gameState.totalRounds = meta.rounds;
-    gameState.score = 0;
-    gameState.hits = 0;
-    gameState.locked = false;
-
-    if (gameId === "memory") {
-      initMemoryRound();
-    } else {
-      prepareNextChallenge();
-    }
-    renderTrainingView();
-  };
-
-  function resolveEffectiveMode(gameId) {
-    if (gameId !== "allround_mix") return gameId;
-    const modes = ["def_match", "article_blitz", "cloze_pro", "true_false", "reverse_match", "pos_detective"];
-    return modes[(gameState.round - 1) % modes.length];
-  }
-
-  function prepareNextChallenge() {
-    gameState.locked = false;
-    gameState.selectedTiles = [];
-
-    const pool = getVocabPool(gameState.selectedCategory);
-    const mode = resolveEffectiveMode(gameState.activeGame.id);
-
-    if (mode === "article_blitz") {
-      const nouns = pool.filter((item) => extractArticle(item.word) !== null);
-      const source = nouns.length >= 4 ? nouns : getVocabPool("all").filter((item) => extractArticle(item.word) !== null);
-      const target = sampleItems(source, 1)[0];
-      const art = extractArticle(target.word);
-      const bare = stripArticle(target.word);
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: `Welcher Artikel gehört zu „${bare}“?`,
-        sub: target.meaning,
-        options: ["der", "die", "das"],
-        correct: art
-      };
-      return;
-    }
-
-    if (mode === "def_match") {
-      const picks = sampleItems(pool, 4);
-      const target = picks[0];
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: `Welcher Begriff passt zu dieser Erklärung?`,
-        sub: `„${target.meaning}“`,
-        options: shuffle(picks.map((p) => p.word)),
-        correct: target.word
-      };
-      return;
-    }
-
-    if (mode === "reverse_match") {
-      const picks = sampleItems(pool, 4);
-      const target = picks[0];
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: `Was bedeutet „${target.word}“?`,
-        sub: `Wortart: ${getPosLabel(target.pos)}`,
-        options: shuffle(picks.map((p) => p.meaning)),
-        correct: target.meaning
-      };
-      return;
-    }
-
-    if (mode === "cloze_pro") {
-      const withEx = pool.filter((v) => v.example && stripArticle(v.word).length >= 3);
-      const candidates = withEx.length >= 4 ? withEx : pool;
-      const picks = sampleItems(candidates, 4);
-      const target = picks[0];
-      const core = stripArticle(target.word);
-      const regex = new RegExp(core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-      const maskedSentence = regex.test(target.example)
-        ? target.example.replace(regex, "________")
-        : `${target.example} (Gesucht: ${target.meaning})`;
-
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: "Welches Wort füllt die Lücke sinnvoll aus?",
-        sub: maskedSentence,
-        hint: target.meaning,
-        options: shuffle(picks.map((p) => stripArticle(p.word))),
-        correct: core
-      };
-      return;
-    }
-
-    if (mode === "true_false") {
-      const picks = sampleItems(pool, 2);
-      const target = picks[0];
-      const isMatch = Math.random() >= 0.5;
-      const shownMeaning = isMatch ? target.meaning : picks[1].meaning;
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: "Stimmt diese Zuordnung?",
-        sub: `<strong>${escapeHtml(target.word)}</strong> = „${escapeHtml(shownMeaning)}“`,
-        options: ["Richtig ✅", "Falsch ❌"],
-        correct: isMatch ? "Richtig ✅" : "Falsch ❌"
-      };
-      return;
-    }
-
-    if (mode === "pos_detective") {
-      const target = sampleItems(pool, 1)[0];
-      const correctPos = getPosLabel(target.pos);
-      const allPos = ["Nomen", "Verb", "Adjektiv", "Adverb", "Konjunktion", "Präposition", "Redewendung"];
-      const distractors = shuffle(allPos.filter((p) => p !== correctPos)).slice(0, 3);
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: `Welche Wortart hat „${target.word}“?`,
-        sub: `Beispiel: „${target.example}“`,
-        options: shuffle([correctPos, ...distractors]),
-        correct: correctPos
-      };
-      return;
-    }
-
-    if (mode === "listening") {
-      const picks = sampleItems(pool, 4);
-      const target = picks[0];
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: "Höre genau zu: Welches Wort wird ausgesprochen?",
-        sub: `Bedeutung: ${target.meaning}`,
-        options: shuffle(picks.map((p) => p.word)),
-        correct: target.word
-      };
-      setTimeout(() => window.speakGermanWord(target.word), 250);
-      return;
-    }
-
-    if (mode === "anagram") {
-      const suitable = pool.filter((v) => {
-        const w = stripArticle(v.word);
-        return w.length >= 5 && w.length <= 14 && !w.includes(" ");
-      });
-      const target = sampleItems(suitable.length ? suitable : pool, 1)[0];
-      const cleanWord = stripArticle(target.word);
-      let letters = cleanWord.split("");
-      letters = shuffle(letters);
-      if (letters.join("") === cleanWord && letters.length > 1) {
-        [letters[0], letters[1]] = [letters[1], letters[0]];
-      }
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: "Setze das gesuchte Wort aus den Buchstaben zusammen:",
-        sub: `${target.meaning} (${getPosLabel(target.pos)})`,
-        letters,
-        correct: cleanWord
-      };
-      return;
-    }
-
-    if (mode === "sentence_builder") {
-      const suitable = pool.filter((v) => v.example && v.example.split(/\s+/).length >= 5 && v.example.split(/\s+/).length <= 11);
-      const target = sampleItems(suitable.length ? suitable : pool, 1)[0];
-      const words = target.example.trim().split(/\s+/);
-      gameState.currentChallenge = {
-        mode,
-        item: target,
-        prompt: "Bringe die Wörter in die richtige Satzstellung:",
-        sub: `Schlüsselwort: ${target.word}`,
-        words: shuffle(words),
-        correct: words.join(" ")
-      };
-      return;
-    }
-
-    // spelling_type
-    const suitable = pool.filter((v) => stripArticle(v.word).length <= 18);
-    const target = sampleItems(suitable.length ? suitable : pool, 1)[0];
-    const cleanWord = stripArticle(target.word);
-    gameState.currentChallenge = {
-      mode: "spelling_type",
-      item: target,
-      prompt: "Tippe das gesuchte deutsche Wort ein (ohne Artikel):",
-      sub: `${target.meaning} · Anfangsbuchstabe: „${cleanWord.charAt(0)}…“ (${cleanWord.length} Buchstaben)`,
-      correct: cleanWord
-    };
-  }
-
-  function initMemoryRound() {
-    const pool = getVocabPool(gameState.selectedCategory);
-    const pairs = sampleItems(pool, 4);
-    const cards = [];
-    pairs.forEach((p, idx) => {
-      cards.push({ uid: `w_${idx}`, pairId: idx, text: p.word, kind: "word" });
-      cards.push({ uid: `m_${idx}`, pairId: idx, text: p.meaning, kind: "meaning" });
-    });
-    gameState.memoryCards = shuffle(cards);
-    gameState.memoryFlipped = [];
-    gameState.memoryMatchedCount = 0;
-    gameState.locked = false;
-  }
-
-  // --------------------------------------------------------------------------
-  // 7. Aktive Spielbühne rendern
-  // --------------------------------------------------------------------------
-  function renderActiveGameStage(container) {
-    const meta = gameState.activeGame;
-    const isFinished = gameState.round > gameState.totalRounds && meta.id !== "memory";
-
-    if (isFinished) {
-      const accuracy = Math.round((gameState.hits / gameState.totalRounds) * 100);
+    if (!gameSession.activeGame) {
       container.innerHTML = `
-        <div class="game-stage-box" style="text-align:center; padding: 34px 24px;">
-          <div style="font-size: 54px; margin-bottom: 10px;">🏆</div>
-          <h2 style="margin:0 0 8px; font-size:24px; font-weight:900;">${escapeHtml(meta.title)} abgeschlossen!</h2>
-          <p style="color:var(--text-muted); font-size:15px; margin:0 0 22px;">
-            Du hast <strong>${gameState.hits} von ${gameState.totalRounds}</strong> Runden richtig gelöst (${accuracy}%) und <strong>+${gameState.score} XP</strong> gesammelt.
-          </p>
-          <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
-            <button class="duo-btn btn-green" onclick="startLearningGame('${meta.id}')">Noch einmal spielen 🔄</button>
-            <button class="duo-btn btn-outline" onclick="exitLearningGame()">Zurück zur Spielübersicht</button>
+        <div class="hero-banner">
+          <div class="hero-left">
+            <div class="hero-mascot">🎮</div>
+            <div>
+              <h1 class="hero-title">Trainings-Arena · 12 Lernspiele</h1>
+              <p class="hero-subtitle">Trainiere 1.500 Gymnasium-Wörter und alle Grammatik-Module spielerisch mit XP-Belohnung.</p>
+            </div>
           </div>
+        </div>
+
+        <div class="games-grid">
+          ${GAMES_CATALOG.map(
+            (g) => `
+            <article class="game-card" onclick="startMiniGame('${g.id}')">
+              <div class="game-card-icon">${g.icon}</div>
+              <h3 class="game-card-title">${esc(g.title)}</h3>
+              <p class="game-card-desc">${esc(g.desc)}</p>
+              <div style="margin-top:auto; padding-top:8px;">
+                <span class="duo-btn btn-blue btn-sm w-full">Spielen ▶</span>
+              </div>
+            </article>
+          `
+          ).join("")}
         </div>
       `;
       return;
     }
 
-    // Memory-Spiel gesondert rendern
-    if (meta.id === "memory") {
+    const g = gameSession.activeGame;
+    if (g.id === "memory") {
+      renderMemoryStage(container, g);
+      return;
+    }
+
+    if (gameSession.round >= gameSession.totalRounds) {
+      const xpWon = gameSession.score * (g.id === "endboss" ? 20 : 12);
       container.innerHTML = `
-        <div class="game-stage-box">
-          <div class="game-stage-header">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <button class="duo-btn btn-outline btn-sm" onclick="exitLearningGame()">← Zurück</button>
-              <strong>${meta.icon} ${escapeHtml(meta.title)}</strong>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <span class="pill-badge pill-blue">Paare: ${gameState.memoryMatchedCount} / 4</span>
-              <span class="pill-badge pill-green">+${gameState.score} XP</span>
-            </div>
-          </div>
-
-          <p style="margin:0 0 14px; font-weight:700; color:var(--text-muted);">
-            Decke jeweils ein deutsches Wort und seine passende Erklärung auf:
+        <div class="game-stage-box" style="text-align:center; padding:32px 20px;">
+          <div style="font-size:54px; margin-bottom:10px;">🏆</div>
+          <h2 style="margin:0 0 8px; font-size:24px; font-weight:900;">${esc(g.title)} beendet!</h2>
+          <p style="font-size:15.5px; color:var(--text-muted); margin:0 0 20px;">
+            Treffer: <strong>${gameSession.score} / ${gameSession.totalRounds}</strong> · Verdient: <strong>+${xpWon} XP</strong>
           </p>
-
-          <div class="memory-grid">
-            ${gameState.memoryCards
-              .map((card, idx) => {
-                const isFlipped = gameState.memoryFlipped.includes(idx);
-                const isMatched = card.matched;
-                const cls = isMatched ? "matched" : isFlipped ? "flipped" : "";
-                return `
-                  <button class="memory-tile ${cls}" onclick="flipMemoryCard(${idx})" ${isMatched ? "disabled" : ""}>
-                    ${isMatched || isFlipped ? escapeHtml(card.text) : "❓"}
-                  </button>
-                `;
-              })
-              .join("")}
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="duo-btn btn-green" onclick="startMiniGame('${g.id}')">Nochmal spielen 🔄</button>
+            <button type="button" class="duo-btn btn-outline" onclick="exitMiniGame()">Alle 12 Spiele</button>
           </div>
-
-          ${
-            gameState.memoryMatchedCount === 4
-              ? `<div style="margin-top:20px; text-align:center;">
-                   <p style="font-weight:900; color:#15803d; font-size:16px;">🎉 Alle 4 Paare gefunden! (+${gameState.score} XP)</p>
-                   <button class="duo-btn btn-green" onclick="startLearningGame('memory')">Neue Runde starten 🔄</button>
-                 </div>`
-              : ""
-          }
         </div>
       `;
       return;
     }
 
-    const ch = gameState.currentChallenge;
-    const isTileMode = ch.mode === "anagram" || ch.mode === "sentence_builder";
-    const isTypeMode = ch.mode === "spelling_type";
-
-    let bodyHtml = "";
-
-    if (isTileMode) {
-      const sourceArr = ch.mode === "anagram" ? ch.letters : ch.words;
-      const builtText =
-        ch.mode === "anagram"
-          ? gameState.selectedTiles.map((i) => sourceArr[i]).join("")
-          : gameState.selectedTiles.map((i) => sourceArr[i]).join(" ");
-
-      bodyHtml = `
-        <div class="sentence-dropzone">
-          ${
-            gameState.selectedTiles.length === 0
-              ? `<span style="color:var(--text-light); font-size:13px; font-weight:700;">Tippe unten auf die Bausteine…</span>`
-              : gameState.selectedTiles
-                  .map(
-                    (srcIdx, posIdx) =>
-                      `<button class="word-tile" onclick="removeGameTile(${posIdx})">${escapeHtml(sourceArr[srcIdx])}</button>`
-                  )
-                  .join("")
-          }
-        </div>
-        <div class="word-bank-pool">
-          ${sourceArr
-            .map((token, idx) => {
-              const used = gameState.selectedTiles.includes(idx);
-              return `<button class="word-tile" onclick="pickGameTile(${idx})" ${used ? "disabled" : ""}>${escapeHtml(
-                token
-              )}</button>`;
-            })
-            .join("")}
-        </div>
-        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="duo-btn btn-green" onclick="submitTileChallenge()" ${
-            builtText.length === 0 || gameState.locked ? "disabled" : ""
-          }>Antwort prüfen ✓</button>
-          <button class="duo-btn btn-outline" onclick="clearGameTiles()" ${gameState.locked ? "disabled" : ""}>Zurücksetzen</button>
-        </div>
-      `;
-    } else if (isTypeMode) {
-      bodyHtml = `
-        <div style="display:flex; flex-direction:column; gap:10px; max-width:440px;">
-          <input type="text" id="game-spelling-input" class="form-input" placeholder="Wort hier eintippen..." autocomplete="off" autocorrect="off" spellcheck="false"
-            onkeydown="if(event.key==='Enter') submitSpellingChallenge()" ${gameState.locked ? "disabled" : ""} />
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            ${["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"]
-              .map(
-                (chBtn) =>
-                  `<button type="button" class="duo-btn btn-outline btn-sm" onclick="insertGameChar('${chBtn}')">${chBtn}</button>`
-              )
-              .join("")}
-          </div>
-          <div>
-            <button class="duo-btn btn-green" onclick="submitSpellingChallenge()" ${gameState.locked ? "disabled" : ""}>Prüfen ✓</button>
-          </div>
-        </div>
-      `;
-    } else {
-      bodyHtml = `
-        <div class="game-options-grid">
-          ${ch.options
-            .map(
-              (opt, idx) => `
-              <button class="game-option-btn" id="gopt_${idx}" onclick="submitOptionChallenge(${idx})" ${
-                gameState.locked ? "disabled" : ""
-              }>
-                ${escapeHtml(opt)}
-              </button>
-            `
-            )
-            .join("")}
-        </div>
-      `;
-    }
-
+    const t = gameSession.currentTask;
     container.innerHTML = `
       <div class="game-stage-box">
         <div class="game-stage-header">
+          <div>
+            <span class="pill-badge pill-blue">${g.icon} ${esc(g.title)}</span>
+            <span class="pill-badge pill-green" style="margin-left:6px;">Punkte: ${gameSession.score}</span>
+          </div>
           <div style="display:flex; align-items:center; gap:10px;">
-            <button class="duo-btn btn-outline btn-sm" onclick="exitLearningGame()">← Beenden</button>
-            <strong>${meta.icon} ${escapeHtml(meta.title)}</strong>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span class="pill-badge pill-blue">Runde ${gameState.round} / ${gameState.totalRounds}</span>
-            <span class="pill-badge pill-green">+${gameState.score} XP</span>
+            <span style="font-size:13px; font-weight:800; color:var(--text-muted);">Runde ${gameSession.round + 1} / ${gameSession.totalRounds}</span>
+            <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">Beenden ✕</button>
           </div>
         </div>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-          <h3 class="exercise-question-title" style="margin:0;">${escapeHtml(ch.prompt)}</h3>
-          ${
-            ch.item?.word
-              ? `<button class="duo-btn btn-outline btn-sm" onclick="speakGermanWord('${escapeHtml(ch.item.word).replace(
-                  /'/g,
-                  "\\'"
-                )}')" title="Vorlesen">🔊 Anhören</button>`
-              : ""
-          }
+        <div style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+          ${esc(t.subtitle || "")}
+        </div>
+        <h3 style="margin:0 0 14px; font-size:19px; font-weight:900; line-height:1.4;">${esc(t.prompt)}</h3>
+
+        <div class="game-options-grid">
+          ${t.options
+            .map((opt, idx) => {
+              let cls = "game-option-btn";
+              if (gameSession.answered) {
+                if (opt === t.answer) cls += " correct";
+                else if (opt === t.picked) cls += " wrong";
+              }
+              return `<button type="button" class="${cls}" onclick="answerMiniGameOption(${idx})" ${
+                gameSession.answered ? "disabled" : ""
+              }>${esc(opt)}</button>`;
+            })
+            .join("")}
         </div>
 
-        <p style="font-size:15px; color:#374151; margin:10px 0 16px; line-height:1.5;">${ch.sub}</p>
-
-        ${bodyHtml}
-
-        <div id="game-round-feedback" class="exercise-feedback hidden" style="margin-top:16px;"></div>
+        ${
+          gameSession.answered
+            ? `<div class="exercise-feedback ${t.picked === t.answer ? "ok" : "err"}" style="margin-top:16px;">
+                 ${
+                   t.picked === t.answer
+                     ? `✅ <strong>Richtig!</strong> ${esc(t.explanation || "")}`
+                     : `❌ <strong>Nicht ganz.</strong> Richtige Antwort: <strong>${esc(t.answer)}</strong>. ${esc(t.explanation || "")}`
+                 }
+               </div>
+               <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+                 <button type="button" class="duo-btn btn-blue" onclick="nextMiniGameRound()">Nächste Runde ➔</button>
+               </div>`
+            : ""
+        }
       </div>
     `;
+  };
 
-    if (isTypeMode) {
-      const inp = document.getElementById("game-spelling-input");
-      if (inp) inp.focus();
-    }
-  }
+  window.startMiniGame = function startMiniGame(gameId) {
+    const g = GAMES_CATALOG.find((x) => x.id === gameId) || GAMES_CATALOG[0];
+    gameSession.activeGame = g;
+    gameSession.round = 0;
+    gameSession.totalRounds = g.rounds;
+    gameSession.score = 0;
+    gameSession.answered = false;
 
-  // --------------------------------------------------------------------------
-  // 8. Interaktions-Handler für die Spiele
-  // --------------------------------------------------------------------------
-  function finishRound(isCorrect, userAnswerText) {
-    gameState.locked = true;
-    const ch = gameState.currentChallenge;
-    const fb = document.getElementById("game-round-feedback");
-
-    if (isCorrect) {
-      const xp = gameState.activeGame.xpPerHit;
-      gameState.score += xp;
-      gameState.hits += 1;
-      grantGameXP(xp, gameState.activeGame.title);
-      if (ch.item?.word) window.speakGermanWord(ch.item.word);
-
-      if (fb) {
-        fb.className = "exercise-feedback ok";
-        fb.innerHTML = `✅ <strong>Richtig! (+${xp} XP)</strong><br><small>${escapeHtml(ch.item.word)} – ${escapeHtml(
-          ch.item.meaning
-        )}</small>
-        <div style="margin-top:10px;"><button class="duo-btn btn-green btn-sm" onclick="advanceGameRound()">Weiter ➔</button></div>`;
-        fb.classList.remove("hidden");
-      }
+    if (g.id === "memory") {
+      initMemoryGame();
     } else {
-      logGameMistake(ch.item, ch.prompt, ch.correct);
-      if (fb) {
-        fb.className = "exercise-feedback err";
-        fb.innerHTML = `❌ <strong>Nicht ganz.</strong> Richtige Antwort: <strong>${escapeHtml(
-          ch.correct
-        )}</strong><br><small>${escapeHtml(ch.item.example || "")}</small>
-        <div style="margin-top:10px;"><button class="duo-btn btn-blue btn-sm" onclick="advanceGameRound()">Nächste Runde ➔</button></div>`;
-        fb.classList.remove("hidden");
+      gameSession.currentTask = buildTaskForGame(g.id);
+    }
+    window.renderTrainingView();
+  };
+
+  window.exitMiniGame = function exitMiniGame() {
+    gameSession.activeGame = null;
+    window.renderTrainingView();
+  };
+
+  window.answerMiniGameOption = function answerMiniGameOption(idx) {
+    if (gameSession.answered || !gameSession.currentTask) return;
+    const t = gameSession.currentTask;
+    const chosen = t.options[idx];
+    t.picked = chosen;
+    gameSession.answered = true;
+
+    if (chosen === t.answer) {
+      gameSession.score += 1;
+      const pts = gameSession.activeGame.id === "endboss" ? 20 : 12;
+      if (typeof window.awardXP === "function") window.awardXP(pts);
+    } else if (typeof window.recordWeakness === "function") {
+      window.recordWeakness({
+        topic: gameSession.activeGame.title,
+        question: t.prompt,
+        answer: t.answer,
+        explanation: t.explanation || ""
+      });
+    }
+    window.renderTrainingView();
+  };
+
+  window.nextMiniGameRound = function nextMiniGameRound() {
+    gameSession.round += 1;
+    gameSession.answered = false;
+    if (gameSession.round < gameSession.totalRounds) {
+      gameSession.currentTask = buildTaskForGame(gameSession.activeGame.id);
+    }
+    window.renderTrainingView();
+  };
+
+  function buildTaskForGame(gameId) {
+    const vocab = getVocabPool();
+
+    if (gameId === "artikel") {
+      const nouns = vocab.filter((v) => /^(der|die|das)\s+/i.test(v.word));
+      const item = nouns[Math.floor(Math.random() * nouns.length)] || { word: "das Argument", meaning: "Begründung" };
+      const match = item.word.match(/^(der|die|das)\s+(.+)$/i);
+      const art = match ? match[1].toLowerCase() : "das";
+      const bare = match ? match[2] : item.word;
+      return {
+        subtitle: "Welcher bestimmte Artikel passt?",
+        prompt: `___ ${bare} (${item.meaning})`,
+        options: ["der", "die", "das"],
+        answer: art,
+        explanation: `Korrekt heißt es: „${art} ${bare}“.`
+      };
+    }
+
+    if (gameId === "wortart") {
+      const posLabels = { N: "Nomen", V: "Verb", ADJ: "Adjektiv", ADV: "Adverb", KONJ: "Konjunktion", PRÄP: "Präposition" };
+      const valid = vocab.filter((v) => posLabels[v.pos]);
+      const item = valid[Math.floor(Math.random() * valid.length)] || vocab[0];
+      const correctLabel = posLabels[item.pos] || "Nomen";
+      const distractors = shuffleArr(Object.values(posLabels).filter((x) => x !== correctLabel)).slice(0, 3);
+      return {
+        subtitle: "Bestimme die Wortart",
+        prompt: `Zu welcher Wortart gehört „${item.word}“?`,
+        options: shuffleArr([correctLabel, ...distractors]),
+        answer: correctLabel,
+        explanation: `„${item.word}“ ist ein ${correctLabel} (${item.meaning}).`
+      };
+    }
+
+    if (gameId === "wahrfalsch") {
+      const a = vocab[Math.floor(Math.random() * vocab.length)];
+      const b = vocab[Math.floor(Math.random() * vocab.length)];
+      const isTrue = Math.random() > 0.45;
+      const shownMeaning = isTrue ? a.meaning : b.meaning;
+      const reallyTrue = shownMeaning === a.meaning;
+      return {
+        subtitle: "Stimmt diese Erklärung?",
+        prompt: `„${a.word}“ bedeutet: „${shownMeaning}“`,
+        options: ["Stimmt (Wahr)", "Stimmt nicht (Falsch)"],
+        answer: reallyTrue ? "Stimmt (Wahr)" : "Stimmt nicht (Falsch)",
+        explanation: `„${a.word}“ bedeutet: ${a.meaning}.`
+      };
+    }
+
+    if (gameId === "luecke") {
+      const candidates = vocab.filter((v) => v.example && v.word.split(" ").length <= 2);
+      const item = candidates[Math.floor(Math.random() * candidates.length)] || vocab[0];
+      const bareWord = item.word.replace(/^(der|die|das)\s+/i, "");
+      const masked = item.example.replace(new RegExp(bareWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), "______");
+      const others = shuffleArr(vocab.filter((x) => x.id !== item.id))
+        .slice(0, 3)
+        .map((x) => x.word.replace(/^(der|die|das)\s+/i, ""));
+      return {
+        subtitle: `Bedeutung: ${item.meaning}`,
+        prompt: masked !== item.example ? masked : `Welches Wort passt zu: „${item.meaning}“?`,
+        options: shuffleArr([bareWord, ...others]),
+        answer: bareWord,
+        explanation: `Vollständiger Satz: „${item.example}“`
+      };
+    }
+
+    if (gameId === "anagramm") {
+      const candidates = vocab.filter((v) => {
+        const w = v.word.replace(/^(der|die|das)\s+/i, "");
+        return w.length >= 6 && w.length <= 12 && !w.includes(" ");
+      });
+      const item = candidates[Math.floor(Math.random() * candidates.length)] || { word: "Argument", meaning: "Begründung" };
+      const clean = item.word.replace(/^(der|die|das)\s+/i, "");
+      const scrambled = shuffleArr(clean.split("")).join(" · ").toUpperCase();
+      const others = shuffleArr(candidates.filter((x) => x.id !== item.id))
+        .slice(0, 3)
+        .map((x) => x.word.replace(/^(der|die|das)\s+/i, ""));
+      return {
+        subtitle: `Hinweis: ${item.meaning}`,
+        prompt: `Entziffere das Wort: ${scrambled}`,
+        options: shuffleArr([clean, ...others]),
+        answer: clean,
+        explanation: `Gesucht war „${clean}“.`
+      };
+    }
+
+    if (gameId === "grammatik" || gameId === "konjunktiv" || gameId === "komma" || gameId === "endboss") {
+      const kw = gameId === "konjunktiv" ? "konjunktiv" : gameId === "komma" ? "komma" : "";
+      const cPool = getCurriculumPool(kw);
+      const fallbackPool = cPool.length > 0 ? cPool : getCurriculumPool("");
+      if (fallbackPool.length > 0 && (gameId !== "endboss" || Math.random() > 0.45)) {
+        const q = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+        return {
+          subtitle: q.topic,
+          prompt: q.prompt,
+          options: q.options,
+          answer: q.answer,
+          explanation: q.explanation
+        };
       }
     }
+
+    // Standard: Vokabel-Duell / Ausdruck & Stil
+    const item = vocab[Math.floor(Math.random() * vocab.length)];
+    const distractors = shuffleArr(vocab.filter((v) => v.id !== item.id))
+      .slice(0, 3)
+      .map((v) => v.meaning);
+    return {
+      subtitle: "Wortschatz-Check",
+      prompt: `Was bedeutet „${item.word}“?`,
+      options: shuffleArr([item.meaning, ...distractors]),
+      answer: item.meaning,
+      explanation: `Beispiel: „${item.example}“`
+    };
   }
 
-  window.advanceGameRound = function advanceGameRound() {
-    gameState.round += 1;
-    if (gameState.round <= gameState.totalRounds) {
-      prepareNextChallenge();
-    }
-    renderTrainingView();
-  };
-
-  window.submitOptionChallenge = function submitOptionChallenge(optIndex) {
-    if (gameState.locked) return;
-    const ch = gameState.currentChallenge;
-    const chosen = ch.options[optIndex];
-    const isCorrect = chosen === ch.correct;
-
-    ch.options.forEach((opt, i) => {
-      const btn = document.getElementById("gopt_" + i);
-      if (!btn) return;
-      btn.disabled = true;
-      if (opt === ch.correct) btn.classList.add("correct");
-      else if (i === optIndex && !isCorrect) btn.classList.add("wrong");
+  // --------------------------------------------------------------------------
+  // Memory-Spiel (6 Paare)
+  // --------------------------------------------------------------------------
+  function initMemoryGame() {
+    const vocab = shuffleArr(getVocabPool()).slice(0, 6);
+    const cards = [];
+    vocab.forEach((v, idx) => {
+      cards.push({ pairId: idx, text: v.word, flipped: false, matched: false });
+      cards.push({ pairId: idx, text: v.meaning, flipped: false, matched: false });
     });
+    gameSession.memoryCards = shuffleArr(cards);
+    gameSession.flippedIndices = [];
+    gameSession.matchedPairs = 0;
+    gameSession.lockBoard = false;
+  }
 
-    finishRound(isCorrect, chosen);
-  };
+  function renderMemoryStage(container, g) {
+    const done = gameSession.matchedPairs >= 6;
+    container.innerHTML = `
+      <div class="game-stage-box">
+        <div class="game-stage-header">
+          <div>
+            <span class="pill-badge pill-blue">${g.icon} ${esc(g.title)}</span>
+            <span class="pill-badge pill-green" style="margin-left:6px;">Paare: ${gameSession.matchedPairs} / 6</span>
+          </div>
+          <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">Beenden ✕</button>
+        </div>
 
-  window.pickGameTile = function pickGameTile(idx) {
-    if (gameState.locked || gameState.selectedTiles.includes(idx)) return;
-    gameState.selectedTiles.push(idx);
-    renderTrainingView();
-  };
-
-  window.removeGameTile = function removeGameTile(posIdx) {
-    if (gameState.locked) return;
-    gameState.selectedTiles.splice(posIdx, 1);
-    renderTrainingView();
-  };
-
-  window.clearGameTiles = function clearGameTiles() {
-    if (gameState.locked) return;
-    gameState.selectedTiles = [];
-    renderTrainingView();
-  };
-
-  window.submitTileChallenge = function submitTileChallenge() {
-    if (gameState.locked) return;
-    const ch = gameState.currentChallenge;
-    const sourceArr = ch.mode === "anagram" ? ch.letters : ch.words;
-    const assembled =
-      ch.mode === "anagram"
-        ? gameState.selectedTiles.map((i) => sourceArr[i]).join("")
-        : gameState.selectedTiles.map((i) => sourceArr[i]).join(" ");
-
-    const normalize = (s) => s.replace(/\s+/g, " ").trim();
-    const isCorrect = normalize(assembled) === normalize(ch.correct);
-    finishRound(isCorrect, assembled);
-  };
-
-  window.insertGameChar = function insertGameChar(char) {
-    const inp = document.getElementById("game-spelling-input");
-    if (!inp || inp.disabled) return;
-    const start = inp.selectionStart ?? inp.value.length;
-    const end = inp.selectionEnd ?? inp.value.length;
-    inp.value = inp.value.slice(0, start) + char + inp.value.slice(end);
-    inp.focus();
-    inp.setSelectionRange(start + 1, start + 1);
-  };
-
-  window.submitSpellingChallenge = function submitSpellingChallenge() {
-    if (gameState.locked) return;
-    const inp = document.getElementById("game-spelling-input");
-    if (!inp) return;
-    const val = inp.value.trim();
-    if (!val) return;
-    const isCorrect = val.toLowerCase() === gameState.currentChallenge.correct.toLowerCase();
-    finishRound(isCorrect, val);
-  };
+        ${
+          done
+            ? `<div style="text-align:center; padding:24px 10px;">
+                 <div style="font-size:48px; margin-bottom:8px;">🎉</div>
+                 <h3 style="margin:0 0 8px; font-size:21px; font-weight:900;">Alle 6 Paare gefunden! (+60 XP)</h3>
+                 <button type="button" class="duo-btn btn-green" onclick="startMiniGame('memory')">Neue Runde 🔄</button>
+               </div>`
+            : `<div class="memory-grid">
+                 ${gameSession.memoryCards
+                   .map((c, idx) => {
+                     const cls = c.matched ? "memory-tile matched" : c.flipped ? "memory-tile flipped" : "memory-tile";
+                     return `<button type="button" class="${cls}" onclick="flipMemoryCard(${idx})">
+                       ${c.flipped || c.matched ? esc(c.text) : "❓"}
+                     </button>`;
+                   })
+                   .join("")}
+               </div>`
+        }
+      </div>
+    `;
+  }
 
   window.flipMemoryCard = function flipMemoryCard(idx) {
-    if (gameState.locked) return;
-    const card = gameState.memoryCards[idx];
-    if (!card || card.matched || gameState.memoryFlipped.includes(idx)) return;
+    if (gameSession.lockBoard) return;
+    const card = gameSession.memoryCards[idx];
+    if (!card || card.flipped || card.matched) return;
 
-    gameState.memoryFlipped.push(idx);
-    if (card.kind === "word") window.speakGermanWord(card.text);
-    renderTrainingView();
+    card.flipped = true;
+    gameSession.flippedIndices.push(idx);
+    window.renderTrainingView();
 
-    if (gameState.memoryFlipped.length === 2) {
-      gameState.locked = true;
-      const [i1, i2] = gameState.memoryFlipped;
-      const c1 = gameState.memoryCards[i1];
-      const c2 = gameState.memoryCards[i2];
+    if (gameSession.flippedIndices.length === 2) {
+      const [i1, i2] = gameSession.flippedIndices;
+      const c1 = gameSession.memoryCards[i1];
+      const c2 = gameSession.memoryCards[i2];
+      gameSession.lockBoard = true;
 
       if (c1.pairId === c2.pairId) {
-        c1.matched = true;
-        c2.matched = true;
-        gameState.memoryMatchedCount += 1;
-        gameState.score += 12;
-        grantGameXP(12, "Wort-Memory");
-        gameState.memoryFlipped = [];
-        gameState.locked = false;
-        renderTrainingView();
+        setTimeout(() => {
+          c1.matched = true;
+          c2.matched = true;
+          gameSession.matchedPairs += 1;
+          gameSession.flippedIndices = [];
+          gameSession.lockBoard = false;
+          if (typeof window.awardXP === "function") window.awardXP(10);
+          window.renderTrainingView();
+        }, 350);
       } else {
         setTimeout(() => {
-          gameState.memoryFlipped = [];
-          gameState.locked = false;
-          renderTrainingView();
+          c1.flipped = false;
+          c2.flipped = false;
+          gameSession.flippedIndices = [];
+          gameSession.lockBoard = false;
+          window.renderTrainingView();
         }, 850);
       }
     }
