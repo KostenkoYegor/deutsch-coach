@@ -13,7 +13,8 @@
     PROFILES_LIST: "dc_profiles_list_v2",
     PROFILE_PREFIX: "dc_profile_data_v2_",
     ADMIN_CONFIG: "dc_admin_config_v2",
-    ADMIN_LOCKED: "dc_admin_locked_v2"
+    ADMIN_LOCKED: "dc_admin_locked_v2",
+    THEME_MODE: "dc_theme_mode_v2"
   };
 
   const DEFAULT_PROFILE_CODE = "SCHUELER-7G";
@@ -33,6 +34,7 @@
   const appState = {
     activeTab: "lernpfad",
     gradeFilter: "all", // 'all' | '7' | '6'
+    darkMode: false,
     activeProfileCode: DEFAULT_PROFILE_CODE,
     knownProfiles: [DEFAULT_PROFILE_CODE, "TEST-ADMIN-01"],
     adminLocked: false,
@@ -70,7 +72,37 @@
   };
 
   // --------------------------------------------------------------------------
-  // 3. Hilfsfunktionen
+  // 3. Hell- & Dunkelmodus
+  // --------------------------------------------------------------------------
+  function applyThemeMode(isDark) {
+    appState.darkMode = Boolean(isDark);
+    document.documentElement.classList.toggle("dark", appState.darkMode);
+
+    const sideIcon = document.getElementById("sidebar-theme-icon");
+    const sideLabel = document.getElementById("sidebar-theme-label");
+    if (sideIcon) sideIcon.textContent = appState.darkMode ? "☀️" : "🌙";
+    if (sideLabel) sideLabel.textContent = appState.darkMode ? "HELLMODUS" : "DUNKELMODUS";
+
+    document.querySelectorAll(".mobile-theme-icon").forEach((el) => {
+      el.textContent = appState.darkMode ? "☀️" : "🌙";
+    });
+  }
+
+  window.toggleDarkMode = function toggleDarkMode() {
+    const next = !appState.darkMode;
+    applyThemeMode(next);
+    try {
+      localStorage.setItem(STORAGE_KEYS.THEME_MODE, next ? "dark" : "light");
+    } catch (e) {
+      // Speicherfehler ignorieren
+    }
+    if (appState.activeTab === "profil") {
+      renderProfilAdminView();
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // 4. Hilfsfunktionen
   // --------------------------------------------------------------------------
   function todayKey() {
     const d = new Date();
@@ -127,7 +159,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 4. Curriculum- & Trainingsdaten-Adapter (20 Module · 60 Unterthemen)
+  // 5. Curriculum- & Trainingsdaten-Adapter (20 Module · 60 Unterthemen)
   // --------------------------------------------------------------------------
   let cachedModules = null;
 
@@ -139,7 +171,6 @@
       (typeof CURRICULUM_MODULES !== "undefined" && Array.isArray(CURRICULUM_MODULES) && CURRICULUM_MODULES) ||
       [];
 
-    // Optionale Zusatzfragen aus training-data.js einsammeln
     const extraBank =
       (typeof EXTRA_EXERCISES !== "undefined" && EXTRA_EXERCISES) ||
       (typeof TRAINING_DATA !== "undefined" && TRAINING_DATA) ||
@@ -170,7 +201,9 @@
           else if (Array.isArray(extraBank[modId])) extraQs = extraBank[modId];
         }
 
-        const mergedQuestions = [...baseQs, ...extraQs].map((q, qIdx) => normalizeQuestion(q, subId, st.title || mod.title, qIdx));
+        const mergedQuestions = [...baseQs, ...extraQs].map((q, qIdx) =>
+          normalizeQuestion(q, subId, st.title || mod.title, qIdx)
+        );
 
         const theoryObj = st.theory && typeof st.theory === "object" ? st.theory : {};
         return {
@@ -181,7 +214,10 @@
           title: st.title || st.name || `Unterthema ${sIdx + 1}`,
           icon: st.icon || mod.icon || ["📘", "✍️", "🧠", "🎯", "⭐"][sIdx % 5],
           theory: {
-            rule: theoryObj.rule || st.rule || "Beachte die grammatischen Regeln und Signalwörter dieses Themenbereichs.",
+            rule:
+              theoryObj.rule ||
+              st.rule ||
+              "Beachte die grammatischen Regeln und Signalwörter dieses Themenbereichs.",
             merksatz: theoryObj.merksatz || st.merksatz || "",
             examples: Array.isArray(theoryObj.examples)
               ? theoryObj.examples
@@ -214,7 +250,6 @@
     const prompt = raw.q || raw.question || raw.prompt || raw.text || "Löse die Aufgabe:";
     const explanation = raw.explanation || raw.tip || raw.hint || "";
 
-    // Typ 1: Satzbau aus Wortbausteinen
     if (Array.isArray(raw.words) && raw.words.length > 0) {
       const answerStr = String(raw.answer || raw.correct || raw.words.join(" ")).trim();
       return {
@@ -229,7 +264,6 @@
       };
     }
 
-    // Typ 2: Multiple Choice
     if (Array.isArray(raw.options) && raw.options.length > 0) {
       let correctText = "";
       if (typeof raw.correct === "number" && raw.options[raw.correct] !== undefined) {
@@ -253,7 +287,6 @@
       };
     }
 
-    // Typ 3: Freie Texteingabe / Lückentext
     return {
       id: raw.id || `${subId}_q_${idx}`,
       subtopicId: subId,
@@ -275,7 +308,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. Profil-Verwaltung, Persistence & Firebase Cloud-Sync
+  // 6. Profil-Verwaltung, Persistence & Firebase Cloud-Sync
   // --------------------------------------------------------------------------
   function createEmptyProfile(code) {
     return {
@@ -287,16 +320,19 @@
       lastActiveDate: todayKey(),
       totalAnswered: 0,
       totalCorrect: 0,
-      completedSubtopics: {}, // { [subId]: { runs: 1, bestScore: 100 } }
-      learnedVocab: {}, // { [vocabId]: true }
-      weaknesses: [], // [{ id, topic, question, answer, explanation, wrongCount }]
-      aiGeneratedQuestions: {}, // { [subId]: [...] }
+      completedSubtopics: {},
+      learnedVocab: {},
+      weaknesses: [],
+      aiGeneratedQuestions: {},
       updatedAt: Date.now()
     };
   }
 
   function loadAppStorage() {
     try {
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME_MODE);
+      applyThemeMode(savedTheme === "dark");
+
       const savedList = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILES_LIST) || "null");
       if (Array.isArray(savedList) && savedList.length > 0) {
         appState.knownProfiles = Array.from(new Set(savedList));
@@ -318,7 +354,6 @@
       console.warn("Storage-Init Warnung:", e);
     }
 
-    // URL-Hash Setup-Link prüfen (#setup=BASE64)
     applySetupFromUrlHash();
     loadProfileData(appState.activeProfileCode);
   }
@@ -358,10 +393,12 @@
       loaded = null;
     }
 
-    const prof = loaded && typeof loaded === "object" ? { ...createEmptyProfile(cleanCode), ...loaded } : createEmptyProfile(cleanCode);
+    const prof =
+      loaded && typeof loaded === "object"
+        ? { ...createEmptyProfile(cleanCode), ...loaded }
+        : createEmptyProfile(cleanCode);
     prof.code = cleanCode;
 
-    // Tagesziel & Serie prüfen
     const today = todayKey();
     if (prof.dailyDate !== today) {
       prof.dailyDate = today;
@@ -370,8 +407,6 @@
     if (prof.lastActiveDate !== today) {
       if (prof.lastActiveDate === yesterdayKey()) {
         prof.streak = (Number(prof.streak) || 1) + 1;
-      } else if (!prof.lastActiveDate) {
-        prof.streak = 1;
       } else {
         prof.streak = 1;
       }
@@ -464,9 +499,9 @@
   };
 
   // --------------------------------------------------------------------------
-  // 6. XP, Fortschritt & Schwachstellen-Tracker
+  // 7. XP, Fortschritt & Schwachstellen-Tracker
   // --------------------------------------------------------------------------
-  window.awardXP = function awardXP(amount, reason = "") {
+  window.awardXP = function awardXP(amount) {
     const pts = Math.max(0, Number(amount) || 0);
     if (!pts || !appState.profile) return;
     const today = todayKey();
@@ -593,13 +628,18 @@
       else navBadge.classList.add("hidden");
     }
 
-    // Sync-Status-Widget
+    // Sync-Status-Widget & Sidebar-Footer
     const hasCloud = Boolean((appState.adminConfig.firebaseUrl || "").trim());
     const syncPill = document.getElementById("sync-status-pill");
     const syncText = document.getElementById("sync-status-text");
+    const sideSyncLabel = document.getElementById("sidebar-sync-label");
+
     if (syncPill) {
       syncPill.textContent = hasCloud ? "• Cloud aktiv" : "• Lokal aktiv";
       syncPill.className = hasCloud ? "pill-badge pill-green" : "pill-badge pill-gray";
+    }
+    if (sideSyncLabel) {
+      sideSyncLabel.textContent = hasCloud ? "• Cloud aktiv" : "• Lokal aktiv";
     }
     if (syncText) {
       syncText.innerHTML = hasCloud
@@ -609,7 +649,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 7. Navigation zwischen den 7 Hauptbereichen
+  // 8. Navigation zwischen den 7 Hauptbereichen
   // --------------------------------------------------------------------------
   window.switchTab = function switchTab(tabName) {
     appState.activeTab = tabName;
@@ -655,7 +695,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 8. ANSICHT 1: LERNPFAD (20 Module · 60 Unterthemen im Duolingo-Pfad)
+  // 9. ANSICHT 1: LERNPFAD (20 Module · 60 Unterthemen im Duolingo-Pfad)
   // --------------------------------------------------------------------------
   window.setGradeFilter = function setGradeFilter(filterVal) {
     appState.gradeFilter = filterVal;
@@ -679,7 +719,16 @@
     });
 
     const completedMap = appState.profile?.completedSubtopics || {};
-    const snakeOffsets = ["offset-0", "offset-right-1", "offset-right-2", "offset-right-1", "offset-0", "offset-left-1", "offset-left-2", "offset-left-1"];
+    const snakeOffsets = [
+      "offset-0",
+      "offset-right-1",
+      "offset-right-2",
+      "offset-right-1",
+      "offset-0",
+      "offset-left-1",
+      "offset-left-2",
+      "offset-left-1"
+    ];
 
     container.innerHTML = `
       <div class="hero-banner">
@@ -691,13 +740,13 @@
           </div>
         </div>
         <div class="filter-pill-group">
-          <button class="filter-pill ${appState.gradeFilter === "all" ? "active" : ""}" onclick="setGradeFilter('all')">
+          <button type="button" class="filter-pill ${appState.gradeFilter === "all" ? "active" : ""}" onclick="setGradeFilter('all')">
             Alle (${allMods.length})
           </button>
-          <button class="filter-pill ${appState.gradeFilter === "7" ? "active" : ""}" onclick="setGradeFilter('7')">
+          <button type="button" class="filter-pill ${appState.gradeFilter === "7" ? "active" : ""}" onclick="setGradeFilter('7')">
             Kl. 7 (${kl7Count})
           </button>
-          <button class="filter-pill ${appState.gradeFilter === "6" ? "active" : ""}" onclick="setGradeFilter('6')">
+          <button type="button" class="filter-pill ${appState.gradeFilter === "6" ? "active" : ""}" onclick="setGradeFilter('6')">
             Kl. 6 (${kl6Count})
           </button>
         </div>
@@ -752,7 +801,7 @@
 
                           return `
                           <div class="path-node-wrapper ${offsetCls}">
-                            <button class="path-node-btn ${btnColor}" onclick="openTheoryForSubtopic('${sub.id}')" title="${escapeHtml(
+                            <button type="button" class="path-node-btn ${btnColor}" onclick="openTheoryForSubtopic('${sub.id}')" title="${escapeHtml(
                             sub.title
                           )}">
                               <span>${isDone ? "⭐" : sub.icon}</span>
@@ -760,8 +809,8 @@
                             </button>
                             <div class="path-node-label">${escapeHtml(sub.title)}</div>
                             <div class="path-node-actions">
-                              <button class="duo-btn btn-outline btn-sm" onclick="openTheoryForSubtopic('${sub.id}')">📖 Theorie</button>
-                              <button class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Üben ▶</button>
+                              <button type="button" class="duo-btn btn-outline btn-sm" onclick="openTheoryForSubtopic('${sub.id}')">📖 Theorie</button>
+                              <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Üben ▶</button>
                             </div>
                           </div>
                         `;
@@ -778,7 +827,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 9. Theorie-Modal & Interaktiver Übungs-Player
+  // 10. Theorie-Modal & Interaktiver Übungs-Player
   // --------------------------------------------------------------------------
   window.openTheoryForSubtopic = function openTheoryForSubtopic(subId) {
     const sub = findSubtopicById(subId);
@@ -917,7 +966,6 @@
     const checkBtn = document.getElementById("exercise-check-btn");
     const hintBtn = document.getElementById("exercise-hint-btn");
 
-    // Sitzungs-Abschluss
     if (s.index >= s.questions.length) {
       if (bar) bar.style.width = "100%";
       if (counter) counter.textContent = "Fertig!";
@@ -944,7 +992,7 @@
             </p>
             ${
               s.subtopicId && appState.adminConfig.apiKey
-                ? `<button class="duo-btn btn-purple" id="btn-gen-more-ai" onclick="generateMoreAiExercises('${s.subtopicId}')">
+                ? `<button type="button" class="duo-btn btn-purple" id="btn-gen-more-ai" onclick="generateMoreAiExercises('${s.subtopicId}')">
                      ✨ 5 neue KI-Übungen zu diesem Thema generieren
                    </button>`
                 : ""
@@ -1096,7 +1144,9 @@
     const s = appState.session;
     if (!s || s.index >= s.questions.length) return;
     const q = s.questions[s.index];
-    const hintText = q.explanation || `Achte genau auf die Wortstellung und Endungen. Gesucht wird eine Form mit „${q.answer.charAt(0)}…“.`;
+    const hintText =
+      q.explanation ||
+      `Achte genau auf die Wortstellung und Endungen. Gesucht wird eine Form mit „${q.answer.charAt(0)}…“.`;
     window.showToast("💡 " + hintText, 3800);
   };
 
@@ -1161,7 +1211,7 @@
     if (isCorrect) {
       s.correctCount += 1;
       s.earnedXP += 15;
-      window.awardXP(15, q.topic);
+      window.awardXP(15);
       if (q.isWeaknessItem) resolveWeaknessByQuestion(q.prompt);
 
       if (fb) {
@@ -1193,7 +1243,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 10. ANSICHT 2: WORTSCHATZ (1.500 Wörter · Suche, Filter & Audio)
+  // 11. ANSICHT 2: WORTSCHATZ (1.500 Wörter · Suche, Filter & Audio)
   // --------------------------------------------------------------------------
   window.renderWortschatzView = function renderWortschatzView() {
     const container = document.getElementById("main-view");
@@ -1206,14 +1256,24 @@
     const categories =
       typeof VOCAB_CATEGORIES !== "undefined" && Array.isArray(VOCAB_CATEGORIES)
         ? VOCAB_CATEGORIES.map((c, idx) =>
-            typeof c === "string" ? { id: idx, name: c } : { id: c.id ?? idx, name: c.name || c.title || `Kategorie ${idx + 1}` }
+            typeof c === "string"
+              ? { id: idx, name: c }
+              : { id: c.id ?? idx, name: c.name || c.title || `Kategorie ${idx + 1}` }
           )
         : [];
 
     const posNames =
       typeof POS_MAP !== "undefined" && POS_MAP
         ? POS_MAP
-        : { N: "Nomen", V: "Verb", ADJ: "Adjektiv", ADV: "Adverb", KONJ: "Konjunktion", PRÄP: "Präposition", PHR: "Redewendung" };
+        : {
+            N: "Nomen",
+            V: "Verb",
+            ADJ: "Adjektiv",
+            ADV: "Adverb",
+            KONJ: "Konjunktion",
+            PRÄP: "Präposition",
+            PHR: "Redewendung"
+          };
 
     const q = appState.vocabSearch.trim().toLowerCase();
     const filtered = allVocab.filter((item) => {
@@ -1238,7 +1298,7 @@
             <p class="hero-subtitle">Bereits gemeistert: <strong>${learnedCount} / ${allVocab.length}</strong> Begriffe · Mit Vorlesefunktion & Beispielsätzen</p>
           </div>
         </div>
-        <button class="duo-btn btn-blue btn-sm" onclick="switchTab('training')">🎮 Mit diesen Wörtern spielen</button>
+        <button type="button" class="duo-btn btn-blue btn-sm" onclick="switchTab('training')">🎮 Mit diesen Wörtern spielen</button>
       </div>
 
       <div class="vocab-toolbar">
@@ -1250,19 +1310,19 @@
             .map(([k, v]) => `<option value="${k}" ${appState.vocabPos === k ? "selected" : ""}>${escapeHtml(v)}</option>`)
             .join("")}
         </select>
-        <button class="filter-pill ${appState.vocabOnlyUnlearned ? "active" : ""}" onclick="toggleVocabUnlearned()">
+        <button type="button" class="filter-pill ${appState.vocabOnlyUnlearned ? "active" : ""}" onclick="toggleVocabUnlearned()">
           ${appState.vocabOnlyUnlearned ? "✓ Nur neue Wörter" : "Nur neue Wörter"}
         </button>
       </div>
 
       <div class="vocab-category-pills">
-        <button class="filter-pill btn-sm ${appState.vocabCat === "all" ? "active" : ""}" onclick="setVocabCategory('all')">
+        <button type="button" class="filter-pill btn-sm ${appState.vocabCat === "all" ? "active" : ""}" onclick="setVocabCategory('all')">
           Alle (${allVocab.length})
         </button>
         ${categories
           .map(
             (c) => `
-            <button class="filter-pill btn-sm ${String(appState.vocabCat) === String(c.id) ? "active" : ""}"
+            <button type="button" class="filter-pill btn-sm ${String(appState.vocabCat) === String(c.id) ? "active" : ""}"
               onclick="setVocabCategory(${c.id})">
               ${escapeHtml(c.name)}
             </button>
@@ -1284,7 +1344,7 @@
             <article class="vocab-card ${isLearned ? "learned" : ""}">
               <div class="vocab-card-top">
                 <span class="pos-badge">${escapeHtml(posNames[item.pos] || item.pos)}</span>
-                <button class="duo-btn btn-outline btn-sm" style="padding:4px 9px;" onclick="speakGermanWord('${safeWord}')" title="Anhören">
+                <button type="button" class="duo-btn btn-outline btn-sm" style="padding:4px 9px;" onclick="speakGermanWord('${safeWord}')" title="Anhören">
                   🔊
                 </button>
               </div>
@@ -1292,7 +1352,7 @@
               <div class="vocab-meaning">${escapeHtml(item.meaning)}</div>
               <div class="vocab-example">„${escapeHtml(item.example)}“</div>
               <div class="vocab-card-footer">
-                <button class="duo-btn ${isLearned ? "btn-green" : "btn-outline"} btn-sm w-full"
+                <button type="button" class="duo-btn ${isLearned ? "btn-green" : "btn-outline"} btn-sm w-full"
                   onclick="toggleLearnedVocab('${item.id}')">
                   ${isLearned ? "✓ Gelernt" : "Als gelernt markieren (+2 XP)"}
                 </button>
@@ -1306,7 +1366,7 @@
       ${
         filtered.length > visibleItems.length
           ? `<div style="text-align:center; margin-top:20px;">
-               <button class="duo-btn btn-outline" onclick="loadMoreVocab()">Weitere 60 Wörter anzeigen (${
+               <button type="button" class="duo-btn btn-outline" onclick="loadMoreVocab()">Weitere 60 Wörter anzeigen (${
                  filtered.length - visibleItems.length
                } verbleibend)</button>
              </div>`
@@ -1349,14 +1409,14 @@
       delete appState.profile.learnedVocab[vocabId];
     } else {
       appState.profile.learnedVocab[vocabId] = true;
-      window.awardXP(2, "Wortschatz");
+      window.awardXP(2);
     }
     saveProfileToLocal(true);
     renderWortschatzView();
   };
 
   // --------------------------------------------------------------------------
-  // 11. ANSICHT 4: THEORIE-BIBLIOTHEK
+  // 12. ANSICHT 4: THEORIE-BIBLIOTHEK
   // --------------------------------------------------------------------------
   function renderTheorieView() {
     const container = document.getElementById("main-view");
@@ -1387,9 +1447,9 @@
           </div>
         </div>
         <div class="filter-pill-group">
-          <button class="filter-pill btn-sm ${appState.theoryGrade === "all" ? "active" : ""}" onclick="setTheoryGrade('all')">Alle</button>
-          <button class="filter-pill btn-sm ${appState.theoryGrade === "7" ? "active" : ""}" onclick="setTheoryGrade('7')">Kl. 7</button>
-          <button class="filter-pill btn-sm ${appState.theoryGrade === "6" ? "active" : ""}" onclick="setTheoryGrade('6')">Kl. 6</button>
+          <button type="button" class="filter-pill btn-sm ${appState.theoryGrade === "all" ? "active" : ""}" onclick="setTheoryGrade('all')">Alle</button>
+          <button type="button" class="filter-pill btn-sm ${appState.theoryGrade === "7" ? "active" : ""}" onclick="setTheoryGrade('7')">Kl. 7</button>
+          <button type="button" class="filter-pill btn-sm ${appState.theoryGrade === "6" ? "active" : ""}" onclick="setTheoryGrade('6')">Kl. 6</button>
         </div>
       </div>
 
@@ -1405,7 +1465,7 @@
             <article class="theory-card">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
                 <span class="pill-badge pill-blue">Klasse ${mod.grade} · ${escapeHtml(mod.title)}</span>
-                <button class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Thema üben 🚀</button>
+                <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Thema üben 🚀</button>
               </div>
               <h3 style="margin:10px 0 6px; font-size:18px; font-weight:900;">${sub.icon} ${escapeHtml(sub.title)}</h3>
               <div class="theory-rule-box">${escapeHtml(sub.theory.rule)}</div>
@@ -1440,7 +1500,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 12. ANSICHT 5: FEHLERTRAINING
+  // 13. ANSICHT 5: FEHLERTRAINING
   // --------------------------------------------------------------------------
   function renderFehlertrainingView() {
     const container = document.getElementById("main-view");
@@ -1459,7 +1519,7 @@
         </div>
         ${
           list.length > 0
-            ? `<button class="duo-btn btn-red" onclick="startWeaknessDrill()">Alle ${list.length} Fehler jetzt üben 🚀</button>`
+            ? `<button type="button" class="duo-btn btn-red" onclick="startWeaknessDrill()">Alle ${list.length} Fehler jetzt üben 🚀</button>`
             : ""
         }
       </div>
@@ -1470,7 +1530,7 @@
                <div style="font-size:48px; margin-bottom:10px;">🌟</div>
                <h3 style="margin:0 0 6px; font-size:19px; font-weight:900;">Keine offenen Schwachstellen!</h3>
                <p style="color:var(--text-muted); margin:0 0 18px;">Alle bisherigen Aufgaben sitzen sicher. Starte neue Einheiten im Lernpfad!</p>
-               <button class="duo-btn btn-green" onclick="switchTab('lernpfad')">Zum Lernpfad 🗺️</button>
+               <button type="button" class="duo-btn btn-green" onclick="switchTab('lernpfad')">Zum Lernpfad 🗺️</button>
              </div>`
           : `<div class="theory-list">
               ${list
@@ -1483,10 +1543,14 @@
                         <span class="pill-badge pill-gray">${escapeHtml(w.topic)}</span>
                       </div>
                       <div style="font-size:15.5px; font-weight:800; margin-bottom:6px;">${escapeHtml(w.question)}</div>
-                      <div style="font-size:13.5px; color:#15803d; font-weight:800;">Lösung: ${escapeHtml(w.answer)}</div>
-                      ${w.explanation ? `<div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">${escapeHtml(w.explanation)}</div>` : ""}
+                      <div style="font-size:13.5px; color:#22c55e; font-weight:800;">Lösung: ${escapeHtml(w.answer)}</div>
+                      ${
+                        w.explanation
+                          ? `<div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">${escapeHtml(w.explanation)}</div>`
+                          : ""
+                      }
                     </div>
-                    <button class="duo-btn btn-outline btn-sm" onclick="removeWeaknessIndex(${idx})">Abhaken ✓</button>
+                    <button type="button" class="duo-btn btn-outline btn-sm" onclick="removeWeaknessIndex(${idx})">Abhaken ✓</button>
                   </div>
                 `
                 )
@@ -1504,7 +1568,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 13. ANSICHT 6: KI-COACH & KI-AUFGABENGENERATOR
+  // 14. ANSICHT 6: KI-COACH & KI-AUFGABENGENERATOR
   // --------------------------------------------------------------------------
   async function callGeminiModel(userPrompt, systemInstruction = null) {
     const apiKey = (appState.adminConfig.apiKey || "").trim();
@@ -1549,12 +1613,14 @@
     try {
       const prompt = `Erstelle genau 5 abwechslungsreiche Übungsaufgaben für das Gymnasium (Klasse ${sub.grade}) zum Thema "${sub.title}" (${sub.moduleTitle}).
 Regel-Kontext: ${sub.theory.rule}
-Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöcke. Format pro Objekt:
+Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pro Objekt:
 {"q":"Aufgabentext","options":["Option A","Option B","Option C","Option D"],"correct":0,"explanation":"Kurze Erklärung"}`;
 
       const raw = await callGeminiModel(prompt);
-      const cleaned = raw.replace(/```json|```/gi, "").trim();
-      const parsed = JSON.parse(cleaned);
+      const startIdx = raw.indexOf("[");
+      const endIdx = raw.lastIndexOf("]");
+      if (startIdx === -1 || endIdx === -1) throw new Error("Kein JSON-Array in der KI-Antwort gefunden.");
+      const parsed = JSON.parse(raw.slice(startIdx, endIdx + 1));
       if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Ungültiges Aufgabenformat.");
 
       if (!appState.profile.aiGeneratedQuestions) appState.profile.aiGeneratedQuestions = {};
@@ -1592,7 +1658,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
             }</p>
           </div>
         </div>
-        <button class="duo-btn btn-outline btn-sm" onclick="switchTab('profil')">⚙️ Modell & Key</button>
+        <button type="button" class="duo-btn btn-outline btn-sm" onclick="switchTab('profil')">⚙️ Modell & Key</button>
       </div>
 
       <div class="chat-shell">
@@ -1621,7 +1687,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
         <div class="chat-input-row">
           <input type="text" id="ki-chat-input" class="form-input" placeholder="Stelle eine Frage zu Grammatik, Rechtschreibung oder Texten..."
             onkeydown="if(event.key==='Enter') sendKiCoachMessage()" ${appState.chatBusy ? "disabled" : ""} />
-          <button class="duo-btn btn-green" onclick="sendKiCoachMessage()" ${appState.chatBusy ? "disabled" : ""}>
+          <button type="button" class="duo-btn btn-green" onclick="sendKiCoachMessage()" ${appState.chatBusy ? "disabled" : ""}>
             ${appState.chatBusy ? "…" : "Senden ➤"}
           </button>
         </div>
@@ -1664,7 +1730,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
   };
 
   // --------------------------------------------------------------------------
-  // 14. ANSICHT 7: PROFIL & ADMIN STEUERZENTRALE (wie Screenshot)
+  // 15. ANSICHT 7: PROFIL & ADMIN STEUERZENTRALE
   // --------------------------------------------------------------------------
   function renderProfilAdminView() {
     const container = document.getElementById("main-view");
@@ -1681,7 +1747,12 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
       <div class="admin-stack">
         <!-- Karte 1: Schüler-Profil & Geräte-Sync -->
         <section class="duo-card">
-          <h2 style="margin:0 0 6px; font-size:18px; font-weight:900;">👤 Schüler-Profil & Geräte-Sync</h2>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+            <h2 style="margin:0; font-size:18px; font-weight:900;">👤 Schüler-Profil & Geräte-Sync</h2>
+            <button type="button" class="duo-btn btn-outline btn-sm" onclick="toggleDarkMode()">
+              ${appState.darkMode ? "☀️ Hellmodus aktivieren" : "🌙 Dunkelmodus aktivieren"}
+            </button>
+          </div>
           <p style="margin:0 0 12px; font-size:13.5px; color:var(--text-muted);">
             Mit demselben Profilcode bleibt dein Lernstand auf dem iPad und später auf dem MacBook Air synchron.
           </p>
@@ -1796,7 +1867,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
                 </div>
 
                 <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:1.5px solid var(--border-color);">
-                  <button type="button" class="duo-btn btn-outline btn-sm" onclick="awardXP(100, 'Admin-Test'); renderProfilAdminView(); showToast('+100 Test-XP gutgeschrieben');">
+                  <button type="button" class="duo-btn btn-outline btn-sm" onclick="awardXP(100); renderProfilAdminView(); showToast('+100 Test-XP gutgeschrieben');">
                     ⚡ +100 Test-XP
                   </button>
                   <button type="button" class="duo-btn btn-outline btn-sm" onclick="resetCurrentProfileProgress()">
@@ -1821,7 +1892,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
             </div>
             <div class="stat-tile">
               <div class="stat-tile-label">Module Kl. 7</div>
-              <div class="stat-tile-value" style="color:#4f46e5;">${modStats.kl7Done} / ${modStats.kl7Total}</div>
+              <div class="stat-tile-value" style="color:#6366f1;">${modStats.kl7Done} / ${modStats.kl7Total}</div>
             </div>
             <div class="stat-tile">
               <div class="stat-tile-label">Module Kl. 6</div>
@@ -1830,7 +1901,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
           </div>
 
           <div style="margin-top:16px;">
-            <div style="font-size:13px; font-weight:800; color:#374151; margin-bottom:8px;">
+            <div style="font-size:13px; font-weight:800; color:var(--text-main); margin-bottom:8px;">
               Aktuelles Fehlerprotokoll (Schwachstellen):
             </div>
             <div class="error-log-box">
@@ -1839,7 +1910,10 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
                   ? "Keine offenen Schwachstellen im Fehlerprotokoll."
                   : (prof.weaknesses || [])
                       .slice(0, 8)
-                      .map((w) => `• <strong>${escapeHtml(w.topic)}:</strong> ${escapeHtml(w.question)} → <em>${escapeHtml(w.answer)}</em>`)
+                      .map(
+                        (w) =>
+                          `• <strong>${escapeHtml(w.topic)}:</strong> ${escapeHtml(w.question)} → <em>${escapeHtml(w.answer)}</em>`
+                      )
                       .join("<br>")
               }
             </div>
@@ -1991,10 +2065,16 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown-Codeblöck
   };
 
   // --------------------------------------------------------------------------
-  // 15. Start-Initialisierung
+  // 16. Start-Initialisierung
   // --------------------------------------------------------------------------
-  document.addEventListener("DOMContentLoaded", () => {
+  function bootApp() {
     loadAppStorage();
     renderCurrentTab();
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootApp);
+  } else {
+    bootApp();
+  }
 })();
