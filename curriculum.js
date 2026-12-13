@@ -1,0 +1,1058 @@
+const DEFAULT_SYSTEM_PROMPT = `Du bist ein erfahrener, motivierender Deutschlehrer an einem deutschen Gymnasium (Klassenstufe 7, mit Wiederholung der Grundlagen aus Klasse 6).
+Sprich den Schüler freundlich mit „du“ an und verwende die korrekten Fachbegriffe des Gymnasiums (z. B. Prädikat, Satzgefüge, Konjunktiv I/II, Vorgangspassiv, Adverbialsatz, Präsens-Pflicht in der Inhaltsangabe).
+WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfach fertige Lösungen zum Abschreiben, sondern gib klare Regeln, Merksätze und gezielte Denkanstöße.`;
+
+const MODULES = [
+  // ==================== KLASSE 7 (12 Module) ====================
+  {
+    id: 'k7-m01', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '✍️',
+    title: 'Getrennt- und Zusammenschreibung',
+    subtitle: 'Verb+Verb, Substantiv+Verb & Adjektiv+Verb',
+    subtopics: [
+      {
+        id: 'k7-m01-s1',
+        title: 'Verb + Verb (Infinitivverbindungen)',
+        subtitle: 'laufen lernen, sitzen bleiben, kennen lernen',
+        theory: {
+          rule: 'Treffen zwei Verben im Infinitiv aufeinander, schreibt man sie grundsätzlich getrennt (z. B. schwimmen gehen, lesen üben, spazieren fahren). Nur bei „kennenlernen“ sind beide Schreibweisen erlaubt; bei übertragener Bedeutung (z. B. „sitzenbleiben“ = die Klasse wiederholen) schreibt man zusammen.',
+          merksatz: 'Zwei Infinitive gehen getrennte Wege – außer die Bedeutung verändert sich komplett!',
+          examples: [
+            { ok: 'Wir wollen heute im See schwimmen gehen.', bad: 'Wir wollen heute im See schwimmengehen.', why: 'Zwei wörtliche Tätigkeiten → getrennt.' },
+            { ok: 'Er ist in der 7. Klasse sitzengeblieben.', bad: 'Er ist in der 7. Klasse sitzen geblieben.', why: 'Übertragene Bedeutung (nicht versetzt) → zusammen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Verb + Verb', prompt: '„Am Wochenende wollen wir im Freibad ___ .“', options: ['schwimmen gehen', 'schwimmengehen', 'Schwimmen gehen', 'schwimmendgehen'], correct: 0, rule: 'Zwei Infinitive schreibt man getrennt: schwimmen gehen.' },
+          { type: 'mc', topic: 'Verb + Verb', prompt: '„Wer zu viel schwatzt, muss nach dem Unterricht manchmal ___ (auf seinem Stuhl).“', options: ['sitzen bleiben', 'sitzenbleiben', 'Sitzen bleiben', 'sitzendbleiben'], correct: 0, rule: 'Wörtliche Bedeutung (auf dem Platz bleiben) → getrennt.' }
+        ]
+      },
+      {
+        id: 'k7-m01-s2',
+        title: 'Adjektiv + Verb',
+        subtitle: 'Wörtliche Eigenschaft vs. neue Gesamtbedeutung',
+        theory: {
+          rule: 'Hat das Adjektiv seine wörtliche, steigerbare Bedeutung, schreibt man getrennt (z. B. frei sprechen = ohne Zettel sprechen, laut lesen). Entsteht durch die Verbindung eine neue Gesamtbedeutung, schreibt man zusammen (z. B. freisprechen = vor Gericht für unschuldig erklären; krankschreiben).',
+          merksatz: 'Kann man „sehr“ oder „völlig“ davor setzen (wörtlich)? Dann getrennt!',
+          examples: [
+            { ok: 'Jonas konnte sein Referat völlig frei sprechen.', bad: 'Jonas konnte sein Referat völlig freisprechen.', why: 'Wörtlich: ohne Manuskript sprechen → getrennt.' },
+            { ok: 'Das Gericht musste den Angeklagten freisprechen.', bad: 'Das Gericht musste den Angeklagten frei sprechen.', why: 'Juristische Gesamtbedeutung → zusammen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Adjektiv + Verb', prompt: '„Da Jonas seine Karten vergessen hatte, musste er völlig ___ .“', options: ['frei sprechen', 'freisprechen', 'Freisprechen', 'frei-sprechen'], correct: 0, rule: 'Wörtliche Bedeutung (ohne Notizen) → getrennt.' },
+          { type: 'gap', topic: 'Adjektiv + Verb', prompt: 'Ergänze: „Der Arzt musste Anna für drei Tage ___ (krank schreiben / krankschreiben).“', answer: 'krankschreiben', rule: 'Neue Gesamtbedeutung (eine Arbeitsunfähigkeit ausstellen) → zusammen.' }
+        ]
+      },
+      {
+        id: 'k7-m01-s3',
+        title: 'Substantiv + Verb',
+        subtitle: 'Verblasste Nomen vs. eigenständige Nomen',
+        theory: {
+          rule: 'Ist das Substantiv noch eigenständig (man kann einen Artikel oder ein Adjektiv davor setzen, z. B. „Auto fahren“ → „ein schnelles Auto fahren“, „Eis laufen“), schreibt man getrennt. Ist das Nomen verblasst (z. B. teilnehmen, stattfinden, radfahren/Rad fahren), schreibt man zusammen.',
+          merksatz: 'Artikelprobe: Passt „ein / das“ vor das Nomen? Dann getrennt und groß!',
+          examples: [
+            { ok: 'Wir nehmen alle am Wettbewerb teil.', bad: 'Wir nehmen alle am Wettbewerb Teil.', why: '„teilnehmen“ ist ein untrennbares Verb mit verblasstem Nomen → klein & zusammen.' },
+            { ok: 'Im Winter gehen wir oft Eis laufen.', bad: 'Im Winter gehen wir oft eislaufen.', why: '„Eis“ bleibt ein eigenständiges Nomen → getrennt und groß.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Substantiv + Verb', prompt: 'Ergänze korrekt: „Beim Abbiegen muss man immer ___ (acht geben / achtgeben).“', answer: 'achtgeben', altAnswers: ['acht geben'], rule: 'Bei verblassten Substantiven wie „achtgeben“ schreibt man zusammen.' },
+          { type: 'mc', topic: 'Substantiv + Verb', prompt: '„Das Schulfest wird am Freitag in der Aula ___ .“', options: ['stattfinden', 'Statt finden', 'statt finden', 'Stattfinden'], correct: 0, rule: '„stattfinden“ hat ein verblasstes Substantiv → zusammengeschrieben.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m02', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '🔠',
+    title: 'Groß- und Kleinschreibung',
+    subtitle: 'Nominalisierungen & Zeitangaben sicher beherrschen',
+    subtopics: [
+      {
+        id: 'k7-m02-s1',
+        title: 'Nominalisierte Verben',
+        subtitle: 'Artikel, verschmolzene Präpositionen & Pronomen als Signalwörter',
+        theory: {
+          rule: 'Verben im Infinitiv werden großgeschrieben, wenn sie wie ein Nomen gebraucht werden. Signalwörter sind Artikel (das Lesen), verschmolzene Präpositionen (beim Schwimmen = bei dem, zum Lernen = zu dem, ins Grübeln = in das) sowie Possessiv- oder Demonstrativpronomen (sein ständiges Reden).',
+          merksatz: 'Nach „beim, zum, zur, ins, ans, fürs“ wird das Verb zum Nomen und großgeschrieben!',
+          examples: [
+            { ok: 'Beim Lesen spannender Bücher vergisst Mia die Zeit.', bad: 'Beim lesen spannender Bücher vergisst Mia die Zeit.', why: '„beim“ = bei dem (versteckter Artikel) → Lesen groß.' },
+            { ok: 'Das laute Lachen hallte durch den Flur.', bad: 'Das laute lachen hallte durch den Flur.', why: 'Artikel „Das“ + Adjektiv „laute“ → Lachen groß.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Nominalisierung von Verben', prompt: '„Beim ___ (lesen) spannender Bücher vergisst Mia oft die Zeit.“', options: ['Lesen', 'lesen', 'lesend', 'gelesen'], correct: 0, rule: 'Nach „beim“ (= bei dem) wird das Verb nominalisiert und großgeschrieben.' }
+        ]
+      },
+      {
+        id: 'k7-m02-s2',
+        title: 'Nominalisierte Adjektive',
+        subtitle: 'Nach unbestimmten Mengenangaben (etwas, nichts, viel, alles)',
+        theory: {
+          rule: 'Nach unbestimmten Zahl- und Mengenwörtern wie „etwas, nichts, viel, wenig, allerlei, manches, alles“ werden Adjektive großgeschrieben (z. B. etwas Kühles, nichts Neues, viel Gutes). Achtung: Nach „vieles“ oder „einiges“ schreibt man klein (vieles neue).',
+          merksatz: 'Nach „etwas, nichts, viel, wenig, alles“ folgt das Adjektiv groß!',
+          examples: [
+            { ok: 'Wir wünschten uns nur noch etwas Kühles.', bad: 'Wir wünschten uns nur noch etwas kühles.', why: 'Signalwort „etwas“ → Kühles groß.' },
+            { ok: 'In den Nachrichten gab es heute nichts Neues.', bad: 'In den Nachrichten gab es heute nichts neues.', why: 'Signalwort „nichts“ → Neues groß.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Nominalisierung von Adjektiven', prompt: '„Nach der Wanderung wünschten sich alle nur noch etwas ___ .“', options: ['Kühles', 'kühles', 'kühl', 'Kühl'], correct: 0, rule: 'Nach „etwas“ werden Adjektive großgeschrieben: etwas Kühles.' }
+        ]
+      },
+      {
+        id: 'k7-m02-s3',
+        title: 'Tageszeiten und Wochentage',
+        subtitle: 'Kombinationen wie „heute Morgen“ vs. „morgens“',
+        theory: {
+          rule: 'Tageszeiten (Morgen, Mittag, Abend, Nacht) sind Nomen und werden großgeschrieben – auch nach Adverbien wie „heute, gestern, morgen“ (z. B. gestern Abend, heute Morgen). Enden sie jedoch auf -s (morgens, abends, dienstags), sind es Adverbien und werden kleingeschrieben.',
+          merksatz: 'Ohne -s = Nomen (GROSS): gestern Abend. Mit -s = Adverb (klein): abends.',
+          examples: [
+            { ok: 'Am Morgen schien die Sonne, aber morgen regnet es.', bad: 'Am morgen schien die Sonne, aber Morgen regnet es.', why: '„Am Morgen“ (Tageszeit nach Artikel) = groß; „morgen“ (= am nächsten Tag) = klein.' },
+            { ok: 'Wir treffen uns heute Abend um 18 Uhr.', bad: 'Wir treffen uns heute abend um 18 Uhr.', why: '„Abend“ bleibt auch nach „heute“ ein Nomen → groß.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Tageszeiten', prompt: '„Am ___ (morgen) schien die Sonne, aber ___ (morgen) soll es regnen.“', options: ['Morgen / morgen', 'morgen / Morgen', 'Morgen / Morgen', 'morgen / morgen'], correct: 0, rule: 'Nach Artikel („am Morgen“) groß; als Adverb (= nächster Tag) klein.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m03', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '🔗',
+    title: 'Das- oder dass-Schreibung',
+    subtitle: 'Artikel, Relativpronomen & Konjunktion sicher trennen',
+    subtopics: [
+      {
+        id: 'k7-m03-s1',
+        title: 'Relativpronomen & Demonstrativpronomen (das)',
+        subtitle: 'Die Ersatzprobe mit „dieses, jenes, welches“',
+        theory: {
+          rule: '„das“ mit einem s ist entweder ein bestimmter Artikel (das Haus), ein Demonstrativpronomen (Das habe ich nicht gewusst) oder ein Relativpronomen, das sich auf ein Nomen im Neutrum bezieht (Das Buch, das ich lese).',
+          merksatz: 'Kannst du „das“ durch „dieses“, „jenes“ oder „welches“ ersetzen? Dann ein s!',
+          examples: [
+            { ok: 'Das Fahrrad, das vor der Tür steht, gehört Tim.', bad: 'Das Fahrrad, dass vor der Tür steht, gehört Tim.', why: 'Ersatzprobe: „welches vor der Tür steht“ → das.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Relativpronomen das', prompt: '„Das Buch, ___ du mir empfohlen hast, ist wirklich spannend.“', options: ['das', 'dass', 'daß', 'des'], correct: 0, rule: 'Ersatzprobe mit „welches“ funktioniert → „das“.' }
+        ]
+      },
+      {
+        id: 'k7-m03-s2',
+        title: 'Unterordnende Konjunktion (dass)',
+        subtitle: 'Nebensätze nach Verben des Sagens, Denkens & Fühlens',
+        theory: {
+          rule: '„dass“ mit Doppel-s ist eine unterordnende Konjunktion. Sie leitet einen Nebensatz ein (oft nach Verben wie sagen, glauben, hoffen, wissen, sich freuen) und schickt das konjugierte Verb ans Ende des Nebensatzes.',
+          merksatz: 'Kein „dieses/welches“ möglich + Verb am Nebensatzende = „dass“ mit Doppel-s!',
+          examples: [
+            { ok: 'Wir hoffen sehr, dass der Zug pünktlich ankommt.', bad: 'Wir hoffen sehr, das der Zug pünktlich ankommt.', why: 'Leitet einen Inhaltssatz ein, nicht ersetzbar → dass.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Konjunktion dass', prompt: '„Wir hoffen sehr, ___ der Zug trotz des Schnees pünktlich ankommt.“', options: ['dass', 'das', 'welches', 'dieses'], correct: 0, rule: 'Unterordnende Konjunktion nach „hoffen“ → „dass“.' }
+        ]
+      },
+      {
+        id: 'k7-m03-s3',
+        title: 'Kombinationen & Fallen in Satzgefügen',
+        subtitle: 'Sätze mit „das, dass“ direkt hintereinander lösen',
+        theory: {
+          rule: 'In komplexen Sätzen stehen „das“ und „dass“ oft direkt hintereinander. Prüfe jedes Wort einzeln mit der Ersatzprobe!',
+          merksatz: 'Bei zwei „das/dass“ hintereinander jedes Wort einzeln testen!',
+          examples: [
+            { ok: 'Es freut mich, dass dir das Geschenk gefällt.', bad: 'Es freut mich, das dir dass Geschenk gefällt.', why: '1. Konjunktion (dass), 2. Artikel vor „Geschenk“ (das).' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'das vs. dass Mix', prompt: 'Setze „das“ oder „dass“ ein: „Es freut mich, ___ dir das Geschenk gefällt.“', answer: 'dass', rule: 'Nach „es freut mich“ folgt die Konjunktion „dass“.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m04', grade: '7', unit: 'Einheit 1 · Rechtschreibung & Zeichensetzung', icon: '📍',
+    title: 'Kommasetzung im Satzgefüge',
+    subtitle: 'Nebensätze, Relativsätze & Infinitivgruppen',
+    subtopics: [
+      {
+        id: 'k7-m04-s1',
+        title: 'Nebensätze mit Konjunktionen',
+        subtitle: 'Vorangestellte, nachgestellte & eingeschobene Nebensätze',
+        theory: {
+          rule: 'Hauptsatz und Nebensatz werden immer durch ein Komma getrennt. Steht der Nebensatz vorne (z. B. mit „obwohl, weil, wenn, als“), folgt direkt nach dem Komma das konjugierte Verb des Hauptsatzes.',
+          merksatz: 'Nebensatz vorne → Komma → Verb des Hauptsatzes!',
+          examples: [
+            { ok: 'Obwohl es regnete, gingen wir spazieren.', bad: 'Obwohl es regnete gingen wir spazieren.', why: 'Komma trennt Nebensatz und Hauptsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'words', topic: 'Satzgefüge mit Komma', prompt: 'Bringe den Satz in die richtige Reihenfolge:', words: ['Obwohl', 'es', 'regnete,', 'gingen', 'wir', 'spazieren.'], answer: 'Obwohl es regnete, gingen wir spazieren.', rule: 'Nach dem vorangestellten Nebensatz steht ein Komma vor dem finiten Verb „gingen“.' }
+        ]
+      },
+      {
+        id: 'k7-m04-s2',
+        title: 'Eingeschobene Relativsätze',
+        subtitle: 'Paarige Kommas bei Einschüben erkennen',
+        theory: {
+          rule: 'Wird ein Relativsatz in einen Hauptsatz eingeschoben, benötigt er zwei Kommas: eines vor dem Relativpronomen und eines am Ende des Relativsatzes (direkt nach seinem Verb).',
+          merksatz: 'Ein Einschub braucht vorne UND hinten ein Komma – wie eine Klammer!',
+          examples: [
+            { ok: 'Mein Fahrrad, das erst zwei Jahre alt ist, hat einen Platten.', bad: 'Mein Fahrrad, das erst zwei Jahre alt ist hat einen Platten.', why: 'Das schließende Komma nach „ist“ darf nicht fehlen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Relativsatz Komma', prompt: 'Welcher Satz ist richtig interpunktiert?', options: ['Mein Fahrrad, das erst zwei Jahre alt ist, hat einen Platten.', 'Mein Fahrrad, das erst zwei Jahre alt ist hat einen Platten.', 'Mein Fahrrad das erst zwei Jahre alt ist, hat einen Platten.', 'Mein Fahrrad das erst zwei Jahre alt ist hat einen Platten.'], correct: 0, rule: 'Paarige Kommas schließen den eingeschobenen Relativsatz ein.' }
+        ]
+      },
+      {
+        id: 'k7-m04-s3',
+        title: 'Erweiterte Infinitivgruppen (zu + Infinitiv)',
+        subtitle: 'Pflichtkomma bei „um, ohne, statt, anstatt, außer, als ... zu“',
+        theory: {
+          rule: 'Infinitivgruppen müssen durch ein Komma abgetrennt werden, wenn sie mit „um, ohne, statt, anstatt, außer, als“ eingeleitet werden oder wenn im Hauptsatz ein Verweiswort („es, daran, darauf“) steht.',
+          merksatz: 'Signalwörter „um / ohne / statt / anstatt / außer / als ... zu“ = Komma Pflicht!',
+          examples: [
+            { ok: 'Lukas trainiert jeden Tag, um eine Medaille zu gewinnen.', bad: 'Lukas trainiert jeden Tag um eine Medaille zu gewinnen.', why: 'Einleitung mit „um ... zu“ verlangt zwingend ein Komma.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Infinitivgruppe', prompt: 'Wo fehlt ein Komma? „Lukas trainiert jeden Tag um beim Turnier eine Medaille zu gewinnen.“', options: ['vor „um“', 'nach „um“', 'vor „eine“', 'Kein Komma nötig'], correct: 0, rule: 'Vor „um ... zu“ steht immer ein Komma.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m05', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '💬',
+    title: 'Konjunktiv I (Indirekte Rede)',
+    subtitle: 'Aussagen sachlich wiedergeben & Ersatzformen nutzen',
+    subtopics: [
+      {
+        id: 'k7-m05-s1',
+        title: 'Bildung des Konjunktiv I (Präsensstamm + -e)',
+        subtitle: 'Besonders 3. Person Singular & das Verb „sein“',
+        theory: {
+          rule: 'Der Konjunktiv I wird vom Präsensstamm gebildet (-e, -est, -e, -en, -et, -en). Das Verb „sein“ hat in allen Personen eindeutige Formen: ich sei, du seiest, er/sie/es sei, wir seien, ihr seiet, sie seien.',
+          merksatz: 'In der 3. Person Singular endet der Konjunktiv I immer auf -e (er habe, sie sage) – außer „er sei“!',
+          examples: [
+            { ok: 'Er sagt, er sei morgen im Training.', bad: 'Er sagt, er ist morgen im Training.', why: '„sei“ ist die eindeutige Konjunktiv-I-Form von „sein“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Konjunktiv I', prompt: 'Direkt: „Ich bin morgen im Training.“ → Er sagt, er ___ morgen im Training.', options: ['sei', 'ist', 'wäre', 'seid'], correct: 0, rule: 'Konjunktiv I von „sein“ in der 3. Person Singular lautet „sei“.' }
+        ]
+      },
+      {
+        id: 'k7-m05-s2',
+        title: 'Ersatzform mit Konjunktiv II',
+        subtitle: 'Wenn Konjunktiv I und Indikativ gleich klingen',
+        theory: {
+          rule: 'Stimmt die Form des Konjunktiv I mit dem Indikativ überein (1. Person Singular oder Plural: „sie kommen“), weicht man auf den Konjunktiv II aus („sie kämen“).',
+          merksatz: 'Klingt Konjunktiv I wie Indikativ → Ersatz durch Konjunktiv II (kommen → kämen)!',
+          examples: [
+            { ok: 'Sie berichten, sie kämen pünktlich.', bad: 'Sie berichten, sie kommen pünktlich.', why: '„sie kommen“ wäre Indikativ → Ersatzform „kämen“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Ersatzform', prompt: 'Direkt: „Wir kommen pünktlich.“ → Sie berichten, sie ___ pünktlich.', options: ['kämen (Ersatzform Konjunktiv II)', 'kommen (Indikativ)', 'gekommen', 'kam'], correct: 0, rule: 'Bei Formgleichheit mit dem Indikativ nutzt man den Konjunktiv II („kämen“).' }
+        ]
+      },
+      {
+        id: 'k7-m05-s3',
+        title: 'Indirekte Rede in Berichten & Inhaltsangaben',
+        subtitle: 'Vergangenheit mit „habe / sei + Partizip II“',
+        theory: {
+          rule: 'Für die Vergangenheit in der indirekten Rede gibt es nur eine Form: Konjunktiv I von haben/sein + Partizip II (er habe gesagt, sie sei gekommen).',
+          merksatz: 'Vergangenheit in der indirekten Rede = sei / habe + Partizip II!',
+          examples: [
+            { ok: 'Die Trainerin erklärt, sie habe einen neuen Plan.', bad: 'Die Trainerin erklärt, sie hat einen neuen Plan.', why: 'Indirekte Rede verlangt „habe“ statt „hat“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Konjunktiv I haben', prompt: 'Ergänze den Konjunktiv I: „Die Trainerin erklärt, sie ___ einen neuen Plan.“', answer: 'habe', rule: '3. Person Singular Konjunktiv I von „haben“ = „habe“.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m06', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '💭',
+    title: 'Konjunktiv II (Irrealis & Wünsche)',
+    subtitle: 'Unwirkliche Bedingungen & höfliche Bitten',
+    subtopics: [
+      {
+        id: 'k7-m06-s1',
+        title: 'Starke Verben mit Umlaut (hätte, wäre, käme, wüsste)',
+        subtitle: 'Ableitung vom Präteritumstamm',
+        theory: {
+          rule: 'Starke Verben mit a, o, u im Präteritumstamm erhalten einen Umlaut (ä, ö, ü) und die Endung -e: hatte → hätte, war → wäre, kam → käme, wusste → wüsste.',
+          merksatz: 'Präteritumstamm + Umlaut (ä, ö, ü) + -e = echter Konjunktiv II!',
+          examples: [
+            { ok: 'Wenn er das doch nur wüsste!', bad: 'Wenn er das doch nur wusste!', why: 'wusste (Präteritum) → wüsste (Konjunktiv II).' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Starke Verben Konjunktiv II', prompt: '„Wenn er das doch nur ___ !“ (wissen)', options: ['wüsste', 'wusste', 'weiß', 'wisse'], correct: 0, rule: 'Präteritum „wusste“ erhält Umlaut → „wüsste“.' }
+        ]
+      },
+      {
+        id: 'k7-m06-s2',
+        title: '„würde“-Umschreibung vs. Originalform',
+        subtitle: 'Wann „würde + Infinitiv“ sinnvoll ist',
+        theory: {
+          rule: 'Bei schwachen Verben nutzt man „würde + Infinitiv“ („ich würde lernen“). Bei „sein, haben“ und den Modalverben (könnte, müsste, dürfte) verwendet man immer die direkte Form.',
+          merksatz: 'Bei „sein, haben, können, müssen“ niemals „würde“ benutzen – sondern wäre, hätte, könnte!',
+          examples: [
+            { ok: 'Wenn ich mehr Zeit hätte, würde ich noch lesen.', bad: 'Wenn ich mehr Zeit haben würde, würde ich lesen.', why: '„hätte“ statt „haben würde“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'würde vs. Originalform', prompt: '„Wenn ich mehr Zeit ___, ___ ich noch ein Buch lesen.“', options: ['hätte / würde', 'hatte / werde', 'habe / will', 'hätte / werde'], correct: 0, rule: '„hätte“ (Originalform) + „würde lesen“ (Umschreibung).' }
+        ]
+      },
+      {
+        id: 'k7-m06-s3',
+        title: 'Irreale Wunsch- und Bedingungssätze',
+        subtitle: 'Satzbau mit und ohne „wenn“',
+        theory: {
+          rule: 'Steht „Wenn“ am Anfang eines irrealen Wunschsatzes, steht das Verb am Ende („Wenn doch schon Wochenende wäre!“). Fällt „Wenn“ weg, rutscht das Verb an Position 1 („Wäre doch schon Wochenende!“).',
+          merksatz: 'Mit „Wenn“ → Verb am Ende. Ohne „Wenn“ → Verb an Position 1!',
+          examples: [
+            { ok: 'Wenn doch schon Wochenende wäre!', bad: 'Wenn doch schon Wochenende war!', why: 'Unwirklicher Wunsch verlangt Konjunktiv II („wäre“).' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'words', topic: 'Irrealer Wunschsatz', prompt: 'Bilde einen korrekten irrealen Wunschsatz:', words: ['Wenn', 'doch', 'schon', 'Wochenende', 'wäre!'], answer: 'Wenn doch schon Wochenende wäre!', rule: 'Nebensatz mit „Wenn“ + Modalpartikel „doch“ + Verb „wäre“ am Ende.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m07', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '⚙️',
+    title: 'Aktiv und Vorgangspassiv',
+    subtitle: 'Handlungen in den Mittelpunkt stellen (werden + Partizip II)',
+    subtopics: [
+      {
+        id: 'k7-m07-s1',
+        title: 'Umformung vom Aktiv ins Vorgangspassiv',
+        subtitle: 'Akkusativobjekt wird zum Subjekt + Täterangabe (von / durch)',
+        theory: {
+          rule: 'Bei der Umformung ins Vorgangspassiv wird das Akkusativobjekt des Aktivsatzes zum neuen Subjekt. Das bisherige Subjekt kann mit „von“ (Personen) oder „durch“ (Ursachen/Mittel) ergänzt werden.',
+          merksatz: 'Akkusativobjekt → Subjekt; Prädikat → konjugiertes „werden“ + Partizip II!',
+          examples: [
+            { ok: 'Das Fenster wird vom Hausmeister repariert.', bad: 'Das Fenster ist vom Hausmeister repariert werden.', why: 'Vorgangspassiv Präsens = wird + Partizip II.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Vorgangspassiv Präsens', prompt: 'Forme ins Vorgangspassiv um: „Der Hausmeister repariert das Fenster.“', options: ['Das Fenster wird vom Hausmeister repariert.', 'Das Fenster wurde vom Hausmeister repariert.', 'Das Fenster ist repariert.', 'Der Hausmeister wird das Fenster reparieren.'], correct: 0, rule: 'Akkusativobjekt „das Fenster“ wird Subjekt + „wird repariert“.' }
+        ]
+      },
+      {
+        id: 'k7-m07-s2',
+        title: 'Zeitformen des Vorgangspassivs',
+        subtitle: 'Präsens, Präteritum, Perfekt & Futur I im Passiv',
+        theory: {
+          rule: 'Präsens (wird gebaut), Präteritum (wurde gebaut), Perfekt (ist gebaut worden – ohne ge-!), Plusquamperfekt (war gebaut worden), Futur I (wird gebaut werden).',
+          merksatz: 'Im Passiv Perfekt heißt es immer „ist ... worden“ (niemals „geworden“)!',
+          examples: [
+            { ok: 'Die Brücke wurde im letzten Jahr gebaut.', bad: 'Die Brücke wird im letzten Jahr gebaut.', why: 'Vergangenheit (Präteritum) = „wurde“ + Partizip II.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Passiv Zeitformen', prompt: 'Welche Zeitform liegt vor? „Die Brücke wurde im letzten Jahr gebaut.“', options: ['Vorgangspassiv Präteritum', 'Vorgangspassiv Präsens', 'Vorgangspassiv Perfekt', 'Aktiv Präteritum'], correct: 0, rule: '„wurde“ + Partizip II = Vorgangspassiv Präteritum.' }
+        ]
+      },
+      {
+        id: 'k7-m07-s3',
+        title: 'Unpersönliches Passiv & Zustandspassiv',
+        subtitle: 'Verben ohne Akkusativobjekt & Ergebnis einer Handlung',
+        theory: {
+          rule: 'Ohne Akkusativobjekt bildet man das unpersönliche Passiv („In der Bibliothek wird leise gesprochen“). Das Zustandspassiv („Das Fenster ist geöffnet“) beschreibt das fertige Ergebnis.',
+          merksatz: 'werden + Partizip II = Vorgang. sein + Partizip II = Zustand.',
+          examples: [
+            { ok: 'In der Bibliothek wird leise gesprochen.', bad: 'In der Bibliothek sind leise gesprochen.', why: 'Unpersönliches Vorgangspassiv im Singular: „wird gesprochen“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Unpersönliches Passiv', prompt: 'Ergänze das fehlende Hilfsverb: „In der Bibliothek ___ leise gesprochen.“', answer: 'wird', rule: 'Unpersönliches Vorgangspassiv im Präsens: „wird gesprochen“.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m08', grade: '7', unit: 'Einheit 2 · Grammatik & Modus', icon: '🧩',
+    title: 'Adverbialsätze bestimmen',
+    subtitle: 'Kausal-, Konzessiv-, Konsekutiv-, Final- & Temporalsätze',
+    subtopics: [
+      {
+        id: 'k7-m08-s1',
+        title: 'Kausal- und Konzessivsätze (Grund vs. Gegengrund)',
+        subtitle: 'weil, da vs. obwohl, obgleich, wenngleich',
+        theory: {
+          rule: 'Kausalsatz („weil, da“) nennt den Grund (Warum?). Konzessivsatz („obwohl, obgleich“) nennt einen Gegengrund (Trotz welchen Umstands?).',
+          merksatz: '„weil / da“ = Grund (Kausal). „obwohl“ = Gegengrund / trotzdem (Konzessiv)!',
+          examples: [
+            { ok: 'Obwohl der Berg steil war, erreichten wir den Gipfel.', bad: 'Weil der Berg steil war, erreichten wir den Gipfel.', why: 'Steilheit spricht gegen den Aufstieg, trotzdem geschafft → Konzessivsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Konzessivsatz', prompt: 'Welche Art von Adverbialsatz ist markiert? „Obwohl der Berg steil war, erreichten wir den Gipfel.“', options: ['Konzessivsatz (Gegengrund)', 'Kausalsatz (Grund)', 'Finalsatz (Zweck/Absicht)', 'Temporalsatz (Zeit)'], correct: 0, rule: '„obwohl“ leitet einen Konzessivsatz (Gegengrund) ein.' }
+        ]
+      },
+      {
+        id: 'k7-m08-s2',
+        title: 'Final- und Konsekutivsätze (Absicht vs. Folge)',
+        subtitle: 'damit / um ... zu vs. sodass / so ..., dass',
+        theory: {
+          rule: 'Finalsatz („damit, um ... zu“) drückt eine Absicht/ein Ziel aus (Wozu?). Konsekutivsatz („sodass, so ..., dass“) beschreibt die tatsächliche Folge (Mit welcher Folge?).',
+          merksatz: 'Absicht = Final („damit“). Ergebnis / Wirkung = Konsekutiv („sodass“)!',
+          examples: [
+            { ok: 'Lena lernt Vokabeln, damit sie gut sprechen kann.', bad: 'Lena lernt Vokabeln, sodass sie gut sprechen kann.', why: 'Gezielte Absicht → Finalsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Finalsatz', prompt: '„Lena lernt Vokabeln, damit sie im Austausch gut sprechen kann.“ Welcher Nebensatz liegt vor?', options: ['Finalsatz', 'Konsekutivsatz', 'Modalsatz', 'Kausalsatz'], correct: 0, rule: 'Frage: „Wozu lernt sie?“ → Finalsatz mit „damit“.' }
+        ]
+      },
+      {
+        id: 'k7-m08-s3',
+        title: 'Temporal-, Konditional- und Modalsätze',
+        subtitle: 'Zeit (als/wenn/nachdem), Bedingung (falls) & Art und Weise (indem)',
+        theory: {
+          rule: 'Temporalsätze bestimmen die Zeit (als, wenn, nachdem), Konditionalsätze eine Bedingung (falls, wenn) und Modalsätze die Art und Weise (indem).',
+          merksatz: 'Einmalig in der Vergangenheit = „als“. Mehrmals oder Gegenwart/Zukunft = „wenn“!',
+          examples: [
+            { ok: 'Als ich gestern ankam, regnete es.', bad: 'Wenn ich gestern ankam, regnete es.', why: 'Einmaliges Ereignis in der Vergangenheit → Temporalsatz mit „als“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Temporalsatz als vs. wenn', prompt: 'Setze „als“ oder „wenn“ ein: „___ ich gestern nach Hause kam, lag schon Schnee.“', answer: 'Als', altAnswers: ['als'], rule: 'Einmaliges Ereignis in der Vergangenheit → „Als“.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m09', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '🏗️',
+    title: 'Gliedsätze & Satzgefüge',
+    subtitle: 'Subjekt-, Objekt- und Attributsätze erkennen',
+    subtopics: [
+      {
+        id: 'k7-m09-s1',
+        title: 'Subjektsätze erkennen',
+        subtitle: 'Der Nebensatz vertritt das Subjekt (Wer oder was?)',
+        theory: {
+          rule: 'Ein Subjektsatz übernimmt die Rolle des Subjekts (Frage: Wer oder was?). Häufig eingeleitet durch „wer, was, dass, ob“.',
+          merksatz: 'Ersetze den Nebensatz durch „es / das“ – ist es das Subjekt, hast du einen Subjektsatz!',
+          examples: [
+            { ok: 'Wer zuletzt lacht, lacht am besten.', bad: 'Wer zuletzt lacht lacht am besten.', why: 'Wer oder was lacht am besten? → Subjektsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Subjektsatz', prompt: '„Wer zuletzt lacht, lacht am besten.“ Welche Funktion hat der Nebensatz?', options: ['Subjektsatz (Wer oder was lacht am besten?)', 'Objektsatz', 'Attributsatz', 'Finalsatz'], correct: 0, rule: 'Frage: „Wer oder was?“ → Subjektsatz.' }
+        ]
+      },
+      {
+        id: 'k7-m09-s2',
+        title: 'Objektsätze erkennen',
+        subtitle: 'Der Nebensatz ersetzt ein Objekt (Wen oder was? / Wem?)',
+        theory: {
+          rule: 'Ein Objektsatz übernimmt die Funktion eines Objekts (meist Akkusativobjekt: „Wen oder was?“).',
+          merksatz: 'Frage nach dem Nebensatz mit „Wen oder was?“ → Objektsatz!',
+          examples: [
+            { ok: 'Alle wissen, dass Wasser bei 100 °C kocht.', bad: 'Alle wissen das Wasser bei 100 °C kocht.', why: 'Wen oder was wissen alle? → Objektsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Objektsatz', prompt: 'Welche Satzgliedfunktion übernimmt der Nebensatz? „Alle wissen, dass Wasser bei 100 °C kocht.“', options: ['Objektsatz (Wen oder was wissen alle?)', 'Subjektsatz', 'Attributsatz', 'Temporalsatz'], correct: 0, rule: 'Frage: „Wen oder was wissen alle?“ → Objektsatz.' }
+        ]
+      },
+      {
+        id: 'k7-m09-s3',
+        title: 'Attributsätze erkennen',
+        subtitle: 'Der Nebensatz beschreibt ein Nomen näher (Welcher?)',
+        theory: {
+          rule: 'Ein Attributsatz bezieht sich direkt auf ein Nomen oder Pronomen im Hauptsatz (Frage: Welcher/Welche/Welches?).',
+          merksatz: 'Bezieht sich der Nebensatz auf ein einzelnes Nomen („die Hoffnung, dass...“), ist es ein Attributsatz!',
+          examples: [
+            { ok: 'Die Hoffnung, dass das Wetter besser wird, gaben wir nicht auf.', bad: 'Die Hoffnung dass das Wetter besser wird gaben wir nicht auf.', why: 'Welche Hoffnung? → Attributsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Attributsatz', prompt: '„Die Hoffnung, dass das Wetter besser wird, gaben wir nicht auf.“', options: ['Attributsatz (bezieht sich auf „die Hoffnung“)', 'Subjektsatz', 'Kausalsatz', 'Finalsatz'], correct: 0, rule: 'Beschreibt das Nomen „die Hoffnung“ näher → Attributsatz.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m10', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '📰',
+    title: 'Die Inhaltsangabe (Gymnasium)',
+    subtitle: 'Einleitungssatz, Präsens-Pflicht & Sachlichkeit',
+    subtopics: [
+      {
+        id: 'k7-m10-s1',
+        title: 'Der vollständige Einleitungssatz (W-Fragen)',
+        subtitle: 'Autor, Titel, Textsorte, Erscheinungsjahr & Kernthema',
+        theory: {
+          rule: 'Der Einleitungssatz (TATTE: Textsorte, Autor, Titel, Thema, Erscheinungsjahr) fasst in 1–2 sachlichen Sätzen zusammen, worum es im Gesamttext geht.',
+          merksatz: 'TATTE: Textsorte – Autor – Titel – Thema – Erscheinungsjahr!',
+          examples: [
+            { ok: 'In der Kurzgeschichte „Nachts schlafen die Ratten doch“ (1947) von Wolfgang Borchert geht es um einen Jungen, der seinen verschütteten Bruder bewacht.', bad: 'Ich schreibe heute eine Inhaltsangabe über eine spannende Geschichte.', why: 'Sachlicher Einleitungssatz mit allen W-Informationen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Einleitungssatz', prompt: 'Welche Informationen gehören zwingend in den Einleitungssatz einer Inhaltsangabe?', options: ['Autor, Titel, Textsorte, Erscheinungsjahr/Quelle und Kernthema', 'Die eigene Meinung und eine Bewertung des Schlusses', 'Wörtliche Zitate aus der Höhepunktszene', 'Nur der Name der Hauptfigur'], correct: 0, rule: 'Der Einleitungssatz beantwortet alle zentralen W-Fragen.' }
+        ]
+      },
+      {
+        id: 'k7-m10-s2',
+        title: 'Zeitform: Präsens & Vorzeitigkeit im Perfekt',
+        subtitle: 'Warum das Präteritum der Vorlage umgewandelt werden muss',
+        theory: {
+          rule: 'Die Inhaltsangabe wird konsequent im Präsens geschrieben. Ereignisse, die zeitlich vor dem aktuellen Handlungsschritt stattgefunden haben (Vorzeitigkeit), stehen im Perfekt.',
+          merksatz: 'Haupthandlung = Präsens. Was vorher geschah = Perfekt (niemals Präteritum)!',
+          examples: [
+            { ok: 'Nachdem Jürgen die Schule geschwänzt hat, trifft er auf einen älteren Mann.', bad: 'Nachdem Jürgen die Schule schwänzte, traf er auf einen älteren Mann.', why: 'Präsens + Perfekt für Vorzeitigkeit.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Zeitform Inhaltsangabe', prompt: 'In welcher Zeitform wird eine Inhaltsangabe im Gymnasium verfasst?', options: ['Im Präsens (Vorzeitigkeit im Perfekt)', 'Im Präteritum', 'Im Futur I', 'Im Plusquamperfekt'], correct: 0, rule: 'Pflichtzeitform der Inhaltsangabe ist das Präsens.' }
+        ]
+      },
+      {
+        id: 'k7-m10-s3',
+        title: 'Sachlicher Stil & Indirekte Rede',
+        subtitle: 'Keine wörtliche Rede, keine Spannungsmache, keine Wertung',
+        theory: {
+          rule: 'Verboten sind: wörtliche Rede (→ Konjunktiv I), ausschmückende Adjektive, Spannungswörter („plötzlich“) sowie die Ich-Form.',
+          merksatz: 'Keine Zitate, kein „plötzlich“, keine Ich-Form – nur sachliche Fakten!',
+          examples: [
+            { ok: 'Der Protagonist entscheidet sich schließlich, seinem Freund die Wahrheit zu sagen.', bad: '„Ich sage dir jetzt die Wahrheit!“, rief er plötzlich total aufgeregt.', why: 'Sachliche Zusammenfassung ohne wörtliche Rede.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Stil der Inhaltsangabe', prompt: 'Welcher Satz passt stilistisch in eine sachliche Inhaltsangabe?', options: ['Der Protagonist entscheidet sich schließlich, seinem Freund die Wahrheit zu sagen.', 'Ich fand es total spannend, als er endlich die Wahrheit sagte!', '„Ich sage dir jetzt die Wahrheit!“, rief er laut.', 'Hoffentlich geht die Geschichte gut aus.'], correct: 0, rule: 'Sachlich, im Präsens und ohne wörtliche Rede.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m11', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '⚖️',
+    title: 'Argumentieren & Stellungnahme',
+    subtitle: 'Der Dreischritt: Behauptung – Begründung – Beispiel',
+    subtopics: [
+      {
+        id: 'k7-m11-s1',
+        title: 'Das 3-B-Modell (Behauptung – Begründung – Beispiel)',
+        subtitle: 'Überzeugende Argumente vollständig ausformulieren',
+        theory: {
+          rule: 'Ein vollständiges Argument besteht aus: 1. Behauptung (These), 2. Begründung (weil, da, denn) und 3. Beispiel oder Beleg.',
+          merksatz: '3-B-Regel: Behauptung aufstellen → Begründung liefern → Beispiel anführen!',
+          examples: [
+            { ok: 'Ein Schulgarten ist sinnvoll (Behauptung), weil Schüler dort Naturerfahrungen sammeln (Begründung). An unserer Schule bauen Siebtklässler zum Beispiel selbst Gemüse an (Beispiel).', bad: 'Ich finde einen Schulgarten gut, weil er schön ist.', why: 'Vollständiges 3-B-Argument.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: '3-B-Modell', prompt: 'In welcher Reihenfolge ist ein vollständiges Argument im Gymnasium aufgebaut?', options: ['Behauptung (These) → Begründung → Beispiel / Beleg', 'Beispiel → Schlussfolgerung → Thema', 'Gegenargument → Einleitung → Grußformel', 'Nur eine persönliche Behauptung ohne Beleg'], correct: 0, rule: 'Behauptung → Begründung → Beispiel.' }
+        ]
+      },
+      {
+        id: 'k7-m11-s2',
+        title: 'Konnektoren & Überleitungen',
+        subtitle: 'Pro- und Contra-Argumente sprachlich verknüpfen',
+        theory: {
+          rule: 'Steigerung („Darüber hinaus, Hinzu kommt...“), Gegensatz („Demgegenüber ist jedoch zu bedenken, Andererseits...“), Schlussfolgerung („Folglich, Aus diesen Gründen...“).',
+          merksatz: 'Für den Wechsel von Contra zu Pro nutzt man entkräftende Überleitungen wie „Dennoch überwiegt...“!',
+          examples: [
+            { ok: 'Demgegenüber ist jedoch zu bedenken, dass die Pflege in den Ferien organisiert werden muss.', bad: 'Und dann gibt es noch ein Problem in den Ferien.', why: 'Standardsprachlicher Konnektor für ein Gegenargument.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Konnektoren', prompt: 'Welcher Konnektor leitet ein starkes Gegenargument ein?', options: ['Demgegenüber ist jedoch zu bedenken, dass...', 'Außerdem kommt hinzu, dass...', 'Beispielsweise zeigt sich dies...', 'Zusammenfassend lässt sich sagen...'], correct: 0, rule: '„Demgegenüber / Andererseits“ markiert den Gegenstandpunkt.' }
+        ]
+      },
+      {
+        id: 'k7-m11-s3',
+        title: 'Aufbau der schriftlichen Stellungnahme (Sanduhr-Prinzip)',
+        subtitle: 'Einleitung, Hauptteil (Contra → Pro) & begründetes Fazit',
+        theory: {
+          rule: '1. Einleitung (Anlass, Streitfrage), 2. Hauptteil (geordnete Argumente – vom schwächsten zum stärksten gesteigert), 3. Schluss (Abwägung, Fazit).',
+          merksatz: 'Das stärkste eigene Argument steht immer am Ende des Hauptteils!',
+          examples: [
+            { ok: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.', bad: 'Ein Schulgarten ist sinnvoll, weil Schüler erleben Praxis.', why: 'Korrekter Kausalsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'words', topic: 'Argumentationssatz', prompt: 'Setze den Begründungssatz korrekt zusammen:', words: ['Ein', 'Schulgarten', 'ist', 'sinnvoll,', 'weil', 'Schüler', 'Praxis', 'erleben.'], answer: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.', rule: 'Im Nebensatz mit „weil“ steht das finite Verb am Ende.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k7-m12', grade: '7', unit: 'Einheit 3 · Texte & Argumentation', icon: '🎓',
+    title: 'Fremdwörter & Stilmittel',
+    subtitle: 'Fachbegriffe richtig schreiben & sprachliche Bilder erkennen',
+    subtopics: [
+      {
+        id: 'k7-m12-s1',
+        title: 'Vergleich, Metapher und Personifikation',
+        subtitle: 'Bildhafte Sprache in Gedichten und Erzählungen untersuchen',
+        theory: {
+          rule: 'Vergleich: mit „wie/als“ (schnell wie der Blitz). Metapher: verkürzter Vergleich ohne „wie“ (Meer aus Tränen). Personifikation: Vermenschlichung (der Wind flüstert).',
+          merksatz: 'Mit „wie / als“ = Vergleich. Ohne „wie“ = Metapher. Vermenschlichung = Personifikation!',
+          examples: [
+            { ok: 'Die Zeit rennt wie ein geölter Blitz. (Vergleich)', bad: 'Die Zeit rennt wie ein geölter Blitz. (Metapher)', why: 'Vergleichswort „wie“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Stilmittel', prompt: 'Welches Stilmittel liegt vor? „Die Zeit rennt wie ein geölter Blitz.“', options: ['Vergleich (mit „wie“)', 'Metapher (ohne „wie“)', 'Alliteration', 'Rhetorische Frage'], correct: 0, rule: 'Vergleichswort „wie“ → Vergleich.' }
+        ]
+      },
+      {
+        id: 'k7-m12-s2',
+        title: 'Klang- und Wiederholungsfiguren',
+        subtitle: 'Alliteration, Anapher, Parallelismus & Antithese',
+        theory: {
+          rule: 'Alliteration: Gleicher Anfangslaut benachbarter Wörter. Anapher: Wiederholung am Satz-/Versanfang. Antithese: Gegenüberstellung gegensätzlicher Begriffe.',
+          merksatz: 'Anfangsbuchstabe gleich = Alliteration. Satzanfang gleich = Anapher!',
+          examples: [
+            { ok: 'Über den Dächern, über den Wäldern, über den Wolken. (Anapher)', bad: 'Über den Dächern, über den Wäldern, über den Wolken. (Hyperbel)', why: 'Wiederholung von „über den“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Alliteration', prompt: 'Welches Stilmittel zeigt sich in „Wind und Wetter“?', options: ['Alliteration', 'Hyperbel', 'Ironie', 'Euphemismus'], correct: 0, rule: 'Gleicher Anlaut (W... W...) = Alliteration.' }
+        ]
+      },
+      {
+        id: 'k7-m12-s3',
+        title: 'Fremdwörter aus dem Griechischen & Lateinischen',
+        subtitle: 'Typische Schreibweisen (ph, th, rh, y, ch, -tion)',
+        theory: {
+          rule: 'Griechisch/lateinische Wortbausteine: rh/th (Rhythmus, Theater, Bibliothek), ph (Atmosphäre, Katastrophe, Sympathie), y (Analyse, Gymnasium, System).',
+          merksatz: 'Rhythmus hat zwei h (rh + th), Atmosphäre hat kein th am Anfang (atmo-sphäre)!',
+          examples: [
+            { ok: 'Rhythmus & Atmosphäre', bad: 'Rythmus & Athmosphäre', why: 'Griechische Wortstämme: rhythm- und atmo-.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Fremdwörter', prompt: 'Welche Schreibweise ist korrekt?', options: ['Rhythmus & Atmosphäre', 'Rythmus & Athmosphäre', 'Rhythmus & Athmosphäre', 'Rythmus & Atmosphäre'], correct: 0, rule: '„Rhythmus“ mit rh/th; „Atmosphäre“ ohne th.' }
+        ]
+      }
+    ]
+  },
+
+  // ==================== BASISWISSEN KLASSE 6 (8 Module) ====================
+  {
+    id: 'k6-m01', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🏷️',
+    title: 'Wortarten sicher bestimmen',
+    subtitle: 'Pronomen, Präpositionen & Konjunktionen unterscheiden',
+    subtopics: [
+      {
+        id: 'k6-m01-s1',
+        title: 'Präpositionen vs. Konjunktionen',
+        subtitle: 'Fallbestimmung bei Nomen vs. Satzverknüpfung',
+        theory: {
+          rule: 'Präpositionen (vor, hinter, mit, wegen) stehen vor Nomen und bestimmen deren Kasus. Konjunktionen (und, denn, weil, obwohl) verbinden Wörter oder Teilsätze.',
+          merksatz: 'Nomen im bestimmten Fall dahinter → Präposition. Verbindet Teilsätze → Konjunktion!',
+          examples: [
+            { ok: 'Wir treffen uns vor dem Kino. (Präposition)', bad: 'Wir treffen uns vor dem Kino. (Konjunktion)', why: '„vor“ verlangt hier den Dativ.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Präpositionen', prompt: 'Zu welcher Wortart gehört „vor“? „Wir treffen uns vor dem Kino.“', options: ['Präposition (Verhältniswort)', 'Konjunktion (Bindewort)', 'Adverb', 'Pronomen'], correct: 0, rule: '„vor“ steht vor einem Nomen und bestimmt dessen Fall.' }
+        ]
+      },
+      {
+        id: 'k6-m01-s2',
+        title: 'Pronomenarten unterscheiden',
+        subtitle: 'Personal-, Possessiv-, Demonstrativ-, Relativ- & Reflexivpronomen',
+        theory: {
+          rule: 'Personalpronomen (ich, du), Possessivpronomen (mein, dein, sein), Demonstrativpronomen (dieser, jener), Relativpronomen (der, die, das, welcher), Reflexivpronomen (mich, dich, sich).',
+          merksatz: 'Besitzanzeigend (mein, dein, sein) = Possessivpronomen!',
+          examples: [
+            { ok: 'Ist das dein Heft? (Possessivpronomen)', bad: 'Ist das dein Heft? (Personalpronomen)', why: '„dein“ zeigt Besitz an.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Pronomen', prompt: '„Ist das dein Heft?“ – Welche Pronomenart ist „dein“?', options: ['Possessivpronomen (besitzanzeigend)', 'Demonstrativpronomen', 'Relativpronomen', 'Reflexivpronomen'], correct: 0, rule: '„dein“ zeigt Besitz/Zugehörigkeit an.' }
+        ]
+      },
+      {
+        id: 'k6-m01-s3',
+        title: 'Adjektive vs. Adverbien',
+        subtitle: 'Deklinierbar vs. unveränderlich',
+        theory: {
+          rule: 'Adjektive sind deklinierbar („der schnelle Läufer“). Adverbien (heute, dort, gern, deshalb) sind unveränderlich.',
+          merksatz: 'Passt das Wort zwischen Artikel und Nomen (der ___ Mann)? Ja = Adjektiv. Nein = Adverb!',
+          examples: [
+            { ok: 'Gestern regnete es stark. (Adverb)', bad: 'Gestern regnete es stark. (Adjektiv)', why: '„gestern“ ist nicht deklinierbar.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Adjektiv vs. Adverb', prompt: 'Zu welcher Wortart gehört „gestern“ im Satz „Gestern regnete es stark“?', options: ['Adverb (unveränderlich)', 'Adjektiv', 'Präposition', 'Konjunktion'], correct: 0, rule: '„gestern“ lässt sich nicht deklinieren → Temporaladverb.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m02', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🎯',
+    title: 'Die vier Fälle (Kasus)',
+    subtitle: 'Nominativ, Genitiv, Dativ & Akkusativ sicher erfragen',
+    subtopics: [
+      {
+        id: 'k6-m02-s1',
+        title: 'Die vier Fälle erfragen (Wer? Wessen? Wem? Wen?)',
+        subtitle: 'Kasusbestimmung in Satzgliedern und Attributen',
+        theory: {
+          rule: '1. Nominativ (Wer oder was?), 2. Genitiv (Wessen?), 3. Dativ (Wem?), 4. Akkusativ (Wen oder was?).',
+          merksatz: '1. Wer? (Nom) – 2. Wessen? (Gen) – 3. Wem? (Dat) – 4. Wen oder was? (Akk)!',
+          examples: [
+            { ok: 'Das Fell des kleinen Hundes ist weich. (Genitiv)', bad: 'Das Fell dem kleinen Hund ist weich.', why: 'Wessen Fell? → Genitiv.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Genitiv erkennen', prompt: 'In welchem Fall steht „des kleinen Hundes“? „Das Fell des kleinen Hundes ist weich.“', options: ['Genitiv (Wessen Fell?)', 'Dativ (Wem?)', 'Akkusativ (Wen oder was?)', 'Nominativ (Wer oder was?)'], correct: 0, rule: 'Fragewort „Wessen?“ → Genitiv.' }
+        ]
+      },
+      {
+        id: 'k6-m02-s2',
+        title: 'Präpositionen mit Genitiv (wegen, trotz, während, aufgrund)',
+        subtitle: 'Standardsprachlicher Ausdruck im Gymnasium',
+        theory: {
+          rule: 'Die Präpositionen „wegen, trotz, während, aufgrund, anstelle, innerhalb, außerhalb“ verlangen standardsprachlich den Genitiv.',
+          merksatz: '„wegen, trotz, während, aufgrund“ + Genitiv (des / der)!',
+          examples: [
+            { ok: 'Wegen des starken Regens fiel das Spiel aus.', bad: 'Wegen dem starken Regen fiel das Spiel aus.', why: '„wegen“ verlangt den Genitiv.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Präpositionen mit Genitiv', prompt: 'Welche Form ist standardsprachlich richtig? „___ des starken Regens fiel das Spiel aus.“', options: ['Wegen des starken Regens', 'Wegen dem starken Regen', 'Wegen den starken Regen', 'Wegen der starke Regen'], correct: 0, rule: '„wegen“ + Genitiv.' }
+        ]
+      },
+      {
+        id: 'k6-m02-s3',
+        title: 'Verben mit Dativ vs. Akkusativ (helfen, folgen, danken)',
+        subtitle: 'Typische Verben mit festem Kasus',
+        theory: {
+          rule: 'Verben mit Dativ: helfen, danken, folgen, gratulieren, gehören, gefallen, schaden, vertrauen.',
+          merksatz: '„helfen, danken, gratulieren“ verlangen immer den Dativ (Wem?)!',
+          examples: [
+            { ok: 'Ich helfe dem neuen Mitschüler.', bad: 'Ich helfe den neuen Mitschüler.', why: 'Wem helfe ich? → Dativ.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Dativ nach helfen', prompt: 'Ergänze den richtigen Artikel: „Ich helfe ___ (der) neuen Mitschüler bei den Hausaufgaben.“', answer: 'dem', rule: '„helfen“ verlangt den Dativ: „dem neuen Mitschüler“.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m03', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🧱',
+    title: 'Satzglieder & Umstellprobe',
+    subtitle: 'Subjekt, Prädikat, Objekte & adverbiale Bestimmungen',
+    subtopics: [
+      {
+        id: 'k6-m03-s1',
+        title: 'Umstellprobe & mehrteiliges Prädikat (Satzklammer)',
+        subtitle: 'Was beim Umstellen zusammenbleibt, ist ein Satzglied',
+        theory: {
+          rule: 'Alles, was gemeinsam vor das finite Verb (Position 1) geschoben werden kann, ist ein Satzglied. Hilfsverb + Infinitiv/Partizip bilden die Satzklammer.',
+          merksatz: 'Im Aussagesatz steht das finite Verb immer an Position 2 – alles davor ist genau EIN Satzglied!',
+          examples: [
+            { ok: 'Morgen wird unsere Klasse ins Museum fahren. (Prädikat: wird ... fahren)', bad: 'Morgen wird unsere Klasse ins Museum fahren. (Prädikat: nur wird)', why: 'Mehrteiliges Prädikat.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Mehrteiliges Prädikat', prompt: 'Was bildet im folgenden Satz das Prädikat? „Morgen wird unsere Klasse ins Museum fahren.“', options: ['wird ... fahren (Satzklammer)', 'wird', 'fahren', 'unsere Klasse'], correct: 0, rule: 'Mehrteiliges Prädikat aus Hilfsverb und Infinitiv.' }
+        ]
+      },
+      {
+        id: 'k6-m03-s2',
+        title: 'Objekte (Genitiv-, Dativ-, Akkusativ- & Präpositionalobjekt)',
+        subtitle: 'Ergänzungen des Verbs sicher unterscheiden',
+        theory: {
+          rule: 'Akkusativobjekt (Wen oder was?), Dativobjekt (Wem?), Genitivobjekt (Wessen?), Präpositionalobjekt (feste Präposition des Verbs, z. B. „warten auf“).',
+          merksatz: 'Wird die Präposition vom Verb fest vorgeschrieben (warten AUF) → Präpositionalobjekt!',
+          examples: [
+            { ok: 'Die Lehrerin lobt den fleißigen Schüler. (Akkusativobjekt)', bad: 'Die Lehrerin lobt den fleißigen Schüler. (Dativobjekt)', why: 'Wen oder was lobt sie? → Akkusativobjekt.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Akkusativobjekt', prompt: '„Die Lehrerin lobt den fleißigen Schüler.“ Welches Satzglied ist markiert?', options: ['Akkusativobjekt (Wen oder was?)', 'Dativobjekt (Wem?)', 'Subjekt', 'Genitivobjekt'], correct: 0, rule: 'Frage: „Wen oder was lobt die Lehrerin?“ → Akkusativobjekt.' }
+        ]
+      },
+      {
+        id: 'k6-m03-s3',
+        title: 'Adverbiale Bestimmungen (Temporal, Lokal, Modal, Kausal)',
+        subtitle: 'Umstandsbestimmungen von Zeit, Ort, Art & Grund',
+        theory: {
+          rule: 'Temporaladverbiale (Wann?), Lokaladverbiale (Wo? Wohin?), Modaladverbiale (Wie?), Kausaladverbiale (Warum?).',
+          merksatz: 'Wann? (Temporal) – Wo? (Lokal) – Wie? (Modal) – Warum? (Kausal)!',
+          examples: [
+            { ok: 'Nach der Schule spielt Tim Fußball. (Temporaladverbiale)', bad: 'Nach der Schule spielt Tim Fußball. (Lokaladverbiale)', why: 'Frage: „Wann?“ → Temporaladverbiale.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Adverbiale Bestimmung', prompt: 'Welches Satzglied ist markiert? „Nach der Schule spielt Tim mit seinen Freunden.“', options: ['Temporaladverbiale (Wann?)', 'Lokaladverbiale (Wo?)', 'Dativobjekt', 'Subjekt'], correct: 0, rule: 'Frage: „Wann?“ → Temporaladverbiale.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m04', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '⏳',
+    title: 'Zeitformen des Verbs (Tempora)',
+    subtitle: 'Präsens, Präteritum, Perfekt, Plusquamperfekt & Futur',
+    subtopics: [
+      {
+        id: 'k6-m04-s1',
+        title: 'Starke und schwache Verben im Präteritum',
+        subtitle: 'Stammvokalwechsel (Ablaut) vs. Endung -te',
+        theory: {
+          rule: 'Schwache Verben: -te (lernte). Starke Verben: Stammvokalwechsel (Ablaut) ohne -e in 1./3. Person Singular (schwamm, ging, las).',
+          merksatz: 'Starke Verben wechseln den Vokal und haben bei „ich / er“ im Präteritum KEIN -e am Ende!',
+          examples: [
+            { ok: 'Er schwamm schnell ans Ufer.', bad: 'Er schwimmte schnell ans Ufer.', why: 'Starkes Verb: schwimmen – schwamm – geschwommen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Präteritum starker Verben', prompt: 'Wie lautet das Präteritum von „schwimmen“ (3. Person Singular)?', options: ['er schwamm', 'er schwimmte', 'er geschwommen', 'er schwimmt'], correct: 0, rule: 'Starkes Verb mit Ablaut a: „er schwamm“.' }
+        ]
+      },
+      {
+        id: 'k6-m04-s2',
+        title: 'Perfekt und Plusquamperfekt (Vorvergangenheit)',
+        subtitle: 'Hilfsverb „haben“ oder „sein“ richtig wählen',
+        theory: {
+          rule: 'Perfekt = Präsens von haben/sein + Partizip II. Plusquamperfekt = Präteritum von haben/sein + Partizip II (hatte gemacht, war gelaufen).',
+          merksatz: 'Nach „nachdem“ + Präteritum im Hauptsatz folgt immer das Plusquamperfekt!',
+          examples: [
+            { ok: 'Nachdem er die Aufgaben gemacht hatte, ging er raus.', bad: 'Nachdem er die Aufgaben gemacht hat, ging er raus.', why: 'Vorzeitigkeit zum Präteritum „ging“ → Plusquamperfekt.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Plusquamperfekt', prompt: 'Welche Zeitform steht hier? „Nachdem er die Hausaufgaben gemacht hatte, ging er raus.“', options: ['Plusquamperfekt', 'Perfekt', 'Präteritum', 'Futur II'], correct: 0, rule: '„hatte“ + Partizip II = Plusquamperfekt.' }
+        ]
+      },
+      {
+        id: 'k6-m04-s3',
+        title: 'Futur I und Futur II',
+        subtitle: 'Zukunft, Absichten und Vermutungen ausdrücken',
+        theory: {
+          rule: 'Futur I = werden + Infinitiv. Futur II = werden + Partizip II + haben/sein.',
+          merksatz: 'Futur I = werden + Infinitiv!',
+          examples: [
+            { ok: 'Morgen werden wir einen Vokabeltest schreiben.', bad: 'Morgen wurden wir einen Vokabeltest schreiben.', why: 'Präsens von „werden“ + Infinitiv.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Futur I', prompt: 'Bilde das Futur I: „Morgen ___ (wir / schreiben) einen Vokabeltest.“', answer: 'werden wir schreiben', altAnswers: ['werden wir einen Vokabeltest schreiben'], rule: 'Futur I = „werden“ + Infinitiv.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m05', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🔊',
+    title: 'Dehnung und Schärfung',
+    subtitle: 'Kurze und lange Selbstlaute (Vokale) sicher hören',
+    subtopics: [
+      {
+        id: 'k6-m05-s1',
+        title: 'Konsonantenverdopplung, ck und tz nach kurzem Vokal',
+        subtitle: 'Wann steht Doppelkonsonant, ck oder tz?',
+        theory: {
+          rule: 'Nach betontem kurzem Vokal folgt Doppelkonsonant, „ck“ statt kk oder „tz“ statt zz (Katze, Brücke).',
+          merksatz: 'Kurzer Vokal + ein Konsonant = Verdopplung (ck statt kk, tz statt zz)!',
+          examples: [
+            { ok: 'die Katze & die Brücke', bad: 'die Kaze & die Brüke', why: 'Kurzes a bzw. kurzes ü → tz und ck.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'ck und tz', prompt: 'Welche Schreibweise ist richtig?', options: ['die Katze & die Brücke', 'die Katze & die Brüke', 'die Kaze & die Brücke', 'die Kaze & die Brüke'], correct: 0, rule: 'Nach kurzem Vokal steht „tz“ und „ck“.' }
+        ]
+      },
+      {
+        id: 'k6-m05-s2',
+        title: 'Ausnahmeregel: Nach l, m, n, r steht nie tz und nie ck!',
+        subtitle: 'Konsonantenhäufung vermeiden',
+        theory: {
+          rule: 'Nach Konsonanten (l, m, n, r) steht niemals ck oder tz (Herz, Wolke, Bank, tanzen).',
+          merksatz: 'Nach l, m, n, r – das merke ja – steht nie tz und nie ck!',
+          examples: [
+            { ok: 'das Herz & die Wolke', bad: 'das Hertz & die Wolcke', why: 'Nach r und l steht einfaches z bzw. k.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Kein ck/tz nach Konsonant', prompt: 'Welches Wort ist richtig geschrieben?', options: ['das Herz & die Wolke', 'das Hertz & die Wolcke', 'das Herz & die Wolcke', 'das Hertz & die Wolke'], correct: 0, rule: 'Nach r und l folgt einfaches z bzw. k.' }
+        ]
+      },
+      {
+        id: 'k6-m05-s3',
+        title: 'Kennzeichnung langer Vokale (ie, Doppelvokal, Dehnungs-h)',
+        subtitle: 'Wann steht ein Dehnungs-h?',
+        theory: {
+          rule: 'Das Dehnungs-h steht fast immer vor den vier klingenden Konsonanten l, m, n, r (Stuhl, nehmen, Sohn, fahren).',
+          merksatz: 'Das Dehnungs-h steht fast nur vor l, m, n, r!',
+          examples: [
+            { ok: 'Stuhl, nehmen, Sohn, fahren', bad: 'Stul, nemen, Son, faren', why: 'Langer Vokal + Dehnungs-h vor l, m, n, r.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Dehnungs-h', prompt: 'Vor welchen Konsonanten steht häufig ein Dehnungs-h?', options: ['Vor l, m, n, r (z. B. Stuhl, nehmen, Sohn, fahren)', 'Vor p, t, k', 'Vor s, ß, z', 'Vor b, d, g'], correct: 0, rule: 'Das Dehnungs-h steht vor l, m, n, r.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m06', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🐍',
+    title: 's-Laute: s, ss oder ß',
+    subtitle: 'Vokallänge prüfen (Heysesche s-Schreibung)',
+    subtopics: [
+      {
+        id: 'k6-m06-s1',
+        title: 'Stimmhaftes „s“ vs. stimmloses „ss / ß“',
+        subtitle: 'Die Summprobe für weiches s',
+        theory: {
+          rule: 'Weiches, stimmhaftes s (Hase, Rose, lesen, Häuser) schreibt man immer mit einfachem „s“.',
+          merksatz: 'Summt das s wie eine Biene (Ha-se, Häu-ser) → immer einfaches „s“!',
+          examples: [
+            { ok: 'der Hase & die Häuser', bad: 'der Hasse & die Häußer', why: 'Stimmhaftes s → einfaches „s“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 's vs. ß', prompt: '„Auf der ___ (Straße / Strasse) lief ein kleiner ___ (Hase / Hasse).“', options: ['Straße / Hase', 'Strasse / Hase', 'Straße / Hasse', 'Strasse / Hasse'], correct: 0, rule: '„Straße“ (langer Vokal → ß), „Hase“ (stimmhaftes s → s).' }
+        ]
+      },
+      {
+        id: 'k6-m06-s2',
+        title: 'Kurzer Vokal → „ss“',
+        subtitle: 'Fluss, Kuss, müssen, er floss',
+        theory: {
+          rule: 'Scharfes s nach kurzem Vokal schreibt man „ss“ (Fluss, Kuss, Schloss, er floss).',
+          merksatz: 'Scharfes s nach kurzem Vokal = „ss“!',
+          examples: [
+            { ok: 'Der Bach floss schnell den Berg hinab.', bad: 'Der Bach floß schnell den Berg hinab.', why: 'Kurzes o in „floss“ → Doppel-s.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Kurzer Vokal ss', prompt: 'Welche Schreibweise stimmt? „Er ___ (floss / floß) schnell den Berg hinab.“', options: ['floss', 'floß', 'flos', 'flohs'], correct: 0, rule: '„floss“ wird mit kurzem o gesprochen → „ss“.' }
+        ]
+      },
+      {
+        id: 'k6-m06-s3',
+        title: 'Langer Vokal oder Diphthong → „ß“',
+        subtitle: 'Straße, Fuß, süß, heißen, draußen',
+        theory: {
+          rule: 'Scharfes s nach langem Vokal (Straße, Fuß, süß) oder nach ei, au, eu, äu (heißen, draußen) schreibt man „ß“.',
+          merksatz: 'Scharfes s nach langem Vokal oder nach ei, au, eu, äu = „ß“!',
+          examples: [
+            { ok: 'Erdbeeren mit süßer Sahne', bad: 'Erdbeeren mit süsser Sahne', why: 'Langes ü in „süß“ → „ß“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Langer Vokal ß', prompt: 'Ergänze richtig: „Zum Nachtisch gibt es Erdbeeren mit ___ (süßer / süsser) Sahne.“', answer: 'süßer', rule: 'Langes ü → „ß“.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m07', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🗨️',
+    title: 'Wörtliche Rede & Zeichensetzung',
+    subtitle: 'Anführungszeichen und Begleitsatz richtig setzen',
+    subtopics: [
+      {
+        id: 'k6-m07-s1',
+        title: 'Vorangestellter Begleitsatz',
+        subtitle: 'Doppelpunkt vor der Rede, Punkt/!/? innerhalb',
+        theory: {
+          rule: 'Begleitsatz vorne endet mit Doppelpunkt; Satzzeichen der Rede stehen vor den oberen Anführungszeichen.',
+          merksatz: 'Begleitsatz vorne → Doppelpunkt → „Rede!“',
+          examples: [
+            { ok: 'Der Lehrer rief: „Bitte schlagt Seite 42 auf!“', bad: 'Der Lehrer rief, „Bitte schlagt Seite 42 auf“!', why: 'Doppelpunkt nach Begleitsatz.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'words', topic: 'Vorangestellter Begleitsatz', prompt: 'Setze den Satz mit vorangestelltem Begleitsatz zusammen:', words: ['Der', 'Lehrer', 'rief:', '„Bitte', 'schlagt', 'Seite', '42', 'auf!“'], answer: 'Der Lehrer rief: „Bitte schlagt Seite 42 auf!“', rule: 'Doppelpunkt nach dem Begleitsatz.' }
+        ]
+      },
+      {
+        id: 'k6-m07-s2',
+        title: 'Nachgestellter Begleitsatz',
+        subtitle: 'Punkt entfällt, Frage-/Ausrufezeichen bleiben + Komma danach',
+        theory: {
+          rule: 'Bei Aussagesätzen entfällt der Punkt in der Rede; ? und ! bleiben stehen. Nach den Anführungszeichen folgt ein Komma.',
+          merksatz: 'Punkt fällt weg, ? und ! bleiben – und NACH den Anführungszeichen kommt immer ein Komma!',
+          examples: [
+            { ok: '„Kommst du heute mit ins Schwimmbad?“, fragte Mia.', bad: '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.', why: 'Fragezeichen innen + Komma außen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Nachgestellter Begleitsatz', prompt: 'Welcher Satz ist fehlerfrei?', options: ['„Kommst du heute mit ins Schwimmbad?“, fragte Mia.', '„Kommst du heute mit ins Schwimmbad“, fragte Mia?', '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.', '„Kommst du heute mit ins Schwimmbad?“, fragte Mia'], correct: 0, rule: 'Fragezeichen vor Schlusszeichen + Komma vor Begleitsatz.' }
+        ]
+      },
+      {
+        id: 'k6-m07-s3',
+        title: 'Eingeschobener Begleitsatz',
+        subtitle: 'Wenn der Begleitsatz mitten im Satz steht',
+        theory: {
+          rule: 'Vor und nach dem eingeschobenen Begleitsatz steht ein Komma; der zweite Teil der Rede geht klein weiter.',
+          merksatz: 'Wird ein Satz geteilt, steht um den Begleitsatz herum jeweils ein Komma und es geht klein weiter!',
+          examples: [
+            { ok: '„Morgen“, erklärte Tom, „fahren wir endlich los.“', bad: '„Morgen“, erklärte Tom, „Fahren wir endlich los.“', why: 'Kleingeschriebene Fortsetzung.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Eingeschobener Begleitsatz', prompt: 'Welcher Satz mit eingeschobenem Begleitsatz ist korrekt?', options: ['„Morgen“, erklärte Tom, „fahren wir los.“', '„Morgen“, erklärte Tom „fahren wir los.“', '„Morgen.“ erklärte Tom, „Fahren wir los.“', '„Morgen“, erklärte Tom, „Fahren wir los.“'], correct: 0, rule: 'Komma vor und nach dem Begleitsatz.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m08', grade: '6', unit: 'Basiswissen Klasse 6 · Grundlagen', icon: '🔍',
+    title: 'Relativsätze & Relativpronomen',
+    subtitle: 'Genus & Numerus vom Bezugswort, Kasus vom Nebensatz',
+    subtopics: [
+      {
+        id: 'k6-m08-s1',
+        title: 'Relativpronomen im Nominativ & Akkusativ',
+        subtitle: 'der / die / das vs. den / die / das',
+        theory: {
+          rule: 'Genus und Numerus richten sich nach dem Bezugswort, der Kasus nach dem Verb im Relativsatz.',
+          merksatz: 'Geschlecht & Zahl vom Bezugswort – der Fall vom Verb im Relativsatz!',
+          examples: [
+            { ok: 'Das Konzert, das gestern stattfand, war ausverkauft.', bad: 'Das Konzert, was gestern stattfand, war ausverkauft.', why: 'Bezugswort „das Konzert“ → „das“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'gap', topic: 'Relativpronomen', prompt: 'Ergänze das Relativpronomen: „Das Konzert, ___ gestern stattfand, war ausverkauft.“', answer: 'das', altAnswers: ['welches'], rule: 'Bezugswort „das Konzert“ (Neutrum Nominativ) → „das“.' }
+        ]
+      },
+      {
+        id: 'k6-m08-s2',
+        title: 'Relativpronomen im Dativ (dem, der, denen)',
+        subtitle: 'Besonders Plural Dativ „denen“ sicher anwenden',
+        theory: {
+          rule: 'Im Dativ: Maskulinum „dem“, Femininum „der“, Neutrum „dem“, Plural „denen“.',
+          merksatz: 'Plural Dativ beim Relativpronomen heißt immer „denen“ (Die Schüler, denen...)!',
+          examples: [
+            { ok: 'Die Schüler, denen das Projekt Spaß machte, präsentierten stolz.', bad: 'Die Schüler, den das Projekt Spaß machte, präsentierten stolz.', why: 'Plural Dativ → „denen“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Relativpronomen Plural Dativ', prompt: '„Die Schüler, ___ das Projekt besonders Spaß machte, präsentierten stolz.“', options: ['denen', 'die', 'der', 'deren'], correct: 0, rule: 'Plural Dativ → „denen“.' }
+        ]
+      },
+      {
+        id: 'k6-m08-s3',
+        title: 'Relativpronomen im Genitiv (dessen, deren)',
+        subtitle: 'Besitzverhältnisse im Relativsatz ausdrücken',
+        theory: {
+          rule: 'Maskulinum/Neutrum Singular = „dessen“; Femininum Singular & Plural = „deren“.',
+          merksatz: 'Maskulin / Neutrum Singular = „dessen“. Feminin Singular & Plural = „deren“!',
+          examples: [
+            { ok: 'Der Autor, dessen Buch wir lesen, kommt an unsere Schule.', bad: 'Der Autor, deren Buch wir lesen, kommt an unsere Schule.', why: 'Maskulinum Singular → „dessen“.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Relativpronomen Genitiv', prompt: '„Die Autorin, ___ neuen Roman wir im Unterricht besprechen, liest heute vor.“', options: ['deren', 'dessen', 'der', 'denen'], correct: 0, rule: 'Femininum Singular Genitiv → „deren“.' }
+        ]
+      }
+    ]
+  }
+];
