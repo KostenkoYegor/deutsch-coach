@@ -1,5 +1,5 @@
 // ============================================================================
-// DeutschCoach · Gymnasium Kl. 6 & 7 — Haupt-Engine, Lernpfad, KI & Sync
+// Daniel DeutschCoach · Gymnasium Kl. 6 & 7 — Haupt-Engine, Lernpfad, Audio & KI
 // ============================================================================
 
 (function () {
@@ -14,7 +14,8 @@
     PROFILE_PREFIX: "dc_profile_data_v2_",
     ADMIN_CONFIG: "dc_admin_config_v2",
     ADMIN_LOCKED: "dc_admin_locked_v2",
-    THEME_MODE: "dc_theme_mode_v2"
+    THEME_MODE: "dc_theme_mode_v2",
+    SOUND_ENABLED: "dc_sound_enabled_v2"
   };
 
   const DEFAULT_PROFILE_CODE = "SCHUELER-7G";
@@ -29,49 +30,158 @@
   ];
 
   // --------------------------------------------------------------------------
-  // 2. Vektor-Icons (Duolingo-Look)
+  // 2. Web Audio API Sound-Engine (Duolingo-inspirierte Töne ohne externe MP3s)
+  // --------------------------------------------------------------------------
+  let audioCtx = null;
+
+  function getAudioContext() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playToneSequence(notes) {
+    if (!appState.soundEnabled) return;
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const now = ctx.currentTime;
+    notes.forEach((n) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = n.type || "sine";
+      osc.frequency.setValueAtTime(n.freq, now + (n.delay || 0));
+      if (n.endFreq) {
+        osc.frequency.exponentialRampToValueAtTime(n.endFreq, now + (n.delay || 0) + (n.dur || 0.14));
+      }
+
+      const start = now + (n.delay || 0);
+      const dur = n.dur || 0.14;
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(n.vol || 0.16, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + dur + 0.02);
+    });
+  }
+
+  window.playSoundEffect = function playSoundEffect(kind) {
+    if (!appState.soundEnabled) return;
+    if (kind === "correct") {
+      playToneSequence([
+        { freq: 523.25, delay: 0, dur: 0.11, type: "triangle", vol: 0.18 },
+        { freq: 659.25, delay: 0.08, dur: 0.12, type: "triangle", vol: 0.18 },
+        { freq: 783.99, delay: 0.16, dur: 0.22, type: "triangle", vol: 0.2 }
+      ]);
+    } else if (kind === "wrong") {
+      playToneSequence([
+        { freq: 240, endFreq: 195, delay: 0, dur: 0.16, type: "sawtooth", vol: 0.11 },
+        { freq: 190, endFreq: 150, delay: 0.14, dur: 0.22, type: "sawtooth", vol: 0.11 }
+      ]);
+    } else if (kind === "complete") {
+      playToneSequence([
+        { freq: 523.25, delay: 0, dur: 0.1, type: "triangle", vol: 0.18 },
+        { freq: 659.25, delay: 0.09, dur: 0.1, type: "triangle", vol: 0.18 },
+        { freq: 783.99, delay: 0.18, dur: 0.12, type: "triangle", vol: 0.18 },
+        { freq: 1046.5, delay: 0.29, dur: 0.34, type: "triangle", vol: 0.22 }
+      ]);
+    } else if (kind === "kick") {
+      playToneSequence([
+        { freq: 180, endFreq: 65, delay: 0, dur: 0.12, type: "sine", vol: 0.24 },
+        { freq: 440, delay: 0.04, dur: 0.08, type: "triangle", vol: 0.1 }
+      ]);
+    }
+  };
+
+  function applySoundState(enabled) {
+    appState.soundEnabled = Boolean(enabled);
+    const sideBtn = document.getElementById("sidebar-sound-btn");
+    const sideIcon = document.getElementById("sidebar-sound-icon");
+    const sideLabel = document.getElementById("sidebar-sound-label");
+    const topBtn = document.getElementById("top-sound-btn");
+
+    if (sideIcon) sideIcon.textContent = appState.soundEnabled ? "🔊" : "🔇";
+    if (sideLabel) sideLabel.textContent = appState.soundEnabled ? "TON AN" : "TON AUS";
+    if (sideBtn) sideBtn.classList.toggle("sound-muted", !appState.soundEnabled);
+
+    if (topBtn) {
+      topBtn.classList.toggle("sound-muted", !appState.soundEnabled);
+      const tIcon = topBtn.querySelector(".top-sound-icon");
+      if (tIcon) tIcon.textContent = appState.soundEnabled ? "🔊" : "🔇";
+    }
+    document.querySelectorAll(".mobile-sound-icon").forEach((el) => {
+      el.textContent = appState.soundEnabled ? "🔊" : "🔇";
+    });
+  }
+
+  window.toggleSoundEffects = function toggleSoundEffects() {
+    const next = !appState.soundEnabled;
+    applySoundState(next);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SOUND_ENABLED, next ? "true" : "false");
+    } catch (e) {
+      // ignorieren
+    }
+    if (next) {
+      window.playSoundEffect("correct");
+      window.showToast("🔊 Soundeffekte aktiviert");
+    } else {
+      window.showToast("🔇 Soundeffekte stummgeschaltet");
+    }
+  };
+
+  window.kickBrandBall = function kickBrandBall() {
+    const logo = document.getElementById("brand-d-logo");
+    if (logo) {
+      logo.classList.remove("kicking");
+      void logo.offsetWidth;
+      logo.classList.add("kicking");
+    }
+    window.playSoundEffect("kick");
+    if (appState.activeTab !== "lernpfad") {
+      switchTab("lernpfad");
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // 3. Eigene Vektor-Icons (Fußball- & Daniel-Branding ohne Eulen)
   // --------------------------------------------------------------------------
   const SVG_ICONS = {
     star: `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M14 3.5L17.1 9.8L24 10.8L19 15.7L20.2 22.6L14 19.3L7.8 22.6L9 15.7L4 10.8L10.9 9.8L14 3.5Z" fill="#FFFFFF"/></svg>`,
-    crown: `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M4.5 20.5H23.5L25 9.5L19 14L14 6.5L9 14L3 9.5L4.5 20.5Z" fill="#78350F"/><rect x="4.5" y="21.5" width="19" height="2.5" rx="1.2" fill="#78350F"/></svg>`,
+    trophy: `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><path d="M8 5H20V12C20 15.3 17.3 18 14 18C10.7 18 8 15.3 8 12V5Z" fill="#78350F"/><path d="M8 7H5C5 10.5 6.5 12.5 8.5 13M20 7H23C23 10.5 21.5 12.5 19.5 13" stroke="#78350F" stroke-width="2.2" fill="none"/><rect x="12" y="18" width="4" height="4" fill="#78350F"/><rect x="9" y="22" width="10" height="2.5" rx="1.2" fill="#78350F"/></svg>`,
     book: `<svg viewBox="0 0 28 28" width="26" height="26" aria-hidden="true"><path d="M5 6.5C5 5.7 5.7 5 6.5 5H13V22H6.5C5.7 22 5 21.3 5 20.5V6.5Z" fill="#FFFFFF" fill-opacity="0.95"/><path d="M15 5H21.5C22.3 5 23 5.7 23 6.5V20.5C23 21.3 22.3 22 21.5 22H15V5Z" fill="#FFFFFF" fill-opacity="0.8"/></svg>`,
     dumbbell: `<svg viewBox="0 0 28 28" width="27" height="27" aria-hidden="true"><rect x="4" y="9.5" width="3.5" height="9" rx="1.5" fill="#FFFFFF"/><rect x="20.5" y="9.5" width="3.5" height="9" rx="1.5" fill="#FFFFFF"/><rect x="8.5" y="12.5" width="11" height="3" rx="1.2" fill="#FFFFFF"/></svg>`,
-    hints: `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="3" y="2.5" width="14" height="15" rx="2.5" fill="#FFFFFF"/><path d="M6.5 6.5H13.5M6.5 10H13.5M6.5 13.5H10.5" stroke="#46A302" stroke-width="2" stroke-linecap="round"/></svg>`,
-    owlMascot: `<svg viewBox="0 0 84 84" width="76" height="76" aria-hidden="true">
-      <ellipse cx="42" cy="76" rx="24" ry="5" fill="rgba(0,0,0,0.18)"/>
-      <path d="M20 42C20 24 30 16 42 16C54 16 64 24 64 42C64 60 55 70 42 70C29 70 20 60 20 42Z" fill="#58CC02"/>
-      <path d="M23 22L19 13L29 18Z" fill="#58CC02"/>
-      <path d="M61 22L65 13L55 18Z" fill="#58CC02"/>
-      <path d="M28 48C28 40 34 36 42 36C50 36 56 40 56 48C56 58 50 65 42 65C34 65 28 58 28 48Z" fill="#89E219"/>
-      <circle cx="33" cy="34" r="9.5" fill="#FFFFFF"/>
-      <circle cx="51" cy="34" r="9.5" fill="#FFFFFF"/>
-      <circle cx="34.5" cy="34" r="4.5" fill="#131F24"/>
-      <circle cx="49.5" cy="34" r="4.5" fill="#131F24"/>
-      <circle cx="36" cy="32.5" r="1.5" fill="#FFFFFF"/>
-      <circle cx="51" cy="32.5" r="1.5" fill="#FFFFFF"/>
-      <path d="M38 41.5L42 47L46 41.5H38Z" fill="#FF9600"/>
-      <path d="M15 44C12 48 14 55 20 55" stroke="#46A302" stroke-width="5" stroke-linecap="round" fill="none"/>
-      <path d="M69 44C72 48 70 55 64 55" stroke="#46A302" stroke-width="5" stroke-linecap="round" fill="none"/>
+    hints: `<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="3" y="2.5" width="14" height="15" rx="2.5" fill="#1CB0F6"/><path d="M6.5 6.5H13.5M6.5 10H13.5M6.5 13.5H10.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>`,
+    footballBadge: `<svg viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+      <ellipse cx="32" cy="58" rx="18" ry="4" fill="rgba(0,0,0,0.18)"/>
+      <circle cx="32" cy="30" r="22" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/>
+      <polygon points="32,19 41,25.5 37.5,36 26.5,36 23,25.5" fill="#1E293B"/>
+      <path d="M32 8V19M53 24L41 25.5M45 48L37.5 36M19 48L26.5 36M11 24L23 25.5" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>
     </svg>`,
-    owlAvatarSmall: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
-      <circle cx="24" cy="25" r="17" fill="#58CC02"/>
-      <path d="M12 14L10 8L17 11Z" fill="#58CC02"/>
-      <path d="M36 14L38 8L31 11Z" fill="#58CC02"/>
-      <circle cx="18.5" cy="22" r="5.5" fill="#FFFFFF"/>
-      <circle cx="29.5" cy="22" r="5.5" fill="#FFFFFF"/>
-      <circle cx="19.5" cy="22" r="2.6" fill="#131F24"/>
-      <circle cx="28.5" cy="22" r="2.6" fill="#131F24"/>
-      <path d="M21.5 27.5L24 31L26.5 27.5H21.5Z" fill="#FF9600"/>
+    coachAvatar: `<svg viewBox="0 0 48 48" width="42" height="42" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" fill="#58CC02"/>
+      <path d="M12 12H23C31.5 12 36.5 17 36.5 24C36.5 31 31.5 36 23 36H12V12ZM18 17.5V30.5H22.5C27.5 30.5 30 27.8 30 24C30 20.2 27.5 17.5 22.5 17.5H18Z" fill="#FFFFFF"/>
+      <circle cx="35" cy="35" r="8" fill="#FFFFFF" stroke="#131F24" stroke-width="1.8"/>
+      <polygon points="35,30.8 38.5,33.2 37.2,37.2 32.8,37.2 31.5,33.2" fill="#131F24"/>
     </svg>`
   };
 
   // --------------------------------------------------------------------------
-  // 3. Globaler App-Zustand
+  // 4. Globaler App-Zustand
   // --------------------------------------------------------------------------
   const appState = {
     activeTab: "lernpfad",
     gradeFilter: "all",
     darkMode: false,
+    soundEnabled: true,
     activeProfileCode: DEFAULT_PROFILE_CODE,
     knownProfiles: [DEFAULT_PROFILE_CODE, "TEST-ADMIN-01"],
     adminLocked: false,
@@ -84,7 +194,7 @@
       systemPrompt:
         typeof DEFAULT_SYSTEM_PROMPT !== "undefined" && DEFAULT_SYSTEM_PROMPT
           ? DEFAULT_SYSTEM_PROMPT
-          : "Du bist ein geduldiger, motivierender Deutsch-Coach für ein deutsches Gymnasium (Klassen 6 und 7). Erkläre Grammatik, Rechtschreibung, Zeichensetzung und Textanalyse klar, altersgerecht und mit konkreten Beispielen."
+          : "Du bist Daniel DeutschCoach, ein motivierender Deutsch-Trainer für ein deutsches Gymnasium (Klassen 6 und 7). Erkläre Grammatik, Rechtschreibung, Zeichensetzung und Textanalyse klar, freundlich und mit konkreten Beispielen."
     },
     profile: null,
     vocabCat: "all",
@@ -97,7 +207,7 @@
     chatHistory: [
       {
         role: "ai",
-        text: "Hallo! Ich bin dein Deutsch-Coach für die 6. und 7. Klasse Gymnasium. Frag mich alles zu Grammatik (Konjunktiv, Aktiv/Passiv, Gliedsätze), Rechtschreibung, Kommasetzung oder lass dir Übungssätze erstellen!"
+        text: "Hallo Daniel! Ich bin dein persönlicher Deutsch-Coach für die 6. und 7. Klasse Gymnasium. Frag mich alles zu Grammatik (Konjunktiv, Aktiv/Passiv, Gliedsätze), Rechtschreibung, Kommasetzung oder lass dir Übungssätze erstellen!"
       }
     ],
     chatBusy: false,
@@ -105,7 +215,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 4. Hell- & Dunkelmodus
+  // 5. Hell- & Dunkelmodus
   // --------------------------------------------------------------------------
   function applyThemeMode(isDark) {
     appState.darkMode = Boolean(isDark);
@@ -127,7 +237,7 @@
     try {
       localStorage.setItem(STORAGE_KEYS.THEME_MODE, next ? "dark" : "light");
     } catch (e) {
-      // Speicherfehler ignorieren
+      // ignorieren
     }
     if (appState.activeTab === "profil") {
       renderProfilAdminView();
@@ -135,7 +245,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 5. Hilfsfunktionen
+  // 6. Hilfsfunktionen
   // --------------------------------------------------------------------------
   function todayKey() {
     const d = new Date();
@@ -161,7 +271,6 @@
       .replace(/"/g, "\x26quot;");
   }
 
-  // Formatiert sowohl Strings als auch Beispiel-Objekte aus curriculum.js sauber
   function formatExampleHtml(ex) {
     if (typeof ex === "string") {
       return escapeHtml(ex);
@@ -228,7 +337,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6. Curriculum- & Trainingsdaten-Adapter (20 Module · 60 Unterthemen)
+  // 7. Curriculum- & Wortschatz-Adapter
   // --------------------------------------------------------------------------
   let cachedModules = null;
 
@@ -374,8 +483,58 @@
     return null;
   }
 
+  // Sammelt alle Wortschatz-Quellen (Part 1, Part 2, eventuelle Part 3/4 + KI-Wörter)
+  function getCombinedVocabulary() {
+    const seen = new Set();
+    const result = [];
+    const sources = [
+      typeof window.ALL_VOCAB !== "undefined" ? window.ALL_VOCAB : null,
+      typeof VOCAB_PART1 !== "undefined" ? VOCAB_PART1 : null,
+      typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : null,
+      typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : null,
+      typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : null,
+      appState.profile?.aiVocab || null
+    ];
+
+    sources.forEach((src) => {
+      if (!Array.isArray(src)) return;
+      src.forEach((item, idx) => {
+        if (!item || !item.word) return;
+        const key = String(item.id || `${item.cat}_${item.word}`).toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        result.push({
+          ...item,
+          id: item.id || `v_${result.length}_${idx}`
+        });
+      });
+    });
+
+    return result;
+  }
+
+  function getPosLabel(posKey) {
+    if (typeof POS_MAP !== "undefined" && POS_MAP && POS_MAP[posKey] !== undefined) {
+      const val = POS_MAP[posKey];
+      if (typeof val === "string") return val;
+      if (val && typeof val === "object") {
+        return val.label || val.name || val.title || val.de || String(posKey);
+      }
+    }
+    const fallback = {
+      N: "Nomen",
+      V: "Verb",
+      ADJ: "Adjektiv",
+      ADV: "Adverb",
+      KONJ: "Konjunktion",
+      PRÄP: "Präposition",
+      PHR: "Redewendung"
+    };
+    return fallback[posKey] || String(posKey || "Wort");
+  }
+
   // --------------------------------------------------------------------------
-  // 7. Profil-Verwaltung, Persistence & Firebase Cloud-Sync
+  // 8. Profil-Verwaltung, Persistence & Firebase Cloud-Sync
   // --------------------------------------------------------------------------
   function createEmptyProfile(code) {
     return {
@@ -391,6 +550,7 @@
       learnedVocab: {},
       weaknesses: [],
       aiGeneratedQuestions: {},
+      aiVocab: [],
       updatedAt: Date.now()
     };
   }
@@ -399,6 +559,9 @@
     try {
       const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME_MODE);
       applyThemeMode(savedTheme === "dark");
+
+      const savedSound = localStorage.getItem(STORAGE_KEYS.SOUND_ENABLED);
+      applySoundState(savedSound !== "false");
 
       const savedList = JSON.parse(localStorage.getItem(STORAGE_KEYS.PROFILES_LIST) || "null");
       if (Array.isArray(savedList) && savedList.length > 0) {
@@ -566,7 +729,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 8. XP, Fortschritt & Schwachstellen-Tracker
+  // 9. XP, Fortschritt & Schwachstellen-Tracker
   // --------------------------------------------------------------------------
   window.awardXP = function awardXP(amount) {
     const pts = Math.max(0, Number(amount) || 0);
@@ -656,7 +819,7 @@
     if (cap) {
       cap.textContent =
         dailyXP >= DEFAULT_DAILY_GOAL
-          ? "Tagesziel erreicht! Starke Leistung 🎉"
+          ? "Tagesziel erreicht! Volltreffer ⚽🎉"
           : `Sammle ${DEFAULT_DAILY_GOAL} XP pro Tag (${Math.max(1, Math.ceil((DEFAULT_DAILY_GOAL - dailyXP) / 15))} Übungen)`;
     }
 
@@ -712,7 +875,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 9. Navigation zwischen den 7 Hauptbereichen
+  // 10. Navigation zwischen den 8 Hauptbereichen
   // --------------------------------------------------------------------------
   window.switchTab = function switchTab(tabName) {
     appState.activeTab = tabName;
@@ -728,11 +891,25 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  window.jumpToModuleOnPath = function jumpToModuleOnPath(modId) {
+    appState.gradeFilter = "all";
+    switchTab("lernpfad");
+    setTimeout(() => {
+      const el = document.getElementById(`unit-${modId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }, 60);
+  };
+
   function renderCurrentTab() {
     updateGlobalChrome();
     switch (appState.activeTab) {
       case "lernpfad":
         renderLernpfadView();
+        break;
+      case "inhalt":
+        renderInhaltView();
         break;
       case "wortschatz":
         renderWortschatzView();
@@ -760,7 +937,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 10. ANSICHT 1: LERNPFAD (Duolingo-Pfad mit STARTEN-Tooltip & HINWEISE)
+  // 11. ANSICHT 1: LERNPFAD (Daniels Spielfeld mit Fußball-Deko & STARTEN)
   // --------------------------------------------------------------------------
   window.setGradeFilter = function setGradeFilter(filterVal) {
     appState.gradeFilter = filterVal;
@@ -784,7 +961,7 @@
         .map(
           (sub, i) => `
           <div style="margin-bottom:16px; padding-bottom:14px; border-bottom:1.5px solid var(--border-color);">
-            <div style="font-size:16px; font-weight:800; margin-bottom:6px;">${i + 1}. ${escapeHtml(sub.title)}</div>
+            <div style="font-size:16.5px; font-weight:800; margin-bottom:6px;">${i + 1}. ${escapeHtml(sub.title)}</div>
             <div class="theory-rule-box">${escapeHtml(sub.theory.rule)}</div>
             ${
               sub.theory.merksatz
@@ -813,7 +990,7 @@
     const kl7Count = allMods.filter((m) => m.grade === 7).length;
     const kl6Count = allMods.filter((m) => m.grade === 6).length;
     const totalSubs = allMods.reduce((acc, m) => acc + m.subtopics.length, 0);
-    const totalVocab = Array.isArray(window.ALL_VOCAB) ? window.ALL_VOCAB.length : 1500;
+    const totalVocab = getCombinedVocabulary().length;
 
     const visibleMods = allMods.filter((m) => {
       if (appState.gradeFilter === "7") return m.grade === 7;
@@ -847,9 +1024,9 @@
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
-          <div class="hero-mascot">${SVG_ICONS.owlAvatarSmall}</div>
+          <div class="hero-mascot">⚽</div>
           <div>
-            <h1 class="hero-title">Gymnasium-Lernpfad</h1>
+            <h1 class="hero-title">Daniels Gymnasium-Lernpfad</h1>
             <p class="hero-subtitle">${allMods.length} Module · ${totalSubs} Unterthemen · Je 100 KI-Übungen pro Unterthema</p>
           </div>
         </div>
@@ -882,6 +1059,7 @@
           </div>
         </div>
         <div class="path-meta-badges">
+          <button type="button" class="duo-btn btn-outline btn-sm" onclick="switchTab('inhalt')">📑 Alle 20 Module (Inhalt)</button>
           <button type="button" class="duo-btn btn-outline btn-sm" onclick="switchTab('training')">🎮 12 Lernspiele</button>
           <button type="button" class="duo-btn btn-outline btn-sm" onclick="switchTab('wortschatz')">📘 ${totalVocab.toLocaleString("de-DE")} Wörter</button>
         </div>
@@ -895,7 +1073,7 @@
                 .map((mod) => {
                   const doneInMod = mod.subtopics.filter((s) => Boolean(completedMap[s.id])).length;
                   return `
-                  <section class="unit-section">
+                  <section class="unit-section" id="unit-${mod.id}">
                     <div class="unit-banner ${mod.themeClass}">
                       <div>
                         <div class="unit-banner-eyebrow">KLASSE ${mod.grade} · MODUL ${mod.index} · ${escapeHtml(mod.category)}</div>
@@ -911,7 +1089,7 @@
                     </div>
 
                     <div class="path-stage-relative">
-                      ${mod.index % 2 === 1 ? `<div class="path-mascot-float">${SVG_ICONS.owlMascot}</div>` : ""}
+                      ${mod.index % 2 === 1 ? `<div class="path-football-float">${SVG_ICONS.footballBadge}</div>` : ""}
 
                       <div class="path-nodes-column">
                         ${mod.subtopics
@@ -925,13 +1103,13 @@
                             const totalAvailable = sub.questions.length + extraAiCount;
 
                             let nodeSvg = SVG_ICONS.star;
-                            if (isDone) nodeSvg = SVG_ICONS.crown;
+                            if (isDone) nodeSvg = SVG_ICONS.trophy;
                             else if (sIdx === 1) nodeSvg = SVG_ICONS.book;
                             else if (sIdx === 2) nodeSvg = SVG_ICONS.dumbbell;
 
                             return `
                             <div class="path-node-wrapper ${offsetCls}">
-                              ${isCurrent ? `<div class="path-start-bubble">STARTEN</div>` : ""}
+                              ${isCurrent ? `<div class="path-start-bubble">ANSTOSS · STARTEN</div>` : ""}
                               <div class="path-node-circle-wrap">
                                 ${isCurrent ? `<div class="path-node-active-ring"></div>` : ""}
                                 <button type="button" class="path-node-btn ${btnColor}"
@@ -962,7 +1140,70 @@
   }
 
   // --------------------------------------------------------------------------
-  // 11. Theorie-Modal & Interaktiver Duolingo-Übungs-Player
+  // 12. ANSICHT 2: KOMPAKTES INHALTSVERZEICHNIS (Alle 20 Module & 60 Unterthemen)
+  // --------------------------------------------------------------------------
+  function renderInhaltView() {
+    const container = document.getElementById("main-view");
+    if (!container) return;
+
+    const allMods = getNormalizedModules();
+    const completedMap = appState.profile?.completedSubtopics || {};
+
+    container.innerHTML = `
+      <div class="hero-banner">
+        <div class="hero-left">
+          <div class="hero-mascot">📑</div>
+          <div>
+            <h1 class="hero-title">Inhaltsverzeichnis · Alle ${allMods.length} Module</h1>
+            <p class="hero-subtitle">Kompakte Übersicht wie im Buch: Klicke auf ein Unterthema zum direkten Üben oder springe zum Modul im Lernpfad.</p>
+          </div>
+        </div>
+        <button type="button" class="duo-btn btn-green btn-sm" onclick="switchTab('lernpfad')">⚽ Zurück zum Lernpfad</button>
+      </div>
+
+      <div class="toc-list">
+        ${allMods
+          .map((mod) => {
+            const doneCount = mod.subtopics.filter((s) => Boolean(completedMap[s.id])).length;
+            return `
+            <article class="toc-module-card ${mod.themeClass}">
+              <div class="toc-module-top">
+                <div>
+                  <div style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase;">
+                    Klasse ${mod.grade} · Modul ${mod.index} · ${escapeHtml(mod.category)} (${doneCount}/${mod.subtopics.length})
+                  </div>
+                  <h3 class="toc-module-title">${escapeHtml(mod.title)}</h3>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="duo-btn btn-outline btn-sm" onclick="openModuleHints('${mod.id}')">Regeln</button>
+                  <button type="button" class="duo-btn btn-blue btn-sm" onclick="jumpToModuleOnPath('${mod.id}')">Im Pfad zeigen ↘</button>
+                </div>
+              </div>
+
+              <div class="toc-subtopics-row">
+                ${mod.subtopics
+                  .map((sub, i) => {
+                    const isDone = Boolean(completedMap[sub.id]);
+                    return `
+                    <button type="button" class="toc-subtopic-chip ${isDone ? "done" : ""}" onclick="startSubtopicPractice('${sub.id}')">
+                      <span>${isDone ? "🏆" : `${mod.index}.${i + 1}`}</span>
+                      <span>${escapeHtml(sub.title)}</span>
+                      <span style="color:#58cc02; font-weight:900;">▶</span>
+                    </button>
+                  `;
+                  })
+                  .join("")}
+              </div>
+            </article>
+          `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
+  // --------------------------------------------------------------------------
+  // 13. Theorie-Modal & Interaktiver Übungs-Player (mit Soundeffekten)
   // --------------------------------------------------------------------------
   window.openTheoryForSubtopic = function openTheoryForSubtopic(subId) {
     const sub = findSubtopicById(subId);
@@ -991,7 +1232,7 @@
         ${
           formattedExamples.length > 0
             ? `<div>
-                <strong style="font-size:13.5px;">Beispiele aus dem Unterricht:</strong>
+                <strong style="font-size:14px;">Beispiele aus dem Unterricht:</strong>
                 <ul class="theory-examples">
                   ${formattedExamples.map((html) => `<li>${html}</li>`).join("")}
                 </ul>
@@ -1103,8 +1344,9 @@
     const hintBtn = document.getElementById("exercise-hint-btn");
 
     if (s.index >= s.questions.length) {
+      window.playSoundEffect("complete");
       if (bar) bar.style.width = "100%";
-      if (counter) counter.textContent = "Fertig!";
+      if (counter) counter.textContent = "Abpfiff!";
       if (fb) fb.classList.add("hidden");
       if (hintBtn) hintBtn.classList.add("hidden");
 
@@ -1121,10 +1363,10 @@
       if (body) {
         body.innerHTML = `
           <div style="text-align:center; padding: 18px 8px;">
-            <div style="margin-bottom:10px;">${SVG_ICONS.owlMascot}</div>
-            <h2 style="margin:0 0 8px; font-size:24px; font-weight:700;">Lektion abgeschlossen!</h2>
-            <p style="color:var(--text-muted); font-size:15.5px; margin:0 0 20px;">
-              <strong>${s.correctCount} von ${s.questions.length}</strong> Aufgaben richtig (${pct}%) · <strong>+${s.earnedXP} XP</strong> gesammelt!
+            <div style="font-size:52px; margin-bottom:10px;">🏆⚽</div>
+            <h2 style="margin:0 0 8px; font-size:25px; font-weight:700;">Starke Leistung, Daniel!</h2>
+            <p style="color:var(--text-muted); font-size:16px; margin:0 0 20px;">
+              <strong>${s.correctCount} von ${s.questions.length}</strong> Treffer (${pct}%) · <strong>+${s.earnedXP} XP</strong> gesammelt!
             </p>
             ${
               s.subtopicId && appState.adminConfig.apiKey
@@ -1183,7 +1425,7 @@
         <div class="sentence-dropzone">
           ${
             s.selectedWords.length === 0
-              ? `<span style="color:var(--text-light); font-size:13.5px; font-weight:700;">Klicke unten auf die Wörter, um den Satz zu bilden…</span>`
+              ? `<span style="color:var(--text-light); font-size:14px; font-weight:700;">Klicke unten auf die Wörter, um den Satz zu bilden…</span>`
               : s.selectedWords
                   .map(
                     (wordIdx, pos) =>
@@ -1228,11 +1470,11 @@
 
     if (body) {
       body.innerHTML = `
-        <div style="font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">
+        <div style="font-size:12.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.6px; margin-bottom:4px;">
           ${escapeHtml(q.topic || s.title)}
         </div>
         <div class="exercise-character-row">
-          <div class="exercise-owl-avatar">${SVG_ICONS.owlAvatarSmall}</div>
+          <div class="exercise-coach-avatar">${SVG_ICONS.coachAvatar}</div>
           <div class="exercise-speech-bubble">${escapeHtml(q.prompt)}</div>
         </div>
         ${interactiveHtml}
@@ -1352,6 +1594,7 @@
 
     const fb = document.getElementById("exercise-feedback");
     if (isCorrect) {
+      window.playSoundEffect("correct");
       s.correctCount += 1;
       s.earnedXP += 15;
       window.awardXP(15);
@@ -1359,12 +1602,13 @@
 
       if (fb) {
         fb.className = "exercise-feedback ok";
-        fb.innerHTML = `✅ <strong>Perfekt! (+15 XP)</strong>${
+        fb.innerHTML = `⚽ <strong>Volltreffer! (+15 XP)</strong>${
           q.explanation ? `<br><small>${escapeHtml(q.explanation)}</small>` : ""
         }`;
         fb.classList.remove("hidden");
       }
     } else {
+      window.playSoundEffect("wrong");
       window.recordWeakness({
         id: q.id,
         topic: q.topic || s.title,
@@ -1374,7 +1618,7 @@
       });
       if (fb) {
         fb.className = "exercise-feedback err";
-        fb.innerHTML = `❌ <strong>Leider nicht richtig.</strong> Korrekte Lösung: <strong>${escapeHtml(q.answer)}</strong>${
+        fb.innerHTML = `❌ <strong>Knapp daneben.</strong> Richtige Lösung: <strong>${escapeHtml(q.answer)}</strong>${
           q.explanation ? `<br><small>${escapeHtml(q.explanation)}</small>` : ""
         }`;
         fb.classList.remove("hidden");
@@ -1385,7 +1629,6 @@
     renderCurrentExerciseStep();
   };
 
-  // Tastatursteuerung im Übungs-Player (1-4 wählt Antwort, Enter prüft / geht weiter)
   document.addEventListener("keydown", (e) => {
     const s = appState.session;
     if (!s) return;
@@ -1405,42 +1648,34 @@
   });
 
   // --------------------------------------------------------------------------
-  // 12. ANSICHT 2: WORTSCHATZ (1.500 Wörter · Suche, Filter & Audio)
+  // 14. ANSICHT 3: WORTSCHATZ (Themen-Filter repariert + KI-Erweiterung auf 1.500)
   // --------------------------------------------------------------------------
+  function getNormalizedVocabCategories() {
+    if (typeof VOCAB_CATEGORIES === "undefined" || !Array.isArray(VOCAB_CATEGORIES)) return [];
+    return VOCAB_CATEGORIES.map((c, idx) => {
+      if (typeof c === "string") return { id: String(idx), name: c };
+      return {
+        id: String(c.id ?? idx),
+        name: c.name || c.title || `Kategorie ${idx + 1}`
+      };
+    });
+  }
+
   window.renderWortschatzView = function renderWortschatzView() {
     const container = document.getElementById("main-view");
     if (!container) return;
 
-    const allVocab = Array.isArray(window.ALL_VOCAB) ? window.ALL_VOCAB : [];
+    const allVocab = getCombinedVocabulary();
     const learnedMap = appState.profile?.learnedVocab || {};
     const learnedCount = Object.keys(learnedMap).length;
+    const categories = getNormalizedVocabCategories();
 
-    const categories =
-      typeof VOCAB_CATEGORIES !== "undefined" && Array.isArray(VOCAB_CATEGORIES)
-        ? VOCAB_CATEGORIES.map((c, idx) =>
-            typeof c === "string"
-              ? { id: idx, name: c }
-              : { id: c.id ?? idx, name: c.name || c.title || `Kategorie ${idx + 1}` }
-          )
-        : [];
-
-    const posNames =
-      typeof POS_MAP !== "undefined" && POS_MAP
-        ? POS_MAP
-        : {
-            N: "Nomen",
-            V: "Verb",
-            ADJ: "Adjektiv",
-            ADV: "Adverb",
-            KONJ: "Konjunktion",
-            PRÄP: "Präposition",
-            PHR: "Redewendung"
-          };
-
+    const posKeys = Array.from(new Set(allVocab.map((v) => v.pos).filter(Boolean)));
     const q = appState.vocabSearch.trim().toLowerCase();
+
     const filtered = allVocab.filter((item) => {
-      if (appState.vocabCat !== "all" && Number(item.cat) !== Number(appState.vocabCat)) return false;
-      if (appState.vocabPos !== "all" && item.pos !== appState.vocabPos) return false;
+      if (appState.vocabCat !== "all" && String(item.cat) !== String(appState.vocabCat)) return false;
+      if (appState.vocabPos !== "all" && String(item.pos) !== String(appState.vocabPos)) return false;
       if (appState.vocabOnlyUnlearned && learnedMap[item.id]) return false;
       if (q) {
         const hay = `${item.word} ${item.meaning} ${item.example}`.toLowerCase();
@@ -1460,7 +1695,12 @@
             <p class="hero-subtitle">Bereits gemeistert: <strong>${learnedCount} / ${allVocab.length}</strong> Begriffe · Mit Vorlesefunktion & Beispielsätzen</p>
           </div>
         </div>
-        <button type="button" class="duo-btn btn-blue btn-sm" onclick="switchTab('training')">🎮 Mit diesen Wörtern spielen</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="duo-btn btn-blue btn-sm" onclick="switchTab('training')">🎮 Mit diesen Wörtern spielen</button>
+          <button type="button" class="duo-btn btn-purple btn-sm" id="btn-expand-vocab" onclick="expandVocabWithAi()">
+            ✨ +30 neue Wörter (KI)
+          </button>
+        </div>
       </div>
 
       <div class="vocab-toolbar">
@@ -1468,8 +1708,10 @@
           value="${escapeHtml(appState.vocabSearch)}" oninput="updateVocabSearch(this.value)" />
         <select class="form-select" style="width:auto;" onchange="updateVocabPos(this.value)">
           <option value="all" ${appState.vocabPos === "all" ? "selected" : ""}>Alle Wortarten</option>
-          ${Object.entries(posNames)
-            .map(([k, v]) => `<option value="${k}" ${appState.vocabPos === k ? "selected" : ""}>${escapeHtml(v)}</option>`)
+          ${posKeys
+            .map(
+              (k) => `<option value="${escapeHtml(k)}" ${appState.vocabPos === k ? "selected" : ""}>${escapeHtml(getPosLabel(k))}</option>`
+            )
             .join("")}
         </select>
         <button type="button" class="filter-pill ${appState.vocabOnlyUnlearned ? "active" : ""}" onclick="toggleVocabUnlearned()">
@@ -1482,18 +1724,19 @@
           Alle (${allVocab.length})
         </button>
         ${categories
-          .map(
-            (c) => `
+          .map((c) => {
+            const countInCat = allVocab.filter((v) => String(v.cat) === String(c.id)).length;
+            return `
             <button type="button" class="filter-pill btn-sm ${String(appState.vocabCat) === String(c.id) ? "active" : ""}"
-              onclick="setVocabCategory(${c.id})">
-              ${escapeHtml(c.name)}
+              onclick="setVocabCategory('${escapeHtml(c.id)}')">
+              ${escapeHtml(c.name)} (${countInCat})
             </button>
-          `
-          )
+          `;
+          })
           .join("")}
       </div>
 
-      <p style="font-size:13px; font-weight:700; color:var(--text-muted); margin:0 0 12px;">
+      <p style="font-size:13.5px; font-weight:700; color:var(--text-muted); margin:0 0 12px;">
         Zeige ${visibleItems.length} von ${filtered.length} Treffern:
       </p>
 
@@ -1505,7 +1748,7 @@
             return `
             <article class="vocab-card ${isLearned ? "learned" : ""}">
               <div class="vocab-card-top">
-                <span class="pos-badge">${escapeHtml(posNames[item.pos] || item.pos)}</span>
+                <span class="pos-badge">${escapeHtml(getPosLabel(item.pos))}</span>
                 <button type="button" class="duo-btn btn-outline btn-sm" style="padding:4px 9px;" onclick="speakGermanWord('${safeWord}')" title="Anhören">
                   🔊
                 </button>
@@ -1515,7 +1758,7 @@
               <div class="vocab-example">„${escapeHtml(item.example)}“</div>
               <div class="vocab-card-footer">
                 <button type="button" class="duo-btn ${isLearned ? "btn-green" : "btn-outline"} btn-sm w-full"
-                  onclick="toggleLearnedVocab('${item.id}')">
+                  onclick="toggleLearnedVocab('${escapeHtml(item.id)}')">
                   ${isLearned ? "✓ Gelernt" : "Als gelernt markieren (+2 XP)"}
                 </button>
               </div>
@@ -1537,14 +1780,14 @@
     `;
   };
 
-  window.setVocabCategory = function setVocabCategory(cat) {
-    appState.vocabCat = cat;
+  window.setVocabCategory = function setVocabCategory(catId) {
+    appState.vocabCat = String(catId);
     appState.vocabLimit = 60;
     renderWortschatzView();
   };
 
   window.updateVocabPos = function updateVocabPos(pos) {
-    appState.vocabPos = pos;
+    appState.vocabPos = String(pos);
     appState.vocabLimit = 60;
     renderWortschatzView();
   };
@@ -1571,14 +1814,74 @@
       delete appState.profile.learnedVocab[vocabId];
     } else {
       appState.profile.learnedVocab[vocabId] = true;
+      window.playSoundEffect("correct");
       window.awardXP(2);
     }
     saveProfileToLocal(true);
     renderWortschatzView();
   };
 
+  window.expandVocabWithAi = async function expandVocabWithAi() {
+    const categories = getNormalizedVocabCategories();
+    const targetCat =
+      appState.vocabCat !== "all"
+        ? categories.find((c) => String(c.id) === String(appState.vocabCat)) || categories[0]
+        : categories[Math.floor(Math.random() * Math.max(1, categories.length))] || { id: "0", name: "Bildung & Wissen" };
+
+    const existingWords = getCombinedVocabulary()
+      .filter((v) => String(v.cat) === String(targetCat.id))
+      .map((v) => v.word)
+      .slice(0, 25)
+      .join(", ");
+
+    const btn = document.getElementById("btn-expand-vocab");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ Generiere 30 Wörter…";
+    }
+
+    try {
+      const prompt = `Erstelle genau 30 anspruchsvolle deutsche Gymnasium-Vokabeln (Klasse 6–7) für die Kategorie "${targetCat.name}".
+Vermeide diese bereits vorhandenen Wörter: ${existingWords || "keine"}.
+Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pro Objekt:
+{"word":"der Begriff (mit Artikel bei Nomen)","pos":"N","meaning":"kindgerechte Erklärung","example":"Passender Beispielsatz."}`;
+
+      const raw = await callGeminiModel(prompt);
+      const startIdx = raw.indexOf("[");
+      const endIdx = raw.lastIndexOf("]");
+      if (startIdx === -1 || endIdx === -1) throw new Error("Kein JSON-Array erkannt.");
+      const parsed = JSON.parse(raw.slice(startIdx, endIdx + 1));
+      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Keine gültigen Wörter erhalten.");
+
+      if (!Array.isArray(appState.profile.aiVocab)) appState.profile.aiVocab = [];
+      parsed.forEach((item, i) => {
+        if (item && item.word && item.meaning) {
+          appState.profile.aiVocab.push({
+            id: `ai_v_${Date.now()}_${i}`,
+            cat: targetCat.id,
+            pos: item.pos || "N",
+            word: String(item.word).trim(),
+            meaning: String(item.meaning).trim(),
+            example: String(item.example || "").trim()
+          });
+        }
+      });
+
+      saveProfileToLocal(true);
+      window.playSoundEffect("complete");
+      window.showToast(`✨ ${parsed.length} neue Wörter zu „${targetCat.name}“ hinzugefügt!`);
+      renderWortschatzView();
+    } catch (err) {
+      window.showToast("KI-Fehler: " + err.message, 4200);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "✨ +30 neue Wörter (KI)";
+      }
+    }
+  };
+
   // --------------------------------------------------------------------------
-  // 13. ANSICHT 4: THEORIE-BIBLIOTHEK (mit sauber formatierten Beispielen)
+  // 15. ANSICHT 5: THEORIE-BIBLIOTHEK
   // --------------------------------------------------------------------------
   function renderTheorieView() {
     const container = document.getElementById("main-view");
@@ -1630,7 +1933,7 @@
                 <span class="pill-badge pill-blue">Klasse ${mod.grade} · ${escapeHtml(mod.title)}</span>
                 <button type="button" class="duo-btn btn-green btn-sm" onclick="startSubtopicPractice('${sub.id}')">Thema üben ▶</button>
               </div>
-              <h3 style="margin:10px 0 6px; font-size:18px; font-weight:700;">${escapeHtml(sub.title)}</h3>
+              <h3 style="margin:10px 0 6px; font-size:18.5px; font-weight:700;">${escapeHtml(sub.title)}</h3>
               <div class="theory-rule-box">${escapeHtml(sub.theory.rule)}</div>
               ${
                 sub.theory.merksatz
@@ -1663,7 +1966,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 14. ANSICHT 5: FEHLERTRAINING
+  // 16. ANSICHT 6: FEHLERTRAINING
   // --------------------------------------------------------------------------
   function renderFehlertrainingView() {
     const container = document.getElementById("main-view");
@@ -1690,8 +1993,8 @@
       ${
         list.length === 0
           ? `<div class="duo-card" style="text-align:center; padding:34px 20px;">
-               <div style="margin-bottom:10px;">${SVG_ICONS.owlMascot}</div>
-               <h3 style="margin:0 0 6px; font-size:19px; font-weight:700;">Keine offenen Schwachstellen!</h3>
+               <div style="font-size:48px; margin-bottom:10px;">⚽🏆</div>
+               <h3 style="margin:0 0 6px; font-size:20px; font-weight:700;">Keine offenen Schwachstellen!</h3>
                <p style="color:var(--text-muted); margin:0 0 18px;">Alle bisherigen Aufgaben sitzen sicher. Starte neue Einheiten im Lernpfad!</p>
                <button type="button" class="duo-btn btn-green" onclick="switchTab('lernpfad')">Zum Lernpfad</button>
              </div>`
@@ -1705,11 +2008,11 @@
                         <span class="pill-badge pill-red">${w.wrongCount || 1}× verfehlt</span>
                         <span class="pill-badge pill-gray">${escapeHtml(w.topic)}</span>
                       </div>
-                      <div style="font-size:15.5px; font-weight:800; margin-bottom:6px;">${escapeHtml(w.question)}</div>
-                      <div style="font-size:13.5px; color:#58cc02; font-weight:800;">Lösung: ${escapeHtml(w.answer)}</div>
+                      <div style="font-size:16px; font-weight:800; margin-bottom:6px;">${escapeHtml(w.question)}</div>
+                      <div style="font-size:14px; color:#58cc02; font-weight:800;">Lösung: ${escapeHtml(w.answer)}</div>
                       ${
                         w.explanation
-                          ? `<div style="font-size:12.5px; color:var(--text-muted); margin-top:4px;">${escapeHtml(w.explanation)}</div>`
+                          ? `<div style="font-size:13px; color:var(--text-muted); margin-top:4px;">${escapeHtml(w.explanation)}</div>`
                           : ""
                       }
                     </div>
@@ -1731,7 +2034,7 @@
   };
 
   // --------------------------------------------------------------------------
-  // 15. ANSICHT 6: KI-COACH & KI-AUFGABENGENERATOR
+  // 17. ANSICHT 7: KI-COACH & KI-AUFGABENGENERATOR
   // --------------------------------------------------------------------------
   async function callGeminiModel(userPrompt, systemInstruction = null) {
     const apiKey = (appState.adminConfig.apiKey || "").trim();
@@ -1813,9 +2116,9 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
-          <div class="hero-mascot">${SVG_ICONS.owlAvatarSmall}</div>
+          <div class="hero-mascot">${SVG_ICONS.coachAvatar}</div>
           <div>
-            <h1 class="hero-title">Persönlicher KI-Deutsch-Coach</h1>
+            <h1 class="hero-title">Daniels persönlicher KI-Coach</h1>
             <p class="hero-subtitle">Aktives Modell: <strong>${escapeHtml(activeModel)}</strong> · ${
               hasKey ? "🟢 API verbunden" : "🟡 API-Schlüssel fehlt (unter Profil & Admin eintragen)"
             }</p>
@@ -1893,7 +2196,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
   };
 
   // --------------------------------------------------------------------------
-  // 16. ANSICHT 7: PROFIL & ADMIN STEUERZENTRALE
+  // 18. ANSICHT 8: PROFIL & ADMIN STEUERZENTRALE
   // --------------------------------------------------------------------------
   function renderProfilAdminView() {
     const container = document.getElementById("main-view");
@@ -1910,13 +2213,18 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
       <div class="admin-stack">
         <section class="duo-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
-            <h2 style="margin:0; font-size:19px; font-weight:700;">Schüler-Profil & Geräte-Sync</h2>
-            <button type="button" class="duo-btn btn-outline btn-sm" onclick="toggleDarkMode()">
-              ${appState.darkMode ? "☀️ Hellmodus aktivieren" : "🌙 Dunkelmodus aktivieren"}
-            </button>
+            <h2 style="margin:0; font-size:20px; font-weight:700;">Schüler-Profil & Geräte-Sync</h2>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="duo-btn btn-outline btn-sm" onclick="toggleSoundEffects()">
+                ${appState.soundEnabled ? "🔊 Ton ist an" : "🔇 Ton ist aus"}
+              </button>
+              <button type="button" class="duo-btn btn-outline btn-sm" onclick="toggleDarkMode()">
+                ${appState.darkMode ? "☀️ Hellmodus aktivieren" : "🌙 Dunkelmodus aktivieren"}
+              </button>
+            </div>
           </div>
-          <p style="margin:0 0 12px; font-size:13.5px; color:var(--text-muted);">
-            Mit demselben Profilcode bleibt dein Lernstand auf dem iPad und später auf dem MacBook Air synchron.
+          <p style="margin:0 0 12px; font-size:14px; color:var(--text-muted);">
+            Mit demselben Profilcode bleibt Daniels Lernstand auf dem iPad und später auf dem MacBook Air synchron.
           </p>
 
           <div style="margin-bottom:12px;">
@@ -1960,7 +2268,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
         <section class="admin-banner-dark">
           <div>
             <div class="admin-banner-eyebrow">${appState.adminLocked ? "ADMIN-MODUS GESPERRT" : "ADMIN-MODUS ENTSPERRT"}</div>
-            <h2 class="admin-banner-title">Steuerzentrale · DeutschCoach Gymnasium</h2>
+            <h2 class="admin-banner-title">Steuerzentrale · Daniel DeutschCoach</h2>
           </div>
           <button type="button" class="duo-btn btn-dark btn-sm" style="border:1.5px solid #37464f;" onclick="toggleAdminLock()">
             ${appState.adminLocked ? "Entsperren 🔓" : "Sperren"}
@@ -1971,7 +2279,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
           appState.adminLocked
             ? ""
             : `<section class="duo-card">
-                <h2 style="margin:0 0 14px; font-size:19px; font-weight:700;">Gemini API, Modell-Auswahl & Cloud-Sync</h2>
+                <h2 style="margin:0 0 14px; font-size:20px; font-weight:700;">Gemini API, Modell-Auswahl & Cloud-Sync</h2>
 
                 <div class="form-grid-2">
                   <div class="form-field">
@@ -2037,7 +2345,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
         }
 
         <section class="duo-card">
-          <h2 style="margin:0 0 14px; font-size:19px; font-weight:700;">Lern-Analyse & Fortschritt (${escapeHtml(prof.code)})</h2>
+          <h2 style="margin:0 0 14px; font-size:20px; font-weight:700;">Lern-Analyse & Fortschritt (${escapeHtml(prof.code)})</h2>
 
           <div class="stats-grid-4">
             <div class="stat-tile">
@@ -2186,7 +2494,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
     const blob = new Blob([JSON.stringify(appState.profile, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `DeutschCoach_${appState.activeProfileCode}_${todayKey()}.json`;
+    a.download = `Daniel_DeutschCoach_${appState.activeProfileCode}_${todayKey()}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
     window.showToast("JSON-Backup heruntergeladen ⬇️");
@@ -2223,7 +2531,7 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
   };
 
   // --------------------------------------------------------------------------
-  // 17. Start-Initialisierung
+  // 19. Start-Initialisierung
   // --------------------------------------------------------------------------
   function bootApp() {
     loadAppStorage();
