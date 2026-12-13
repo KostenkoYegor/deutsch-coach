@@ -1,0 +1,3327 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DeutschCoach" />
+  <title>DeutschCoach · Gymnasium</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+    }
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 0 rgba(0, 0, 0, 0.18) !important;
+    }
+    .comma-slot {
+      transition: all 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .comma-slot:active {
+      transform: scale(0.92);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+    /* Custom scrollbar for iPad cleanliness */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-extrabold text-lg flex items-center justify-center shadow-sm">
+          DC
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">DeutschCoach · Gymnasium</h1>
+            <span id="syncIndicator" title="Speicherstatus" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ● Lokal aktiv
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">ideen deutsch 7 &amp; Basiswissen Klasse 6</p>
+        </div>
+      </div>
+
+      <!-- Stats Pill Bar -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="switchTab('profile')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold flex items-center gap-1.5 transition" title="Profilcode wechseln">
+          <span>👤</span>
+          <span id="headerProfileCode">SCHUELER-7G</span>
+        </button>
+        <div class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs sm:text-sm font-extrabold flex items-center gap-1">
+          <span>🔥</span>
+          <span id="headerStreak">1</span>
+          <span class="hidden sm:inline font-semibold">Tage</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-extrabold flex items-center gap-1">
+          <span>⚡</span>
+          <span id="headerXp">0</span>
+          <span>XP</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN NAVIGATION TABS -->
+    <nav class="max-w-5xl mx-auto px-4 flex border-t border-slate-100 overflow-x-auto">
+      <button id="tab-learn" onclick="switchTab('learn')" class="nav-tab flex-1 min-w-[110px] py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 flex items-center justify-center gap-2 transition">
+        <span>🗺️</span>
+        <span>Lernpfad</span>
+      </button>
+      <button id="tab-mistakes" onclick="switchTab('mistakes')" class="nav-tab flex-1 min-w-[125px] py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2 transition">
+        <span>🎯</span>
+        <span>Fehlertraining</span>
+        <span id="mistakeBadge" class="hidden px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-rose-500 text-white">0</span>
+      </button>
+      <button id="tab-coach" onclick="switchTab('coach')" class="nav-tab flex-1 min-w-[110px] py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2 transition">
+        <span>🤖</span>
+        <span>KI-Coach</span>
+      </button>
+      <button id="tab-profile" onclick="switchTab('profile')" class="nav-tab flex-1 min-w-[125px] py-3 px-3 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center justify-center gap-2 transition">
+        <span>⚙️</span>
+        <span>Profil &amp; Admin</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 pb-24">
+
+    <!-- ==================== VIEW 1: LERNPFAD ==================== -->
+    <section id="view-learn" class="space-y-6 animate-pop">
+      <!-- Top Action Banner: Class Switcher + Klassenarbeit-Mix -->
+      <div class="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+        <!-- Segmented Class Switcher -->
+        <div class="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2 gap-1.5 sm:w-auto">
+          <button id="btnClass7" onclick="selectGrade('7')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-xs transition">
+            📘 Klasse 7 (Aktuell)
+          </button>
+          <button id="btnClass6" onclick="selectGrade('6')" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+            📗 Klasse 6 (Basis &amp; Lücken)
+          </button>
+        </div>
+
+        <!-- Klassenarbeit-Mix CTA -->
+        <button onclick="startKlassenarbeitMix()" class="btn-3d py-3 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-extrabold text-xs sm:text-sm shadow-[0_4px_0_0_#3730a3] flex items-center justify-center gap-2">
+          <span>🏆</span>
+          <span>Klassenarbeit-Mix (6 Aufgaben)</span>
+        </button>
+      </div>
+
+      <!-- Grade Progress Overview -->
+      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div>
+            <h2 id="gradeOverviewTitle" class="font-extrabold text-slate-900 text-base sm:text-lg">Lehrplan Klasse 7 · ideen deutsch 7</h2>
+            <p id="gradeOverviewSubtitle" class="text-xs text-slate-500">Schroedel / Westermann · Alle prüfungsrelevanten Kompetenzbereiche</p>
+          </div>
+          <span id="gradeProgressLabel" class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">
+            0 / 12 Module abgeschlossen
+          </span>
+        </div>
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+          <div id="gradeProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Winding / Stepped Chapter Path -->
+      <div id="chaptersContainer" class="space-y-8"></div>
+    </section>
+
+    <!-- ==================== VIEW 2: FEHLERTRAINING ==================== -->
+    <section id="view-mistakes" class="hidden space-y-6 animate-pop">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">🎯 Persönliches Fehlertraining</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Falsch gelöste Aufgaben landen automatisch hier. Wiederhole sie gezielt, bis jede Regel sicher sitzt.
+          </p>
+        </div>
+        <button id="btnStartMistakes" onclick="startMistakeSession()" class="btn-3d py-3 px-5 rounded-2xl bg-rose-600 text-white font-extrabold text-xs sm:text-sm shadow-[0_4px_0_0_#9f1239] disabled:opacity-40 disabled:pointer-events-none shrink-0">
+          🚀 Fehler jetzt trainieren
+        </button>
+      </div>
+
+      <div id="mistakesListContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: KI-COACH ==================== -->
+    <section id="view-coach" class="hidden space-y-6 animate-pop">
+      <!-- Sub-mode selector -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <button id="coachModeBtn-gen" onclick="switchCoachSubMode('gen')" class="coach-sub-btn p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition">
+          <div class="text-xl mb-1">✨</div>
+          <div class="font-extrabold text-sm text-slate-900">KI-Aufgaben-Generator</div>
+          <div class="text-xs text-slate-500 mt-0.5">3 neue interaktive Übungen zu jedem Thema</div>
+        </button>
+        <button id="coachModeBtn-photo" onclick="switchCoachSubMode('photo')" class="coach-sub-btn p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition">
+          <div class="text-xl mb-1">📸</div>
+          <div class="font-extrabold text-sm text-slate-900">Foto-Check (Arbeitsheft)</div>
+          <div class="text-xs text-slate-500 mt-0.5">Heftseite fotografieren &amp; Fehler erklären lassen</div>
+        </button>
+        <button id="coachModeBtn-text" onclick="switchCoachSubMode('text')" class="coach-sub-btn p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition">
+          <div class="text-xl mb-1">📝</div>
+          <div class="font-extrabold text-sm text-slate-900">Text-Werkstatt</div>
+          <div class="text-xs text-slate-500 mt-0.5">Inhaltsangabe, Stellungnahme &amp; Charakterisierung</div>
+        </button>
+      </div>
+
+      <!-- SUB-VIEW A: KI-AUFGABEN-GENERATOR -->
+      <div id="coachSub-gen" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">✨ KI-Aufgaben-Generator</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Wähle Klassenstufe, Thema und Schwierigkeitsgrad – der KI-Coach erstellt sofort 3 spielbare Aufgaben.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Klassenstufe</label>
+            <select id="genGradeSelect" onchange="populateGeneratorTopics()" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500">
+              <option value="7">Klasse 7 (Gymnasium)</option>
+              <option value="6">Klasse 6 (Basis &amp; Wiederholung)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Thema aus dem Lehrplan</label>
+            <select id="genTopicSelect" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Anforderungsniveau</label>
+            <select id="genLevelSelect" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500">
+              <option value="Basis (Regeln sicher anwenden)">Basis (Regeln anwenden)</option>
+              <option value="Gymnasium (Klassenarbeitsniveau)" selected>Gymnasium (Klassenarbeit)</option>
+              <option value="Profi (Knifflige Zweifelsfälle)">Profi (Knifflige Zweifelsfälle)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <p class="text-xs text-slate-400">Nutzt deinen hinterlegten Gemini API-Schlüssel (oder Offline-Ersatzaufgaben).</p>
+          <button id="btnGenerateAiTasks" onclick="generateAiExerciseSet()" class="btn-3d py-3.5 px-6 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-[0_4px_0_0_#3730a3] flex items-center gap-2">
+            <span>⚡</span>
+            <span>3 Übungen generieren &amp; starten</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW B: FOTO-CHECK (ARBEITSHEFT / TEST) -->
+      <div id="coachSub-photo" class="hidden bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">📸 Foto-Check für Arbeitsheft &amp; Klassenarbeit</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Fotografiere eine Seite aus deinem Arbeitsheft oder deine korrigierte Klassenarbeit. Der Coach erklärt deine Fehler Schritt für Schritt – ohne bloß Lösungen abzuschreiben.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <div class="border-2 border-dashed border-slate-300 rounded-2xl p-5 text-center bg-slate-50 space-y-3">
+            <div class="text-3xl">📷</div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-700">Foto mit dem iPad aufnehmen oder aus der Mediathek wählen</p>
+            <label class="btn-3d inline-flex items-center justify-center gap-2 py-3 px-5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-extrabold cursor-pointer shadow-[0_4px_0_0_#334155]">
+              <span>Foto auswählen / Kamera</span>
+              <input id="photoFileInput" type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden" />
+            </label>
+            <div id="photoPreviewWrap" class="hidden pt-2">
+              <img id="photoPreviewImg" alt="Vorschau der Heftseite" class="max-h-56 mx-auto rounded-xl border border-slate-200 shadow-xs object-contain" />
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <label class="block text-xs font-bold text-slate-700">Frage oder Hinweis zum Foto (optional)</label>
+            <textarea id="photoNoteInput" rows="3" placeholder="Z. B.: Bitte prüfe Aufgabe 3 zur Kommasetzung bei Infinitivgruppen und erkläre meinen Fehler." class="w-full p-3.5 rounded-2xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500"></textarea>
+            <button id="btnAnalyzePhoto" onclick="analyzePhotoWithGemini()" class="btn-3d w-full py-3.5 px-5 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow-[0_4px_0_0_#065f46] flex items-center justify-center gap-2">
+              <span>🔍</span>
+              <span>Foto analysieren lassen</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Photo Analysis Output -->
+        <div id="photoResultBox" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+            <h4 class="font-extrabold text-slate-900 text-sm sm:text-base">Auswertung des KI-Coaches</h4>
+            <button id="btnCreateCardsFromPhoto" onclick="createPracticeFromPhotoAnalysis()" class="py-2 px-3.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 transition">
+              ✨ 3 Übungskarten zu diesen Fehlern erstellen
+            </button>
+          </div>
+          <div id="photoResultText" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW C: TEXT-WERKSTATT -->
+      <div id="coachSub-text" class="hidden bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">📝 Text-Werkstatt (Klassenarbeits-Check)</h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Füge deinen Textentwurf ein. Der Coach bewertet ihn nach Gymnasium-Kriterien (Inhalt &amp; Aufbau, Zeitform Präsens, Sachlichkeit, Grammatik &amp; Zeichensetzung).
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Textsorte</label>
+            <select id="essayTypeSelect" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500">
+              <option value="Inhaltsangabe (Kalendergeschichte / Ballade / Kurzgeschichte)">Inhaltsangabe (Präsens, sachlich, keine direkte Rede)</option>
+              <option value="Stellungnahme (These – Argument – Beispiel)">Stellungnahme (These – Argument – Beispiel)</option>
+              <option value="Literarische Charakterisierung einer Figur">Charakterisierung einer literarischen Figur</option>
+              <option value="Sachlicher Bericht / Vorgangsbeschreibung">Sachlicher Bericht / Vorgangsbeschreibung</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">Aufgabenstellung / Bezugstext (optional)</label>
+            <input id="essayPromptInput" type="text" placeholder="Z. B.: Inhaltsangabe zu J. P. Hebels ‚Das seltsame Rezept‘" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-bold text-slate-700">Dein Textentwurf</label>
+            <button onclick="insertSampleEssay()" class="text-xs font-bold text-indigo-600 hover:underline">Beispieltext mit typischen Fehlern einfügen</button>
+          </div>
+          <textarea id="essayBodyInput" rows="6" placeholder="Schreibe oder füge hier deinen Entwurf ein..." class="w-full p-4 rounded-2xl border border-slate-300 bg-slate-50 text-sm leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <button id="btnEvaluateEssay" onclick="evaluateEssayWithGemini()" class="btn-3d py-3.5 px-6 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-[0_4px_0_0_#3730a3] flex items-center gap-2">
+          <span>📋</span>
+          <span>Text nach Gymnasium-Kriterien bewerten</span>
+        </button>
+
+        <div id="essayResultBox" class="hidden rounded-2xl bg-slate-50 border border-slate-200 p-5 space-y-4">
+          <div id="essayResultContent" class="space-y-3 text-sm text-slate-700 leading-relaxed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: PROFIL & ADMIN ==================== -->
+    <section id="view-profile" class="hidden space-y-6 animate-pop">
+      <!-- Student Profile Code Card -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">👤 Schüler-Profil &amp; Geräte-Sync</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              Mit demselben Profilcode bleibt dein Lernstand auf dem iPad und später auf dem MacBook Air synchron.
+            </p>
+          </div>
+          <span id="profileSyncStatusBadge" class="px-3 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">
+            Lokaler Speicher aktiv
+          </span>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input id="profileCodeInput" type="text" maxlength="20" placeholder="Z. B. DANIEL-7G" class="flex-1 p-3.5 rounded-2xl border border-slate-300 bg-slate-50 font-extrabold uppercase tracking-wider text-sm focus:outline-none focus:border-indigo-500" />
+          <button onclick="applyProfileCode()" class="btn-3d py-3.5 px-6 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm shadow-[0_4px_0_0_#065f46]">
+            Profilcode aktivieren
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
+          <button onclick="exportProgressJson()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            ⬇️ Lernstand als JSON sichern
+          </button>
+          <label class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer transition">
+            ⬆️ Lernstand-Backup laden
+            <input type="file" accept=".json" onchange="importProgressJson(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Admin Unlock Gate -->
+      <div id="adminLockCard" class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold">🔒</div>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">Admin-Bereich (Eltern &amp; Coach)</h3>
+            <p class="text-xs text-slate-500">Lern-Analyse, Bug-Log, KI-System-Prompt und API-Schlüssel verwalten (Standard-PIN: 1234)</p>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 max-w-md">
+          <input id="adminPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Admin-PIN eingeben" class="flex-1 p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-bold focus:outline-none focus:border-indigo-500" />
+          <button onclick="unlockAdminArea()" class="btn-3d py-3 px-5 rounded-2xl bg-slate-900 text-white font-extrabold text-sm shadow-[0_4px_0_0_#334155]">
+            Entsperren
+          </button>
+        </div>
+      </div>
+
+      <!-- Unlocked Admin Dashboard -->
+      <div id="adminDashboard" class="hidden space-y-6">
+        <!-- Admin Top Bar -->
+        <div class="bg-slate-900 text-white rounded-3xl p-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-xs uppercase tracking-wider text-emerald-400 font-extrabold">Admin-Modus entsperrt</div>
+            <h3 class="text-lg font-extrabold">Steuerzentrale · DeutschCoach Gymnasium</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="downloadSelfHtml()" class="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs transition">
+              💾 index.html herunterladen
+            </button>
+            <button onclick="lockAdminArea()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
+              Sperren
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. Lern-Analyse -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+          <h4 class="font-extrabold text-slate-900 text-base">📊 Lern-Analyse &amp; Fortschritt</h4>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-xs text-slate-500">Trefferquote</div>
+              <div id="adminStatAccuracy" class="text-2xl font-extrabold text-emerald-600 mt-1">100%</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-xs text-slate-500">Gelöste Aufgaben</div>
+              <div id="adminStatSolved" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-xs text-slate-500">Module Kl. 7</div>
+              <div id="adminStatMod7" class="text-2xl font-extrabold text-indigo-600 mt-1">0 / 12</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-xs text-slate-500">Module Kl. 6</div>
+              <div id="adminStatMod6" class="text-2xl font-extrabold text-teal-600 mt-1">0 / 9</div>
+            </div>
+          </div>
+
+          <div>
+            <div class="text-xs font-bold text-slate-700 mb-2">Aktuelles Fehlerprotokoll (Schwachstellen):</div>
+            <div id="adminMistakeSummary" class="text-xs text-slate-600 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+              Noch keine Fehler protokolliert.
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Bug- & Aufgaben-Log -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-extrabold text-slate-900 text-base">🐞 Bug- &amp; Aufgaben-Log</h4>
+              <p class="text-xs text-slate-500">Gemeldete Aufgaben („Aufgabe melden“) sowie automatische API-/JSON-Fehler</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="copyBugReportForGemini()" class="py-2 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold transition">
+                📋 Bericht für Gemini kopieren
+              </button>
+              <button onclick="clearBugLog()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                Log leeren
+              </button>
+            </div>
+          </div>
+          <div id="adminBugLogContainer" class="space-y-2 max-h-64 overflow-y-auto"></div>
+        </div>
+
+        <!-- 3. Live System-Prompt Editor -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-extrabold text-slate-900 text-base">🧠 Live System-Prompt Editor (KI-Coach Charakter)</h4>
+              <p class="text-xs text-slate-500">Passe Strenge, Hilfestellung und Fokus des KI-Tutors direkt im Browser an.</p>
+            </div>
+            <button onclick="resetSystemPrompt()" class="text-xs font-bold text-slate-500 hover:text-slate-800 underline">Standard wiederherstellen</button>
+          </div>
+          <textarea id="adminSystemPromptInput" rows="4" class="w-full p-3.5 rounded-2xl border border-slate-300 bg-slate-50 text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+          <button onclick="saveAdminSettings()" class="btn-3d py-2.5 px-5 rounded-2xl bg-indigo-600 text-white font-extrabold text-xs sm:text-sm shadow-[0_3px_0_0_#3730a3]">
+            System-Prompt speichern
+          </button>
+        </div>
+
+        <!-- 4. API, Cloud-Sync & Admin-PIN -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+          <h4 class="font-extrabold text-slate-900 text-base">🔑 Gemini API, Cloud-Sync &amp; Admin-PIN</h4>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Gemini API-Schlüssel (Google AI Studio)</label>
+              <input id="adminApiKeyInput" type="password" placeholder="AIzaSy..." class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">KI-Modell auswählen</label>
+              <select id="adminModelSelect" onchange="toggleCustomModelInput()" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:border-indigo-500">
+                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Standard · Schnell &amp; intelligent)</option>
+                <option value="gemini-3.5-flash">gemini-3.5-flash (Schnell &amp; kostenlos)</option>
+                <option value="gemini-4-neon">gemini-4-neon (Präzise Analyse &amp; Foto-Check)</option>
+                <option value="gemini-4-argon">gemini-4-argon (Tiefgehende Textbewertung)</option>
+                <option value="custom">Benutzerdefinierter Modellname...</option>
+              </select>
+              <input id="adminCustomModelInput" type="text" placeholder="Modell-ID eingeben" class="hidden mt-2 w-full p-2.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Firebase Realtime Database URL (optional für Cloud-Sync)</label>
+              <input id="adminFirebaseUrlInput" type="url" placeholder="https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">Admin-PIN ändern</label>
+              <input id="adminNewPinInput" type="text" maxlength="12" placeholder="Neuer PIN (aktuell 1234)" class="w-full p-3 rounded-2xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 pt-2">
+            <button onclick="saveAdminSettings()" class="btn-3d py-3 px-6 rounded-2xl bg-emerald-600 text-white font-extrabold text-xs sm:text-sm shadow-[0_4px_0_0_#065f46]">
+              Alle Einstellungen speichern
+            </button>
+            <button onclick="testGeminiConnection()" class="py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm transition">
+              🔌 Verbindung &amp; Modell testen
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FULLSCREEN EXERCISE MODAL ==================== -->
+  <div id="exerciseModal" class="hidden fixed inset-0 z-50 bg-slate-50 flex flex-col">
+    <!-- Top Progress Header -->
+    <div class="bg-white border-b border-slate-200 px-4 py-3">
+      <div class="max-w-3xl mx-auto flex items-center gap-3">
+        <button onclick="closeExerciseModal()" class="w-11 h-11 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-lg flex items-center justify-center transition" title="Training beenden">
+          ✕
+        </button>
+        <div class="flex-1 h-3.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="modalProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <span id="modalProgressText" class="text-xs sm:text-sm font-extrabold text-slate-600 min-w-[46px] text-right">1 / 4</span>
+      </div>
+    </div>
+
+    <!-- Center Task Card -->
+    <div class="flex-1 overflow-y-auto px-4 py-6">
+      <div class="max-w-3xl mx-auto space-y-5">
+        <!-- Module & Type Tags -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="modalModuleTag" class="px-3 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">
+            Kapitel 1 · Modul 1.1
+          </span>
+          <span id="modalTypeTag" class="px-3 py-1 rounded-xl bg-slate-200/70 text-slate-700 text-xs font-bold">
+            Lückentext
+          </span>
+        </div>
+
+        <!-- Question Container -->
+        <div class="bg-white rounded-3xl p-5 sm:p-7 border border-slate-200 shadow-xs space-y-5 animate-pop">
+          <div>
+            <p id="modalInstruction" class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-700 mb-1.5">Aufgabe</p>
+            <h3 id="modalPrompt" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-snug"></h3>
+          </div>
+
+          <!-- Interactive Workspace -->
+          <div id="modalWorkspace" class="pt-1"></div>
+
+          <!-- Utility Row: Tipp / Merksatz + Aufgabe melden -->
+          <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="toggleTaskHint()" class="py-2 px-3.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold flex items-center gap-1.5 transition">
+              <span>💡</span>
+              <span>Tipp / Merksatz</span>
+            </button>
+            <button onclick="toggleFlagBox()" class="py-2 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center gap-1.5 transition">
+              <span>🚩</span>
+              <span>Aufgabe melden</span>
+            </button>
+          </div>
+
+          <!-- Hint Drawer -->
+          <div id="modalHintDrawer" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 leading-relaxed"></div>
+
+          <!-- Flag / Report Drawer -->
+          <div id="modalFlagDrawer" class="hidden p-4 rounded-2xl bg-slate-100 border border-slate-300 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-800">Unklare Aufgabe oder Fehler an den Admin melden:</div>
+            <input id="flagNoteInput" type="text" placeholder="Kurzer Hinweis (z. B. ‚Zwei Lösungen möglich‘ oder ‚Tippfehler‘)" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500" />
+            <div class="flex justify-end gap-2">
+              <button onclick="toggleFlagBox()" class="py-1.5 px-3 rounded-lg text-xs font-bold text-slate-600">Abbrechen</button>
+              <button onclick="submitTaskFlag()" class="py-1.5 px-4 rounded-lg bg-rose-600 text-white text-xs font-extrabold">Meldung speichern</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Feedback & Action Bar -->
+    <div id="modalFooter" class="bg-white border-t border-slate-200 px-4 py-4 transition-colors">
+      <div class="max-w-3xl mx-auto flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+        <div id="modalFeedbackArea" class="hidden flex-1 space-y-1">
+          <div id="modalFeedbackTitle" class="font-extrabold text-base"></div>
+          <p id="modalFeedbackBody" class="text-xs sm:text-sm leading-relaxed"></p>
+        </div>
+
+        <div class="flex items-center gap-3 sm:ml-auto">
+          <button id="btnCheckAnswer" onclick="checkModalAnswer()" class="btn-3d w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-emerald-600 text-white font-extrabold text-sm sm:text-base shadow-[0_4px_0_0_#065f46]">
+            Prüfen
+          </button>
+          <button id="btnNextTask" onclick="nextModalTask()" class="hidden btn-3d w-full sm:w-auto py-3.5 px-8 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm sm:text-base shadow-[0_4px_0_0_#3730a3]">
+            Weiter →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBanner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 animate-pop">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">Gespeichert</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CURRICULUM DATA (KLASSE 7: ideen deutsch 7 · KLASSE 6: Basiswissen)
+    // =========================================================================
+    const CURRICULUM = {
+      '7': {
+        title: 'Lehrplan Klasse 7 · ideen deutsch 7',
+        subtitle: 'Schroedel / Westermann · Rechtschreibung, Grammatik, Sätze & Textsorten',
+        chapters: [
+          {
+            id: 'k7_c1',
+            title: 'Kapitel 1: Rechtschreibung & Zeichensetzung (S. 160–185)',
+            badge: 'Rechtschreibung',
+            color: 'emerald',
+            modules: [
+              {
+                id: 'k7_m1_1',
+                code: '1.1',
+                title: 'Getrennt- und Zusammenschreibung',
+                desc: 'Verb+Verb, Substantiv+Verb, Adjektiv+Verb & Partikel+Verb (S. 167–175)',
+                icon: '✍️',
+                tasks: [
+                  {
+                    id: 't_k7_11_1',
+                    type: 'choice',
+                    rule: 'Verb + Verb: Verbindung mit „bleiben“ und „lassen“',
+                    instruction: 'Wähle die richtige Schreibung im übertragenden Sinne:',
+                    prompt: 'Wegen des starken Schneefalls ist der Zug auf freier Strecke ___.',
+                    options: ['stehen geblieben', 'stehengeblieben', 'Stehen geblieben'],
+                    answer: 'stehen geblieben',
+                    hint: 'Verbindungen mit „bleiben“ und „lassen“ schreibt man nach der amtlichen Regelung getrennt, wenn beide Verben ihre eigene Bedeutung behalten (stehen + bleiben).',
+                    explanation: '„stehen geblieben“ wird getrennt geschrieben, weil „stehen“ und „bleiben“ als eigenständige Vorgänge verstanden werden.'
+                  },
+                  {
+                    id: 't_k7_11_2',
+                    type: 'choice',
+                    rule: 'Substantiv + Verb: Verblasstes Substantiv',
+                    instruction: 'Wie schreibt man die Verbindung aus Substantiv und Verb?',
+                    prompt: 'Unsere Klasse wird am Freitag an dem Vorlesewettbewerb ___.',
+                    options: ['Teil nehmen', 'teilnehmen', 'teil nehmen'],
+                    answer: 'teilnehmen',
+                    hint: 'Das ursprüngliche Nomen „Teil“ ist hier verblasst und hat seine Selbstständigkeit verloren.',
+                    explanation: '„teilnehmen“ schreibt man klein und zusammen (ebenso: stattfinden, standhalten, preisgeben).'
+                  },
+                  {
+                    id: 't_k7_11_3',
+                    type: 'choice',
+                    rule: 'Adjektiv + Verb: Neue Gesamtbedeutung',
+                    instruction: 'Wähle die passende Schreibung für die übertragene Bedeutung:',
+                    prompt: 'Die Lehrerin musste den Schüler vor der ganzen Klasse ___.',
+                    options: ['bloßstellen', 'bloß stellen', 'Blosstellen'],
+                    answer: 'bloßstellen',
+                    hint: 'Hier wird niemand körperlich „bloß“ hingestellt, sondern es entsteht die neue Bedeutung „jemanden blamieren“.',
+                    explanation: 'Ergibt die Verbindung aus Adjektiv und Verb eine neue Gesamtbedeutung („blamieren“), schreibt man sie zusammen: „bloßstellen“.'
+                  },
+                  {
+                    id: 't_k7_11_4',
+                    type: 'detective',
+                    rule: 'Partikel + Verb (trennbare Verben)',
+                    instruction: 'Tippe auf das falsch geschriebene Wort im Satz:',
+                    prompt: 'Finde den Fehler in der Getrennt- und Zusammenschreibung:',
+                    words: ['Morgen', 'früh', 'wollen', 'wir', 'pünktlich', 'um', 'acht', 'Uhr', 'zurück', 'kehren.'],
+                    errorIndex: 8,
+                    correction: 'zurückkehren',
+                    hint: 'Partikeln wie „zurück-“, „hin-“, „her-“ oder „vorbei-“ bilden mit dem Infinitiv ein Wort.',
+                    explanation: 'Im Infinitiv wird „zurückkehren“ zusammengeschrieben (nur bei gebeugter Form im Hauptsatz getrennt: Wir kehren zurück).'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m1_2',
+                code: '1.2',
+                title: 'Kommasetzung: Relativ-, dass- & Infinitivsätze',
+                desc: 'Nebensätze, Infinitivgruppen mit um/ohne/anstatt ... zu & Appositionen (S. 177–182)',
+                icon: '✒️',
+                tasks: [
+                  {
+                    id: 't_k7_12_1',
+                    type: 'comma',
+                    rule: 'Komma bei Infinitivgruppen mit „um ... zu“',
+                    instruction: 'Tippe auf die Lücke zwischen den Wörtern, wo ein Komma stehen muss:',
+                    prompt: 'Setze das Pflichtkomma bei der Infinitivgruppe:',
+                    words: ['Lukas', 'lernt', 'jeden', 'Nachmittag', 'Vokabeln', 'um', 'seine', 'Deutschnote', 'zu', 'verbessern.'],
+                    correctIndices: [4],
+                    hint: 'Infinitivgruppen, die mit „um“, „ohne“, „statt“, „anstatt“, „außer“ oder „als“ eingeleitet werden, müssen immer durch ein Komma abgetrennt werden.',
+                    explanation: 'Vor „um ... zu“ steht immer ein Komma: „... Vokabeln, um seine Deutschnote zu verbessern.“'
+                  },
+                  {
+                    id: 't_k7_12_2',
+                    type: 'comma',
+                    rule: 'Eingeschobener Relativsatz (Attributsatz)',
+                    instruction: 'Schließe den eingeschobenen Relativsatz mit zwei Kommas ein:',
+                    prompt: 'Setze beide Kommas im Satzgefüge:',
+                    words: ['Das', 'Buch', 'das', 'mir', 'mein', 'Onkel', 'geschenkt', 'hat', 'ist', 'sehr', 'spannend.'],
+                    correctIndices: [1, 7],
+                    hint: 'Wo beginnt der Relativsatz („das mir mein Onkel geschenkt hat“) und wo endet er vor dem Verb des Hauptsatzes („ist“)?',
+                    explanation: 'Eingeschobene Relativsätze werden vorne und hinten durch ein Komma vom Hauptsatz getrennt.'
+                  },
+                  {
+                    id: 't_k7_12_3',
+                    type: 'comma',
+                    rule: 'Komma bei nachgestellter Apposition',
+                    instruction: 'Setze die Kommas vor und nach der Apposition (Beisatz):',
+                    prompt: 'Gliedere den Satz richtig:',
+                    words: ['Johann', 'Wolfgang', 'von', 'Goethe', 'der', 'Dichter', 'des', 'Erlkönigs', 'lebte', 'lange', 'in', 'Weimar.'],
+                    correctIndices: [3, 7],
+                    hint: '„der Dichter des Erlkönigs“ ist ein erklärender Einschub (Apposition) im selben Kasus wie das Bezugswort.',
+                    explanation: 'Appositionen werden durch paarige Kommas eingeschlossen: „... Goethe, der Dichter des Erlkönigs, lebte ...“'
+                  },
+                  {
+                    id: 't_k7_12_4',
+                    type: 'choice',
+                    rule: 'Komma bei Verweiswort + Infinitivgruppe',
+                    instruction: 'Wähle die korrekt interpunktierte Variante:',
+                    prompt: 'Welcher Satz ist nach den Regeln der Zeichensetzung richtig?',
+                    options: [
+                      'Ich freue mich darauf, dich bald wiederzusehen.',
+                      'Ich freue mich darauf dich bald wiederzusehen.',
+                      'Ich freue mich, darauf dich bald wiederzusehen.'
+                    ],
+                    answer: 'Ich freue mich darauf, dich bald wiederzusehen.',
+                    hint: 'Das Pronominaladverb „darauf“ kündigt die folgende Infinitivgruppe als Verweiswort an.',
+                    explanation: 'Hängt eine Infinitivgruppe von einem Verweiswort („darauf“, „daran“) ab, ist das Komma vor der Infinitivgruppe Pflicht.'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m1_3',
+                code: '1.3',
+                title: 'Groß-/Kleinschreibung, Fremdwörter & Apostrophe',
+                desc: 'Substantivierungen, Fremdwortschreibung & Apostroph-Regeln (S. 162–166, 183)',
+                icon: '🔠',
+                tasks: [
+                  {
+                    id: 't_k7_13_1',
+                    type: 'choice',
+                    rule: 'Substantivierung von Adjektiven nach Indefinitpronomen',
+                    instruction: 'Wähle die richtige Schreibweise:',
+                    prompt: 'In den Sommerferien haben wir viel ___ erlebt.',
+                    options: ['Aufregendes', 'aufregendes', 'Aufregende'],
+                    answer: 'Aufregendes',
+                    hint: 'Nach Signalwörtern wie „viel“, „wenig“, „etwas“, „nichts“ oder „alles“ schreibt man Adjektive groß.',
+                    explanation: 'Nach „viel“ wird das Adjektiv substantiviert und deshalb großgeschrieben: „viel Aufregendes“.'
+                  },
+                  {
+                    id: 't_k7_13_2',
+                    type: 'choice',
+                    rule: 'Apostroph beim Genitiv von Eigennamen',
+                    instruction: 'Wann steht bei Namen auf -s, -ß, -x oder -z ein Apostroph?',
+                    prompt: 'Wähle die orthografisch korrekte Form:',
+                    options: ['Max’ neuer Rucksack', 'Maxs neuer Rucksack', 'Max’s neuer Rucksack'],
+                    answer: 'Max’ neuer Rucksack',
+                    hint: 'Endet ein Eigenname auf -s, -ß, -x oder -z, ersetzt der Apostroph das Genitiv-s.',
+                    explanation: 'Bei Namen auf -x („Max“) steht im Genitiv ein Apostroph ohne weiteres s: „Max’ neuer Rucksack“.'
+                  },
+                  {
+                    id: 't_k7_13_3',
+                    type: 'detective',
+                    rule: 'Fremdwörter richtig schreiben',
+                    instruction: 'Tippe auf das falsch geschriebene Fremdwort:',
+                    prompt: 'Welches Wort enthält einen Rechtschreibfehler?',
+                    words: ['Für', 'das', 'Schulprojekt', 'recherchieren', 'wir', 'im', 'Internet', 'und', 'erstellen', 'eine', 'Präsensatzion.'],
+                    errorIndex: 10,
+                    correction: 'Präsentation',
+                    hint: 'Denke an das Verb „präsentieren“ und die typische Fremdwort-Endung -tion.',
+                    explanation: 'Richtig schreibt man „Präsentation“ (abgeleitet von „präsentieren“ mit -t- und -tion).'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'k7_c2',
+            title: 'Kapitel 2: Wortarten, Passiv & Modi des Verbs (S. 186–209)',
+            badge: 'Grammatik',
+            color: 'indigo',
+            modules: [
+              {
+                id: 'k7_m2_1',
+                code: '2.1',
+                title: 'Modi: Indikativ, Konjunktiv I & Konjunktiv II',
+                desc: 'Indirekte Rede (Redewiedergabe) & irreale Wunsch-/Bedingungssätze (S. 198–205)',
+                icon: '💬',
+                tasks: [
+                  {
+                    id: 't_k7_21_1',
+                    type: 'choice',
+                    rule: 'Konjunktiv I in der indirekten Rede',
+                    instruction: 'Setze die Aussage in die indirekte Rede (Konjunktiv I):',
+                    prompt: 'Direkt: Tim sagt: „Ich habe keine Zeit.“ → Indirekt: Tim sagt, er ___ keine Zeit.',
+                    options: ['habe', 'hätte', 'hat'],
+                    answer: 'habe',
+                    hint: 'Der Konjunktiv I wird vom Verbstamm + -e gebildet (er hab-e) und unterscheidet sich hier eindeutig vom Indikativ (er hat).',
+                    explanation: 'Da „er habe“ eindeutig als Konjunktiv I erkennbar ist, wird die Ersatzform „hätte“ hier nicht benötigt.'
+                  },
+                  {
+                    id: 't_k7_21_2',
+                    type: 'choice',
+                    rule: 'Ersatzregel: Konjunktiv II statt Konjunktiv I',
+                    instruction: 'Wähle die richtige Form für den Plural in der indirekten Rede:',
+                    prompt: 'Die Schüler berichten, sie ___ den Text schon zweimal gelesen.',
+                    options: ['hätten', 'haben', 'habt'],
+                    answer: 'hätten',
+                    hint: 'Der Konjunktiv I („sie haben“) stimmt mit dem Indikativ („sie haben“) überein – deshalb greift die Ersatzregel!',
+                    explanation: 'Weil „sie haben“ nicht vom Indikativ unterscheidbar ist, weicht man auf den Konjunktiv II („sie hätten“) aus.'
+                  },
+                  {
+                    id: 't_k7_21_3',
+                    type: 'builder',
+                    rule: 'Konjunktiv II im irrealen Bedingungssatz',
+                    instruction: 'Bilde einen korrekten irrealen Bedingungssatz (mit Verb-Endstellung nach „wenn“):',
+                    prompt: 'Setze die Wortbausteine zusammen:',
+                    tiles: ['Wenn', 'ich', 'mehr', 'Zeit', 'hätte,', 'würde', 'ich', 'mehr', 'lesen.', 'habe'],
+                    answer: 'Wenn ich mehr Zeit hätte, würde ich mehr lesen.',
+                    hint: 'Im Nebensatz mit „wenn“ steht der Konjunktiv II („hätte“) am Ende; im Hauptsatz folgt danach sofort das finite Verb („würde“).',
+                    explanation: 'Korrekter Satzbau: „Wenn ich mehr Zeit hätte, würde ich mehr lesen.“'
+                  },
+                  {
+                    id: 't_k7_21_4',
+                    type: 'choice',
+                    rule: 'Konjunktiv I von „sein“',
+                    instruction: 'Ergänze die passende Konjunktiv-I-Form in der indirekten Rede:',
+                    prompt: 'Die Zeugin erklärte, der Fahrer ___ viel zu schnell unterwegs gewesen.',
+                    options: ['sei', 'ist', 'wäre'],
+                    answer: 'sei',
+                    hint: 'Das Verb „sein“ bildet im Konjunktiv I der 3. Person Singular eine ganz eigene, eindeutige Form.',
+                    explanation: '„er/sie/es sei“ ist die eindeutige Form des Konjunktivs I von „sein“.'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m2_2',
+                code: '2.2',
+                title: 'Vorgangs- und Zustandspassiv',
+                desc: 'Handlungsverlauf (werden) vs. Ergebnis (sein) & Zeitformen (S. 195–197)',
+                icon: '⚙️',
+                tasks: [
+                  {
+                    id: 't_k7_22_1',
+                    type: 'choice',
+                    rule: 'Vorgangs- vs. Zustandspassiv unterscheiden',
+                    instruction: 'Bestimme die Passivform im folgenden Satz:',
+                    prompt: '„Das Fenster ist seit einer Stunde geöffnet.“ – Um welche Form handelt es sich?',
+                    options: [
+                      'Zustandspassiv (sein + Partizip II)',
+                      'Vorgangspassiv (werden + Partizip II)',
+                      'Aktiv Perfekt'
+                    ],
+                    answer: 'Zustandspassiv (sein + Partizip II)',
+                    hint: 'Achte auf das Hilfsverb: Beschreibt es das Ergebnis einer bereits abgeschlossenen Handlung?',
+                    explanation: '„ist geöffnet“ (Form von „sein“ + Partizip II) beschreibt den Zustand nach der Handlung → Zustandspassiv.'
+                  },
+                  {
+                    id: 't_k7_22_2',
+                    type: 'builder',
+                    rule: 'Aktiv in Vorgangspassiv umformen (Präteritum)',
+                    instruction: 'Forme den Aktivsatz ins Vorgangspassiv Präteritum um: „Die Feuerwehr löschte den Brand.“',
+                    prompt: 'Baue den Passivsatz:',
+                    tiles: ['Der', 'Brand', 'wurde', 'von', 'der', 'Feuerwehr', 'gelöscht.', 'worden', 'ist'],
+                    answer: 'Der Brand wurde von der Feuerwehr gelöscht.',
+                    hint: 'Das Akkusativobjekt („den Brand“) wird zum Subjekt („Der Brand“); „löschte“ (Präteritum) wird zu „wurde ... gelöscht“.',
+                    explanation: 'Vorgangspassiv Präteritum = „wurde + Partizip II“: „Der Brand wurde von der Feuerwehr gelöscht.“'
+                  },
+                  {
+                    id: 't_k7_22_3',
+                    type: 'choice',
+                    rule: 'Vorgangspassiv Perfekt bilden',
+                    instruction: 'Welche Passivform steht im Perfekt?',
+                    prompt: 'Die Klassenarbeit ___ gestern vom Lehrer ___.',
+                    options: [
+                      'ist ... korrigiert worden',
+                      'ist ... korrigiert geworden',
+                      'wurde ... korrigiert'
+                    ],
+                    answer: 'ist ... korrigiert worden',
+                    hint: 'Im Passiv Perfekt nutzt man das Partizip „worden“ (ohne die Vorsilbe ge-!).',
+                    explanation: 'Das Vorgangspassiv Perfekt lautet „ist + Partizip II + worden“.'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m2_3',
+                code: '2.3',
+                title: 'Adjektive, Adverbien & Pronomen',
+                desc: 'Wortarten sicher abgrenzen und Relativ-/Demonstrativpronomen wählen (S. 187–192)',
+                icon: '🏷️',
+                tasks: [
+                  {
+                    id: 't_k7_23_1',
+                    type: 'choice',
+                    rule: 'Adjektiv vs. Adverb unterscheiden',
+                    instruction: 'Welche Wortart ist das markierte Wort?',
+                    prompt: '„Morgen schreiben wir einen schwierigen Test.“ – Was ist „Morgen“ hier?',
+                    options: ['Temporaladverb (nicht deklinierbar)', 'Adjektiv (deklinierbar)', 'Präposition'],
+                    answer: 'Temporaladverb (nicht deklinierbar)',
+                    hint: 'Kann man das Wort „morgen“ steigern oder vor ein Nomen setzen (ein *morgener Test)?',
+                    explanation: 'Adverbien wie „morgen“, „dort“ oder „sehr“ sind unveränderlich (nicht deklinierbar). „schwierigen“ hingegen ist ein Adjektiv.'
+                  },
+                  {
+                    id: 't_k7_23_2',
+                    type: 'choice',
+                    rule: 'Relativpronomen im Genitiv',
+                    instruction: 'Ergänze das passende Relativpronomen:',
+                    prompt: 'Die Autorin, ___ neues Jugendbuch wir im Unterricht lesen, besucht unsere Schule.',
+                    options: ['deren', 'dessen', 'der'],
+                    answer: 'deren',
+                    hint: 'Das Bezugswort ist „Die Autorin“ (Femininum Singular), und gefragt wird nach dem Besitz („wessen Buch?“ → Genitiv).',
+                    explanation: 'Für Femininum Singular im Genitiv lautet das Relativpronomen „deren“ (bei Maskulinum/Neutrum „dessen“).'
+                  },
+                  {
+                    id: 't_k7_23_3',
+                    type: 'choice',
+                    rule: 'Demonstrativpronomen im Dativ Plural',
+                    instruction: 'Wähle das korrekte Pronomen:',
+                    prompt: 'Kennst du die neuen Schüler? – Ja, mit ___ habe ich schon gesprochen.',
+                    options: ['denen', 'den', 'dessen'],
+                    answer: 'denen',
+                    hint: 'Die Präposition „mit“ verlangt den Dativ Plural.',
+                    explanation: 'Als Demonstrativpronomen im Dativ Plural verwendet man „denen“ (nicht den Artikel „den“).'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'k7_c3',
+            title: 'Kapitel 3: Sätze: Adverbial-, Attribut- & Inhaltssätze (S. 210–231)',
+            badge: 'Satzbau',
+            color: 'amber',
+            modules: [
+              {
+                id: 'k7_m3_1',
+                code: '3.1',
+                title: 'Adverbialsätze erkennen & verwenden',
+                desc: 'Temporal-, Kausal-, Konzessiv-, Konditional-, Final- & Modalsätze (S. 214–219)',
+                icon: '🧩',
+                tasks: [
+                  {
+                    id: 't_k7_31_1',
+                    type: 'choice',
+                    rule: 'Konzessivsatz (Einräumung / Gegengrund)',
+                    instruction: 'Bestimme die Art des Adverbialsatzes:',
+                    prompt: '„Obwohl es in Strömen regnete, fand das Fußballturnier statt.“ – Welche Nebensatzart liegt vor?',
+                    options: [
+                      'Konzessivsatz (Gegengrund)',
+                      'Kausalsatz (Grund)',
+                      'Finalsatz (Zweck / Absicht)'
+                    ],
+                    answer: 'Konzessivsatz (Gegengrund)',
+                    hint: 'Die Konjunktion „obwohl“ nennt eine Bedingung, trotz derer etwas geschieht.',
+                    explanation: 'Nebensätze mit „obwohl“ oder „obgleich“ nennt man Konzessivsätze (Einräumungssätze).'
+                  },
+                  {
+                    id: 't_k7_31_2',
+                    type: 'choice',
+                    rule: 'Finalsatz vs. Kausalsatz',
+                    instruction: 'Welche Konjunktion leitet einen Finalsatz (Zweck/Absicht) ein?',
+                    prompt: 'Jonas stellt seinen Wecker auf 6 Uhr, ___ er den ersten Bus nicht verpasst.',
+                    options: ['damit', 'weil', 'obwohl'],
+                    answer: 'damit',
+                    hint: 'Frage: „Wozu / Mit welcher Absicht stellt Jonas den Wecker?“',
+                    explanation: '„damit“ leitet einen Finalsatz ein, der ein Ziel oder eine Absicht ausdrückt.'
+                  },
+                  {
+                    id: 't_k7_31_3',
+                    type: 'builder',
+                    rule: 'Temporalsatz mit „nachdem“ (Vorzeitigkeit)',
+                    instruction: 'Verbinde die Sätze sinnvoll mit „nachdem“:',
+                    prompt: 'Setze die Wortbausteine in die richtige Reihenfolge:',
+                    tiles: ['Nachdem', 'wir', 'den', 'Text', 'gelesen', 'hatten,', 'begannen', 'wir', 'mit', 'der', 'Analyse.', 'haben'],
+                    answer: 'Nachdem wir den Text gelesen hatten, begannen wir mit der Analyse.',
+                    hint: 'Steht der Hauptsatz im Präteritum („begannen“), verlangt „nachdem“ im Nebensatz das Plusquamperfekt („gelesen hatten“).',
+                    explanation: 'Vorzeitigkeit in der Vergangenheit: „Nachdem wir den Text gelesen hatten, begannen wir ...“'
+                  },
+                  {
+                    id: 't_k7_31_4',
+                    type: 'choice',
+                    rule: 'Modalsatz (Art und Weise / Mittel)',
+                    instruction: 'Bestimme die Nebensatzart:',
+                    prompt: '„Man verbessert seinen Ausdruck, indem man regelmäßig Bücher liest.“',
+                    options: [
+                      'Modalsatz (Mittel / Art und Weise)',
+                      'Konditionalsatz (Bedingung)',
+                      'Lokalsatz (Ort)'
+                    ],
+                    answer: 'Modalsatz (Mittel / Art und Weise)',
+                    hint: 'Frage: „Wie / Wodurch verbessert man seinen Ausdruck?“',
+                    explanation: 'Nebensätze mit „indem“ oder „dadurch dass“ sind Modalsätze.'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m3_2',
+                code: '3.2',
+                title: 'Attributsätze & Appositionen',
+                desc: 'Attribute erweitern, in Attributsätze umformen & Kommas setzen (S. 220–222)',
+                icon: '🔗',
+                tasks: [
+                  {
+                    id: 't_k7_32_1',
+                    type: 'choice',
+                    rule: 'Vom Attribut zum Attributsatz',
+                    instruction: 'Forme das unterstrichene Partizipialattribut in einen Attributsatz (Relativsatz) um:',
+                    prompt: '„Der laut bellende Hund erschreckte den Briefträger.“',
+                    options: [
+                      'Der Hund, der laut bellte, erschreckte den Briefträger.',
+                      'Der Hund, weil er laut bellte, erschreckte den Briefträger.',
+                      'Der Hund, dass er laut bellte, erschreckte den Briefträger.'
+                    ],
+                    answer: 'Der Hund, der laut bellte, erschreckte den Briefträger.',
+                    hint: 'Ein Attributsatz beschreibt ein Nomen näher und wird meist durch ein Relativpronomen („der/die/das“) eingeleitet.',
+                    explanation: 'Aus „der laut bellende Hund“ wird der Relativsatz „Der Hund, der laut bellte, ...“.'
+                  },
+                  {
+                    id: 't_k7_32_2',
+                    type: 'choice',
+                    rule: 'Präpositionalattribut erkennen',
+                    instruction: 'Welches Satzglied bzw. Attribut liegt hier vor?',
+                    prompt: '„Die Hoffnung auf gutes Wetter erfüllte sich nicht.“ – Was ist „auf gutes Wetter“?',
+                    options: [
+                      'Präpositionalattribut zum Nomen „Hoffnung“',
+                      'Adverbiale Bestimmung des Ortes',
+                      'Dativobjekt'
+                    ],
+                    answer: 'Präpositionalattribut zum Nomen „Hoffnung“',
+                    hint: 'Mach die Umstellprobe: „Auf gutes Wetter“ lässt sich nicht allein an den Satzanfang stellen, sondern nur zusammen mit „Die Hoffnung“.',
+                    explanation: 'Da „auf gutes Wetter“ fest am Nomen „Hoffnung“ hängt (Welche Hoffnung?), ist es ein Präpositionalattribut.'
+                  },
+                  {
+                    id: 't_k7_32_3',
+                    type: 'comma',
+                    rule: 'Kommasetzung beim Attributsatz',
+                    instruction: 'Setze die Kommas um den eingeschobenen Attributsatz:',
+                    prompt: 'Tippe auf die richtigen Lücken:',
+                    words: ['Die', 'Ballade', 'deren', 'Inhalt', 'wir', 'zusammenfassen', 'stammt', 'von', 'Theodor', 'Fontane.'],
+                    correctIndices: [1, 5],
+                    hint: 'Der Attributsatz beginnt mit dem Relativpronomen „deren“ und endet nach seinem gebeugten Verb „zusammenfassen“.',
+                    explanation: '„Die Ballade, deren Inhalt wir zusammenfassen, stammt von Theodor Fontane.“'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m3_3',
+                code: '3.3',
+                title: 'Inhaltssätze & Satzbau überarbeiten',
+                desc: 'Subjekt- und Objektsätze (dass / ob / W-Wörter) & Satzanfänge variieren (S. 223–228)',
+                icon: '🏗️',
+                tasks: [
+                  {
+                    id: 't_k7_33_1',
+                    type: 'choice',
+                    rule: 'Inhaltssätze (Subjekt- vs. Objektsatz)',
+                    instruction: 'Welche Satzgliedfunktion übernimmt der „dass“-Satz hier?',
+                    prompt: '„Ich hoffe, dass unser Team das Finale gewinnt.“ (Frage: Was hoffe ich?)',
+                    options: [
+                      'Objektsatz (ersetzt das Akkusativobjekt)',
+                      'Subjektsatz (ersetzt das Subjekt)',
+                      'Kausalsatz'
+                    ],
+                    answer: 'Objektsatz (ersetzt das Akkusativobjekt)',
+                    hint: 'Ersetze den Nebensatz durch ein Pronomen: „Ich hoffe es / das (Akkusativ).“',
+                    explanation: 'Da man mit „Wen oder was hoffe ich?“ fragt, ersetzt der Inhaltssatz das Akkusativobjekt → Objektsatz.'
+                  },
+                  {
+                    id: 't_k7_33_2',
+                    type: 'choice',
+                    rule: 'Subjektsatz erkennen',
+                    instruction: 'Bestimme die Funktion des Inhaltssatzes:',
+                    prompt: '„Dass du mir sofort geholfen hast, freut mich sehr.“ (Frage: Wer oder was freut mich?)',
+                    options: [
+                      'Subjektsatz',
+                      'Objektsatz',
+                      'Attributsatz'
+                    ],
+                    answer: 'Subjektsatz',
+                    hint: 'Ersetze den Nebensatz durch „Das“: „Das freut mich sehr.“',
+                    explanation: 'Auf die Frage „Wer oder was freut mich?“ antwortet der gesamte Nebensatz → Subjektsatz.'
+                  },
+                  {
+                    id: 't_k7_33_3',
+                    type: 'builder',
+                    rule: 'Satzanfänge abwechslungsreich gestalten',
+                    instruction: 'Vermeide „Und dann...“: Stelle das Adverbiale an den Satzanfang (Inversion beachten!):',
+                    prompt: 'Baue den stilistisch verbesserten Satz:',
+                    tiles: ['Trotz', 'der', 'großen', 'Gefahr', 'steuerte', 'John', 'Maynard', 'das', 'Schiff', 'ans', 'Ufer.'],
+                    answer: 'Trotz der großen Gefahr steuerte John Maynard das Schiff ans Ufer.',
+                    hint: 'Wenn ein Adverbiale auf Position 1 steht, muss das gebeugte Verb („steuerte“) direkt auf Position 2 folgen.',
+                    explanation: 'Verb-Zweitstellung im Aussagesatz: „Trotz der großen Gefahr steuerte John Maynard das Schiff ans Ufer.“'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'k7_c4',
+            title: 'Kapitel 4: Textsorten, Literatur & Wortkunde (S. 10–159, 232–243)',
+            badge: 'Text & Stil',
+            color: 'violet',
+            modules: [
+              {
+                id: 'k7_m4_1',
+                code: '4.1',
+                title: 'Inhaltsangabe, Kalendergeschichten & Balladen',
+                desc: 'Basissatz, Präsens-Pflicht, Sachlichkeit & indirekte Rede (S. 50–65, 86–103)',
+                icon: '📜',
+                tasks: [
+                  {
+                    id: 't_k7_41_1',
+                    type: 'detective',
+                    rule: 'Zeitform in der Inhaltsangabe (Präsens-Pflicht)',
+                    instruction: 'Tippe auf das Wort, das gegen die Tempus-Regel der Inhaltsangabe verstößt:',
+                    prompt: 'Finde den Zeitfehler in diesem Auszug einer Inhaltsangabe:',
+                    words: ['In', 'der', 'Kalendergeschichte', '„Das', 'seltsame', 'Rezept“', 'sucht', 'ein', 'armer', 'Mann', 'Hilfe', 'und', 'ging', 'zum', 'Arzt.'],
+                    errorIndex: 12,
+                    correction: 'geht',
+                    hint: 'Eine Inhaltsangabe wird konsequent im Präsens (Gegenwart) verfasst – auch wenn der Originaltext im Präteritum steht.',
+                    explanation: '„ging“ ist Präteritum. In der Inhaltsangabe muss es im Präsens „geht“ heißen.'
+                  },
+                  {
+                    id: 't_k7_41_2',
+                    type: 'choice',
+                    rule: 'Der Basissatz einer Inhaltsangabe',
+                    instruction: 'Welche Informationen gehören zwingend in den Einleitungssatz (Basissatz)?',
+                    prompt: 'Wähle die vollständige Checkliste für den Basissatz:',
+                    options: [
+                      'Textsorte, Titel, Autor, Erscheinungsjahr (falls bekannt) und Kernthema',
+                      'Eigene Meinung, Spannungshöhepunkt und Moral der Geschichte',
+                      'Alle wörtlichen Zitate der Hauptfiguren'
+                    ],
+                    answer: 'Textsorte, Titel, Autor, Erscheinungsjahr (falls bekannt) und Kernthema',
+                    hint: 'Denke an die T-A-T-T-E-Formel: Textsorte, Autor, Titel, Thema, Erscheinungsjahr.',
+                    explanation: 'Der Basissatz nennt sachlich Textsorte, Autor, Titel und das zentrale Thema des Textes.'
+                  },
+                  {
+                    id: 't_k7_41_3',
+                    type: 'choice',
+                    rule: 'Merkmale einer Ballade',
+                    instruction: 'Warum nennt man die Ballade eine „Mischgattung“?',
+                    prompt: 'Welche drei literarischen Grundgattungen vereint die Ballade?',
+                    options: [
+                      'Epik (erzählend), Lyrik (Vers/Reim) und Dramatik (Dialoge/Spannung)',
+                      'Sachbuch, Zeitungsbericht und Lexikonartikel',
+                      'Märchen, Kochrezept und Tagebuch'
+                    ],
+                    answer: 'Epik (erzählend), Lyrik (Vers/Reim) und Dramatik (Dialoge/Spannung)',
+                    hint: 'Bekannte Beispiele aus deinem Buch: Goethes „Erlkönig“ oder Fontanes „John Maynard“.',
+                    explanation: 'Eine Ballade erzählt eine spannende Handlung (Epik), ist in Strophen und Reimen verfasst (Lyrik) und enthält oft wörtliche Rede/Dialoge (Dramatik).'
+                  },
+                  {
+                    id: 't_k7_41_4',
+                    type: 'choice',
+                    rule: 'Wiedergabe von Gesprächen in der Inhaltsangabe',
+                    instruction: 'Wie gibt man wörtliche Rede aus einer Ballade oder Kalendergeschichte wieder?',
+                    prompt: 'Original: Der Vater ruft: „Mein Sohn, was birgst du so bang dein Gesicht?“',
+                    options: [
+                      'Der Vater fragt seinen Sohn besorgt, warum er sein Gesicht so ängstlich verberge.',
+                      'Der Vater ruft: „Mein Sohn, was birgst du so bang dein Gesicht?“',
+                      'Der Vater fragte seinen Sohn, was er da mache.'
+                    ],
+                    answer: 'Der Vater fragt seinen Sohn besorgt, warum er sein Gesicht so ängstlich verberge.',
+                    hint: 'In der Inhaltsangabe vermeidet man wörtliche Rede und nutzt die indirekte Rede im Präsens / Konjunktiv I.',
+                    explanation: 'Wörtliche Rede wird in der Inhaltsangabe in indirekte Rede umgewandelt, und der Inhalt wird knapp zusammengefasst.'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m4_2',
+                code: '4.2',
+                title: 'Argumentieren & Stellungnahme',
+                desc: 'Aufbau eines Arguments: These – Begründung – Beispiel & Überzeugungskraft (S. 10–23)',
+                icon: '⚖️',
+                tasks: [
+                  {
+                    id: 't_k7_42_1',
+                    type: 'choice',
+                    rule: 'Die 3 Schritte einer vollständigen Argumentation',
+                    instruction: 'In welcher logischen Reihenfolge baut man ein Argument auf?',
+                    prompt: 'Wähle die richtige Struktur:',
+                    options: [
+                      '1. Behauptung (These) → 2. Begründung → 3. Beispiel / Beleg',
+                      '1. Beispiel → 2. Begrüßung → 3. Behauptung',
+                      '1. Gegenargument → 2. Schlusswort → 3. Frage'
+                    ],
+                    answer: '1. Behauptung (These) → 2. Begründung → 3. Beispiel / Beleg',
+                    hint: 'Zuerst sagst du, was du forderst (These), dann warum es sinnvoll ist (weil/denn), und belegst es konkret (zum Beispiel).',
+                    explanation: 'Ein überzeugendes Argument besteht immer aus Behauptung (These), Begründung und konkretem Beispiel.'
+                  },
+                  {
+                    id: 't_k7_42_2',
+                    type: 'choice',
+                    rule: 'Argumenttyp erkennen',
+                    instruction: 'Welcher Argumenttyp ist besonders überzeugend?',
+                    prompt: '„Laut einer Studie der Universität bewegen sich Schüler nach einer aktiven Pause im Unterricht nachweislich konzentrierter.“',
+                    options: [
+                      'Faktenargument (stützt sich auf belegbare Zahlen/Studien)',
+                      'Autoritätsargument (beruft sich auf eine Einzelperson)',
+                      'Gefühlsargument (appelliert an Mitleid)'
+                    ],
+                    answer: 'Faktenargument (stützt sich auf belegbare Zahlen/Studien)',
+                    hint: 'Der Hinweis auf eine wissenschaftliche Untersuchung liefert überprüfbare Tatsachen.',
+                    explanation: 'Belegbare Ergebnisse aus Studien oder Statistiken nennt man Faktenargumente.'
+                  },
+                  {
+                    id: 't_k7_42_3',
+                    type: 'builder',
+                    rule: 'Sprachliche Verknüpfung in der Stellungnahme',
+                    instruction: 'Formuliere eine sachliche Überleitung zum stärksten Argument:',
+                    prompt: 'Ordne die Satzbausteine:',
+                    tiles: ['Ein', 'besonders', 'wichtiges', 'Argument', 'für', 'späteren', 'Unterrichtsbeginn', 'ist', 'die', 'höhere', 'Konzentration.'],
+                    answer: 'Ein besonders wichtiges Argument für späteren Unterrichtsbeginn ist die höhere Konzentration.',
+                    hint: 'Beginne mit der Nomengruppe „Ein besonders wichtiges Argument ...“.',
+                    explanation: 'Sachliche Redemittel wie „Ein besonders wichtiges Argument für ... ist ...“ verleihen der Stellungnahme Struktur.'
+                  }
+                ]
+              },
+              {
+                id: 'k7_m4_3',
+                code: '4.3',
+                title: 'Kurzgeschichten, Sachtexte & Wortkunde',
+                desc: 'Merkmale von Kurzgeschichten, Figur charakterisieren & Sprachvarietäten (S. 66–75, 232–243)',
+                icon: '📚',
+                tasks: [
+                  {
+                    id: 't_k7_43_1',
+                    type: 'choice',
+                    rule: 'Merkmale einer Kurzgeschichte',
+                    instruction: 'Woran erkennt man eine klassische Kurzgeschichte?',
+                    prompt: 'Welches Merkmal ist typisch für Kurzgeschichten (z. B. Ilse Aichingers „Das Fenstertheater“)?',
+                    options: [
+                      'Unmittelbarer Einstieg (in medias res), Alltagssituation und offener Schluss',
+                      'Ausführliche Vorgeschichte über viele Jahre und glückliches Märchenende',
+                      'Strenges Reimschema und Aufteilung in fünf Theaterakte'
+                    ],
+                    answer: 'Unmittelbarer Einstieg (in medias res), Alltagssituation und offener Schluss',
+                    hint: 'Kurzgeschichten verzichten auf lange Einleitungen und lassen das Ende oft zum Nachdenken offen.',
+                    explanation: 'Typisch sind der unvermittelte Beginn, wenige Alltagsfiguren, ein Wendepunkt und ein offenes Ende.'
+                  },
+                  {
+                    id: 't_k7_43_2',
+                    type: 'choice',
+                    rule: 'Direkte vs. indirekte Charakterisierung',
+                    instruction: 'Wie erschließt man Charaktereigenschaften indirekt?',
+                    prompt: 'Woran erkennt man die inneren Eigenschaften einer literarischen Figur am besten?',
+                    options: [
+                      'An ihrem Verhalten, ihrer Sprache, ihren Gedanken und den Reaktionen anderer Figuren',
+                      'Ausschließlich an ihrer Körpergröße und Haarfarbe',
+                      'An der Seitenzahl des Buches'
+                    ],
+                    answer: 'An ihrem Verhalten, ihrer Sprache, ihren Gedanken und den Reaktionen anderer Figuren',
+                    hint: 'Man schließt vom Handeln der Figur auf ihre Charaktereigenschaften und belegt dies am Text.',
+                    explanation: 'Bei der indirekten Charakterisierung leitet man Eigenschaften aus Handlungen, Sprechweise und Gedanken der Figur ab.'
+                  },
+                  {
+                    id: 't_k7_43_3',
+                    type: 'choice',
+                    rule: 'Sprachvarietäten unterscheiden (S. 238–243)',
+                    instruction: 'Ordne den Satz der richtigen Sprachvarietät zu:',
+                    prompt: '„Der Patient klagt über eine akute Gastritis und wird stationär aufgenommen.“',
+                    options: [
+                      'Fachsprache (Medizin)',
+                      'Umgangssprache',
+                      'Regionaler Dialekt'
+                    ],
+                    answer: 'Fachsprache (Medizin)',
+                    hint: 'Begriffe wie „akute Gastritis“ und „stationär“ stammen aus einem bestimmten Berufsfeld.',
+                    explanation: 'Präzise Fachbegriffe aus Wissenschaft, Technik oder Medizin gehören zur Fachsprache.'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // =========================================================================
+      // KLASSE 6 (BASIS & LÜCKEN SCHLIESSEN)
+      // =========================================================================
+      '6': {
+        title: 'Basiswissen Klasse 6 · Lücken schließen',
+        subtitle: 'Wiederholung der Grundlagen aus Schülerbuch & Arbeitsheft Klasse 6',
+        chapters: [
+          {
+            id: 'k6_c1',
+            title: 'Kapitel 1: Rechtschreibung & Zeichensetzung (Kl. 6)',
+            badge: 'Basis Kl. 6',
+            color: 'emerald',
+            modules: [
+              {
+                id: 'k6_m1_1',
+                code: '6.1',
+                title: 'das oder dass? & s-Laute',
+                desc: 'Ersatzprobe (dieses/jenes/welches) und s, ss oder ß',
+                icon: '✍️',
+                tasks: [
+                  {
+                    id: 't_k6_11_1',
+                    type: 'choice',
+                    rule: 'das vs. dass (Ersatzprobe)',
+                    instruction: 'Wähle die richtige Form:',
+                    prompt: 'Ich glaube, ___ wir heute eine spannende Geschichte lesen.',
+                    options: ['dass', 'das'],
+                    answer: 'dass',
+                    hint: 'Kannst du „dieses“ oder „welches“ einsetzen? Nein!',
+                    explanation: 'Da die Ersatzprobe nicht funktioniert, steht hier die Konjunktion „dass“.'
+                  },
+                  {
+                    id: 't_k6_11_2',
+                    type: 'choice',
+                    rule: 'Relativpronomen das',
+                    instruction: 'Wähle die richtige Form:',
+                    prompt: 'Das Fahrrad, ___ im Hof steht, gehört meiner Schwester.',
+                    options: ['das', 'dass'],
+                    answer: 'das',
+                    hint: 'Probe: „Das Fahrrad, welches im Hof steht...“ funktioniert!',
+                    explanation: 'Weil man „welches“ einsetzen kann, handelt es sich um das Relativpronomen „das“.'
+                  },
+                  {
+                    id: 't_k6_11_3',
+                    type: 'choice',
+                    rule: 's-Laute: ss nach kurzem Vokal, ß nach langem Vokal',
+                    instruction: 'Entscheide zwischen ss und ß:',
+                    prompt: 'Auf der Stra___e lag nach dem Gewitter ein großer Ast.',
+                    options: ['ß', 'ss'],
+                    answer: 'ß',
+                    hint: 'Sprich „Straße“ laut: Das „a“ klingt lang!',
+                    explanation: 'Nach einem langen Vokal steht „ß“: „Straße“.'
+                  }
+                ]
+              },
+              {
+                id: 'k6_m1_2',
+                code: '6.2',
+                title: 'Verben und Adjektive substantivieren',
+                desc: 'Signalwörter: beim, zum, vom, ins, etwas, nichts, alles',
+                icon: '🔠',
+                tasks: [
+                  {
+                    id: 't_k6_12_1',
+                    type: 'choice',
+                    rule: 'Substantivierte Verben nach Präposition + Artikel',
+                    instruction: 'Wähle die richtige Groß- oder Kleinschreibung:',
+                    prompt: 'Beim ___ (schwimmen) sollte man nicht direkt vorher viel essen.',
+                    options: ['Schwimmen', 'schwimmen'],
+                    answer: 'Schwimmen',
+                    hint: '„Beim“ = bei + dem (versteckter Artikel!).',
+                    explanation: 'Durch den versteckten Artikel in „beim“ wird das Verb zum Nomen → „beim Schwimmen“.'
+                  },
+                  {
+                    id: 't_k6_12_2',
+                    type: 'choice',
+                    rule: 'Substantivierte Adjektive nach „nichts“',
+                    instruction: 'Wähle die richtige Schreibweise:',
+                    prompt: 'Der Arzt konnte zum Glück nichts ___ feststellen.',
+                    options: ['Schlimmes', 'schlimmes'],
+                    answer: 'Schlimmes',
+                    hint: '„nichts“ ist ein Signalwort für Großschreibung.',
+                    explanation: 'Nach „nichts“ schreibt man das Adjektiv groß: „nichts Schlimmes“.'
+                  },
+                  {
+                    id: 't_k6_12_3',
+                    type: 'detective',
+                    rule: 'Großschreibung nach „zum“',
+                    instruction: 'Tippe auf das falsch geschriebene Wort:',
+                    prompt: 'Finde den Rechtschreibfehler:',
+                    words: ['Zum', 'lernen', 'braucht', 'man', 'Ruhe', 'und', 'einen', 'aufgeräumten', 'Schreibtisch.'],
+                    errorIndex: 1,
+                    correction: 'Lernen',
+                    hint: '„Zum“ = zu + dem.',
+                    explanation: 'Nach „Zum“ wird „Lernen“ substantiviert und großgeschrieben.'
+                  }
+                ]
+              },
+              {
+                id: 'k6_m1_3',
+                code: '6.3',
+                title: 'Kommas in Satzreihe & Satzgefüge',
+                desc: 'Hauptsätze und Nebensätze sauber durch Kommas trennen',
+                icon: '✒️',
+                tasks: [
+                  {
+                    id: 't_k6_13_1',
+                    type: 'comma',
+                    rule: 'Komma vor der Konjunktion „weil“',
+                    instruction: 'Setze das Komma im Satzgefüge:',
+                    prompt: 'Tippe auf die richtige Lücke:',
+                    words: ['Mia', 'nimmt', 'ihren', 'Regenschirm', 'mit', 'weil', 'dunkle', 'Wolken', 'aufziehen.'],
+                    correctIndices: [4],
+                    hint: 'Vor unterordnenden Konjunktionen wie „weil“ steht immer ein Komma.',
+                    explanation: '„Mia nimmt ihren Regenschirm mit, weil dunkle Wolken aufziehen.“'
+                  },
+                  {
+                    id: 't_k6_13_2',
+                    type: 'comma',
+                    rule: 'Komma in der Satzreihe vor „aber“',
+                    instruction: 'Trenne die beiden Hauptsätze:',
+                    prompt: 'Tippe auf die richtige Lücke:',
+                    words: ['Wir', 'wollten', 'ins', 'Freibad', 'gehen', 'aber', 'das', 'Wasser', 'war', 'zu', 'kalt.'],
+                    correctIndices: [4],
+                    hint: 'Vor entgegensetzenden Konjunktionen („aber“, „doch“, „sondern“) steht ein Komma.',
+                    explanation: '„Wir wollten ins Freibad gehen, aber das Wasser war zu kalt.“'
+                  },
+                  {
+                    id: 't_k6_13_3',
+                    type: 'comma',
+                    rule: 'Komma bei Anreden',
+                    instruction: 'Setze das Komma nach der Anrede:',
+                    prompt: 'Tippe auf die richtige Lücke:',
+                    words: ['Paul', 'kannst', 'du', 'mir', 'bitte', 'dein', 'Deutschheft', 'leihen?'],
+                    correctIndices: [0],
+                    hint: 'Anreden am Satzanfang werden durch ein Komma vom restlichen Satz getrennt.',
+                    explanation: '„Paul, kannst du mir bitte dein Deutschheft leihen?“'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'k6_c2',
+            title: 'Kapitel 2: Wortarten, Tempus & Passiv (Kl. 6)',
+            badge: 'Grammatik Kl. 6',
+            color: 'indigo',
+            modules: [
+              {
+                id: 'k6_m2_1',
+                code: '6.4',
+                title: 'Aktiv und Passiv unterscheiden & umformen',
+                desc: 'Wer handelt (Aktiv) vs. was geschieht (Passiv)?',
+                icon: '⚙️',
+                tasks: [
+                  {
+                    id: 't_k6_21_1',
+                    type: 'choice',
+                    rule: 'Aktiv vs. Passiv erkennen',
+                    instruction: 'Steht dieser Satz im Aktiv oder im Passiv?',
+                    prompt: '„Das Paket wird vom Briefträger zugestellt.“',
+                    options: ['Passiv', 'Aktiv'],
+                    answer: 'Passiv',
+                    hint: 'Achte auf die Verbform „wird zugestellt“ (werden + Partizip II).',
+                    explanation: '„wird zugestellt“ ist Vorgangspassiv Präsens.'
+                  },
+                  {
+                    id: 't_k6_21_2',
+                    type: 'builder',
+                    rule: 'Aktivsatz ins Passiv Präsens umformen',
+                    instruction: 'Forme um: „Der Bäcker backt frische Brötchen.“',
+                    prompt: 'Baue den Passivsatz:',
+                    tiles: ['Frische', 'Brötchen', 'werden', 'vom', 'Bäcker', 'gebacken.', 'wurden'],
+                    answer: 'Frische Brötchen werden vom Bäcker gebacken.',
+                    hint: '„Frische Brötchen“ steht im Plural → „werden ... gebacken“.',
+                    explanation: 'Passiv Präsens Plural: „Frische Brötchen werden vom Bäcker gebacken.“'
+                  },
+                  {
+                    id: 't_k6_21_3',
+                    type: 'choice',
+                    rule: 'Partizip II richtig bilden',
+                    instruction: 'Welche Passivform ist korrekt?',
+                    prompt: 'Die Einladungen ___ schon gestern ___.',
+                    options: ['wurden ... verschickt', 'wurden ... verschicken', 'wird ... verschickt'],
+                    answer: 'wurden ... verschickt',
+                    hint: '„gestern“ verlangt das Präteritum im Plural („wurden“).',
+                    explanation: '„Die Einladungen wurden schon gestern verschickt.“'
+                  }
+                ]
+              },
+              {
+                id: 'k6_m2_2',
+                code: '6.5',
+                title: 'Tempusformen sicher gebrauchen',
+                desc: 'Präteritum, Perfekt, Plusquamperfekt & Futur I',
+                icon: '⏳',
+                tasks: [
+                  {
+                    id: 't_k6_22_1',
+                    type: 'choice',
+                    rule: 'Plusquamperfekt (Vorvergangenheit)',
+                    instruction: 'Bestimme die Zeitform des markierten Prädikats:',
+                    prompt: '„Nachdem Lena ihre Hausaufgaben erledigt hatte, ging sie hinaus.“',
+                    options: ['Plusquamperfekt', 'Perfekt', 'Präteritum'],
+                    answer: 'Plusquamperfekt',
+                    hint: '„hatte erledigt“ besteht aus dem Präteritum von „haben“ + Partizip II.',
+                    explanation: '„hatte erledigt“ ist Plusquamperfekt und drückt die Vorzeitigkeit aus.'
+                  },
+                  {
+                    id: 't_k6_22_2',
+                    type: 'choice',
+                    rule: 'Futur I bilden',
+                    instruction: 'Setze den Satz ins Futur I:',
+                    prompt: 'Nächste Woche ___ wir einen Ausflug ins Museum ___.',
+                    options: ['werden ... machen', 'wurden ... machen', 'haben ... gemacht'],
+                    answer: 'werden ... machen',
+                    hint: 'Futur I = Präsensform von „werden“ + Infinitiv.',
+                    explanation: '„Nächste Woche werden wir einen Ausflug ins Museum machen.“'
+                  },
+                  {
+                    id: 't_k6_22_3',
+                    type: 'choice',
+                    rule: 'Starke Verben im Präteritum',
+                    instruction: 'Wähle die richtige Präteritumform von „schwimmen“:',
+                    prompt: 'Im Sommer ___ wir jeden Tag durch den ganzen See.',
+                    options: ['schwammen', 'schwimmten', 'geschwommen'],
+                    answer: 'schwammen',
+                    hint: '„schwimmen“ ist ein starkes Verb mit Stammvokalwechsel (i – a – o).',
+                    explanation: 'Die Präteritumform lautet „wir schwammen“.'
+                  }
+                ]
+              },
+              {
+                id: 'k6_m2_3',
+                code: '6.6',
+                title: 'Pronomen unterscheiden',
+                desc: 'Reflexiv-, Demonstrativ- und Relativpronomen',
+                icon: '🏷️',
+                tasks: [
+                  {
+                    id: 't_k6_23_1',
+                    type: 'choice',
+                    rule: 'Reflexivpronomen im Dativ vs. Akkusativ',
+                    instruction: 'Wähle das richtige Reflexivpronomen:',
+                    prompt: 'Ich putze ___ jeden Abend gründlich die Zähne.',
+                    options: ['mir', 'mich'],
+                    answer: 'mir',
+                    hint: 'Da bereits ein Akkusativobjekt („die Zähne“) vorhanden ist, steht das Reflexivpronomen im Dativ.',
+                    explanation: 'Wem putze ich die Zähne? → „mir“ (Dativ).'
+                  },
+                  {
+                    id: 't_k6_23_2',
+                    type: 'choice',
+                    rule: 'Relativpronomen im Dativ',
+                    instruction: 'Ergänze das passende Relativpronomen:',
+                    prompt: 'Der Freund, ___ ich mein Buch geliehen habe, gibt es mir morgen zurück.',
+                    options: ['dem', 'den', 'der'],
+                    answer: 'dem',
+                    hint: '„jemandem (Dativ) etwas leihen“; Bezugswort: „Der Freund“ (Maskulinum).',
+                    explanation: 'Maskulinum Singular im Dativ: „dem“.'
+                  },
+                  {
+                    id: 't_k6_23_3',
+                    type: 'choice',
+                    rule: 'Demonstrativpronomen',
+                    instruction: 'Welches Wort ist hier ein Demonstrativpronomen?',
+                    prompt: '„Dieses Fahrrad gefällt mir besser als jenes.“',
+                    options: ['Dieses / jenes', 'mir', 'besser'],
+                    answer: 'Dieses / jenes',
+                    hint: 'Demonstrativpronomen weisen gezielt auf etwas hin (dieser, jener, derjenige).',
+                    explanation: '„Dieses“ und „jenes“ sind hinweisende Fürwörter (Demonstrativpronomen).'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'k6_c3',
+            title: 'Kapitel 3: Sätze, Satzglieder & Attribute (Kl. 6)',
+            badge: 'Satzglieder Kl. 6',
+            color: 'amber',
+            modules: [
+              {
+                id: 'k6_m3_1',
+                code: '6.7',
+                title: 'Satzglieder & Präpositionalobjekte',
+                desc: 'Umstellprobe anwenden und Präpositionalobjekte erkennen',
+                icon: '🧩',
+                tasks: [
+                  {
+                    id: 't_k6_31_1',
+                    type: 'choice',
+                    rule: 'Präpositionalobjekt erkennen',
+                    instruction: 'Bestimme das Satzglied „auf den Sommer“:',
+                    prompt: '„Alle Schüler freuen sich schon auf den Sommer.“ (Frage: Worauf freuen sich alle?)',
+                    options: ['Präpositionalobjekt', 'Lokaladverbiale', 'Genitivobjekt'],
+                    answer: 'Präpositionalobjekt',
+                    hint: 'Das Verb „sich freuen auf“ verlangt fest die Präposition „auf“.',
+                    explanation: 'Wenn das Verb eine feste Präposition verlangt („sich freuen auf“), liegt ein Präpositionalobjekt vor.'
+                  },
+                  {
+                    id: 't_k6_31_2',
+                    type: 'choice',
+                    rule: 'Adverbiale Bestimmung der Zeit',
+                    instruction: 'Welches Satzglied erfragt man mit „Wann?“ oder „Wie lange?“?',
+                    prompt: '„Am Nachmittag trainiert Tim im Verein.“ – Was ist „Am Nachmittag“?',
+                    options: ['Temporaladverbiale (Zeit)', 'Kausaladverbiale (Grund)', 'Dativobjekt'],
+                    answer: 'Temporaladverbiale (Zeit)',
+                    hint: 'Frage: „Wann trainiert Tim?“',
+                    explanation: 'Zeitangaben im Satz sind Temporaladverbiale.'
+                  },
+                  {
+                    id: 't_k6_31_3',
+                    type: 'builder',
+                    rule: 'Umstellprobe & Verb-Zweitstellung',
+                    instruction: 'Stelle die Ortsangabe an Position 1 des Aussagesatzes:',
+                    prompt: 'Baue den Satz:',
+                    tiles: ['Im', 'Stadtpark', 'joggen', 'morgens', 'viele', 'Sportler.'],
+                    answer: 'Im Stadtpark joggen morgens viele Sportler.',
+                    hint: 'Im Aussagesatz steht das gebeugte Verb („joggen“) immer an zweiter Satzgliedstelle.',
+                    explanation: '„Im Stadtpark joggen morgens viele Sportler.“'
+                  }
+                ]
+              },
+              {
+                id: 'k6_m3_2',
+                code: '6.8',
+                title: 'Attribute (Adjektiv-, Genitiv- & Präpositionalattribut)',
+                desc: 'Beifügungen zu Nomen genau bestimmen',
+                icon: '🔗',
+                tasks: [
+                  {
+                    id: 't_k6_32_1',
+                    type: 'choice',
+                    rule: 'Genitivattribut erkennen',
+                    instruction: 'Bestimme die Art des Attributs:',
+                    prompt: '„Die Tasche meiner Lehrerin steht neben der Tafel.“ – Was ist „meiner Lehrerin“?',
+                    options: ['Genitivattribut', 'Dativobjekt', 'Adjektivattribut'],
+                    answer: 'Genitivattribut',
+                    hint: 'Frage: „Wessen Tasche?“',
+                    explanation: '„meiner Lehrerin“ steht im Genitiv und gehört als Attribut zum Nomen „Tasche“.'
+                  },
+                  {
+                    id: 't_k6_32_2',
+                    type: 'choice',
+                    rule: 'Adjektivattribut',
+                    instruction: 'Welches Wort ist ein Adjektivattribut?',
+                    prompt: '„Der schnelle Gepard sprintet über die Savanne.“',
+                    options: ['schnelle', 'über', 'sprintet'],
+                    answer: 'schnelle',
+                    hint: 'Es steht zwischen Artikel und Nomen und beschreibt den Geparden näher.',
+                    explanation: '„schnelle“ ist ein gebeugtes Adjektivattribut.'
+                  },
+                  {
+                    id: 't_k6_32_3',
+                    type: 'choice',
+                    rule: 'Attribute sind keine eigenen Satzglieder',
+                    instruction: 'Was passiert bei der Umstellprobe mit einem Attribut?',
+                    prompt: '„Das Haus am Waldrand gehört meinem Onkel.“',
+                    options: [
+                      'Es wandert immer zusammen mit seinem Bezugswort („Das Haus am Waldrand“).',
+                      'Es kann allein am Satzende stehen.',
+                      'Es ersetzt das Prädikat.'
+                    ],
+                    answer: 'Es wandert immer zusammen mit seinem Bezugswort („Das Haus am Waldrand“).',
+                    hint: 'Attribute sind Satzgliedteile, keine selbstständigen Satzglieder.',
+                    explanation: 'Ein Attribut bleibt bei der Umstellprobe immer fest bei seinem Bezugsnomen.'
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            id: 'k6_c4',
+            title: 'Kapitel 4: Berichten, Erzählen & Fabeln (Kl. 6)',
+            badge: 'Textsorten Kl. 6',
+            color: 'violet',
+            modules: [
+              {
+                id: 'k6_m4_1',
+                code: '6.9',
+                title: 'Sachlich berichten, Vorgangsbeschreibung & Fabeln',
+                desc: 'W-Fragen im Bericht, Imperativ/Passiv in Anleitungen & Lehre der Fabel',
+                icon: '📖',
+                tasks: [
+                  {
+                    id: 't_k6_41_1',
+                    type: 'choice',
+                    rule: 'Zeitform im sachlichen Bericht (z. B. Unfallbericht)',
+                    instruction: 'In welcher Zeitform schreibt man einen Unfallbericht?',
+                    prompt: 'Wähle das richtige Tempus:',
+                    options: ['Präteritum (Vergangenheit)', 'Futur I (Zukunft)', 'Konjunktiv II'],
+                    answer: 'Präteritum (Vergangenheit)',
+                    hint: 'Man berichtet über ein Ereignis, das bereits abgeschlossen in der Vergangenheit liegt.',
+                    explanation: 'Sachliche Berichte stehen im Präteritum und beantworten die W-Fragen (Wer, Was, Wann, Wo, Wie, Warum).'
+                  },
+                  {
+                    id: 't_k6_41_2',
+                    type: 'detective',
+                    rule: 'Sachlichkeit im Bericht wahren',
+                    instruction: 'Tippe auf das unsachliche, wertende Wort, das nicht in einen Unfallbericht gehört:',
+                    prompt: 'Finde den Stilbruch im Bericht:',
+                    words: ['Um', '14:15', 'Uhr', 'stürzte', 'der', 'Radfahrer', 'megapeinlich', 'auf', 'dem', 'nassen', 'Radweg.'],
+                    errorIndex: 6,
+                    correction: 'schwer / unglücklich',
+                    hint: 'Ein Bericht soll objektiv informieren und keine Gefühle oder Wertungen enthalten.',
+                    explanation: 'Umgangssprachliche Wertungen wie „megapeinlich“ gehören nicht in einen sachlichen Bericht.'
+                  },
+                  {
+                    id: 't_k6_41_3',
+                    type: 'choice',
+                    rule: 'Merkmale von Fabeln',
+                    instruction: 'Was ist das Ziel einer Fabel (z. B. von Äsop oder Lessing)?',
+                    prompt: 'Warum handeln in Fabeln Tiere mit menschlichen Eigenschaften?',
+                    options: [
+                      'Um menschliche Schwächen zu spiegeln und eine allgemeine Lehre (Moral) zu vermitteln',
+                      'Um einen naturwissenschaftlichen Sachtext über Tiere zu schreiben',
+                      'Um ein Theaterstück mit 20 Personen aufzuführen'
+                    ],
+                    answer: 'Um menschliche Schwächen zu spiegeln und eine allgemeine Lehre (Moral) zu vermitteln',
+                    hint: 'Denke an „Der Rabe und der Fuchs“ (Eitelkeit und Schmeichelei).',
+                    explanation: 'Fabeln kritisieren menschliches Verhalten verschlüsselt durch Tierfiguren und enthalten eine Lehre.'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    };
+
+    const DEFAULT_SYSTEM_PROMPT = `Du bist ein erfahrener, motivierender Deutschlehrer an einem deutschen Gymnasium (Klassenstufe 7, mit Wiederholung der Grundlagen aus Klasse 6).
+Sprich den Schüler freundlich mit „du“ an und verwende die korrekten Fachbegriffe des Gymnasiums (z. B. Prädikat, Satzgefüge, Konjunktiv I/II, Vorgangspassiv, Adverbialsatz, Präsens-Pflicht in der Inhaltsangabe).
+WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfach fertige Lösungen zum Abschreiben, sondern erkläre die zugrunde liegende Grammatik- oder Rechtschreibregel klar und gib gezielte Denkanstöße zur Selbstkorrektur.`;
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    let appState = {
+      profileCode: 'SCHUELER-7G',
+      selectedGrade: '7',
+      xp: 0,
+      streak: 1,
+      lastActiveDate: new Date().toISOString().slice(0, 10),
+      completedModules: [],
+      stats: {
+        solved: 0,
+        correct: 0
+      },
+      mistakes: [], // { id, moduleId, moduleCode, rule, prompt, userAnswer, expectedAnswer, taskSnapshot, count }
+      bugLogs: [],  // { id, timestamp, type, taskId, module, detail, userNote }
+      settings: {
+        apiKey: '',
+        model: 'gemini-4-hydrogen',
+        firebaseUrl: '',
+        adminPin: '1234',
+        systemPrompt: DEFAULT_SYSTEM_PROMPT
+      }
+    };
+
+    // Active Exercise Session State
+    let activeSession = {
+      title: '',
+      moduleId: null,
+      isMistakeDrill: false,
+      tasks: [],
+      currentIndex: 0,
+      selectedChoice: null,
+      selectedCommas: new Set(),
+      builtTiles: [],
+      selectedWordIdx: null,
+      answered: false
+    };
+
+    let uploadedPhotoBase64 = null;
+    let uploadedPhotoMime = 'image/jpeg';
+    let lastPhotoAnalysisText = '';
+
+    function getStorageKey(code) {
+      return `deutschcoach_gym_${(code || 'SCHUELER-7G').toUpperCase().replace(/[^A-Z0-9_-]/g, '')}`;
+    }
+
+    function loadState(profileCodeOverride = null) {
+      const code = (profileCodeOverride || localStorage.getItem('deutschcoach_active_profile') || 'SCHUELER-7G').toUpperCase();
+      const raw = localStorage.getItem(getStorageKey(code));
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          appState = {
+            ...appState,
+            ...parsed,
+            profileCode: code,
+            stats: { solved: 0, correct: 0, ...(parsed.stats || {}) },
+            settings: {
+              apiKey: '',
+              model: 'gemini-4-hydrogen',
+              firebaseUrl: '',
+              adminPin: '1234',
+              systemPrompt: DEFAULT_SYSTEM_PROMPT,
+              ...(parsed.settings || {})
+            }
+          };
+          // Auto-migrate deprecated 2.5-flash model to gemini-4-hydrogen
+          if (appState.settings.model === 'gemini-2.5-flash') {
+            appState.settings.model = 'gemini-4-hydrogen';
+          }
+        } catch (e) {
+          console.error('Fehler beim Laden des Speicherstands:', e);
+        }
+      } else {
+        appState.profileCode = code;
+      }
+    async function discoverAvailableGeminiModel(apiKey) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const models = (data.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => (m.name || '').replace(/^models\//, ''))
+          .filter(name => name.startsWith('gemini') && !name.includes('embedding') && !name.includes('tts') && !name.includes('image'));
+
+        const preferred = ['gemini-4-hydrogen', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-3.5-flash-lite', 'gemini-4-neon'];
+        for (const p of preferred) {
+          if (models.includes(p)) return p;
+        }
+        return models[0] || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function callGemini({ userPrompt, systemPrompt = null, imageBase64 = null, imageMime = 'image/jpeg', jsonSchema = null }) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) {
+        throw new Error('Kein Gemini API-Schlüssel hinterlegt. Bitte unter „Profil & Admin“ eintragen.');
+      }
+
+      const initialModel = (appState.settings.model || 'gemini-4-hydrogen').trim();
+      const candidateModels = [
+        initialModel,
+        ...['gemini-4-hydrogen', 'gemini-3.5-flash', 'gemini-3-flash', 'gemini-3.5-flash-lite'].filter(m => m !== initialModel)
+      ];
+
+      const parts = [{ text: userPrompt }];
+      if (imageBase64) {
+        parts.push({
+          inlineData: {
+            mimeType: imageMime,
+            data: imageBase64
+          }
+        });
+      }
+
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        systemInstruction: {
+          parts: [{ text: systemPrompt || appState.settings.systemPrompt || DEFAULT_SYSTEM_PROMPT }]
+        }
+      };
+
+      if (jsonSchema) {
+        payload.generationConfig = {
+          responseMimeType: 'application/json',
+          responseSchema: jsonSchema
+        };
+      }
+
+      let lastErr = null;
+      let triedDiscovery = false;
+
+      for (let idx = 0; idx < candidateModels.length; idx++) {
+        const model = candidateModels[idx];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const delays = [1000, 2000];
+
+        for (let attempt = 0; attempt <= delays.length; attempt++) {
+          try {
+            const response = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (response.status === 404) {
+              lastErr = new Error(`Modell ${model} nicht verfügbar (404).`);
+              break; // Immediately try next fallback model without retrying 404
+            }
+
+            if (!response.ok) {
+              const errText = await response.text();
+              throw new Error(`API-Fehler ${response.status}: ${errText.slice(0, 160)}`);
+            }
+
+            const data = await response.json();
+            const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!text) {
+              throw new Error('Leere Modellantwort erhalten.');
+            }
+
+            // Persist working fallback model automatically so future calls succeed immediately
+            if (model !== appState.settings.model) {
+              appState.settings.model = model;
+              saveState(false);
+            }
+            return text;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < delays.length) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+            }
+          }
+        }
+
+        // If all static candidates failed with 404, auto-discover live models once
+        if (idx === candidateModels.length - 1 && !triedDiscovery) {
+          triedDiscovery = true;
+          const discovered = await discoverAvailableGeminiModel(apiKey);
+          if (discovered && !candidateModels.includes(discovered)) {
+            candidateModels.push(discovered);
+          }
+        }
+      }
+
+      logBugEvent('API-Fehler', 'gemini_call', appState.settings.model, userPrompt.slice(0, 80), lastErr ? lastErr.message : 'Unbekannter Fehler');
+      throw lastErr || new Error('Verbindung zur Gemini API fehlgeschlagen.');
+    }
+        appState.lastActiveDate = today;
+      }
+
+      localStorage.setItem('deutschcoach_active_profile', appState.profileCode);
+      saveState(false);
+    }
+
+    async function saveState(triggerCloud = true) {
+      localStorage.setItem(getStorageKey(appState.profileCode), JSON.stringify(appState));
+      localStorage.setItem('deutschcoach_active_profile', appState.profileCode);
+      updateHeaderUI();
+
+      if (triggerCloud && appState.settings.firebaseUrl) {
+        await pushToFirebase();
+      }
+    }
+
+    async function pushToFirebase() {
+      const baseUrl = appState.settings.firebaseUrl.trim().replace(/\/+$/, '');
+      if (!baseUrl) return;
+      const syncInd = document.getElementById('syncIndicator');
+      try {
+        syncInd.textContent = '↻ Sync...';
+        const payload = {
+          xp: appState.xp,
+          streak: appState.streak,
+          lastActiveDate: appState.lastActiveDate,
+          completedModules: appState.completedModules,
+          stats: appState.stats,
+          mistakes: appState.mistakes,
+          bugLogs: appState.bugLogs,
+          updatedAt: new Date().toISOString()
+        };
+        const res = await fetch(`${baseUrl}/profiles/${appState.profileCode}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        syncInd.textContent = '● Cloud aktiv';
+        syncInd.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200';
+      } catch (err) {
+        syncInd.textContent = '● Lokal (Offline)';
+        syncInd.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+      }
+    }
+
+    async function pullFromFirebase(code) {
+      const baseUrl = appState.settings.firebaseUrl.trim().replace(/\/+$/, '');
+      if (!baseUrl) return false;
+      try {
+        const res = await fetch(`${baseUrl}/profiles/${code}.json`);
+        if (!res.ok) return false;
+        const remote = await res.json();
+        if (remote && typeof remote === 'object') {
+          appState.xp = remote.xp ?? appState.xp;
+          appState.streak = remote.streak ?? appState.streak;
+          appState.completedModules = remote.completedModules ?? appState.completedModules;
+          appState.stats = remote.stats ?? appState.stats;
+          appState.mistakes = remote.mistakes ?? appState.mistakes;
+          appState.bugLogs = remote.bugLogs ?? appState.bugLogs;
+          saveState(false);
+          return true;
+        }
+      } catch (e) {
+        return false;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // 3. UI RENDERING & NAVIGATION
+    // =========================================================================
+    function updateHeaderUI() {
+      document.getElementById('headerProfileCode').textContent = appState.profileCode;
+      document.getElementById('headerStreak').textContent = appState.streak;
+      document.getElementById('headerXp').textContent = appState.xp;
+
+      const badge = document.getElementById('mistakeBadge');
+      if (appState.mistakes.length > 0) {
+        badge.textContent = appState.mistakes.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const syncBadge = document.getElementById('profileSyncStatusBadge');
+      if (syncBadge) {
+        syncBadge.textContent = appState.settings.firebaseUrl
+          ? 'Cloud-Sync (Firebase) verbunden'
+          : 'Lokaler iPad-/Browser-Speicher aktiv';
+      }
+    }
+
+    function switchTab(tabName) {
+      ['learn', 'mistakes', 'coach', 'profile'].forEach(name => {
+        document.getElementById(`view-${name}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${name}`);
+        btn.classList.remove('border-emerald-600', 'text-emerald-700', 'font-bold');
+        btn.classList.add('border-transparent', 'text-slate-500', 'font-semibold');
+      });
+
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-semibold');
+      activeBtn.classList.add('border-emerald-600', 'text-emerald-700', 'font-bold');
+
+      if (tabName === 'learn') renderLearnView();
+      if (tabName === 'mistakes') renderMistakesView();
+      if (tabName === 'profile') renderProfileAndAdminView();
+    }
+
+    function selectGrade(grade) {
+      appState.selectedGrade = grade;
+      saveState(false);
+
+      const btn7 = document.getElementById('btnClass7');
+      const btn6 = document.getElementById('btnClass6');
+      if (grade === '7') {
+        btn7.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-xs transition';
+        btn6.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        btn6.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-slate-900 shadow-xs transition';
+        btn7.className = 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+      }
+
+      renderLearnView();
+    }
+
+    function renderLearnView() {
+      const gradeData = CURRICULUM[appState.selectedGrade];
+      document.getElementById('gradeOverviewTitle').textContent = gradeData.title;
+      document.getElementById('gradeOverviewSubtitle').textContent = gradeData.subtitle;
+
+      let totalMods = 0;
+      let doneMods = 0;
+      gradeData.chapters.forEach(ch => {
+        ch.modules.forEach(m => {
+          totalMods++;
+          if (appState.completedModules.includes(m.id)) doneMods++;
+        });
+      });
+
+      const pct = totalMods > 0 ? Math.round((doneMods / totalMods) * 100) : 0;
+      document.getElementById('gradeProgressLabel').textContent = `${doneMods} / ${totalMods} Module abgeschlossen`;
+      document.getElementById('gradeProgressBar').style.width = `${pct}%`;
+
+      const container = document.getElementById('chaptersContainer');
+      container.innerHTML = '';
+
+      const colorMap = {
+        emerald: { bg: 'bg-emerald-600', shadow: 'shadow-[0_5px_0_0_#065f46]', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        indigo:  { bg: 'bg-indigo-600',  shadow: 'shadow-[0_5px_0_0_#3730a3]', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        amber:   { bg: 'bg-amber-500',   shadow: 'shadow-[0_5px_0_0_#b45309]', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+        violet:  { bg: 'bg-violet-600',  shadow: 'shadow-[0_5px_0_0_#5b21b6]', badge: 'bg-violet-50 text-violet-700 border-violet-200' }
+      };
+
+      gradeData.chapters.forEach(chapter => {
+        const theme = colorMap[chapter.color] || colorMap.emerald;
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-5';
+
+        let modulesHtml = '';
+        chapter.modules.forEach((mod, idx) => {
+          const isDone = appState.completedModules.includes(mod.id);
+          // Stepped / winding visual offset on tablet/desktop
+          const offsetClass = idx % 2 === 1 ? 'sm:ml-8' : '';
+
+          modulesHtml += `
+            <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border ${isDone ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/80 border-slate-200/80 hover:border-slate-300'} transition ${offsetClass}">
+              <div class="flex items-start sm:items-center gap-4">
+                <button onclick="startModule('${mod.id}')" class="btn-3d w-14 h-14 sm:w-16 sm:h-16 rounded-2xl ${isDone ? 'bg-emerald-500 shadow-[0_5px_0_0_#047857]' : `${theme.bg} ${theme.shadow}`} text-white text-2xl flex items-center justify-center shrink-0">
+                  ${isDone ? '✅' : mod.icon}
+                </button>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Modul ${mod.code}</span>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200/70 text-slate-600">${mod.tasks.length} Aufgaben</span>
+                    ${isDone ? '<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Gemeistert</span>' : ''}
+                  </div>
+                  <h4 class="font-extrabold text-slate-900 text-sm sm:text-base mt-0.5">${mod.title}</h4>
+                  <p class="text-xs text-slate-500 mt-0.5">${mod.desc}</p>
+                </div>
+              </div>
+
+              <button onclick="startModule('${mod.id}')" class="btn-3d py-3 px-5 rounded-xl ${isDone ? 'bg-white text-emerald-700 border border-emerald-300 shadow-[0_3px_0_0_#a7f3d0]' : 'bg-slate-900 text-white shadow-[0_3px_0_0_#334155]'} text-xs sm:text-sm font-extrabold shrink-0">
+                ${isDone ? 'Wiederholen' : 'Üben'}
+              </button>
+            </div>
+          `;
+        });
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <h3 class="font-extrabold text-slate-900 text-base sm:text-lg">${chapter.title}</h3>
+            <span class="px-3 py-1 rounded-xl border text-xs font-extrabold ${theme.badge}">${chapter.badge}</span>
+          </div>
+          <div class="space-y-3">
+            ${modulesHtml}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderMistakesView() {
+      const container = document.getElementById('mistakesListContainer');
+      const btn = document.getElementById('btnStartMistakes');
+
+      if (appState.mistakes.length === 0) {
+        btn.disabled = true;
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 border border-slate-200 text-center space-y-2">
+            <div class="text-4xl">🌟</div>
+            <h3 class="font-extrabold text-slate-900 text-lg">Keine offenen Fehler!</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+              Alle bisherigen Aufgaben wurden richtig gelöst. Sobald im Lernpfad oder KI-Coach ein Fehler passiert, erscheint die Aufgabe hier zur Wiederholung.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      btn.disabled = false;
+      container.innerHTML = appState.mistakes.map(m => `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-extrabold">${escapeHtml(m.rule)}</span>
+              <span class="text-xs text-slate-400 font-semibold">${m.count}× falsch beantwortet</span>
+            </div>
+            <p class="font-bold text-slate-900 text-sm">${escapeHtml(m.prompt)}</p>
+            <div class="text-xs space-y-0.5">
+              <p class="text-rose-600"><span class="font-bold">Deine Antwort:</span> ${escapeHtml(m.userAnswer)}</p>
+              <p class="text-emerald-700"><span class="font-bold">Gesuchte Lösung:</span> ${escapeHtml(m.expectedAnswer)}</p>
+            </div>
+          </div>
+          <button onclick="startSingleMistake('${m.id}')" class="btn-3d py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold shrink-0">
+            Gezielt üben →
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 4. EXERCISE ENGINE & MODAL
+    // =========================================================================
+    function findModuleById(modId) {
+      for (const gradeKey of ['7', '6']) {
+        for (const chap of CURRICULUM[gradeKey].chapters) {
+          const found = chap.modules.find(m => m.id === modId);
+          if (found) return { module: found, chapter: chap, grade: gradeKey };
+        }
+      }
+      return null;
+    }
+
+    function startModule(modId) {
+      const info = findModuleById(modId);
+      if (!info) return;
+
+      activeSession = {
+        title: `Klasse ${info.grade} · Modul ${info.module.code}: ${info.module.title}`,
+        moduleId: info.module.id,
+        isMistakeDrill: false,
+        tasks: JSON.parse(JSON.stringify(info.module.tasks)),
+        currentIndex: 0,
+        selectedChoice: null,
+        selectedCommas: new Set(),
+        builtTiles: [],
+        selectedWordIdx: null,
+        answered: false
+      };
+      openExerciseModal();
+    }
+
+    function startKlassenarbeitMix() {
+      const pool = [];
+      // Prioritize tasks matching mistake rules first
+      const weakRules = new Set(appState.mistakes.map(m => m.rule));
+
+      ['7', '6'].forEach(g => {
+        CURRICULUM[g].chapters.forEach(ch => {
+          ch.modules.forEach(m => {
+            m.tasks.forEach(t => {
+              pool.push({
+                ...JSON.parse(JSON.stringify(t)),
+                _weight: weakRules.has(t.rule) ? 3 : (g === '7' ? 2 : 1)
+              });
+            });
+          });
+        });
+      });
+
+      // Weighted random pick of 6 distinct tasks
+      const picked = [];
+      while (picked.length < 6 && pool.length > 0) {
+        const totalWeight = pool.reduce((sum, item) => sum + item._weight, 0);
+        let r = Math.random() * totalWeight;
+        let idx = 0;
+        for (let i = 0; i < pool.length; i++) {
+          r -= pool[i]._weight;
+          if (r <= 0) {
+            idx = i;
+            break;
+          }
+        }
+        picked.push(pool[idx]);
+        pool.splice(idx, 1);
+      }
+
+      activeSession = {
+        title: '🏆 Klassenarbeit-Mix (Klasse 7 & Basis 6)',
+        moduleId: null,
+        isMistakeDrill: false,
+        tasks: picked,
+        currentIndex: 0,
+        selectedChoice: null,
+        selectedCommas: new Set(),
+        builtTiles: [],
+        selectedWordIdx: null,
+        answered: false
+      };
+      openExerciseModal();
+    }
+
+    function startMistakeSession() {
+      if (appState.mistakes.length === 0) return;
+      const tasks = appState.mistakes.slice(0, 8).map(m => ({
+        ...JSON.parse(JSON.stringify(m.taskSnapshot)),
+        _mistakeId: m.id
+      }));
+
+      activeSession = {
+        title: '🎯 Fehlertraining (Wiederholung)',
+        moduleId: null,
+        isMistakeDrill: true,
+        tasks,
+        currentIndex: 0,
+        selectedChoice: null,
+        selectedCommas: new Set(),
+        builtTiles: [],
+        selectedWordIdx: null,
+        answered: false
+      };
+      openExerciseModal();
+    }
+
+    function startSingleMistake(mistakeId) {
+      const m = appState.mistakes.find(item => item.id === mistakeId);
+      if (!m) return;
+
+      activeSession = {
+        title: `🎯 Fehlertraining · ${m.rule}`,
+        moduleId: null,
+        isMistakeDrill: true,
+        tasks: [{ ...JSON.parse(JSON.stringify(m.taskSnapshot)), _mistakeId: m.id }],
+        currentIndex: 0,
+        selectedChoice: null,
+        selectedCommas: new Set(),
+        builtTiles: [],
+        selectedWordIdx: null,
+        answered: false
+      };
+      openExerciseModal();
+    }
+
+    function openExerciseModal() {
+      document.getElementById('exerciseModal').classList.remove('hidden');
+      renderCurrentTask();
+    }
+
+    function closeExerciseModal() {
+      document.getElementById('exerciseModal').classList.add('hidden');
+      renderLearnView();
+      renderMistakesView();
+    }
+
+    function renderCurrentTask() {
+      const task = activeSession.tasks[activeSession.currentIndex];
+      const total = activeSession.tasks.length;
+      const pct = Math.round((activeSession.currentIndex / total) * 100);
+
+      document.getElementById('modalProgressBar').style.width = `${pct}%`;
+      document.getElementById('modalProgressText').textContent = `${activeSession.currentIndex + 1} / ${total}`;
+      document.getElementById('modalModuleTag').textContent = activeSession.title;
+
+      const typeNames = {
+        choice: 'Lückentext & Auswahl',
+        comma: 'Komma-Trainer (Tippen)',
+        builder: 'Satz-Baukasten',
+        detective: 'Fehlerdetektiv'
+      };
+      document.getElementById('modalTypeTag').textContent = typeNames[task.type] || 'Übung';
+      document.getElementById('modalInstruction').textContent = task.instruction;
+      document.getElementById('modalPrompt').textContent = task.prompt;
+
+      // Reset task inputs
+      activeSession.selectedChoice = null;
+      activeSession.selectedCommas = new Set();
+      activeSession.builtTiles = [];
+      activeSession.selectedWordIdx = null;
+      activeSession.answered = false;
+
+      // Hide drawers & feedback
+      document.getElementById('modalHintDrawer').classList.add('hidden');
+      document.getElementById('modalFlagDrawer').classList.add('hidden');
+      document.getElementById('flagNoteInput').value = '';
+      document.getElementById('modalFeedbackArea').classList.add('hidden');
+      document.getElementById('modalFooter').className = 'bg-white border-t border-slate-200 px-4 py-4 transition-colors';
+      document.getElementById('btnCheckAnswer').classList.remove('hidden');
+      document.getElementById('btnNextTask').classList.add('hidden');
+
+      const ws = document.getElementById('modalWorkspace');
+      ws.innerHTML = '';
+
+      // 1) CHOICE
+      if (task.type === 'choice') {
+        const grid = document.createElement('div');
+        grid.className = 'grid grid-cols-1 gap-3';
+        task.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'choice-opt-btn btn-3d text-left p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-white font-bold text-sm sm:text-base text-slate-800 shadow-[0_3px_0_0_#e2e8f0] transition';
+          btn.textContent = opt;
+          btn.onclick = () => {
+            if (activeSession.answered) return;
+            document.querySelectorAll('.choice-opt-btn').forEach(el => {
+              el.classList.remove('border-indigo-600', 'bg-indigo-50', 'text-indigo-950');
+              el.classList.add('border-slate-200', 'bg-slate-50');
+            });
+            btn.classList.remove('border-slate-200', 'bg-slate-50');
+            btn.classList.add('border-indigo-600', 'bg-indigo-50', 'text-indigo-950');
+            activeSession.selectedChoice = opt;
+          };
+          grid.appendChild(btn);
+        });
+        ws.appendChild(grid);
+      }
+
+      // 2) COMMA TRAINER
+      else if (task.type === 'comma') {
+        const box = document.createElement('div');
+        box.className = 'flex flex-wrap items-center gap-y-3 p-5 rounded-2xl bg-slate-50 border border-slate-200 text-base sm:text-lg font-bold text-slate-900 leading-loose';
+
+        task.words.forEach((word, idx) => {
+          const wordSpan = document.createElement('span');
+          wordSpan.textContent = word;
+          box.appendChild(wordSpan);
+
+          if (idx < task.words.length - 1) {
+            const slot = document.createElement('button');
+            slot.type = 'button';
+            slot.id = `comma-slot-${idx}`;
+            slot.className = 'comma-slot mx-1.5 min-w-[34px] h-10 px-2 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:border-indigo-400 text-slate-400 flex items-center justify-center text-base font-extrabold';
+            slot.textContent = '·';
+            slot.setAttribute('aria-label', `Kommalücke nach ${word}`);
+            slot.onclick = () => {
+              if (activeSession.answered) return;
+              if (activeSession.selectedCommas.has(idx)) {
+                activeSession.selectedCommas.delete(idx);
+                slot.className = 'comma-slot mx-1.5 min-w-[34px] h-10 px-2 rounded-xl border-2 border-dashed border-slate-300 bg-white hover:border-indigo-400 text-slate-400 flex items-center justify-center text-base font-extrabold';
+                slot.textContent = '·';
+              } else {
+                activeSession.selectedCommas.add(idx);
+                slot.className = 'comma-slot mx-1.5 min-w-[34px] h-10 px-2 rounded-xl border-2 border-solid border-amber-500 bg-amber-100 text-amber-900 flex items-center justify-center text-lg font-extrabold shadow-xs';
+                slot.textContent = ',';
+              }
+            };
+            box.appendChild(slot);
+          }
+        });
+        ws.appendChild(box);
+      }
+
+      // 3) SENTENCE BUILDER
+      else if (task.type === 'builder') {
+        const dropZone = document.createElement('div');
+        dropZone.id = 'builderDropZone';
+        dropZone.className = 'min-h-[72px] p-4 rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 flex flex-wrap gap-2 items-center';
+        dropZone.innerHTML = '<span class="text-xs sm:text-sm text-slate-400 font-medium">Tippe unten auf die Wortbausteine, um den Satz zu bilden...</span>';
+
+        const bankZone = document.createElement('div');
+        bankZone.className = 'flex flex-wrap gap-2.5 pt-4';
+
+        const shuffled = task.tiles.map((text, idx) => ({ id: idx, text })).sort(() => Math.random() - 0.5);
+        shuffled.forEach(tile => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `bank-tile-${tile.id}`;
+          btn.className = 'btn-3d py-3 px-4 rounded-2xl bg-white border-2 border-slate-200 hover:border-indigo-400 font-bold text-sm sm:text-base text-slate-800 shadow-[0_3px_0_0_#cbd5e1]';
+          btn.textContent = tile.text;
+          btn.onclick = () => toggleBuilderTile(tile);
+          bankZone.appendChild(btn);
+        });
+
+        ws.appendChild(dropZone);
+        ws.appendChild(bankZone);
+      }
+
+      // 4) FEHLERDETEKTIV
+      else if (task.type === 'detective') {
+        const box = document.createElement('div');
+        box.className = 'flex flex-wrap gap-2 p-5 rounded-2xl bg-slate-50 border border-slate-200';
+
+        task.words.forEach((word, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.id = `detective-word-${idx}`;
+          btn.className = 'detective-word-btn btn-3d py-2.5 px-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-rose-300 font-bold text-sm sm:text-base text-slate-800 transition';
+          btn.textContent = word;
+          btn.onclick = () => {
+            if (activeSession.answered) return;
+            document.querySelectorAll('.detective-word-btn').forEach(el => {
+              el.classList.remove('border-rose-600', 'bg-rose-50', 'text-rose-900');
+              el.classList.add('border-slate-200', 'bg-white', 'text-slate-800');
+            });
+            btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-800');
+            btn.classList.add('border-rose-600', 'bg-rose-50', 'text-rose-900');
+            activeSession.selectedWordIdx = idx;
+          };
+          box.appendChild(btn);
+        });
+        ws.appendChild(box);
+      }
+    }
+
+    function toggleBuilderTile(tile) {
+      if (activeSession.answered) return;
+      const existingPos = activeSession.builtTiles.findIndex(t => t.id === tile.id);
+      const bankBtn = document.getElementById(`bank-tile-${tile.id}`);
+
+      if (existingPos > -1) {
+        activeSession.builtTiles.splice(existingPos, 1);
+        if (bankBtn) bankBtn.classList.remove('opacity-25', 'pointer-events-none');
+      } else {
+        activeSession.builtTiles.push(tile);
+        if (bankBtn) bankBtn.classList.add('opacity-25', 'pointer-events-none');
+      }
+
+      const dropZone = document.getElementById('builderDropZone');
+      if (activeSession.builtTiles.length === 0) {
+        dropZone.innerHTML = '<span class="text-xs sm:text-sm text-slate-400 font-medium">Tippe unten auf die Wortbausteine, um den Satz zu bilden...</span>';
+        return;
+      }
+
+      dropZone.innerHTML = '';
+      activeSession.builtTiles.forEach(t => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'btn-3d py-2.5 px-4 rounded-xl bg-indigo-600 text-white font-bold text-sm sm:text-base shadow-[0_3px_0_0_#3730a3]';
+        chip.textContent = t.text;
+        chip.onclick = () => toggleBuilderTile(t);
+        dropZone.appendChild(chip);
+      });
+    }
+
+    function toggleTaskHint() {
+      const task = activeSession.tasks[activeSession.currentIndex];
+      const drawer = document.getElementById('modalHintDrawer');
+      if (!drawer.classList.contains('hidden')) {
+        drawer.classList.add('hidden');
+        return;
+      }
+      drawer.classList.remove('hidden');
+      drawer.innerHTML = `<strong>Merksatz (${escapeHtml(task.rule)}):</strong> ${escapeHtml(task.hint || task.explanation)}`;
+    }
+
+    function toggleFlagBox() {
+      const drawer = document.getElementById('modalFlagDrawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function submitTaskFlag() {
+      const task = activeSession.tasks[activeSession.currentIndex];
+      const note = document.getElementById('flagNoteInput').value.trim() || 'Keine Zusatznotiz angegeben';
+      logBugEvent('Aufgabe gemeldet', task.id || 'ai_task', activeSession.title, task.prompt, note);
+      document.getElementById('modalFlagDrawer').classList.add('hidden');
+      showToast('Aufgabe im Admin-Log gespeichert. Danke!', '🚩');
+    }
+
+    function checkModalAnswer() {
+      if (activeSession.answered) return;
+      const task = activeSession.tasks[activeSession.currentIndex];
+
+      let isCorrect = false;
+      let userAnswerText = '';
+      let expectedAnswerText = '';
+
+      if (task.type === 'choice') {
+        if (!activeSession.selectedChoice) {
+          showToast('Bitte wähle zuerst eine Antwort aus.', '👆');
+          return;
+        }
+        userAnswerText = activeSession.selectedChoice;
+        expectedAnswerText = task.answer;
+        isCorrect = userAnswerText === expectedAnswerText;
+      }
+      else if (task.type === 'comma') {
+        const chosen = Array.from(activeSession.selectedCommas).sort((a, b) => a - b);
+        const expected = [...task.correctIndices].sort((a, b) => a - b);
+        isCorrect = JSON.stringify(chosen) === JSON.stringify(expected);
+
+        userAnswerText = formatSentenceCommas(task.words, chosen);
+        expectedAnswerText = formatSentenceCommas(task.words, expected);
+
+        // Visual slot highlights
+        for (let i = 0; i < task.words.length - 1; i++) {
+          const slot = document.getElementById(`comma-slot-${i}`);
+          const shouldHave = expected.includes(i);
+          const didHave = chosen.includes(i);
+          if (shouldHave && didHave) {
+            slot.className = 'comma-slot mx-1.5 min-w-[34px] h-10 px-2 rounded-xl border-2 border-emerald-600 bg-emerald-100 text-emerald-900 flex items-center justify-center text-lg font-extrabold';
+            slot.textContent = ',';
+          } else if (shouldHave && !didHave) {
+            slot.className = 'comma-slot mx-1.5 min-w-[34px] h-10 px-2 rounded-xl border-2 border-rose-500 bg-rose-100 text-rose-800 flex items-center justify-center text-lg font-extrabold';
+            slot.textContent = ',!';
+          } else if (!shouldHave && didHave) {
+            slot.className = 'comma-slot mx-1.5 min-w-[34px] h-10 px-2 rounded-xl border-2 border-rose-500 bg-rose-100 text-rose-800 line-through flex items-center justify-center text-lg font-extrabold';
+            slot.textContent = ',';
+          }
+        }
+      }
+      else if (task.type === 'builder') {
+        if (activeSession.builtTiles.length === 0) {
+          showToast('Bitte setze zuerst den Satz zusammen.', '🧩');
+          return;
+        }
+        userAnswerText = activeSession.builtTiles.map(t => t.text).join(' ');
+        expectedAnswerText = task.answer;
+        isCorrect = normalizeSentence(userAnswerText) === normalizeSentence(expectedAnswerText);
+      }
+      else if (task.type === 'detective') {
+        if (activeSession.selectedWordIdx === null) {
+          showToast('Tippe auf das fehlerhafte Wort im Satz.', '🔍');
+          return;
+        }
+        isCorrect = activeSession.selectedWordIdx === task.errorIndex;
+        userAnswerText = `Markiert: „${task.words[activeSession.selectedWordIdx]}“`;
+        expectedAnswerText = `Fehler: „${task.words[task.errorIndex]}“ → richtig: „${task.correction}“`;
+
+        const correctBtn = document.getElementById(`detective-word-${task.errorIndex}`);
+        if (correctBtn) {
+          correctBtn.className = 'detective-word-btn py-2.5 px-3.5 rounded-xl border-2 border-emerald-600 bg-emerald-100 font-extrabold text-sm sm:text-base text-emerald-950';
+        }
+      }
+
+      activeSession.answered = true;
+      appState.stats.solved = (appState.stats.solved || 0) + 1;
+
+      const footer = document.getElementById('modalFooter');
+      const fbArea = document.getElementById('modalFeedbackArea');
+      const fbTitle = document.getElementById('modalFeedbackTitle');
+      const fbBody = document.getElementById('modalFeedbackBody');
+
+      fbArea.classList.remove('hidden');
+
+      if (isCorrect) {
+        appState.stats.correct = (appState.stats.correct || 0) + 1;
+        appState.xp += 15;
+
+        // If this was from mistakes queue, remove it upon mastery
+        if (task._mistakeId) {
+          appState.mistakes = appState.mistakes.filter(m => m.id !== task._mistakeId);
+        }
+
+        footer.className = 'bg-emerald-50 border-t-2 border-emerald-300 px-4 py-4 transition-colors';
+        fbTitle.className = 'font-extrabold text-base text-emerald-800';
+        fbTitle.textContent = '🎉 Richtig gelöst! (+15 XP)';
+        fbBody.className = 'text-xs sm:text-sm text-emerald-950 leading-relaxed';
+        fbBody.innerHTML = `<strong>Regel (${escapeHtml(task.rule)}):</strong> ${escapeHtml(task.explanation)}`;
+      } else {
+        // Log into spaced-repetition mistakes queue
+        addOrUpdateMistake(task, userAnswerText, expectedAnswerText);
+
+        footer.className = 'bg-rose-50 border-t-2 border-rose-300 px-4 py-4 transition-colors';
+        fbTitle.className = 'font-extrabold text-base text-rose-800';
+        fbTitle.textContent = '⚠️ Nicht ganz richtig';
+        fbBody.className = 'text-xs sm:text-sm text-rose-950 leading-relaxed';
+        fbBody.innerHTML = `<strong>Richtige Lösung:</strong> ${escapeHtml(expectedAnswerText)}<br/><strong>Erklärung:</strong> ${escapeHtml(task.explanation)}`;
+      }
+
+      saveState();
+      document.getElementById('btnCheckAnswer').classList.add('hidden');
+      document.getElementById('btnNextTask').classList.remove('hidden');
+    }
+
+    function nextModalTask() {
+      if (activeSession.currentIndex < activeSession.tasks.length - 1) {
+        activeSession.currentIndex++;
+        renderCurrentTask();
+      } else {
+        // Session completed
+        document.getElementById('modalProgressBar').style.width = '100%';
+        if (activeSession.moduleId && !appState.completedModules.includes(activeSession.moduleId)) {
+          appState.completedModules.push(activeSession.moduleId);
+        }
+        appState.xp += 30;
+        saveState();
+        showToast('Einheit abgeschlossen! +30 Bonus-XP', '🏆');
+        closeExerciseModal();
+      }
+    }
+
+    function addOrUpdateMistake(task, userAnswerText, expectedAnswerText) {
+      const existing = appState.mistakes.find(m => m.prompt === task.prompt && m.rule === task.rule);
+      if (existing) {
+        existing.count += 1;
+        existing.userAnswer = userAnswerText;
+      } else {
+        appState.mistakes.unshift({
+          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          moduleId: activeSession.moduleId || 'mix',
+          rule: task.rule,
+          prompt: task.prompt,
+          userAnswer: userAnswerText,
+          expectedAnswer: expectedAnswerText,
+          taskSnapshot: JSON.parse(JSON.stringify(task)),
+          count: 1
+        });
+      }
+    }
+
+    function formatSentenceCommas(words, indices) {
+      return words.map((w, i) => (indices.includes(i) ? `${w},` : w)).join(' ');
+    }
+
+    function normalizeSentence(str) {
+      return str.replace(/\s+/g, ' ').trim();
+    }
+
+    // =========================================================================
+    // 5. KI-COACH (GEMINI API: GENERATOR, PHOTO VISION, ESSAY GRADER)
+    // =========================================================================
+    function switchCoachSubMode(sub) {
+      ['gen', 'photo', 'text'].forEach(s => {
+        document.getElementById(`coachSub-${s}`).classList.add('hidden');
+        const btn = document.getElementById(`coachModeBtn-${s}`);
+        btn.className = 'coach-sub-btn p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-slate-300 text-left transition';
+      });
+      document.getElementById(`coachSub-${sub}`).classList.remove('hidden');
+      document.getElementById(`coachModeBtn-${sub}`).className = 'coach-sub-btn p-4 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition';
+    }
+
+    function populateGeneratorTopics() {
+      const grade = document.getElementById('genGradeSelect').value;
+      const select = document.getElementById('genTopicSelect');
+      select.innerHTML = '';
+      CURRICULUM[grade].chapters.forEach(ch => {
+        ch.modules.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = `${m.title} (${m.desc})`;
+          opt.textContent = `${m.code} · ${m.title}`;
+          select.appendChild(opt);
+        });
+      });
+    }
+
+    async function callGemini({ userPrompt, systemPrompt = null, imageBase64 = null, imageMime = 'image/jpeg', jsonSchema = null }) {
+      const apiKey = (appState.settings.apiKey || '').trim();
+      if (!apiKey) {
+        throw new Error('Kein Gemini API-Schlüssel hinterlegt. Bitte unter „Profil & Admin“ eintragen.');
+      }
+
+      const model = (appState.settings.model || 'gemini-2.5-flash').trim();
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const parts = [{ text: userPrompt }];
+      if (imageBase64) {
+        parts.push({
+          inlineData: {
+            mimeType: imageMime,
+            data: imageBase64
+          }
+        });
+      }
+
+      const payload = {
+        contents: [{ role: 'user', parts }],
+        systemInstruction: {
+          parts: [{ text: systemPrompt || appState.settings.systemPrompt || DEFAULT_SYSTEM_PROMPT }]
+        }
+      };
+
+      if (jsonSchema) {
+        payload.generationConfig = {
+          responseMimeType: 'application/json',
+          responseSchema: jsonSchema
+        };
+      }
+
+      const delays = [1000, 2000, 4000];
+      let lastErr = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            const errText = await response.text();
+            throw new Error(`API-Fehler ${response.status}: ${errText.slice(0, 160)}`);
+          }
+
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) {
+            throw new Error('Leere Modellantwort erhalten.');
+          }
+          return text;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+          }
+        }
+      }
+
+      logBugEvent('API-Fehler', 'gemini_call', model, userPrompt.slice(0, 80), lastErr.message);
+      throw lastErr;
+    }
+
+    const GENERATED_TASKS_SCHEMA = {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          type: { type: 'STRING', enum: ['choice', 'comma', 'builder', 'detective'] },
+          rule: { type: 'STRING' },
+          instruction: { type: 'STRING' },
+          prompt: { type: 'STRING' },
+          options: { type: 'ARRAY', items: { type: 'STRING' } },
+          answer: { type: 'STRING' },
+          words: { type: 'ARRAY', items: { type: 'STRING' } },
+          correctIndices: { type: 'ARRAY', items: { type: 'INTEGER' } },
+          tiles: { type: 'ARRAY', items: { type: 'STRING' } },
+          errorIndex: { type: 'INTEGER' },
+          correction: { type: 'STRING' },
+          hint: { type: 'STRING' },
+          explanation: { type: 'STRING' }
+        },
+        required: ['type', 'rule', 'instruction', 'prompt', 'hint', 'explanation']
+      }
+    };
+
+    function sanitizeGeneratedTasks(rawList) {
+      if (!Array.isArray(rawList)) return [];
+      return rawList.map((t, i) => {
+        const clean = {
+          id: `ai_${Date.now()}_${i}`,
+          type: ['choice', 'comma', 'builder', 'detective'].includes(t.type) ? t.type : 'choice',
+          rule: t.rule || 'Gymnasium-Regel',
+          instruction: t.instruction || 'Bearbeite die Aufgabe:',
+          prompt: t.prompt || '',
+          hint: t.hint || t.explanation || '',
+          explanation: t.explanation || ''
+        };
+
+        if (clean.type === 'comma') {
+          if (Array.isArray(t.words) && t.words.length >= 4 && Array.isArray(t.correctIndices)) {
+            clean.words = t.words;
+            clean.correctIndices = t.correctIndices.filter(idx => idx >= 0 && idx < t.words.length - 1);
+            return clean;
+          }
+          clean.type = 'choice';
+        }
+
+        if (clean.type === 'builder') {
+          if (Array.isArray(t.tiles) && t.tiles.length >= 3 && t.answer) {
+            clean.tiles = t.tiles;
+            clean.answer = t.answer;
+            return clean;
+          }
+          clean.type = 'choice';
+        }
+
+        if (clean.type === 'detective') {
+          if (Array.isArray(t.words) && t.words.length >= 4 && typeof t.errorIndex === 'number' && t.errorIndex >= 0 && t.errorIndex < t.words.length) {
+            clean.words = t.words;
+            clean.errorIndex = t.errorIndex;
+            clean.correction = t.correction || '';
+            return clean;
+          }
+          clean.type = 'choice';
+        }
+
+        // Fallback / Standard choice validation
+        clean.type = 'choice';
+        clean.options = Array.isArray(t.options) && t.options.length >= 2 ? t.options : ['Richtig', 'Falsch'];
+        clean.answer = clean.options.includes(t.answer) ? t.answer : clean.options[0];
+        return clean;
+      });
+    }
+
+    async function generateAiExerciseSet() {
+      const grade = document.getElementById('genGradeSelect').value;
+      const topic = document.getElementById('genTopicSelect').value;
+      const level = document.getElementById('genLevelSelect').value;
+      const btn = document.getElementById('btnGenerateAiTasks');
+
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>KI erstellt 3 Aufgaben...</span>';
+
+      const prompt = `Erstelle genau 3 abwechslungsreiche, interaktive Deutsch-Übungen für ein deutsches Gymnasium.
+Klassenstufe: ${grade}
+Thema: ${topic}
+Schwierigkeitsgrad: ${level}
+
+Nutze verschiedene Aufgabentypen aus ["choice", "comma", "builder", "detective"]:
+- Bei "choice": fülle "options" (3 Optionen) und "answer" (exakt eine der Optionen).
+- Bei "comma": zerlege einen Satz OHNE Kommas in das Array "words" und gib in "correctIndices" die 0-basierten Wort-Indizes an, NACH denen ein Komma stehen muss.
+- Bei "builder": gib "tiles" (Wortbausteine, inklusive 1–2 Ablenker) und den exakten Zielsatz in "answer" an.
+- Bei "detective": gib einen Satz als Wortliste "words" mit genau EINEM Fehler an, den Index in "errorIndex" und die Korrektur in "correction".
+Alles muss auf fehlerfreiem Gymnasium-Deutsch formuliert sein.`;
+
+      try {
+        const rawText = await callGemini({
+          userPrompt: prompt,
+          jsonSchema: GENERATED_TASKS_SCHEMA
+        });
+        const parsed = JSON.parse(rawText);
+        const tasks = sanitizeGeneratedTasks(parsed);
+
+        if (tasks.length === 0) throw new Error('Keine gültigen Aufgaben im JSON.');
+
+        activeSession = {
+          title: `✨ KI-Training (Kl. ${grade}) · ${topic.split('(')[0].trim()}`,
+          moduleId: null,
+          isMistakeDrill: false,
+          tasks,
+          currentIndex: 0,
+          selectedChoice: null,
+          selectedCommas: new Set(),
+          builtTiles: [],
+          selectedWordIdx: null,
+          answered: false
+        };
+        openExerciseModal();
+      } catch (err) {
+        logBugEvent('JSON-/Generator-Fehler', 'ai_generator', topic, err.message, 'Fallback genutzt');
+        showToast(err.message, '⚠️');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    // PHOTO VISION CHECK
+    function handlePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      uploadedPhotoMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        uploadedPhotoBase64 = dataUrl.split(',')[1];
+        const img = document.getElementById('photoPreviewImg');
+        img.src = dataUrl;
+        document.getElementById('photoPreviewWrap').classList.remove('hidden');
+        showToast('Foto geladen – bereit zur Analyse!', '📸');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function analyzePhotoWithGemini() {
+      if (!uploadedPhotoBase64) {
+        showToast('Bitte fotografiere oder wähle zuerst eine Heftseite aus.', '📷');
+        return;
+      }
+
+      const note = document.getElementById('photoNoteInput').value.trim();
+      const btn = document.getElementById('btnAnalyzePhoto');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>Analysiere Handschrift &amp; Regeln...</span>';
+
+      const prompt = `Analysiere dieses Foto aus dem Deutsch-Arbeitsheft oder Test eines Gymnasiasten (Klasse 7).
+Zusatzhinweis des Schülers: "${note || 'Bitte prüfe meine Bearbeitung und erkläre eventuelle Fehler.'}"
+
+Gliedere deine Rückmeldung übersichtlich in drei kurze Abschnitte auf Deutsch:
+1. Was schon gut gelungen ist
+2. Gefundene Fehler oder Stolperstellen (mit Nennung der passenden Grammatik-/Rechtschreibregel, aber ohne alles bloß zum Abschreiben vorzusagen)
+3. Konkreter Tipp für die nächste ähnliche Aufgabe`;
+
+      try {
+        const reply = await callGemini({
+          userPrompt: prompt,
+          imageBase64: uploadedPhotoBase64,
+          imageMime: uploadedPhotoMime
+        });
+        lastPhotoAnalysisText = reply;
+        document.getElementById('photoResultText').textContent = reply;
+        document.getElementById('photoResultBox').classList.remove('hidden');
+        appState.xp += 20;
+        saveState();
+      } catch (err) {
+        showToast(err.message, '⚠️');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    async function createPracticeFromPhotoAnalysis() {
+      if (!lastPhotoAnalysisText) return;
+      const btn = document.getElementById('btnCreateCardsFromPhoto');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '⏳ Erstelle Übungskarten...';
+
+      const prompt = `Basierend auf dieser Fehleranalyse aus dem Deutsch-Arbeitsheft (Klasse 7):
+"""
+${lastPhotoAnalysisText.slice(0, 1500)}
+"""
+Erstelle genau 3 gezielte interaktive Übungsaufgaben (Typ "choice" oder "comma") zum Trainieren genau dieser Schwachstellen.`;
+
+      try {
+        const rawText = await callGemini({
+          userPrompt: prompt,
+          jsonSchema: GENERATED_TASKS_SCHEMA
+        });
+        const tasks = sanitizeGeneratedTasks(JSON.parse(rawText));
+        if (tasks.length === 0) throw new Error('Keine Aufgaben erzeugt.');
+
+        activeSession = {
+          title: '📸 Übungstraining aus deinem Arbeitsheft-Foto',
+          moduleId: null,
+          isMistakeDrill: false,
+          tasks,
+          currentIndex: 0,
+          selectedChoice: null,
+          selectedCommas: new Set(),
+          builtTiles: [],
+          selectedWordIdx: null,
+          answered: false
+        };
+        openExerciseModal();
+      } catch (err) {
+        showToast(err.message, '⚠️');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    // ESSAY / TEXT-WERKSTATT
+    function insertSampleEssay() {
+      document.getElementById('essayTypeSelect').value = 'Inhaltsangabe (Kalendergeschichte / Ballade / Kurzgeschichte)';
+      document.getElementById('essayPromptInput').value = 'Inhaltsangabe zu Johann Peter Hebel: „Das seltsame Rezept“';
+      document.getElementById('essayBodyInput').value =
+        'In der Kalendergeschichte „Das seltsame Rezept“, die von Johann Peter Hebel geschrieben wurde, geht es um einen armen Mann, der Hilfe beim Arzt sucht. Der Mann klagte über starke Schmerzen und sagte: „Herr Doktor, ich bin ganz arm und kann mir keine teure Medizin kaufen.“ Daraufhin untersuchte der Arzt ihn gründlich und schrieb ihm ein Rezept auf den Tisch, das ihm wirklich half.';
+      showToast('Beispieltext mit typischen Zeit- und Zitierfehlern eingefügt.', '📝');
+    }
+
+    async function evaluateEssayWithGemini() {
+      const textType = document.getElementById('essayTypeSelect').value;
+      const taskTopic = document.getElementById('essayPromptInput').value.trim();
+      const studentText = document.getElementById('essayBodyInput').value.trim();
+
+      if (studentText.length < 25) {
+        showToast('Bitte gib zuerst einen etwas längeren Textentwurf ein.', '✍️');
+        return;
+      }
+
+      const btn = document.getElementById('btnEvaluateEssay');
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span><span>Bewerte nach Gymnasium-Kriterien...</span>';
+
+      const essaySchema = {
+        type: 'OBJECT',
+        properties: {
+          inhaltUndAufbau: { type: 'STRING' },
+          zeitformUndStil: { type: 'STRING' },
+          grammatikUndKommas: { type: 'STRING' },
+          ueberarbeitungsTipps: { type: 'ARRAY', items: { type: 'STRING' } },
+          gesamteindruck: { type: 'STRING' }
+        },
+        required: ['inhaltUndAufbau', 'zeitformUndStil', 'grammatikUndKommas', 'ueberarbeitungsTipps', 'gesamteindruck']
+      };
+
+      const prompt = `Bewerte diesen Schülertext (Gymnasium Klasse 7) nach deutschen Schulmaßstäben.
+Textsorte: ${textType}
+Aufgabenstellung: ${taskTopic || 'Allgemeiner Übungstext'}
+
+Schülertext:
+"""
+${studentText}
+"""
+
+Prüfe besonders:
+1. Inhalt & Aufbau (z. B. Basissatz T-A-T-T-E bei Inhaltsangabe; These-Argument-Beispiel bei Stellungnahme).
+2. Zeitform & Stil (z. B. konsequentes Präsens und Verzicht auf direkte Rede bei der Inhaltsangabe; Sachlichkeit).
+3. Grammatik, Rechtschreibung & Kommasetzung (dass/das, Nebensatzkommas, Konjunktiv I).
+Gib konkrete Überarbeitungstipps, ohne den ganzen Text neu zu schreiben.`;
+
+      try {
+        const raw = await callGemini({ userPrompt: prompt, jsonSchema: essaySchema });
+        const fb = JSON.parse(raw);
+
+        const box = document.getElementById('essayResultBox');
+        const content = document.getElementById('essayResultContent');
+        box.classList.remove('hidden');
+
+        content.innerHTML = `
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-950 font-semibold">
+            <strong>Gesamteindruck:</strong> ${escapeHtml(fb.gesamteindruck)}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+              <div class="text-xs font-extrabold text-emerald-700 uppercase mb-1">1. Inhalt &amp; Aufbau</div>
+              <p class="text-xs leading-relaxed">${escapeHtml(fb.inhaltUndAufbau)}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+              <div class="text-xs font-extrabold text-indigo-700 uppercase mb-1">2. Zeitform &amp; Stil</div>
+              <p class="text-xs leading-relaxed">${escapeHtml(fb.zeitformUndStil)}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+              <div class="text-xs font-extrabold text-amber-700 uppercase mb-1">3. Grammatik &amp; Kommas</div>
+              <p class="text-xs leading-relaxed">${escapeHtml(fb.grammatikUndKommas)}</p>
+            </div>
+          </div>
+          <div class="p-4 rounded-2xl bg-white border border-slate-200">
+            <div class="text-xs font-extrabold text-slate-900 mb-2">Konkrete Schritte zur Überarbeitung:</div>
+            <ul class="list-disc list-inside space-y-1 text-xs text-slate-700">
+              ${(fb.ueberarbeitungsTipps || []).map(tip => `<li>${escapeHtml(tip)}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+
+        appState.xp += 25;
+        saveState();
+      } catch (err) {
+        showToast(err.message, '⚠️');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = origHtml;
+      }
+    }
+
+    // =========================================================================
+    // 6. PROFIL, CLOUD SYNC & ADMIN DASHBOARD
+    // =========================================================================
+    function renderProfileAndAdminView() {
+      document.getElementById('profileCodeInput').value = appState.profileCode;
+      document.getElementById('adminSystemPromptInput').value = appState.settings.systemPrompt || DEFAULT_SYSTEM_PROMPT;
+      document.getElementById('adminApiKeyInput').value = appState.settings.apiKey || '';
+      document.getElementById('adminFirebaseUrlInput').value = appState.settings.firebaseUrl || '';
+
+      const modelSelect = document.getElementById('adminModelSelect');
+      const standardModels = ['gemini-4-hydrogen', 'gemini-3.5-flash', 'gemini-4-neon', 'gemini-4-argon'];
+      if (standardModels.includes(appState.settings.model)) {
+        modelSelect.value = appState.settings.model;
+        document.getElementById('adminCustomModelInput').classList.add('hidden');
+      } else {
+        modelSelect.value = 'custom';
+        const customInput = document.getElementById('adminCustomModelInput');
+        customInput.classList.remove('hidden');
+        customInput.value = appState.settings.model || '';
+      }
+
+      updateAdminStatsAndLogs();
+    }
+
+    async function applyProfileCode() {
+      const raw = document.getElementById('profileCodeInput').value.trim().toUpperCase();
+      if (raw.length < 3) {
+        showToast('Bitte gib einen Profilcode mit mindestens 3 Zeichen ein.', '⚠️');
+        return;
+      }
+      const preservedSettings = { ...appState.settings };
+      loadState(raw);
+      appState.settings = { ...preservedSettings, ...appState.settings };
+
+      if (appState.settings.firebaseUrl) {
+        const pulled = await pullFromFirebase(raw);
+        if (pulled) {
+          showToast(`Profil ${raw} aus der Cloud geladen!`, '☁️');
+          renderLearnView();
+          renderMistakesView();
+          renderProfileAndAdminView();
+          return;
+        }
+      }
+
+      saveState();
+      renderLearnView();
+      renderMistakesView();
+      renderProfileAndAdminView();
+      showToast(`Profilcode „${raw}“ aktiviert!`, '👤');
+    }
+
+    function unlockAdminArea() {
+      const entered = document.getElementById('adminPinInput').value.trim();
+      const expected = appState.settings.adminPin || '1234';
+      if (entered !== expected) {
+        showToast('Falscher Admin-PIN.', '🔒');
+        return;
+      }
+      document.getElementById('adminPinInput').value = '';
+      document.getElementById('adminLockCard').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      renderProfileAndAdminView();
+      showToast('Admin-Bereich entsperrt.', '🔓');
+    }
+
+    function lockAdminArea() {
+      document.getElementById('adminDashboard').classList.add('hidden');
+      document.getElementById('adminLockCard').classList.remove('hidden');
+    }
+
+    function toggleCustomModelInput() {
+      const val = document.getElementById('adminModelSelect').value;
+      const input = document.getElementById('adminCustomModelInput');
+      if (val === 'custom') {
+        input.classList.remove('hidden');
+      } else {
+        input.classList.add('hidden');
+      }
+    }
+
+    function saveAdminSettings() {
+      appState.settings.apiKey = document.getElementById('adminApiKeyInput').value.trim();
+      appState.settings.firebaseUrl = document.getElementById('adminFirebaseUrlInput').value.trim();
+      appState.settings.systemPrompt = document.getElementById('adminSystemPromptInput').value.trim() || DEFAULT_SYSTEM_PROMPT;
+
+      const modelSel = document.getElementById('adminModelSelect').value;
+      appState.settings.model = modelSel === 'custom'
+        ? (document.getElementById('adminCustomModelInput').value.trim() || 'gemini-4-hydrogen')
+        : modelSel;
+
+      const newPin = document.getElementById('adminNewPinInput').value.trim();
+      if (newPin.length >= 4) {
+        appState.settings.adminPin = newPin;
+        document.getElementById('adminNewPinInput').value = '';
+      }
+
+      saveState();
+      showToast('Admin-Einstellungen gespeichert!', '✅');
+    }
+
+    function resetSystemPrompt() {
+      appState.settings.systemPrompt = DEFAULT_SYSTEM_PROMPT;
+      document.getElementById('adminSystemPromptInput').value = DEFAULT_SYSTEM_PROMPT;
+      saveState();
+      showToast('Standard-System-Prompt wiederhergestellt.', '🔄');
+    }
+
+    async function testGeminiConnection() {
+      saveAdminSettings();
+      try {
+        const res = await callGemini({
+          userPrompt: 'Antworte mit genau einem kurzen deutschen Bestätigungssatz: „Verbindung zum DeutschCoach erfolgreich!“'
+        });
+        showToast(res.trim(), '🔌');
+      } catch (err) {
+        showToast(err.message, '⚠️');
+      }
+    }
+
+    function updateAdminStatsAndLogs() {
+      const solved = appState.stats.solved || 0;
+      const correct = appState.stats.correct || 0;
+      const acc = solved > 0 ? Math.round((correct / solved) * 100) : 100;
+
+      document.getElementById('adminStatAccuracy').textContent = `${acc}%`;
+      document.getElementById('adminStatSolved').textContent = solved;
+
+      const mod7Done = appState.completedModules.filter(id => id.startsWith('k7_')).length;
+      const mod6Done = appState.completedModules.filter(id => id.startsWith('k6_')).length;
+      document.getElementById('adminStatMod7').textContent = `${mod7Done} / 12`;
+      document.getElementById('adminStatMod6').textContent = `${mod6Done} / 9`;
+
+      const mistakeBox = document.getElementById('adminMistakeSummary');
+      if (appState.mistakes.length === 0) {
+        mistakeBox.textContent = 'Keine offenen Schwachstellen im Fehlerprotokoll.';
+      } else {
+        mistakeBox.innerHTML = appState.mistakes.slice(0, 6).map(m =>
+          `<div class="py-1 border-b border-slate-200/70 last:border-0"><strong>${escapeHtml(m.rule)}</strong> (${m.count}×): „${escapeHtml(m.prompt)}“ → Schüler: <em>${escapeHtml(m.userAnswer)}</em></div>`
+        ).join('');
+      }
+
+      const bugBox = document.getElementById('adminBugLogContainer');
+      if (appState.bugLogs.length === 0) {
+        bugBox.innerHTML = '<div class="text-xs text-slate-400 p-3 bg-slate-50 rounded-xl">Keine gemeldeten Aufgaben oder technischen Fehler vorhanden.</div>';
+      } else {
+        bugBox.innerHTML = appState.bugLogs.map(b => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+            <div class="flex items-center justify-between text-slate-400">
+              <span class="font-extrabold text-rose-600">${escapeHtml(b.type)} · ${escapeHtml(b.module)}</span>
+              <span>${escapeHtml(b.timestamp)}</span>
+            </div>
+            <div class="font-semibold text-slate-800">${escapeHtml(b.detail)}</div>
+            <div class="text-slate-600">Hinweis: ${escapeHtml(b.userNote)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function logBugEvent(type, taskId, module, detail, userNote) {
+      appState.bugLogs.unshift({
+        id: 'bug_' + Date.now(),
+        timestamp: new Date().toLocaleString('de-DE'),
+        type,
+        taskId,
+        module,
+        detail,
+        userNote
+      });
+      if (appState.bugLogs.length > 50) appState.bugLogs.length = 50;
+      saveState();
+      updateAdminStatsAndLogs();
+    }
+
+    function clearBugLog() {
+      appState.bugLogs = [];
+      saveState();
+      updateAdminStatsAndLogs();
+      showToast('Bug-Log geleert.', '🗑️');
+    }
+
+    function copyBugReportForGemini() {
+      const reportLines = [
+        '=== DEUTSCHCOACH GYMNASIUM · ADMIN & BUG-BERICHT ===',
+        `Profil: ${appState.profileCode} | Modell: ${appState.settings.model}`,
+        `Lernstand: ${appState.xp} XP | Trefferquote: ${document.getElementById('adminStatAccuracy').textContent} (${appState.stats.solved} Aufgaben)`,
+        '',
+        '--- GEMELDETE AUFGABEN & FEHLERLOGS ---',
+        ...(appState.bugLogs.length === 0
+          ? ['Keine Bugs protokolliert.']
+          : appState.bugLogs.map(b => `[${b.timestamp}] ${b.type} (${b.module} / ID: ${b.taskId}): ${b.detail} | Notiz: ${b.userNote}`))
+      ];
+
+      const textArea = document.createElement('textarea');
+      textArea.value = reportLines.join('\n');
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      showToast('Bericht für Gemini in die Zwischenablage kopiert!', '📋');
+    }
+
+    function exportProgressJson() {
+      const exportObj = {
+        profileCode: appState.profileCode,
+        xp: appState.xp,
+        streak: appState.streak,
+        completedModules: appState.completedModules,
+        stats: appState.stats,
+        mistakes: appState.mistakes,
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DeutschCoach_${appState.profileCode}_Backup.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importProgressJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (typeof data.xp === 'number') appState.xp = data.xp;
+          if (Array.isArray(data.completedModules)) appState.completedModules = data.completedModules;
+          if (data.stats) appState.stats = data.stats;
+          if (Array.isArray(data.mistakes)) appState.mistakes = data.mistakes;
+          saveState();
+          renderLearnView();
+          renderMistakesView();
+          showToast('Lernstand erfolgreich wiederhergestellt!', '✅');
+        } catch (e) {
+          showToast('Ungültige Backup-Datei.', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadSelfHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('index.html wurde heruntergeladen!', '💾');
+    }
+
+    // =========================================================================
+    // 7. HELPERS & INIT
+    // =========================================================================
+    function showToast(msg, icon = '✅') {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastIcon').textContent = icon;
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.onload = function () {
+      loadState();
+      populateGeneratorTopics();
+      selectGrade(appState.selectedGrade || '7');
+      renderMistakesView();
+      updateHeaderUI();
+    };
+  </script>
+</body>
+</html>
