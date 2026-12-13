@@ -33,7 +33,7 @@
   // --------------------------------------------------------------------------
   const appState = {
     activeTab: "lernpfad",
-    gradeFilter: "all", // 'all' | '7' | '6'
+    gradeFilter: "all",
     darkMode: false,
     activeProfileCode: DEFAULT_PROFILE_CODE,
     knownProfiles: [DEFAULT_PROFILE_CODE, "TEST-ADMIN-01"],
@@ -50,16 +50,13 @@
           : "Du bist ein geduldiger, motivierender Deutsch-Coach für ein deutsches Gymnasium (Klassen 6 und 7). Erkläre Grammatik, Rechtschreibung, Zeichensetzung und Textanalyse klar, altersgerecht und mit konkreten Beispielen."
     },
     profile: null,
-    // Wortschatz-Filter
     vocabCat: "all",
     vocabPos: "all",
     vocabSearch: "",
     vocabOnlyUnlearned: false,
     vocabLimit: 60,
-    // Theorie-Filter
     theoryGrade: "all",
     theorySearch: "",
-    // KI-Coach Chat
     chatHistory: [
       {
         role: "ai",
@@ -67,7 +64,6 @@
       }
     ],
     chatBusy: false,
-    // Aktiver Übungs-Player
     session: null
   };
 
@@ -122,10 +118,10 @@
 
   function escapeHtml(str) {
     return String(str ?? "")
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/&/g, "\x26amp;")
+      .replace(/</g, "\x26lt;")
+      .replace(/>/g, "\x26gt;")
+      .replace(/"/g, "\x26quot;");
   }
 
   function shuffle(arr) {
@@ -136,6 +132,18 @@
     }
     return a;
   }
+
+  window.speakGermanWord = function speakGermanWord(text) {
+    if (!("speechSynthesis" in window)) {
+      window.showToast("Sprachausgabe wird von diesem Browser nicht unterstützt.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(String(text || ""));
+    utter.lang = "de-DE";
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
+  };
 
   window.showToast = function showToast(msg, duration = 2800) {
     const host = document.getElementById("toast-container");
@@ -579,7 +587,6 @@
       el.textContent = String(prof.xp || 0);
     });
 
-    // Tagesziel
     const dailyXP = prof.dailyXP || 0;
     const pct = Math.min(100, Math.max(4, Math.round((dailyXP / DEFAULT_DAILY_GOAL) * 100)));
     const pill = document.getElementById("daily-goal-pill");
@@ -594,14 +601,12 @@
           : `Sammle ${DEFAULT_DAILY_GOAL} XP pro Tag (${Math.max(1, Math.ceil((DEFAULT_DAILY_GOAL - dailyXP) / 15))} Übungen)`;
     }
 
-    // Klassen-Zähler
     const modStats = computeModuleCompletionStats();
     const elKl7 = document.getElementById("stat-kl7");
     const elKl6 = document.getElementById("stat-kl6");
     if (elKl7) elKl7.textContent = `${modStats.kl7Done} / ${modStats.kl7Total}`;
     if (elKl6) elKl6.textContent = `${modStats.kl6Done} / ${modStats.kl6Total}`;
 
-    // Schwachstellen-Radar
     const errCount = (prof.weaknesses || []).length;
     const weakPill = document.getElementById("weakness-count-pill");
     const weakText = document.getElementById("weakness-radar-text");
@@ -628,7 +633,6 @@
       else navBadge.classList.add("hidden");
     }
 
-    // Sync-Status-Widget & Sidebar-Footer
     const hasCloud = Boolean((appState.adminConfig.firebaseUrl || "").trim());
     const syncPill = document.getElementById("sync-status-pill");
     const syncText = document.getElementById("sync-status-text");
@@ -675,7 +679,12 @@
         renderWortschatzView();
         break;
       case "training":
-        if (typeof window.renderTrainingView === "function") window.renderTrainingView();
+        if (typeof window.renderTrainingView === "function") {
+          window.renderTrainingView();
+        } else {
+          const el = document.getElementById("main-view");
+          if (el) el.innerHTML = `<div class="duo-card"><p>Lernspiele werden geladen – bitte prüfe <code>games.js</code>.</p></div>`;
+        }
         break;
       case "theorie":
         renderTheorieView();
@@ -1745,7 +1754,6 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
 
     container.innerHTML = `
       <div class="admin-stack">
-        <!-- Karte 1: Schüler-Profil & Geräte-Sync -->
         <section class="duo-card">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
             <h2 style="margin:0; font-size:18px; font-weight:900;">👤 Schüler-Profil & Geräte-Sync</h2>
@@ -1763,7 +1771,6 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
             </span>
           </div>
 
-          <!-- Schnellauswahl gespeicherter Profile -->
           <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
             ${appState.knownProfiles
               .map(
@@ -1796,7 +1803,6 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
           </div>
         </section>
 
-        <!-- Dunkler Steuerzentrale-Banner -->
         <section class="admin-banner-dark">
           <div>
             <div class="admin-banner-eyebrow">${appState.adminLocked ? "ADMIN-MODUS GESPERRT" : "ADMIN-MODUS ENTSPERRT"}</div>
@@ -1807,7 +1813,6 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
           </button>
         </section>
 
-        <!-- Karte 2: Gemini API, Modell-Auswahl & Cloud-Sync -->
         ${
           appState.adminLocked
             ? ""
@@ -1877,7 +1882,6 @@ Antworte AUSSCHLIESSLICH mit einem gültigen JSON-Array ohne Markdown. Format pr
               </section>`
         }
 
-        <!-- Karte 3: Lern-Analyse & Fortschritt -->
         <section class="duo-card">
           <h2 style="margin:0 0 14px; font-size:18px; font-weight:900;">📊 Lern-Analyse & Fortschritt (${escapeHtml(prof.code)})</h2>
 
