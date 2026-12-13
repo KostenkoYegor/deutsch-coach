@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#58CC02" />
   <title>DeutschCoach · Gymnasium</title>
 
-  <!-- Touch Icon für iPad Home-Bildschirm -->
+  <!-- Touch Icon für iPad / iPhone Home-Bildschirm -->
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2358CC02'/%3E%3Ctext x='90' y='118' font-family='Arial,sans-serif' font-weight='900' font-size='84' fill='white' text-anchor='middle'%3EDC%3C/text%3E%3C/svg%3E" />
 
   <!-- Duolingo-ähnliche runde Schriftart (Nunito) -->
@@ -27,7 +27,7 @@
       --bg-subtle: #F7F7F7;
       --bg-card: #FFFFFF;
       --bg-card-hover: #F7F7F7;
-      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-header: rgba(255, 255, 255, 0.94);
       --border-color: #E5E5E5;
       --border-strong: #CECECE;
       --text-main: #3C3C3C;
@@ -66,7 +66,7 @@
       --bg-subtle: #1A2B32;
       --bg-card: #1A2B32;
       --bg-card-hover: #20363F;
-      --bg-header: rgba(19, 31, 36, 0.92);
+      --bg-header: rgba(19, 31, 36, 0.94);
       --border-color: #37464F;
       --border-strong: #4B5E69;
       --text-main: #F1F7FB;
@@ -102,12 +102,12 @@
       font-family: 'Nunito', sans-serif;
     }
 
-    /* Safe Area Insets for iPad Air 11" (2360 x 1640) */
+    /* Safe Area Insets for Mobile & iPadOS */
     .safe-top {
-      padding-top: max(12px, env(safe-area-inset-top));
+      padding-top: max(10px, env(safe-area-inset-top));
     }
     .safe-bottom {
-      padding-bottom: max(16px, env(safe-area-inset-bottom));
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
     }
 
     /* Tactile 3D Duolingo Cards & Buttons */
@@ -129,8 +129,8 @@
       border-radius: 16px;
       border: 2px solid transparent;
       border-bottom-width: 5px;
-      min-height: 48px;
-      padding: 10px 20px;
+      min-height: 46px;
+      padding: 10px 18px;
       cursor: pointer;
       user-select: none;
       touch-action: manipulation;
@@ -188,28 +188,52 @@
       background-color: var(--bg-card-hover);
     }
 
-    /* Duolingo Navigation Tabs */
-    .duo-tab {
-      display: inline-flex;
+    /* Duolingo Left Sidebar Navigation Items */
+    .duo-side-nav {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 8px;
+      gap: 14px;
+      width: 100%;
       font-weight: 800;
       font-size: 15px;
-      padding: 10px 16px;
-      border-radius: 14px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 12px 16px;
+      border-radius: 16px;
       border: 2px solid transparent;
       color: var(--text-muted);
       cursor: pointer;
       user-select: none;
       transition: all 0.15s ease;
-      white-space: nowrap;
     }
-    .duo-tab:hover {
+    .duo-side-nav:hover {
       background-color: var(--bg-subtle);
       color: var(--text-main);
     }
-    .duo-tab.active {
+    .duo-side-nav.active {
+      background-color: var(--duo-blue-bg);
+      border-color: var(--duo-blue);
+      color: var(--duo-blue);
+    }
+
+    /* Duolingo Mobile Bottom Bar Items */
+    .duo-bottom-nav {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 4px;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 11px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+    .duo-bottom-nav.active {
       background-color: var(--duo-blue-bg);
       border-color: var(--duo-blue);
       color: var(--duo-blue);
@@ -345,429 +369,555 @@
       opacity: 0.25;
       pointer-events: none;
     }
-
-    /* Hide scrollbar for horizontal tab bar on narrow screens */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- STICKY TOP NAVBAR (Optimized for iPad Air 11" 2360x1640) -->
-  <header class="sticky top-0 z-30 border-b-2 safe-top" style="background-color: var(--bg-header); border-color: var(--border-color); backdrop-filter: blur(12px);">
-    <div class="max-w-5xl mx-auto px-4 md:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      
-      <!-- Brand + Sync Status -->
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-black text-xl shadow-sm" style="background-color: var(--duo-green); border-bottom: 4px solid var(--duo-green-dark);">
-          DC
-        </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-lg md:text-xl font-black tracking-tight leading-none">DeutschCoach · Gymnasium</h1>
-            <span id="syncStatusBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-muted);">
-              • Lokal aktiv
-            </span>
-          </div>
-          <p class="text-xs font-bold mt-0.5" style="color: var(--text-muted);">ideen deutsch 7 & Basiswissen Klasse 6</p>
-        </div>
+  <!-- ==================== MOBILE TOP HEADER (< 768px) ==================== -->
+  <header class="md:hidden sticky top-0 z-30 border-b-2 safe-top px-3.5 py-2 flex items-center justify-between gap-2" style="background-color: var(--bg-header); border-color: var(--border-color); backdrop-filter: blur(12px);">
+    <div class="flex items-center gap-2">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-black text-base" style="background-color: var(--duo-green); border-bottom: 3px solid var(--duo-green-dark);">
+        DC
       </div>
-
-      <!-- Gamification Pills + Theme Switcher -->
-      <div class="flex items-center gap-2 md:gap-2.5">
-        <button onclick="switchTab('admin')" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs md:text-sm cursor-pointer transition" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-main);" title="Aktives Profil">
-          <span>👤</span>
-          <span id="headerProfileCode">SCHUELER-7G</span>
-        </button>
-
-        <div class="flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs md:text-sm" style="background-color: var(--duo-orange-bg); border-color: var(--duo-orange); color: var(--duo-orange);" title="Lernserie">
-          <span>🔥</span>
-          <span id="headerStreak">1 Tage</span>
-        </div>
-
-        <div class="flex items-center gap-1 px-3 py-1.5 rounded-xl border-2 font-extrabold text-xs md:text-sm" style="background-color: var(--duo-blue-bg); border-color: var(--duo-blue); color: var(--duo-blue);" title="Erfahrungspunkte">
-          <span>⚡</span>
-          <span id="headerXP">0 XP</span>
-        </div>
-
-        <!-- Dark / Light Mode Toggle -->
-        <button id="themeToggleBtn" onclick="toggleTheme()" class="w-10 h-10 rounded-xl border-2 border-b-4 flex items-center justify-center text-lg cursor-pointer transition active:translate-y-0.5" style="background-color: var(--bg-card); border-color: var(--border-color);" title="Design wechseln (Hell / Dunkel)" aria-label="Theme wechseln">
-          <span id="themeIcon">🌙</span>
-        </button>
+      <div class="leading-tight">
+        <div class="font-black text-sm">DeutschCoach</div>
+        <div data-sync-badge class="text-[11px] font-extrabold" style="color: var(--text-muted);">• Lokal</div>
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <nav class="max-w-5xl mx-auto px-4 md:px-6 pb-2.5 pt-1 flex items-center gap-2 overflow-x-auto no-scrollbar">
-      <button id="tab-lernpfad" onclick="switchTab('lernpfad')" class="duo-tab active">
-        <span>🗺️</span>
-        <span>Lernpfad</span>
+    <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs" style="background-color: var(--duo-orange-bg); border-color: var(--duo-orange); color: var(--duo-orange);">
+        <span>🔥</span>
+        <span data-streak-text>1</span>
+      </div>
+      <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl border-2 font-extrabold text-xs" style="background-color: var(--duo-blue-bg); border-color: var(--duo-blue); color: var(--duo-blue);">
+        <span>⚡</span>
+        <span data-xp-text>0 XP</span>
+      </div>
+      <button onclick="toggleTheme()" class="w-9 h-9 rounded-xl border-2 border-b-4 flex items-center justify-center text-base cursor-pointer" style="background-color: var(--bg-card); border-color: var(--border-color);" aria-label="Theme wechseln">
+        <span data-theme-icon>🌙</span>
       </button>
-      <button id="tab-fehler" onclick="switchTab('fehler')" class="duo-tab">
-        <span>🎯</span>
-        <span>Fehlertraining</span>
-        <span id="mistakeCountBadge" class="hidden px-2 py-0.5 text-xs font-black rounded-full text-white" style="background-color: var(--duo-red);">0</span>
-      </button>
-      <button id="tab-kicoach" onclick="switchTab('kicoach')" class="duo-tab">
-        <span>🤖</span>
-        <span>KI-Coach</span>
-      </button>
-      <button id="tab-admin" onclick="switchTab('admin')" class="duo-tab">
-        <span>⚙️</span>
-        <span>Profil & Admin</span>
-      </button>
-    </nav>
+    </div>
   </header>
 
-  <!-- MAIN CONTENT AREA -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 md:px-6 py-6 safe-bottom">
+  <!-- ==================== RESPONSIVE APP SHELL (SIDEBAR + MAIN + RIGHT WIDGETS) ==================== -->
+  <div class="flex-1 w-full max-w-[1440px] mx-auto flex">
 
-    <!-- ==================== VIEW 1: LERNPFAD (DUOLINGO WINDING PATH) ==================== -->
-    <section id="view-lernpfad" class="space-y-8">
-      
-      <!-- Grade Filter & Daily Goal Banner -->
-      <div class="duo-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-4">
-          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0" style="background-color: var(--duo-green-bg);">
-            🦉
+    <!-- LEFT NAVIGATION SIDEBAR (Tablet Compact Rail `md:` & Full Duolingo Sidebar `xl:`) -->
+    <aside class="hidden md:flex flex-col justify-between sticky top-0 h-screen border-r-2 p-3 xl:p-5 w-[88px] xl:w-[272px] shrink-0 select-none" style="border-color: var(--border-color); background-color: var(--bg-page);">
+      <div class="space-y-6">
+        <!-- Brand Logo -->
+        <div class="flex items-center justify-center xl:justify-start gap-3 px-1 pt-1">
+          <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-black text-xl shrink-0" style="background-color: var(--duo-green); border-bottom: 4px solid var(--duo-green-dark);">
+            DC
           </div>
-          <div>
-            <h2 class="text-lg md:text-xl font-black">Dein Gymnasium-Lernpfad</h2>
-            <p class="text-sm font-bold" style="color: var(--text-muted);">
-              Meistere alle 12 Module der 7. Klasse und festige die 8 Grundlagen der 6. Klasse.
-            </p>
+          <div class="hidden xl:block">
+            <div class="text-xl font-black tracking-tight leading-none" style="color: var(--duo-green);">DeutschCoach</div>
+            <div class="text-xs font-extrabold mt-1" style="color: var(--text-muted);">Gymnasium · Kl. 6 & 7</div>
           </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button id="filterAllBtn" onclick="setGradeFilter('all')" class="duo-btn duo-btn-green text-sm py-2 px-4">Alle (20)</button>
-          <button id="filter7Btn" onclick="setGradeFilter('7')" class="duo-btn duo-btn-ghost text-sm py-2 px-4">Klasse 7 (12)</button>
-          <button id="filter6Btn" onclick="setGradeFilter('6')" class="duo-btn duo-btn-ghost text-sm py-2 px-4">Klasse 6 (8)</button>
-        </div>
+
+        <!-- Vertical Duolingo Nav Buttons -->
+        <nav class="space-y-2">
+          <button data-nav="lernpfad" onclick="switchTab('lernpfad')" class="duo-side-nav active justify-center xl:justify-start" title="Lernpfad">
+            <span class="text-2xl">🗺️</span>
+            <span class="hidden xl:inline">Lernpfad</span>
+          </button>
+
+          <button data-nav="fehler" onclick="switchTab('fehler')" class="duo-side-nav justify-center xl:justify-start relative" title="Fehlertraining">
+            <span class="text-2xl">🎯</span>
+            <span class="hidden xl:inline flex-1 text-left">Fehlertraining</span>
+            <span data-mistake-badge class="hidden px-2 py-0.5 text-xs font-black rounded-full text-white xl:static absolute top-1.5 right-1.5" style="background-color: var(--duo-red);">0</span>
+          </button>
+
+          <button data-nav="kicoach" onclick="switchTab('kicoach')" class="duo-side-nav justify-center xl:justify-start" title="KI-Coach">
+            <span class="text-2xl">🤖</span>
+            <span class="hidden xl:inline">KI-Coach</span>
+          </button>
+
+          <button data-nav="admin" onclick="switchTab('admin')" class="duo-side-nav justify-center xl:justify-start" title="Profil & Admin">
+            <span class="text-2xl">⚙️</span>
+            <span class="hidden xl:inline">Profil & Admin</span>
+          </button>
+        </nav>
       </div>
 
-      <!-- Dynamic Path Container -->
-      <div id="learningPathContainer" class="space-y-10 pb-8"></div>
-    </section>
+      <!-- Bottom Sidebar Controls: Theme Switcher + Active Profile Pill -->
+      <div class="space-y-2.5">
+        <button onclick="toggleTheme()" class="duo-side-nav justify-center xl:justify-start border-2" style="border-color: var(--border-color);" title="Design wechseln (Hell / Dunkel)">
+          <span data-theme-icon class="text-xl">🌙</span>
+          <span data-theme-label class="hidden xl:inline text-xs">Dunkelmodus</span>
+        </button>
 
-    <!-- ==================== VIEW 2: FEHLERTRAINING ==================== -->
-    <section id="view-fehler" class="hidden space-y-6">
-      <div class="duo-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4" style="border-color: var(--duo-red); background-color: var(--duo-red-bg);">
-        <div class="flex items-center gap-4">
-          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl text-white shrink-0" style="background-color: var(--duo-red); border-bottom: 4px solid var(--duo-red-dark);">
-            🎯
+        <button onclick="switchTab('admin')" class="w-full p-2.5 rounded-2xl border-2 flex items-center justify-center xl:justify-start gap-2.5 cursor-pointer transition" style="background-color: var(--bg-subtle); border-color: var(--border-color);" title="Aktiver Profilcode">
+          <span class="text-lg">👤</span>
+          <div class="hidden xl:block text-left overflow-hidden">
+            <div data-profile-text class="text-xs font-black truncate">SCHUELER-7G</div>
+            <div data-sync-badge class="text-[11px] font-bold truncate" style="color: var(--text-muted);">• Lokal aktiv</div>
           </div>
-          <div>
-            <h2 class="text-xl font-black" style="color: var(--duo-red);">Personalisiertes Fehlertraining</h2>
-            <p class="text-sm font-bold" style="color: var(--text-main);">
-              Hier landen automatisch alle Aufgaben, bei denen du noch unsicher warst. Löse sie richtig, um sie abzuhaken!
-            </p>
+        </button>
+      </div>
+    </aside>
+
+    <!-- CENTER WORKSPACE (Fluid on all screens: Phone, iPad Air 11" 2360x1640, Desktop) -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 pb-24 md:pb-10">
+
+      <!-- ==================== VIEW 1: LERNPFAD ==================== -->
+      <section id="view-lernpfad" class="max-w-2xl mx-auto space-y-7">
+        
+        <!-- Grade Filter & Welcome Header -->
+        <div class="duo-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-13 h-13 w-12 h-12 rounded-2xl flex items-center justify-center text-3xl shrink-0" style="background-color: var(--duo-green-bg);">
+              🦉
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-black">Gymnasium-Lernpfad</h1>
+              <p class="text-xs sm:text-sm font-bold" style="color: var(--text-muted);">
+                ideen deutsch 7 (12 Module) & Basiswissen Klasse 6 (8 Module)
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button id="filterAllBtn" onclick="setGradeFilter('all')" class="duo-btn duo-btn-green text-xs sm:text-sm py-2 px-3.5">Alle (20)</button>
+            <button id="filter7Btn" onclick="setGradeFilter('7')" class="duo-btn duo-btn-ghost text-xs sm:text-sm py-2 px-3.5">Kl. 7 (12)</button>
+            <button id="filter6Btn" onclick="setGradeFilter('6')" class="duo-btn duo-btn-ghost text-xs sm:text-sm py-2 px-3.5">Kl. 6 (8)</button>
           </div>
         </div>
-        <button id="startMistakeDrillBtn" onclick="startMistakeSession()" class="duo-btn duo-btn-red shrink-0">
-          🔥 Fehler jetzt trainieren
-        </button>
-      </div>
 
-      <div id="mistakesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-    </section>
+        <!-- Winding Stepped Path Container -->
+        <div id="learningPathContainer" class="space-y-10 pb-6"></div>
+      </section>
 
-    <!-- ==================== VIEW 3: KI-COACH ==================== -->
-    <section id="view-kicoach" class="hidden space-y-6">
-      
-      <!-- Sub-tool selector -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <button id="kiSubBtn-generator" onclick="switchKiSubtool('generator')" class="duo-card p-5 text-left cursor-pointer border-2" style="border-color: var(--duo-purple); background-color: var(--duo-purple-bg);">
-          <div class="text-3xl mb-2">✨</div>
-          <h3 class="font-black text-lg" style="color: var(--duo-purple-dark);">KI-Aufgaben-Generator</h3>
-          <p class="text-xs font-bold mt-1" style="color: var(--text-muted);">Neue interaktive Übungen zu jedem Thema erstellen.</p>
-        </button>
+      <!-- ==================== VIEW 2: FEHLERTRAINING ==================== -->
+      <section id="view-fehler" class="hidden max-w-4xl mx-auto space-y-6">
+        <div class="duo-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="border-color: var(--duo-red); background-color: var(--duo-red-bg);">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl text-white shrink-0" style="background-color: var(--duo-red); border-bottom: 4px solid var(--duo-red-dark);">
+              🎯
+            </div>
+            <div>
+              <h2 class="text-xl font-black" style="color: var(--duo-red);">Personalisiertes Fehlertraining</h2>
+              <p class="text-sm font-bold" style="color: var(--text-main);">
+                Hier landen automatisch alle Aufgaben, bei denen du noch unsicher warst. Löse sie richtig, um sie abzuhaken!
+              </p>
+            </div>
+          </div>
+          <button id="startMistakeDrillBtn" onclick="startMistakeSession()" class="duo-btn duo-btn-red shrink-0 w-full sm:w-auto">
+            🔥 Fehler jetzt trainieren
+          </button>
+        </div>
 
-        <button id="kiSubBtn-foto" onclick="switchKiSubtool('foto')" class="duo-card p-5 text-left cursor-pointer">
-          <div class="text-3xl mb-2">📸</div>
-          <h3 class="font-black text-lg">Foto-Check (Arbeitsheft)</h3>
-          <p class="text-xs font-bold mt-1" style="color: var(--text-muted);">Heftseite fotografieren & Schritt-für-Schritt-Tipps erhalten.</p>
-        </button>
+        <div id="mistakesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
 
-        <button id="kiSubBtn-text" onclick="switchKiSubtool('text')" class="duo-card p-5 text-left cursor-pointer">
-          <div class="text-3xl mb-2">✍️</div>
-          <h3 class="font-black text-lg">Text-Werkstatt</h3>
-          <p class="text-xs font-bold mt-1" style="color: var(--text-muted);">Inhaltsangabe oder Stellungnahme prüfen lassen.</p>
-        </button>
-      </div>
+      <!-- ==================== VIEW 3: KI-COACH ==================== -->
+      <section id="view-kicoach" class="hidden max-w-4xl mx-auto space-y-6">
+        
+        <!-- Sub-tool selector -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <button id="kiSubBtn-generator" onclick="switchKiSubtool('generator')" class="duo-card p-5 text-left cursor-pointer border-2" style="border-color: var(--duo-purple); background-color: var(--duo-purple-bg);">
+            <div class="text-3xl mb-2">✨</div>
+            <h3 class="font-black text-base lg:text-lg" style="color: var(--duo-purple-dark);">KI-Aufgaben-Generator</h3>
+            <p class="text-xs font-bold mt-1" style="color: var(--text-muted);">Neue interaktive Übungen zu jedem Thema erstellen.</p>
+          </button>
 
-      <!-- Tool A: KI-Aufgaben-Generator -->
-      <div id="kiTool-generator" class="duo-card p-6 space-y-5">
-        <div class="flex items-center justify-between flex-wrap gap-2">
+          <button id="kiSubBtn-foto" onclick="switchKiSubtool('foto')" class="duo-card p-5 text-left cursor-pointer">
+            <div class="text-3xl mb-2">📸</div>
+            <h3 class="font-black text-base lg:text-lg">Foto-Check (Arbeitsheft)</h3>
+            <p class="text-xs font-bold mt-1" style="color: var(--text-muted);">Heftseite fotografieren & Schritt-für-Schritt-Tipps erhalten.</p>
+          </button>
+
+          <button id="kiSubBtn-text" onclick="switchKiSubtool('text')" class="duo-card p-5 text-left cursor-pointer">
+            <div class="text-3xl mb-2">✍️</div>
+            <h3 class="font-black text-base lg:text-lg">Text-Werkstatt</h3>
+            <p class="text-xs font-bold mt-1" style="color: var(--text-muted);">Inhaltsangabe oder Stellungnahme prüfen lassen.</p>
+          </button>
+        </div>
+
+        <!-- Tool A: KI-Aufgaben-Generator -->
+        <div id="kiTool-generator" class="duo-card p-6 space-y-5">
           <div>
             <h3 class="text-xl font-black">✨ KI-Aufgaben-Generator</h3>
             <p class="text-sm font-bold" style="color: var(--text-muted);">Erstellt sofort spielbare Duolingo-Karten mit deiner aktiven Gemini-API.</p>
           </div>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="md:col-span-2">
-            <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Thema oder Grammatik-Schwerpunkt</label>
-            <input id="kiTopicInput" type="text" class="duo-input" placeholder="z. B. Konjunktiv I, Kommasetzung bei Infinitivgruppen, das/dass..." value="Getrennt- und Zusammenschreibung (Klasse 7)" />
-          </div>
-          <div>
-            <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Schwierigkeitsgrad</label>
-            <select id="kiLevelSelect" class="duo-input">
-              <option value="Gymnasium Klassenarbeit (Anspruchsvoll)">Gymnasium Klassenarbeit</option>
-              <option value="Basis & Wiederholung (Klasse 6/7)">Basis & Wiederholung</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <button id="generateKiQuizBtn" onclick="generateAiQuiz()" class="duo-btn duo-btn-purple">
-            🚀 4 KI-Übungen starten
-          </button>
-          <span id="kiGenStatus" class="text-sm font-extrabold" style="color: var(--text-muted);"></span>
-        </div>
-      </div>
-
-      <!-- Tool B: Foto-Check -->
-      <div id="kiTool-foto" class="hidden duo-card p-6 space-y-5">
-        <div>
-          <h3 class="text-xl font-black">📸 Foto-Check für Heft & Arbeitsblatt</h3>
-          <p class="text-sm font-bold" style="color: var(--text-muted);">Lade ein Foto deiner Aufgabe hoch. Der KI-Lehrer verrät keine fertigen Lösungen zum Abschreiben, sondern gibt gezielte Denkanstöße.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Foto auswählen oder aufnehmen (iPad Kamera)</label>
-            <input id="fotoInput" type="file" accept="image/*" onchange="previewUploadedPhoto(event)" class="duo-input cursor-pointer" />
-          </div>
-          <div>
-            <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Frage an den Deutschlehrer (optional)</label>
-            <input id="fotoNoteInput" type="text" class="duo-input" placeholder="z. B. Stimmen meine Kommas in Aufgabe 3?" />
-          </div>
-        </div>
-
-        <div id="fotoPreviewBox" class="hidden">
-          <img id="fotoPreviewImg" alt="Vorschau" class="max-h-64 rounded-2xl border-2" style="border-color: var(--border-color);" />
-        </div>
-
-        <button id="analyzeFotoBtn" onclick="analyzeWorkbookPhoto()" class="duo-btn duo-btn-blue">
-          🔍 Foto jetzt prüfen lassen
-        </button>
-
-        <div id="fotoResultBox" class="hidden p-5 rounded-2xl border-2 text-base leading-relaxed font-semibold whitespace-pre-wrap" style="background-color: var(--bg-subtle); border-color: var(--border-color);"></div>
-      </div>
-
-      <!-- Tool C: Text-Werkstatt -->
-      <div id="kiTool-text" class="hidden duo-card p-6 space-y-5">
-        <div>
-          <h3 class="text-xl font-black">✍️ Text-Werkstatt (Inhaltsangabe & Stellungnahme)</h3>
-          <p class="text-sm font-bold" style="color: var(--text-muted);">Füge deinen Entwurf ein. Du erhältst konkretes Gymnasium-Feedback zu Aufbau, Zeitform (Präsens), Ausdruck und Zeichensetzung.</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Textsorte</label>
-            <select id="textTypeSelect" class="duo-input">
-              <option value="Inhaltsangabe (Präsens, sachlich, indirekte Rede)">Inhaltsangabe</option>
-              <option value="Stellungnahme / Argumentation">Stellungnahme / Argumentation</option>
-              <option value="Charakterisierung einer literarischen Figur">Charakterisierung</option>
-              <option value="Freier Aufsatz / Grammatik-Check">Freier Text / Grammatik-Check</option>
-            </select>
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Dein Textentwurf</label>
-            <textarea id="studentDraftTextarea" rows="5" class="duo-input" placeholder="Schreibe oder füge hier deinen Text ein..."></textarea>
-          </div>
-        </div>
-
-        <button id="analyzeTextBtn" onclick="analyzeStudentText()" class="duo-btn duo-btn-green">
-          📝 Text auswerten
-        </button>
-
-        <div id="textResultBox" class="hidden p-5 rounded-2xl border-2 text-base leading-relaxed font-semibold whitespace-pre-wrap" style="background-color: var(--bg-subtle); border-color: var(--border-color);"></div>
-      </div>
-    </section>
-
-    <!-- ==================== VIEW 4: PROFIL & ADMIN ==================== -->
-    <section id="view-admin" class="hidden space-y-6">
-      
-      <!-- Card 1: Schüler-Profil & Geräte-Sync -->
-      <div class="duo-card p-6 space-y-4">
-        <div class="flex items-start justify-between flex-wrap gap-3">
-          <div>
-            <h2 class="text-xl font-black">👤 Schüler-Profil & Geräte-Sync</h2>
-            <p class="text-sm font-bold" style="color: var(--text-muted);">Mit demselben Profilcode bleibt dein Lernstand auf dem iPad und auf dem Laptop synchron.</p>
-          </div>
-          <span id="syncDetailPill" class="px-3 py-1 rounded-xl text-xs font-extrabold border" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-muted);">
-            Lokaler iPad-/Browser-Speicher aktiv
-          </span>
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-3">
-          <input id="profileCodeInput" type="text" class="duo-input uppercase tracking-wider font-black" placeholder="z. B. DANIEL-7G-11" />
-          <button onclick="activateProfileCode()" class="duo-btn duo-btn-green shrink-0">
-            Profilcode aktivieren
-          </button>
-          <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost shrink-0" title="Jetzt aus Cloud aktualisieren">
-            🔄 Sync
-          </button>
-        </div>
-
-        <div class="flex flex-wrap gap-3 pt-1">
-          <button onclick="exportBackupJson()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">
-            ⬇️ Lernstand als JSON sichern
-          </button>
-          <label class="duo-btn duo-btn-ghost text-sm py-2 px-4 cursor-pointer">
-            ⬆️ Lernstand-Backup laden
-            <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
-          </label>
-        </div>
-      </div>
-
-      <!-- Admin Lock Banner -->
-      <div id="adminLockedBanner" class="duo-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="background-color: #1A2B32; border-color: #37464F; color: #FFFFFF;">
-        <div>
-          <span class="text-xs font-black uppercase tracking-widest" style="color: var(--duo-yellow);">Admin-Bereich geschützt</span>
-          <h3 class="text-lg font-black mt-0.5">Steuerzentrale · DeutschCoach Gymnasium</h3>
-          <p class="text-xs font-bold text-slate-300 mt-0.5">API-Key, Cloud-Datenbank, Lernanalyse & System-Prompt verwalten.</p>
-        </div>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <input id="adminPinInput" type="password" inputmode="numeric" maxlength="8" class="duo-input w-32 text-center font-black" placeholder="PIN" />
-          <button onclick="unlockAdmin()" class="duo-btn duo-btn-orange shrink-0">Entsperren</button>
-        </div>
-      </div>
-
-      <!-- Unlocked Admin Panel -->
-      <div id="adminUnlockedContainer" class="hidden space-y-6">
-        
-        <!-- Admin Header Bar -->
-        <div class="duo-card p-5 flex items-center justify-between gap-4" style="background-color: #1A2B32; border-color: #37464F; color: #FFFFFF;">
-          <div>
-            <span class="text-xs font-black uppercase tracking-widest" style="color: var(--duo-green);">Admin-Modus entsperrt</span>
-            <h3 class="text-lg font-black">Steuerzentrale · DeutschCoach Gymnasium</h3>
-          </div>
-          <button onclick="lockAdmin()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">Sperren</button>
-        </div>
-
-        <!-- Card 2: API, Model & Cloud Sync -->
-        <div class="duo-card p-6 space-y-5">
-          <h3 class="text-lg font-black">🔑 Gemini API, Modell-Auswahl & Cloud-Sync</h3>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Gemini API-Schlüssel (Google AI Studio)</label>
-              <input id="apiKeyInput" type="password" class="duo-input" placeholder="AIzaSy..." />
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Thema oder Grammatik-Schwerpunkt</label>
+              <input id="kiTopicInput" type="text" class="duo-input" placeholder="z. B. Konjunktiv I, Kommasetzung bei Infinitivgruppen, das/dass..." value="Getrennt- und Zusammenschreibung (Klasse 7)" />
             </div>
-
             <div>
-              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">KI-Modell auswählen</label>
-              <select id="modelSelect" onchange="toggleCustomModelInput()" class="duo-input">
-                <option value="gemini-4-hydrogen">gemini-4-hydrogen (Standard · Schnell & intelligent)</option>
-                <option value="gemini-3.8-flash">gemini-3.8-flash (Schnell & kostenlos)</option>
-                <option value="gemini-3.5-flash">gemini-3.5-flash (Schnell)</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro (Tiefgehende Analyse)</option>
-                <option value="custom">Benutzerdefinierter Modellname...</option>
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Schwierigkeitsgrad</label>
+              <select id="kiLevelSelect" class="duo-input">
+                <option value="Gymnasium Klassenarbeit (Anspruchsvoll)">Gymnasium Klassenarbeit</option>
+                <option value="Basis & Wiederholung (Klasse 6/7)">Basis & Wiederholung</option>
               </select>
-              <input id="customModelInput" type="text" class="duo-input mt-2 hidden" placeholder="Modellname eingeben, z. B. gemini-4-hydrogen" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Firebase Realtime Database URL (optional für Cloud-Sync)</label>
-              <input id="firebaseUrlInput" type="url" class="duo-input" placeholder="https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app/" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Admin-PIN ändern</label>
-              <input id="newPinInput" type="text" inputmode="numeric" maxlength="8" class="duo-input" placeholder="Neuer PIN (aktuell 1234)" />
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <button onclick="saveAdminSettings()" class="duo-btn duo-btn-green">
-              Alle Einstellungen speichern
+            <button id="generateKiQuizBtn" onclick="generateAiQuiz()" class="duo-btn duo-btn-purple">
+              🚀 4 KI-Übungen starten
             </button>
-            <button onclick="testGeminiConnection()" class="duo-btn duo-btn-blue">
-              🔌 KI-Verbindung testen
-            </button>
+            <span id="kiGenStatus" class="text-sm font-extrabold" style="color: var(--text-muted);"></span>
           </div>
-
-          <div id="adminTestResult" class="hidden p-4 rounded-2xl border-2 font-extrabold text-sm"></div>
         </div>
 
-        <!-- Card 3: Lern-Analyse & Fortschritt -->
-        <div class="duo-card p-6 space-y-5">
-          <h3 class="text-lg font-black">📊 Lern-Analyse & Fortschritt</h3>
-
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
-              <div class="text-xs font-extrabold" style="color: var(--text-muted);">Trefferquote</div>
-              <div id="statAccuracy" class="text-2xl font-black mt-1" style="color: var(--duo-green);">0%</div>
-            </div>
-            <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
-              <div class="text-xs font-extrabold" style="color: var(--text-muted);">Gelöste Aufgaben</div>
-              <div id="statSolved" class="text-2xl font-black mt-1">0</div>
-            </div>
-            <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
-              <div class="text-xs font-extrabold" style="color: var(--text-muted);">Module Kl. 7</div>
-              <div id="statMod7" class="text-2xl font-black mt-1" style="color: var(--duo-blue);">0 / 12</div>
-            </div>
-            <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
-              <div class="text-xs font-extrabold" style="color: var(--text-muted);">Module Kl. 6</div>
-              <div id="statMod6" class="text-2xl font-black mt-1" style="color: var(--duo-purple);">0 / 8</div>
-            </div>
-          </div>
-
+        <!-- Tool B: Foto-Check -->
+        <div id="kiTool-foto" class="hidden duo-card p-6 space-y-5">
           <div>
-            <div class="text-xs font-black uppercase tracking-wider mb-2" style="color: var(--text-muted);">Aktuelles Fehlerprotokoll (Schwachstellen):</div>
-            <div id="adminMistakeSummary" class="space-y-2 text-sm font-bold"></div>
+            <h3 class="text-xl font-black">📸 Foto-Check für Heft & Arbeitsblatt</h3>
+            <p class="text-sm font-bold" style="color: var(--text-muted);">Lade ein Foto deiner Aufgabe hoch. Der KI-Lehrer verrät keine fertigen Lösungen zum Abschreiben, sondern gibt gezielte Denkanstöße.</p>
           </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Foto auswählen oder aufnehmen (Kamera)</label>
+              <input id="fotoInput" type="file" accept="image/*" onchange="previewUploadedPhoto(event)" class="duo-input cursor-pointer" />
+            </div>
+            <div>
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Frage an den Deutschlehrer (optional)</label>
+              <input id="fotoNoteInput" type="text" class="duo-input" placeholder="z. B. Stimmen meine Kommas in Aufgabe 3?" />
+            </div>
+          </div>
+
+          <div id="fotoPreviewBox" class="hidden">
+            <img id="fotoPreviewImg" alt="Vorschau" class="max-h-64 rounded-2xl border-2" style="border-color: var(--border-color);" />
+          </div>
+
+          <button id="analyzeFotoBtn" onclick="analyzeWorkbookPhoto()" class="duo-btn duo-btn-blue">
+            🔍 Foto jetzt prüfen lassen
+          </button>
+
+          <div id="fotoResultBox" class="hidden p-5 rounded-2xl border-2 text-base leading-relaxed font-semibold whitespace-pre-wrap" style="background-color: var(--bg-subtle); border-color: var(--border-color);"></div>
         </div>
 
-        <!-- Card 4: KI-System-Prompt -->
-        <div class="duo-card p-6 space-y-4">
-          <div class="flex items-center justify-between flex-wrap gap-2">
+        <!-- Tool C: Text-Werkstatt -->
+        <div id="kiTool-text" class="hidden duo-card p-6 space-y-5">
+          <div>
+            <h3 class="text-xl font-black">✍️ Text-Werkstatt (Inhaltsangabe & Stellungnahme)</h3>
+            <p class="text-sm font-bold" style="color: var(--text-muted);">Füge deinen Entwurf ein. Du erhältst konkretes Gymnasium-Feedback zu Aufbau, Zeitform (Präsens), Ausdruck und Zeichensetzung.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <h3 class="text-lg font-black">🧠 KI-System-Prompt (Charakter & Strenge)</h3>
-              <p class="text-xs font-bold" style="color: var(--text-muted);">Passe Strenge, Hilfestellung und Fokus des KI-Tutors direkt im Browser an.</p>
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Textsorte</label>
+              <select id="textTypeSelect" class="duo-input">
+                <option value="Inhaltsangabe (Präsens, sachlich, indirekte Rede)">Inhaltsangabe</option>
+                <option value="Stellungnahme / Argumentation">Stellungnahme / Argumentation</option>
+                <option value="Charakterisierung einer literarischen Figur">Charakterisierung</option>
+                <option value="Freier Aufsatz / Grammatik-Check">Freier Text / Grammatik-Check</option>
+              </select>
             </div>
-            <button onclick="resetSystemPrompt()" class="text-xs font-extrabold underline cursor-pointer" style="color: var(--duo-blue);">
-              Standard wiederherstellen
+            <div class="md:col-span-2">
+              <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Dein Textentwurf</label>
+              <textarea id="studentDraftTextarea" rows="5" class="duo-input" placeholder="Schreibe oder füge hier deinen Text ein..."></textarea>
+            </div>
+          </div>
+
+          <button id="analyzeTextBtn" onclick="analyzeStudentText()" class="duo-btn duo-btn-green">
+            📝 Text auswerten
+          </button>
+
+          <div id="textResultBox" class="hidden p-5 rounded-2xl border-2 text-base leading-relaxed font-semibold whitespace-pre-wrap" style="background-color: var(--bg-subtle); border-color: var(--border-color);"></div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: PROFIL & ADMIN ==================== -->
+      <section id="view-admin" class="hidden max-w-4xl mx-auto space-y-6">
+        
+        <!-- Card 1: Schüler-Profil & Geräte-Sync -->
+        <div class="duo-card p-6 space-y-4">
+          <div class="flex items-start justify-between flex-wrap gap-3">
+            <div>
+              <h2 class="text-xl font-black">👤 Schüler-Profil & Geräte-Sync</h2>
+              <p class="text-sm font-bold" style="color: var(--text-muted);">Mit demselben Profilcode bleibt dein Lernstand auf dem iPad, Smartphone und Laptop synchron.</p>
+            </div>
+            <span id="syncDetailPill" class="px-3 py-1 rounded-xl text-xs font-extrabold border" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-muted);">
+              Lokaler Browser-Speicher aktiv
+            </span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="profileCodeInput" type="text" class="duo-input uppercase tracking-wider font-black" placeholder="z. B. DANIEL-7G-11" />
+            <button onclick="activateProfileCode()" class="duo-btn duo-btn-green shrink-0">
+              Profilcode aktivieren
+            </button>
+            <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost shrink-0" title="Jetzt aus Cloud aktualisieren">
+              🔄 Sync
             </button>
           </div>
 
-          <textarea id="systemPromptTextarea" rows="5" class="duo-input text-sm leading-relaxed"></textarea>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <button onclick="exportBackupJson()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">
+              ⬇️ Lernstand als JSON sichern
+            </button>
+            <label class="duo-btn duo-btn-ghost text-sm py-2 px-4 cursor-pointer">
+              ⬆️ Lernstand-Backup laden
+              <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
 
-          <button onclick="saveSystemPrompt()" class="duo-btn duo-btn-purple">
-            System-Prompt speichern
+        <!-- Admin Lock Banner -->
+        <div id="adminLockedBanner" class="duo-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4" style="background-color: #1A2B32; border-color: #37464F; color: #FFFFFF;">
+          <div>
+            <span class="text-xs font-black uppercase tracking-widest" style="color: var(--duo-yellow);">Admin-Bereich geschützt</span>
+            <h3 class="text-lg font-black mt-0.5">Steuerzentrale · DeutschCoach Gymnasium</h3>
+            <p class="text-xs font-bold text-slate-300 mt-0.5">API-Key, Cloud-Datenbank, Lernanalyse & System-Prompt verwalten.</p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input id="adminPinInput" type="password" inputmode="numeric" maxlength="8" class="duo-input w-32 text-center font-black" placeholder="PIN" />
+            <button onclick="unlockAdmin()" class="duo-btn duo-btn-orange shrink-0">Entsperren</button>
+          </div>
+        </div>
+
+        <!-- Unlocked Admin Panel -->
+        <div id="adminUnlockedContainer" class="hidden space-y-6">
+          
+          <div class="duo-card p-5 flex items-center justify-between gap-4" style="background-color: #1A2B32; border-color: #37464F; color: #FFFFFF;">
+            <div>
+              <span class="text-xs font-black uppercase tracking-widest" style="color: var(--duo-green);">Admin-Modus entsperrt</span>
+              <h3 class="text-lg font-black">Steuerzentrale · DeutschCoach Gymnasium</h3>
+            </div>
+            <button onclick="lockAdmin()" class="duo-btn duo-btn-ghost text-sm py-2 px-4">Sperren</button>
+          </div>
+
+          <!-- Card 2: API, Model & Cloud Sync -->
+          <div class="duo-card p-6 space-y-5">
+            <h3 class="text-lg font-black">🔑 Gemini API, Modell-Auswahl & Cloud-Sync</h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Gemini API-Schlüssel (Google AI Studio)</label>
+                <input id="apiKeyInput" type="password" class="duo-input" placeholder="AIzaSy..." />
+              </div>
+
+              <div>
+                <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">KI-Modell auswählen</label>
+                <select id="modelSelect" onchange="toggleCustomModelInput()" class="duo-input">
+                  <option value="gemini-4-hydrogen">gemini-4-hydrogen (Standard · Schnell & intelligent)</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash (Schnell & kostenlos)</option>
+                  <option value="gemini-3.5-flash">gemini-3.5-flash (Schnell)</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro (Tiefgehende Analyse)</option>
+                  <option value="custom">Benutzerdefinierter Modellname...</option>
+                </select>
+                <input id="customModelInput" type="text" class="duo-input mt-2 hidden" placeholder="Modellname eingeben, z. B. gemini-4-hydrogen" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Firebase Realtime Database URL (optional für Cloud-Sync)</label>
+                <input id="firebaseUrlInput" type="url" class="duo-input" placeholder="https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app/" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-black uppercase tracking-wider mb-1.5" style="color: var(--text-muted);">Admin-PIN ändern</label>
+                <input id="newPinInput" type="text" inputmode="numeric" maxlength="8" class="duo-input" placeholder="Neuer PIN (aktuell 1234)" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <button onclick="saveAdminSettings()" class="duo-btn duo-btn-green">
+                Alle Einstellungen speichern
+              </button>
+              <button onclick="testGeminiConnection()" class="duo-btn duo-btn-blue">
+                🔌 KI-Verbindung testen
+              </button>
+            </div>
+
+            <div id="adminTestResult" class="hidden p-4 rounded-2xl border-2 font-extrabold text-sm"></div>
+          </div>
+
+          <!-- Card 3: Lern-Analyse & Fortschritt -->
+          <div class="duo-card p-6 space-y-5">
+            <h3 class="text-lg font-black">📊 Lern-Analyse & Fortschritt</h3>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+                <div class="text-xs font-extrabold" style="color: var(--text-muted);">Trefferquote</div>
+                <div id="statAccuracy" class="text-2xl font-black mt-1" style="color: var(--duo-green);">0%</div>
+              </div>
+              <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+                <div class="text-xs font-extrabold" style="color: var(--text-muted);">Gelöste Aufgaben</div>
+                <div id="statSolved" class="text-2xl font-black mt-1">0</div>
+              </div>
+              <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+                <div class="text-xs font-extrabold" style="color: var(--text-muted);">Module Kl. 7</div>
+                <div id="statMod7" class="text-2xl font-black mt-1" style="color: var(--duo-blue);">0 / 12</div>
+              </div>
+              <div class="p-4 rounded-2xl border-2" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+                <div class="text-xs font-extrabold" style="color: var(--text-muted);">Module Kl. 6</div>
+                <div id="statMod6" class="text-2xl font-black mt-1" style="color: var(--duo-purple);">0 / 8</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="text-xs font-black uppercase tracking-wider mb-2" style="color: var(--text-muted);">Aktuelles Fehlerprotokoll (Schwachstellen):</div>
+              <div id="adminMistakeSummary" class="space-y-2 text-sm font-bold"></div>
+            </div>
+          </div>
+
+          <!-- Card 4: KI-System-Prompt -->
+          <div class="duo-card p-6 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 class="text-lg font-black">🧠 KI-System-Prompt (Charakter & Strenge)</h3>
+                <p class="text-xs font-bold" style="color: var(--text-muted);">Passe Strenge, Hilfestellung und Fokus des KI-Tutors direkt im Browser an.</p>
+              </div>
+              <button onclick="resetSystemPrompt()" class="text-xs font-extrabold underline cursor-pointer" style="color: var(--duo-blue);">
+                Standard wiederherstellen
+              </button>
+            </div>
+
+            <textarea id="systemPromptTextarea" rows="5" class="duo-input text-sm leading-relaxed"></textarea>
+
+            <button onclick="saveSystemPrompt()" class="duo-btn duo-btn-purple">
+              System-Prompt speichern
+            </button>
+          </div>
+
+          <!-- Card 5: Bug-Log & Gemeldete Aufgaben -->
+          <div class="duo-card p-6 space-y-4">
+            <div class="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h3 class="text-lg font-black">🐞 Bug-Log & Gemeldete Aufgaben</h3>
+                <p class="text-xs font-bold" style="color: var(--text-muted);">Gemeldete Aufgaben („Aufgabe melden“) sowie automatische API-/Laufzeit-Fehler</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="copyBugLogs()" class="duo-btn duo-btn-purple text-xs py-2 px-3">
+                  📋 Bericht für Gemini kopieren
+                </button>
+                <button onclick="clearBugLogs()" class="duo-btn duo-btn-ghost text-xs py-2 px-3">
+                  Log leeren
+                </button>
+              </div>
+            </div>
+
+            <div id="bugLogsContainer" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- RIGHT STICKY DASHBOARD WIDGETS (iPad Air 11" Landscape & Desktop Monitors `lg:`) -->
+    <aside class="hidden lg:block w-[340px] xl:w-[368px] shrink-0 p-5 pr-6">
+      <div class="sticky top-5 space-y-5">
+        
+        <!-- Top Duolingo Stats Strip -->
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="switchTab('admin')" class="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl border-2 font-extrabold text-sm cursor-pointer transition" style="background-color: var(--bg-card); border-color: var(--border-color);" title="Profil wechseln">
+            <span>👤</span>
+            <span data-profile-text class="truncate">SCHUELER-7G</span>
+          </button>
+
+          <div class="flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl border-2 font-extrabold text-sm" style="background-color: var(--duo-orange-bg); border-color: var(--duo-orange); color: var(--duo-orange);" title="Lernserie">
+            <span>🔥</span>
+            <span data-streak-text>1 Tage</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 py-2.5 px-3.5 rounded-2xl border-2 font-extrabold text-sm" style="background-color: var(--duo-blue-bg); border-color: var(--duo-blue); color: var(--duo-blue);" title="Erfahrungspunkte">
+            <span>⚡</span>
+            <span data-xp-text>0 XP</span>
+          </div>
+        </div>
+
+        <!-- Widget 1: Tagesziel & Lernfortschritt -->
+        <div class="duo-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base">🏆 Dein Tagesziel</h3>
+            <span id="rightGoalBadge" class="text-xs font-black px-2.5 py-1 rounded-lg" style="background-color: var(--duo-green-bg); color: var(--duo-green-text);">0 / 60 XP</span>
+          </div>
+
+          <div class="flex items-center gap-3.5">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0" style="background-color: var(--duo-orange-bg);">
+              ⚡
+            </div>
+            <div class="flex-1">
+              <div class="text-xs font-extrabold mb-1.5" style="color: var(--text-muted);">Sammle 60 XP pro Tag (4 Übungen)</div>
+              <div class="h-3.5 rounded-full overflow-hidden" style="background-color: var(--border-color);">
+                <div id="rightGoalBar" class="h-full rounded-full transition-all duration-300" style="width: 5%; background-color: var(--duo-yellow);"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <div class="p-3 rounded-xl border text-center" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+              <div class="text-[11px] font-extrabold uppercase" style="color: var(--text-muted);">Klasse 7</div>
+              <div id="rightMod7" class="text-base font-black mt-0.5" style="color: var(--duo-green);">0 / 12</div>
+            </div>
+            <div class="p-3 rounded-xl border text-center" style="background-color: var(--bg-subtle); border-color: var(--border-color);">
+              <div class="text-[11px] font-extrabold uppercase" style="color: var(--text-muted);">Klasse 6</div>
+              <div id="rightMod6" class="text-base font-black mt-0.5" style="color: var(--duo-blue);">0 / 8</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Widget 2: Schwachstellen-Radar -->
+        <div class="duo-card p-5 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base">🎯 Schwachstellen-Radar</h3>
+            <span id="rightMistakePill" class="text-xs font-black px-2.5 py-1 rounded-lg" style="background-color: var(--bg-subtle); color: var(--text-muted);">0 offen</span>
+          </div>
+          <p id="rightMistakeText" class="text-xs font-bold leading-relaxed" style="color: var(--text-muted);">
+            Alle bisherigen Aufgaben sitzen sicher! Starte eine neue Einheit im Lernpfad.
+          </p>
+          <button id="rightMistakeBtn" onclick="startMistakeSession()" disabled class="duo-btn duo-btn-red w-full text-sm">
+            Fehler gezielt üben
           </button>
         </div>
 
-        <!-- Card 5: Bug-Log & Gemeldete Aufgaben -->
-        <div class="duo-card p-6 space-y-4">
-          <div class="flex items-center justify-between flex-wrap gap-3">
-            <div>
-              <h3 class="text-lg font-black">🐞 Bug-Log & Gemeldete Aufgaben</h3>
-              <p class="text-xs font-bold" style="color: var(--text-muted);">Gemeldete Aufgaben („Aufgabe melden“) sowie automatische API-/Laufzeit-Fehler</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="copyBugLogs()" class="duo-btn duo-btn-purple text-xs py-2 px-3">
-                📋 Bericht für Gemini kopieren
-              </button>
-              <button onclick="clearBugLogs()" class="duo-btn duo-btn-ghost text-xs py-2 px-3">
-                Log leeren
-              </button>
-            </div>
+        <!-- Widget 3: Cloud-Sync Status -->
+        <div class="duo-card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-black text-base">☁️ Cloud-Synchronisation</h3>
+            <span data-sync-badge class="text-xs font-extrabold px-2.5 py-1 rounded-full border" style="background-color: var(--bg-subtle); border-color: var(--border-color); color: var(--text-muted);">
+              • Lokal aktiv
+            </span>
           </div>
-
-          <div id="bugLogsContainer" class="space-y-2.5"></div>
+          <p class="text-xs font-bold leading-relaxed" style="color: var(--text-muted);">
+            Fortschritt wird automatisch unter <strong data-profile-text>SCHUELER-7G</strong> gespeichert.
+          </p>
+          <div class="flex gap-2">
+            <button onclick="pullFromFirebase(true)" class="duo-btn duo-btn-ghost flex-1 text-xs py-2">
+              🔄 Jetzt abgleichen
+            </button>
+            <button onclick="switchTab('admin')" class="duo-btn duo-btn-ghost text-xs py-2 px-3" title="Einstellungen">
+              ⚙️
+            </button>
+          </div>
         </div>
+
       </div>
-    </section>
-  </main>
+    </aside>
+  </div>
+
+  <!-- ==================== MOBILE BOTTOM TAB BAR (< 768px) ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 border-t-2 px-2 pt-1.5 safe-bottom grid grid-cols-4 gap-1" style="background-color: var(--bg-header); border-color: var(--border-color); backdrop-filter: blur(12px);">
+    <button data-nav="lernpfad" onclick="switchTab('lernpfad')" class="duo-bottom-nav active">
+      <span class="text-xl leading-none">🗺️</span>
+      <span>Lernpfad</span>
+    </button>
+    <button data-nav="fehler" onclick="switchTab('fehler')" class="duo-bottom-nav relative">
+      <span class="text-xl leading-none">🎯</span>
+      <span>Fehler</span>
+      <span data-mistake-badge class="hidden absolute top-1 right-4 px-1.5 py-0.2 text-[10px] font-black rounded-full text-white" style="background-color: var(--duo-red);">0</span>
+    </button>
+    <button data-nav="kicoach" onclick="switchTab('kicoach')" class="duo-bottom-nav">
+      <span class="text-xl leading-none">🤖</span>
+      <span>KI-Coach</span>
+    </button>
+    <button data-nav="admin" onclick="switchTab('admin')" class="duo-bottom-nav">
+      <span class="text-xl leading-none">⚙️</span>
+      <span>Profil</span>
+    </button>
+  </nav>
 
   <!-- ==================== FULLSCREEN DUOLINGO LESSON ARENA MODAL ==================== -->
   <div id="lessonModal" class="hidden fixed inset-0 z-50 flex flex-col" style="background-color: var(--bg-page);">
     
     <!-- Lesson Top Progress Bar -->
-    <div class="max-w-3xl w-full mx-auto px-4 md:px-6 pt-5 pb-3 flex items-center gap-4 safe-top">
+    <div class="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-5 pb-3 flex items-center gap-4 safe-top">
       <button onclick="closeLessonModal()" class="w-10 h-10 rounded-xl flex items-center justify-center text-2xl font-black cursor-pointer" style="color: var(--text-muted);" aria-label="Schließen">
         ✕
       </button>
@@ -783,9 +933,9 @@
     </div>
 
     <!-- Question Workspace -->
-    <div class="flex-1 overflow-y-auto px-4 md:px-6 py-4 flex flex-col justify-center max-w-3xl w-full mx-auto">
+    <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-4 flex flex-col justify-center max-w-3xl w-full mx-auto">
       <div class="space-y-5">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
           <span id="questionTopicTag" class="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-full" style="background-color: var(--duo-purple-bg); color: var(--duo-purple-dark);">
             Grammatik
           </span>
@@ -794,7 +944,7 @@
           </button>
         </div>
 
-        <h2 id="questionPromptText" class="text-xl md:text-2xl font-black leading-snug">
+        <h2 id="questionPromptText" class="text-xl sm:text-2xl font-black leading-snug">
           Frage wird geladen...
         </h2>
 
@@ -816,7 +966,7 @@
           </div>
         </div>
 
-        <!-- Option C: Word Bank (Tap to assemble sentence) -->
+        <!-- Option C: Word Bank -->
         <div id="wordBankContainer" class="hidden space-y-4">
           <div id="assembledSentenceBox" class="min-h-[68px] p-3.5 rounded-2xl border-2 border-dashed flex flex-wrap gap-2 items-center" style="border-color: var(--border-strong); background-color: var(--bg-subtle);"></div>
           <div id="wordPoolBox" class="flex flex-wrap gap-2.5 pt-2"></div>
@@ -826,7 +976,7 @@
 
     <!-- Duolingo Bottom Check / Feedback Drawer -->
     <div id="lessonFooter" class="border-t-2 transition-colors duration-200 safe-bottom" style="border-color: var(--border-color); background-color: var(--bg-page);">
-      <div class="max-w-3xl mx-auto px-4 md:px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div class="max-w-3xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         
         <div id="feedbackBannerContent" class="flex items-start gap-3">
           <div id="feedbackIcon" class="hidden w-12 h-12 rounded-full items-center justify-center text-2xl font-black shrink-0 bg-white"></div>
@@ -879,7 +1029,7 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
             prompt: 'Ergänze korrekt: „Beim Fahrradfahren muss man immer ___ (acht geben / achtgeben).“',
             answer: 'achtgeben',
             altAnswers: ['acht geben'],
-            rule: 'Bei verblassten Substantiven wie „achtgeben“ (auch: stattfinden, teilnehmen) schreibt man zusammen. (Nach neuer Regelung ist bei achtgeben auch Getrenntschreibung toleriert, Zusammenschreibung ist Standard).'
+            rule: 'Bei verblassten Substantiven wie „achtgeben“ (auch: stattfinden, teilnehmen) schreibt man zusammen.'
           }
         ]
       },
@@ -1535,17 +1685,15 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
 
     let gradeFilter = 'all';
     let isAdminUnlocked = false;
-    let activeSession = null; // { title, questions, index, sessionXP, answered, selectedOption, wordSelection, isMistakeMode }
+    let activeSession = null;
     let uploadedPhotoBase64 = null;
     let uploadedPhotoMime = 'image/jpeg';
 
     // 3. INITIALIZATION
     function initApp() {
-      // Load Theme
       const savedTheme = localStorage.getItem(STORAGE_KEYS.theme) || 'light';
       applyTheme(savedTheme);
 
-      // Load Local State
       const rawState = localStorage.getItem(STORAGE_KEYS.state);
       if (rawState) {
         try {
@@ -1558,10 +1706,9 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
 
       updateStreakOnOpen();
 
-      // Populate Settings Fields
       const profileId = localStorage.getItem(STORAGE_KEYS.profileId) || 'SCHUELER-7G';
       document.getElementById('profileCodeInput').value = profileId;
-      document.getElementById('headerProfileCode').textContent = profileId;
+      updateAllProfileText(profileId);
 
       document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE_KEYS.apiKey) || '';
       const savedModel = localStorage.getItem(STORAGE_KEYS.model) || 'gemini-4-hydrogen';
@@ -1577,7 +1724,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
 
       renderAll();
 
-      // Pull fresh data from Firebase if configured
       if (fbUrl && profileId) {
         pullFromFirebase(false);
       }
@@ -1613,14 +1759,16 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
       }
     }
 
-    // 4. THEME SWITCHER (LIGHT / DARK)
+    // 4. THEME SWITCHER
     function applyTheme(theme) {
       document.documentElement.setAttribute('data-theme', theme);
       localStorage.setItem(STORAGE_KEYS.theme, theme);
-      const icon = document.getElementById('themeIcon');
-      if (icon) {
-        icon.textContent = theme === 'dark' ? '☀️' : '🌙';
-      }
+      document.querySelectorAll('[data-theme-icon]').forEach(el => {
+        el.textContent = theme === 'dark' ? '☀️' : '🌙';
+      });
+      document.querySelectorAll('[data-theme-label]').forEach(el => {
+        el.textContent = theme === 'dark' ? 'Hellmodus' : 'Dunkelmodus';
+      });
     }
 
     function toggleTheme() {
@@ -1632,8 +1780,11 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
     function switchTab(tabName) {
       ['lernpfad', 'fehler', 'kicoach', 'admin'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
-        document.getElementById(`tab-${t}`).classList.toggle('active', t === tabName);
       });
+      document.querySelectorAll('[data-nav]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-nav') === tabName);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       renderAll();
     }
 
@@ -1653,21 +1804,61 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
 
     function setGradeFilter(filter) {
       gradeFilter = filter;
-      document.getElementById('filterAllBtn').className = `duo-btn ${filter === 'all' ? 'duo-btn-green' : 'duo-btn-ghost'} text-sm py-2 px-4`;
-      document.getElementById('filter7Btn').className = `duo-btn ${filter === '7' ? 'duo-btn-green' : 'duo-btn-ghost'} text-sm py-2 px-4`;
-      document.getElementById('filter6Btn').className = `duo-btn ${filter === '6' ? 'duo-btn-blue' : 'duo-btn-ghost'} text-sm py-2 px-4`;
+      document.getElementById('filterAllBtn').className = `duo-btn ${filter === 'all' ? 'duo-btn-green' : 'duo-btn-ghost'} text-xs sm:text-sm py-2 px-3.5`;
+      document.getElementById('filter7Btn').className = `duo-btn ${filter === '7' ? 'duo-btn-green' : 'duo-btn-ghost'} text-xs sm:text-sm py-2 px-3.5`;
+      document.getElementById('filter6Btn').className = `duo-btn ${filter === '6' ? 'duo-btn-blue' : 'duo-btn-ghost'} text-xs sm:text-sm py-2 px-3.5`;
       renderLearningPath();
     }
 
+    function updateAllProfileText(code) {
+      document.querySelectorAll('[data-profile-text]').forEach(el => {
+        el.textContent = code;
+      });
+    }
+
     function renderAll() {
-      // Header stats
-      document.getElementById('headerXP').textContent = `${appState.xp} XP`;
-      document.getElementById('headerStreak').textContent = `${appState.streak} Tage`;
+      // Sync XP & Streak across Mobile Header & Desktop Right Sidebar
+      document.querySelectorAll('[data-xp-text]').forEach(el => {
+        el.textContent = `${appState.xp} XP`;
+      });
+      document.querySelectorAll('[data-streak-text]').forEach(el => {
+        el.textContent = el.closest('header') ? `${appState.streak}` : `${appState.streak} Tage`;
+      });
 
       const mCount = appState.mistakes.length;
-      const badge = document.getElementById('mistakeCountBadge');
-      badge.textContent = mCount;
-      badge.classList.toggle('hidden', mCount === 0);
+      document.querySelectorAll('[data-mistake-badge]').forEach(badge => {
+        badge.textContent = mCount;
+        badge.classList.toggle('hidden', mCount === 0);
+      });
+
+      // Right Sidebar Daily Goal & Module Progress
+      const goalXP = Math.min(60, appState.xp % 60 === 0 && appState.xp > 0 ? 60 : appState.xp % 60);
+      const goalPct = Math.max(6, Math.round((goalXP / 60) * 100));
+      document.getElementById('rightGoalBadge').textContent = `${goalXP} / 60 XP`;
+      document.getElementById('rightGoalBar').style.width = `${goalPct}%`;
+
+      const comp7 = appState.stats.completedModules.filter(id => id.startsWith('k7-')).length;
+      const comp6 = appState.stats.completedModules.filter(id => id.startsWith('k6-')).length;
+      document.getElementById('rightMod7').textContent = `${comp7} / 12`;
+      document.getElementById('rightMod6').textContent = `${comp6} / 8`;
+
+      // Right Sidebar Mistake Radar
+      const rightMistakePill = document.getElementById('rightMistakePill');
+      const rightMistakeText = document.getElementById('rightMistakeText');
+      const rightMistakeBtn = document.getElementById('rightMistakeBtn');
+      if (mCount === 0) {
+        rightMistakePill.textContent = '0 offen';
+        rightMistakePill.style.backgroundColor = 'var(--bg-subtle)';
+        rightMistakePill.style.color = 'var(--text-muted)';
+        rightMistakeText.textContent = 'Alle bisherigen Aufgaben sitzen sicher! Starte eine neue Einheit im Lernpfad.';
+        rightMistakeBtn.disabled = true;
+      } else {
+        rightMistakePill.textContent = `${mCount} offen`;
+        rightMistakePill.style.backgroundColor = 'var(--duo-red-bg)';
+        rightMistakePill.style.color = 'var(--duo-red)';
+        rightMistakeText.textContent = `Du hast ${mCount} gespeicherte Schwachstelle${mCount > 1 ? 'n' : ''}. Kurze Wiederholung festigt die Regel dauerhaft.`;
+        rightMistakeBtn.disabled = false;
+      }
 
       updateSyncIndicators();
       renderLearningPath();
@@ -1678,38 +1869,44 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
 
     function updateSyncIndicators() {
       const fbUrl = (localStorage.getItem(STORAGE_KEYS.firebaseUrl) || '').trim();
-      const statusBadge = document.getElementById('syncStatusBadge');
       const detailPill = document.getElementById('syncDetailPill');
 
-      if (fbUrl) {
-        statusBadge.textContent = '• Cloud-Sync aktiv';
-        statusBadge.style.backgroundColor = 'var(--duo-green-bg)';
-        statusBadge.style.borderColor = 'var(--duo-green)';
-        statusBadge.style.color = 'var(--duo-green-text)';
+      document.querySelectorAll('[data-sync-badge]').forEach(badge => {
+        if (fbUrl) {
+          badge.textContent = '• Cloud-Sync aktiv';
+          badge.style.color = 'var(--duo-green-text)';
+          if (badge.classList.contains('border')) {
+            badge.style.backgroundColor = 'var(--duo-green-bg)';
+            badge.style.borderColor = 'var(--duo-green)';
+          }
+        } else {
+          badge.textContent = '• Lokal aktiv';
+          badge.style.color = 'var(--text-muted)';
+          if (badge.classList.contains('border')) {
+            badge.style.backgroundColor = 'var(--bg-subtle)';
+            badge.style.borderColor = 'var(--border-color)';
+          }
+        }
+      });
 
+      if (fbUrl) {
         detailPill.textContent = '☁️ Firebase Cloud-Sync verbunden';
         detailPill.style.backgroundColor = 'var(--duo-green-bg)';
         detailPill.style.borderColor = 'var(--duo-green)';
         detailPill.style.color = 'var(--duo-green-text)';
       } else {
-        statusBadge.textContent = '• Lokal aktiv';
-        statusBadge.style.backgroundColor = 'var(--bg-subtle)';
-        statusBadge.style.borderColor = 'var(--border-color)';
-        statusBadge.style.color = 'var(--text-muted)';
-
-        detailPill.textContent = 'Lokaler iPad-/Browser-Speicher aktiv';
+        detailPill.textContent = 'Lokaler Browser-Speicher aktiv';
         detailPill.style.backgroundColor = 'var(--bg-subtle)';
         detailPill.style.borderColor = 'var(--border-color)';
         detailPill.style.color = 'var(--text-muted)';
       }
     }
 
-    // Winding Duolingo Path Renderer
+    // Winding Duolingo Path Renderer (Responsive offsets for Phone, iPad & Desktop)
     function renderLearningPath() {
       const container = document.getElementById('learningPathContainer');
       const filtered = MODULES.filter(m => gradeFilter === 'all' || m.grade === gradeFilter);
 
-      // Group by unit
       const units = {};
       filtered.forEach(m => {
         if (!units[m.unit]) units[m.unit] = [];
@@ -1722,6 +1919,12 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
         { bg: 'var(--duo-purple)', border: 'var(--duo-purple-dark)' },
         { bg: 'var(--duo-orange)', border: 'var(--duo-orange-dark)' }
       ];
+
+      // Responsive offset scale so mobile screens never clip horizontally
+      const isNarrowMobile = window.innerWidth < 480;
+      const baseOffsets = isNarrowMobile
+        ? [0, 34, 48, 24, -24, -48, -34, 0]
+        : [0, 56, 82, 40, -40, -82, -56, 0];
 
       let html = '';
       let unitIndex = 0;
@@ -1739,24 +1942,21 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
                 <div class="text-xs font-black uppercase tracking-widest opacity-90">
                   ${mods[0].grade === '7' ? 'Gymnasium Klasse 7' : 'Basiswissen Klasse 6'}
                 </div>
-                <h3 class="text-lg md:text-xl font-black mt-0.5">${unitName}</h3>
+                <h2 class="text-lg sm:text-xl font-black mt-0.5">${unitName}</h2>
               </div>
-              <span class="text-2xl md:text-3xl">${mods[0].icon}</span>
+              <span class="text-2xl sm:text-3xl shrink-0">${mods[0].icon}</span>
             </div>
 
             <!-- Winding Stepped Nodes -->
-            <div class="flex flex-col items-center space-y-6 py-2">
+            <div class="flex flex-col items-center space-y-6 py-2 overflow-x-clip">
         `;
-
-        // S-curve horizontal offsets (in px)
-        const offsets = [0, 56, 84, 42, -42, -84, -56, 0];
 
         mods.forEach((mod, idx) => {
           const isCompleted = appState.stats.completedModules.includes(mod.id);
           const isNextUp = !isCompleted && !firstUncompletedFound;
           if (isNextUp) firstUncompletedFound = true;
 
-          const offset = offsets[idx % offsets.length];
+          const offset = baseOffsets[idx % baseOffsets.length];
           let nodeClass = 'pending';
           if (isCompleted) nodeClass = 'completed';
           else if (isNextUp) nodeClass = mod.grade === '7' ? 'active-7' : 'active-6';
@@ -1773,7 +1973,7 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
                 <span>${isCompleted ? '👑' : mod.icon}</span>
               </button>
 
-              <div onclick="startModule('${mod.id}')" class="mt-2.5 max-w-[240px] text-center cursor-pointer px-3 py-1.5 rounded-xl border transition" style="background-color: var(--bg-card); border-color: var(--border-color);">
+              <div onclick="startModule('${mod.id}')" class="mt-2.5 max-w-[230px] sm:max-w-[250px] text-center cursor-pointer px-3 py-1.5 rounded-xl border transition" style="background-color: var(--bg-card); border-color: var(--border-color);">
                 <div class="text-xs font-black leading-tight">${mod.title}</div>
                 <div class="text-[11px] font-bold mt-0.5" style="color: var(--text-muted);">${mod.questions.length} Übungen</div>
               </div>
@@ -1929,7 +2129,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
       document.getElementById('questionTopicTag').textContent = `${activeSession.title} · ${q.topic || 'Übung'}`;
       document.getElementById('questionPromptText').textContent = q.prompt;
 
-      // Reset Footer
       const footer = document.getElementById('lessonFooter');
       footer.style.backgroundColor = 'var(--bg-page)';
       footer.style.borderColor = 'var(--border-color)';
@@ -1945,7 +2144,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
       activeSession.selectedOption = null;
       activeSession.wordSelection = [];
 
-      // Toggle input mode
       const mcBox = document.getElementById('mcOptionsContainer');
       const gapBox = document.getElementById('gapFillContainer');
       const wordBox = document.getElementById('wordBankContainer');
@@ -1972,7 +2170,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
         setTimeout(() => inp.focus(), 80);
       } else if (q.type === 'words') {
         wordBox.classList.remove('hidden');
-        // Shuffle words deterministically or randomly
         const shuffled = [...q.words].sort(() => Math.random() - 0.5);
         activeSession.shuffledWords = shuffled;
         renderWordBank();
@@ -2097,7 +2294,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
         activeSession.sessionXP += 15;
         document.getElementById('lessonSessionXP').textContent = `+${activeSession.sessionXP}`;
 
-        // Remove from mistakes if mastered
         appState.mistakes = appState.mistakes.filter(m => m.prompt !== q.prompt);
 
         footer.style.backgroundColor = 'var(--duo-green-bg)';
@@ -2112,7 +2308,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
         actionBtn.textContent = 'Weiter';
         actionBtn.className = 'duo-btn duo-btn-green min-w-[180px] text-base uppercase tracking-wider shrink-0';
       } else {
-        // Record mistake
         recordMistake({
           topic: q.topic || activeSession.title,
           rule: q.rule || '',
@@ -2143,11 +2338,10 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
       if (activeSession.index < activeSession.questions.length) {
         renderCurrentQuestion();
       } else {
-        // Complete module
         document.getElementById('lessonProgressBar').style.width = '100%';
         if (activeSession.moduleId && !appState.stats.completedModules.includes(activeSession.moduleId)) {
           appState.stats.completedModules.push(activeSession.moduleId);
-          appState.xp += 25; // Module completion bonus
+          appState.xp += 25;
         }
         persistAndSync();
         closeLessonModal();
@@ -2190,7 +2384,6 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
       alert('Danke! Die Aufgabe wurde im Admin-Bug-Log gespeichert.');
     }
 
-    // Keyboard shortcuts (1-4 for MC, Enter to check/continue)
     document.addEventListener('keydown', (e) => {
       if (!activeSession || document.getElementById('lessonModal').classList.contains('hidden')) return;
       const q = activeSession.questions[activeSession.index];
@@ -2201,6 +2394,10 @@ WICHTIGSTE REGEL: Verrate bei offenen Aufgaben oder Foto-Analysen niemals einfac
         e.preventDefault();
         handleCheckOrNext();
       }
+    });
+
+    window.addEventListener('resize', () => {
+      renderLearningPath();
     });
 
     // 7. GEMINI AI INTEGRATION
@@ -2295,7 +2492,6 @@ Gib ausschließlich ein valides JSON-Array mit 4 Objekten im folgenden Format zu
           throw new Error('Ungültiges Aufgabenformat erhalten.');
         }
 
-        // Shuffle options per question while tracking correct index
         const normalized = parsed.map(item => {
           const correctStr = item.options[item.correct || 0];
           const shuffledOpts = [...item.options].sort(() => Math.random() - 0.5);
@@ -2331,7 +2527,6 @@ Gib ausschließlich ein valides JSON-Array mit 4 Objekten im folgenden Format zu
       reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-          // Resize large iPad camera photos to max 1400px for fast upload
           const maxDim = 1400;
           let w = img.width;
           let h = img.height;
@@ -2523,7 +2718,7 @@ ${draft}
       }
       localStorage.setItem(STORAGE_KEYS.profileId, code);
       document.getElementById('profileCodeInput').value = code;
-      document.getElementById('headerProfileCode').textContent = code;
+      updateAllProfileText(code);
 
       await pullFromFirebase(true);
     }
@@ -2571,7 +2766,6 @@ ${draft}
           saveStateLocal();
           if (showFeedback) alert(`✅ Cloud-Profil geladen (${appState.xp} XP).`);
         } else {
-          // Profile does not exist in cloud yet -> initialize it
           await pushToFirebase();
           if (showFeedback) alert('✅ Neues Cloud-Profil in Firebase angelegt!');
         }
@@ -2582,7 +2776,6 @@ ${draft}
       }
     }
 
-    // Bug-Logs & JSON Backup
     function addBugLog(title, detail, hint = '') {
       appState.bugLogs = appState.bugLogs || [];
       appState.bugLogs.unshift({
@@ -2643,7 +2836,6 @@ ${draft}
         .replace(/"/g, '&quot;');
     }
 
-    // Boot
     initApp();
   </script>
 </body>
