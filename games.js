@@ -10,11 +10,11 @@
   // --------------------------------------------------------------------------
   function esc(str) {
     return String(str ?? "")
-      .replace(/&/g, "\u0026amp;")
-      .replace(/</g, "\u0026lt;")
-      .replace(/>/g, "\u0026gt;")
-      .replace(/"/g, "\u0026quot;")
-      .replace(/'/g, "\u0026#39;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
   }
 
   function escJsAttr(str) {
@@ -22,10 +22,10 @@
       .replace(/\\/g, "\\\\")
       .replace(/'/g, "\\'")
       .replace(/\r?\n/g, " ")
-      .replace(/&/g, "\u0026amp;")
-      .replace(/</g, "\u0026lt;")
-      .replace(/>/g, "\u0026gt;")
-      .replace(/"/g, "\u0026quot;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
 
   function shuffleArr(list) {
@@ -43,6 +43,18 @@
     }
   }
 
+  function formatGamePromptHtml(q) {
+    if (q && q.promptHtml) return q.promptHtml;
+    let html = esc(q && q.prompt ? q.prompt : "");
+    // Lücken (___ oder ________) hervorheben
+    html = html.replace(/_{3,}/g, (m) => `<span class="target-word-highlight">${m}</span>`);
+    // Eingeklammerte Satzglieder [ ... ] hervorheben
+    html = html.replace(/\[([^\]]{2,48})\]/g, (_, inner) => `<span class="target-word-highlight">[${inner}]</span>`);
+    // Kurze hervorgehobene Zielwörter in ‚...‘ hervorheben
+    html = html.replace(/‚([^‘]{2,36})‘/g, (_, inner) => `‚<span class="target-word-highlight">${inner}</span>‘`);
+    return html;
+  }
+
   function getFullVocabPool() {
     const seen = new Set();
     const out = [];
@@ -54,7 +66,8 @@
       typeof WORTSCHATZ_PART1 !== "undefined" ? WORTSCHATZ_PART1 : window.WORTSCHATZ_PART1,
       typeof WORTSCHATZ_PART2 !== "undefined" ? WORTSCHATZ_PART2 : window.WORTSCHATZ_PART2,
       typeof WORTSCHATZ_PART3 !== "undefined" ? WORTSCHATZ_PART3 : window.WORTSCHATZ_PART3,
-      typeof WORTSCHATZ_PART4 !== "undefined" ? WORTSCHATZ_PART4 : window.WORTSCHATZ_PART4
+      typeof WORTSCHATZ_PART4 !== "undefined" ? WORTSCHATZ_PART4 : window.WORTSCHATZ_PART4,
+      typeof ALL_VOCAB !== "undefined" ? ALL_VOCAB : window.ALL_VOCAB
     ];
     sources.forEach((src) => {
       if (!Array.isArray(src)) return;
@@ -117,14 +130,17 @@
       VERB: "Verb",
       ADJ: "Adjektiv",
       ADJEKTIV: "Adjektiv",
+      A: "Adjektiv",
       ADV: "Adverb",
       ADVERB: "Adverb",
+      D: "Adverb",
       KONJ: "Konjunktion",
       KONJUNKTION: "Konjunktion",
       PRÄP: "Präposition",
       PRÄPOSITION: "Präposition",
-      PHR: "Redewendung",
-      REDEWENDUNG: "Redewendung"
+      P: "Präposition",
+      PHR: "Verb",
+      REDEWENDUNG: "Verb"
     };
     return map[String(pos || "").trim().toUpperCase()] || "Nomen";
   }
@@ -321,7 +337,7 @@
     satzglieder: [
       {
         topic: "Satzglieder bestimmen",
-        prompt: "Welches Satzglied ist unterstrichen? „[Den neuen Fußball] schenkte ihm sein Onkel.“",
+        prompt: "Welches Satzglied ist markiert? „[Den neuen Fußball] schenkte ihm sein Onkel.“",
         options: ["Akkusativobjekt", "Subjekt", "Dativobjekt", "Prädikat"],
         answer: "Akkusativobjekt",
         explanation: "Frage: Wen oder was schenkte ihm sein Onkel? → Den neuen Fußball (4. Fall = Akkusativ)."
@@ -708,6 +724,7 @@
             topic: "Artikel-Blitz",
             speakWord: n.word,
             prompt: `Welcher Artikel gehört zu „${bare}“? (${n.meaning})`,
+            promptHtml: `Welcher Artikel gehört zu <span class="target-word-highlight">${esc(bare)}</span>? <span style="font-weight:700; color:var(--text-muted); font-size:0.86em;">(${esc(n.meaning)})</span>`,
             options: ["der", "die", "das"],
             answer: art,
             explanation: `Richtig heißt es: ${n.word}.`
@@ -724,6 +741,7 @@
             topic: "Wortarten-Jäger",
             speakWord: v.word,
             prompt: `Zu welcher Wortart gehört „${v.word}“?`,
+            promptHtml: `Zu welcher Wortart gehört <span class="target-word-highlight">${esc(v.word)}</span>?`,
             options: shuffleArr([correctPos, ...distractors]),
             answer: correctPos,
             explanation: `„${v.word}“ ist ein ${correctPos} (${v.meaning}).`
@@ -740,6 +758,7 @@
             topic: "Vokabel-Duell",
             speakWord: v.word,
             prompt: `Was bedeutet der Begriff „${v.word}“?`,
+            promptHtml: `Was bedeutet der Begriff <span class="target-word-highlight">${esc(v.word)}</span>?`,
             options: shuffleArr([v.meaning, ...distractors]),
             answer: v.meaning,
             explanation: `${v.word}: ${v.meaning}.${v.example ? ` Beispiel: „${v.example}“` : ""}`
@@ -758,6 +777,11 @@
           const regex = new RegExp(bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
           const matchedToken = (v.example.match(regex) || [bare])[0];
           const masked = v.example.replace(regex, "________");
+          const parts = masked.split("________");
+          const promptHtml =
+            parts.length === 2
+              ? `Ergänze das fehlende Wort:<br>„${esc(parts[0])}<span class="target-word-highlight">________</span>${esc(parts[1])}“`
+              : `Ergänze das fehlende Wort: „${esc(masked)}“`;
           const distractors = shuffleArr(
             vocab.filter((x) => x.word !== v.word && String(x.pos) === String(v.pos))
           )
@@ -767,6 +791,7 @@
             topic: "Lückentext-Meister",
             speakWord: v.example,
             prompt: `Ergänze das fehlende Wort: „${masked}“`,
+            promptHtml,
             options: shuffleArr([matchedToken, ...distractors]),
             answer: matchedToken,
             explanation: `Vollständiger Satz: „${v.example}“ (${v.meaning})`
@@ -783,6 +808,7 @@
             topic: "Wahr oder Falsch?",
             speakWord: v.word,
             prompt: `Stimmt diese Erklärung?\n„${v.word}“ = ${shownMeaning}`,
+            promptHtml: `Stimmt diese Erklärung?\n<span class="target-word-highlight">${esc(v.word)}</span> = ${esc(shownMeaning)}`,
             options: ["✓ Wahr", "✕ Falsch"],
             answer: isTrue ? "✓ Wahr" : "✕ Falsch",
             explanation: `„${v.word}“ bedeutet: ${v.meaning}.`
@@ -855,8 +881,13 @@
                 if (isMatched) cls += " matched";
                 else if (isFlipped) cls += " flipped";
 
+                const wordStyle =
+                  isFlipped && tile.type === "word"
+                    ? ` style="font-family:'Inter','Nunito',sans-serif; font-weight:900; font-size:1.05em; letter-spacing:0.01em;"`
+                    : "";
+
                 return `
-                  <button type="button" class="${cls}" onclick="flipMemoryTile(${idx})" ${isMatched ? "disabled" : ""}>
+                  <button type="button" class="${cls}"${wordStyle} onclick="flipMemoryTile(${idx})" ${isMatched ? "disabled" : ""}>
                     ${isFlipped ? esc(tile.text) : "⚽ ?"}
                   </button>
                 `;
@@ -909,8 +940,8 @@
         <div style="font-size:12.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
           ${esc(g.title)} · ${esc(q.topic || "")}
         </div>
-        <div style="font-size:19px; font-weight:800; line-height:1.45; white-space:pre-line; margin-bottom:16px;">
-          ${esc(q.prompt)}
+        <div class="game-prompt">
+          ${formatGamePromptHtml(q)}
         </div>
 
         <div class="game-options-grid">
