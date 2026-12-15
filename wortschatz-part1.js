@@ -31,7 +31,7 @@ const POS_MAP = {
   P:    { label: 'Präp. / Konj.',bg: 'var(--duo-red-bg)',    color: 'var(--duo-red)' }
 };
 
-const __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCAB__ =
+var __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCAB__ =
   (typeof window !== "undefined" ? window : globalThis).__DC_VOCAB__ || {
     parts: {},
     catIds: [
