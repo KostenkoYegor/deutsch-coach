@@ -43,6 +43,7 @@ let activeTheoryGrade = "kl7";
 let activeInhaltGrade = "kl7";
 let activeVocabGrade = "all";
 let activeVocabCategory = "all";
+let activeVocabTheme = "all";
 let activeVocabSearch = "";
 
 let sessionState = null;
@@ -181,11 +182,34 @@ window.recordWeakness = ({ topic, question, answer, explanation }) => {
 };
 
 window.speakGermanWord = (text) => {
-  if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
-  const utter = new SpeechSynthesisUtterance(String(text || ""));
-  utter.lang = "de-DE";
-  window.speechSynthesis.speak(utter);
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    showToast("Sprachausgabe wird von diesem Browser leider nicht unterstützt.", "info");
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    let cleaned = String(text ?? "")
+      // Удаляем markdown жирный/курсив
+      .replace(/\*{1,3}/g, "")
+      // Раскрываем квадратные скобки [Satzglied] -> Satzglied
+      .replace(/\[([^\]]+)\]/g, "$1")
+      // Убираем пропуски типа _____ чтобы синтезатор не читал "Unterstrich"
+      .replace(/_{2,}/g, " ")
+      // Убираем лишние кавычки и заменяем на естественную речь
+      .replace(/[„“"‚‘»«]/g, " ")
+      // Сжимаем пробелы
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!cleaned) return;
+
+    const utter = new SpeechSynthesisUtterance(cleaned);
+    utter.lang = "de-DE";
+    utter.rate = 0.95; // Чуть более разборчивый темп для учебного процесса
+    window.speechSynthesis.speak(utter);
+  } catch (_) {
+    showToast("Sprachausgabe konnte nicht gestartet werden.", "info");
+  }
 };
 
 // --------------------------------------------------------------------------
@@ -845,6 +869,51 @@ function renderInhalt(container) {
 // --------------------------------------------------------------------------
 // TAB 3: Wortschatz & Fachbegriffe
 // --------------------------------------------------------------------------
+const POS_METADATA = {
+  N: { code: "N", label: "Nomen", badgeClass: "pos-N" },
+  V: { code: "V", label: "Verb", badgeClass: "pos-V" },
+  ADJ: { code: "ADJ", label: "Adjektiv", badgeClass: "pos-ADJ" },
+  ADV: { code: "ADV", label: "Adverb", badgeClass: "pos-ADV" },
+  PRAEP: { code: "PRAEP", label: "Präposition", badgeClass: "pos-PRAEP" },
+  KONJ: { code: "KONJ", label: "Konjunktion", badgeClass: "pos-KONJ" }
+};
+
+const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ"];
+
+function normalizePosCode(rawPos) {
+  const key = String(rawPos || "").trim().toUpperCase();
+  if (!key) return "OTHER";
+  if (key === "N" || key === "NOMEN" || key === "SUBSTANTIV" || key === "NOUN") return "N";
+  if (key === "V" || key === "VERB" || key === "VERBEN") return "V";
+  if (key === "ADJ" || key === "ADJEKTIV" || key === "ADJEKTIVE" || key === "A") return "ADJ";
+  if (key === "ADV" || key === "ADVERB" || key === "ADVERBIEN" || key === "D") return "ADV";
+  if (
+    key === "PRÄP" ||
+    key === "PRAEP" ||
+    key === "PRÄPOSITION" ||
+    key === "PRAEPOSITION" ||
+    key === "PREP" ||
+    key === "P"
+  ) {
+    return "PRAEP";
+  }
+  if (key === "KONJ" || key === "KONJUNKTION" || key === "KONJUNKTIONEN") return "KONJ";
+  return "OTHER";
+}
+
+function getPosMeta(rawPos) {
+  const code = normalizePosCode(rawPos);
+  if (POS_METADATA[code]) return POS_METADATA[code];
+  const fallbackLabel = String(rawPos || "").trim() || "Fachbegriff";
+  return { code: "OTHER", label: fallbackLabel, badgeClass: "pos-OTHER" };
+}
+
+function normalizeVocabGrade(rawGrade) {
+  const g = String(rawGrade || "").trim().toLowerCase();
+  if (g === "6" || g === "kl6" || g === "klasse 6") return "kl6";
+  return "kl7";
+}
+
 function getAllVocabItems() {
   const sources = [
     typeof WORTSCHATZ_PART1 !== "undefined" ? WORTSCHATZ_PART1 : window.WORTSCHATZ_PART1,
@@ -868,38 +937,119 @@ function getAllVocabItems() {
       const key = String(term).trim().toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
+
+      const rawPos = item.pos || item.category || "";
+      const posMeta = getPosMeta(rawPos);
+      const forms = String(item.forms || item.grammar || item.inflection || item.plural || "").trim();
+      const theme = String(item.theme || item.topic || item.sachfeld || item.bereich || "").trim();
+      const example = String(item.example || item.sentence || "").trim();
+
       list.push({
         ...item,
         term,
         definition,
-        grade: item.grade || "kl7",
-        category: item.category || item.pos || "Fachbegriff"
+        forms,
+        theme,
+        example,
+        grade: normalizeVocabGrade(item.grade),
+        posCode: posMeta.code,
+        posLabel: posMeta.label,
+        posBadgeClass: posMeta.badgeClass,
+        category: posMeta.label
       });
     }
   }
   return list;
 }
 
-function renderWortschatz(container) {
-  const all = getAllVocabItems();
-  const filtered = all.filter((item) => {
+function getFilteredVocabItems(allItems) {
+  const q = activeVocabSearch.trim().toLowerCase();
+  return allItems.filter((item) => {
     const gradeMatch = activeVocabGrade === "all" || item.grade === activeVocabGrade;
-    const catMatch = activeVocabCategory === "all" || item.category === activeVocabCategory;
-    const q = activeVocabSearch.trim().toLowerCase();
-    const searchMatch = !q ||
+    const catMatch =
+      activeVocabCategory === "all" ||
+      item.posCode === activeVocabCategory ||
+      item.posLabel === activeVocabCategory;
+    const themeMatch = activeVocabTheme === "all" || item.theme === activeVocabTheme;
+    const searchMatch =
+      !q ||
       String(item.term || "").toLowerCase().includes(q) ||
       String(item.definition || "").toLowerCase().includes(q) ||
-      String(item.example || "").toLowerCase().includes(q);
-    return gradeMatch && catMatch && searchMatch;
+      String(item.forms || "").toLowerCase().includes(q) ||
+      String(item.example || "").toLowerCase().includes(q) ||
+      String(item.theme || "").toLowerCase().includes(q) ||
+      String(item.posLabel || "").toLowerCase().includes(q);
+    return gradeMatch && catMatch && themeMatch && searchMatch;
   });
+}
 
-  const categories = ["all", ...new Set(all.map((i) => i.category).filter(Boolean))];
+function renderVocabCardsHtml(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return `
+      <div class="empty-card">
+        <div class="empty-icon">📘</div>
+        <h3>Keine passenden Wörter gefunden</h3>
+        <p>Passe die Suche oder die Filter für Wortart, Thema und Klassenstufe an.</p>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="vocab-grid">
+      ${items.slice(0, 120).map((item) => `
+        <article class="vocab-card">
+          <div class="vocab-card-top">
+            <span class="vocab-pos-badge ${escapeHtml(item.posBadgeClass)}">${escapeHtml(item.posLabel)}</span>
+            <div class="vocab-top-actions">
+              <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak)" title="Wort anhören" aria-label="Wort anhören">🔊</button>
+              <span class="pill-badge pill-blue">${item.grade === "kl6" ? "Kl. 6" : "Kl. 7"}</span>
+            </div>
+          </div>
+          <h3 class="vocab-term">${escapeHtml(item.term)}</h3>
+          ${item.forms ? `<div class="vocab-forms">${escapeHtml(item.forms)}</div>` : ""}
+          <p class="vocab-def">${escapeHtml(item.definition)}</p>
+          ${item.example ? `
+            <div class="vocab-example">
+              <span class="vocab-example-text">„${escapeHtml(item.example)}“</span>
+              <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.example)}" onclick="speakGermanWord(this.dataset.speak)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
+            </div>
+          ` : ""}
+          ${item.theme ? `<span class="vocab-theme-tag">${escapeHtml(item.theme)}</span>` : ""}
+        </article>
+      `).join("")}
+    </div>
+  `;
+}
+
+function updateVocabSearchResults(value) {
+  activeVocabSearch = value;
+  const all = getAllVocabItems();
+  const filtered = getFilteredVocabItems(all);
+  const subEl = document.getElementById("vocab-count-sub");
+  const listEl = document.getElementById("vocab-cards-container");
+  if (subEl) {
+    subEl.textContent = `${filtered.length} von ${all.length} Fachbegriffen und Wendungen für Klasse 6 & 7.`;
+  }
+  if (listEl) {
+    listEl.innerHTML = renderVocabCardsHtml(filtered);
+  }
+}
+
+function renderWortschatz(container) {
+  const all = getAllVocabItems();
+  const filtered = getFilteredVocabItems(all);
+
+  const presentPosCodes = new Set(all.map((i) => i.posCode));
+  const posFilterItems = POS_ORDER
+    .filter((code) => presentPosCodes.has(code))
+    .map((code) => POS_METADATA[code]);
+  const themes = [...new Set(all.map((i) => i.theme).filter(Boolean))];
 
   container.innerHTML = `
     <div class="section-head-card">
       <div>
         <h1 class="page-heading">Wortschatz & Grammatik-Lexikon</h1>
-        <p class="page-sub">${filtered.length} von ${all.length} Fachbegriffen und Wendungen für Klasse 6 & 7.</p>
+        <p class="page-sub" id="vocab-count-sub">${filtered.length} von ${all.length} Fachbegriffen und Wendungen für Klasse 6 & 7.</p>
       </div>
       <div class="grade-switch-row compact">
         <button type="button" class="grade-pill ${activeVocabGrade === "all" ? "active" : ""}" onclick="activeVocabGrade='all'; renderCurrentTab();">Alle</button>
@@ -909,28 +1059,39 @@ function renderWortschatz(container) {
     </div>
 
     <div class="vocab-filter-bar">
-      <input type="search" class="vocab-search-input" placeholder="Fachbegriff, Regel oder Beispiel suchen..." value="${escapeHtml(activeVocabSearch)}" oninput="activeVocabSearch=this.value; renderWortschatz(document.getElementById('main-view'));" />
-      <div class="vocab-cat-pills">
-        ${categories.slice(0, 8).map((cat) => `
-          <button type="button" class="cat-chip ${activeVocabCategory === cat ? "active" : ""}" onclick="activeVocabCategory='${escapeHtml(cat).replace(/'/g, "\\'")}'; renderCurrentTab();">
-            ${cat === "all" ? "Alle Kategorien" : escapeHtml(cat)}
+      <input type="search" class="vocab-search-input" placeholder="Wort, Wortart, Form, Regel oder Beispiel suchen..." value="${escapeHtml(activeVocabSearch)}" oninput="updateVocabSearchResults(this.value);" />
+      <div class="vocab-filter-group">
+        <span class="vocab-filter-label">Wortart</span>
+        <div class="vocab-cat-pills">
+          <button type="button" class="cat-chip ${activeVocabCategory === "all" ? "active" : ""}" onclick="activeVocabCategory='all'; renderCurrentTab();">
+            Alle Wortarten
           </button>
-        `).join("")}
+          ${posFilterItems.map((meta) => `
+            <button type="button" class="cat-chip ${activeVocabCategory === meta.code ? "active" : ""}" onclick="activeVocabCategory='${meta.code}'; renderCurrentTab();">
+              ${escapeHtml(meta.label)}
+            </button>
+          `).join("")}
+        </div>
       </div>
+      ${themes.length > 0 ? `
+        <div class="vocab-filter-group">
+          <span class="vocab-filter-label">Themenbereich</span>
+          <div class="vocab-theme-pills">
+            <button type="button" class="theme-chip ${activeVocabTheme === "all" ? "active" : ""}" onclick="activeVocabTheme='all'; renderCurrentTab();">
+              Alle Themen
+            </button>
+            ${themes.slice(0, 12).map((theme) => `
+              <button type="button" class="theme-chip ${activeVocabTheme === theme ? "active" : ""}" onclick="activeVocabTheme='${escapeHtml(theme).replace(/'/g, "\\'")}'; renderCurrentTab();">
+                ${escapeHtml(theme)}
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      ` : ""}
     </div>
 
-    <div class="vocab-grid">
-      ${filtered.slice(0, 120).map((item) => `
-        <div class="vocab-card">
-          <div class="vocab-card-top">
-            <span class="pill-badge pill-blue">${item.grade === "kl6" ? "Kl. 6" : "Kl. 7"}</span>
-            <span class="vocab-cat-label">${escapeHtml(item.category || "Fachbegriff")}</span>
-          </div>
-          <h3 class="vocab-term">${escapeHtml(item.term)}</h3>
-          <p class="vocab-def">${escapeHtml(item.definition)}</p>
-          ${item.example ? `<div class="vocab-example">„${escapeHtml(item.example)}“</div>` : ""}
-        </div>
-      `).join("")}
+    <div id="vocab-cards-container">
+      ${renderVocabCardsHtml(filtered)}
     </div>
   `;
 }
@@ -972,7 +1133,12 @@ function renderTheorie(container) {
                     <span class="curr-count-tag">${done}/30</span>
                   </div>
                   <p>${escapeHtml(sub.rule || sub.focus)}</p>
-                  ${sub.example ? `<div class="theory-example">Beispiel: ${escapeHtml(sub.example)}</div>` : ""}
+                  ${sub.example ? `
+                    <div class="theory-example">
+                      <span class="theory-example-text">Beispiel: ${escapeHtml(sub.example)}</span>
+                      <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(sub.example)}" onclick="speakGermanWord(this.dataset.speak)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
+                    </div>
+                  ` : ""}
                   <button type="button" class="duo-btn btn-green sm mt-2" onclick="startExerciseSession('${sub.id}', ${rec})">
                     Training ${rec}/30 starten ▶
                   </button>
@@ -1025,7 +1191,10 @@ function openTheoryModal(subId, roundNumber = null) {
       </div>
       ${sub.example ? `
         <div class="theory-callout alt">
-          <strong>Musterbeispiel:</strong>
+          <div class="theory-callout-header">
+            <strong>Musterbeispiel:</strong>
+            <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(sub.example)}" onclick="speakGermanWord(this.dataset.speak)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊 Anhören</button>
+          </div>
           <p>${escapeHtml(sub.example)}</p>
         </div>
       ` : ""}
@@ -1155,6 +1324,90 @@ function prepareQuestionState() {
   }
 }
 
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isShortQuotedTarget(inner) {
+  const trimmed = String(inner || "").trim();
+  if (!trimmed || trimmed.length > 28) return false;
+  if (trimmed.includes("___") || /[.!]/.test(trimmed)) return false;
+  return trimmed.split(/\s+/).length <= 3;
+}
+
+function formatInlinePromptSegment(rawText) {
+  const pattern = /(\*\*[^*]{1,60}\*\*|\[[^\]]{2,48}\]|‚[^‘]{1,40}‘|„[^“]{1,60}“|_{3,})/g;
+  let out = "";
+  let lastIndex = 0;
+  let match;
+
+  while ((match = pattern.exec(rawText)) !== null) {
+    if (match.index > lastIndex) {
+      out += escapeHtml(rawText.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+
+    if (token.startsWith("**") && token.endsWith("**")) {
+      const inner = token.slice(2, -2);
+      out += `<span class="target-word-highlight">${escapeHtml(inner)}</span>`;
+    } else if (token.startsWith("[") && token.endsWith("]")) {
+      out += `<span class="target-word-highlight">${escapeHtml(token)}</span>`;
+    } else if (token.startsWith("‚") && token.endsWith("‘")) {
+      const inner = token.slice(1, -1);
+      out += `‚<span class="target-word-highlight">${escapeHtml(inner)}</span>‘`;
+    } else if (token.startsWith("„") && token.endsWith("“")) {
+      const inner = token.slice(1, -1);
+      if (isShortQuotedTarget(inner)) {
+        out += `„<span class="target-word-highlight">${escapeHtml(inner)}</span>“`;
+      } else {
+        out += `„${formatInlinePromptSegment(inner)}“`;
+      }
+    } else {
+      out += `<span class="target-word-highlight">${escapeHtml(token)}</span>`;
+    }
+
+    lastIndex = pattern.lastIndex;
+  }
+
+  if (lastIndex < rawText.length) {
+    out += escapeHtml(rawText.slice(lastIndex));
+  }
+  return out;
+}
+
+function formatExercisePromptHtml(q) {
+  const rawPrompt = String((q && q.prompt) || "");
+  if (!rawPrompt) return "";
+
+  const explicitRaw = q && (q.targetWord !== undefined ? q.targetWord : q.highlight);
+  const explicitTargets = (Array.isArray(explicitRaw) ? explicitRaw : [explicitRaw])
+    .map((t) => String(t ?? "").trim())
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+
+  if (!explicitTargets.length) {
+    return formatInlinePromptSegment(rawPrompt);
+  }
+
+  const targetRegex = new RegExp(`(${explicitTargets.map(escapeRegExp).join("|")})`, "g");
+  let html = "";
+  let lastIndex = 0;
+  let match;
+
+  while ((match = targetRegex.exec(rawPrompt)) !== null) {
+    if (match.index > lastIndex) {
+      html += formatInlinePromptSegment(rawPrompt.slice(lastIndex, match.index));
+    }
+    html += `<span class="target-word-highlight">${escapeHtml(match[0])}</span>`;
+    lastIndex = targetRegex.lastIndex;
+  }
+
+  if (lastIndex < rawPrompt.length) {
+    html += formatInlinePromptSegment(rawPrompt.slice(lastIndex));
+  }
+  return html;
+}
+
 function renderExerciseQuestion() {
   const total = sessionState.questions.length;
   const idx = sessionState.index;
@@ -1176,6 +1429,7 @@ function renderExerciseQuestion() {
   if (checkBtn) {
     checkBtn.textContent = "PRÜFEN";
     checkBtn.className = "duo-btn btn-green";
+    checkBtn.title = "Taste Enter";
     checkBtn.onclick = handleExercisePrimaryAction;
   }
   if (hintBtn) hintBtn.classList.remove("hidden");
@@ -1186,7 +1440,7 @@ function renderExerciseQuestion() {
     interactionHtml = `
       <div class="mc-options-grid">
         ${(q.options || []).map((opt, i) => `
-          <button type="button" class="mc-option-btn" id="mc-opt-${i}" onclick="selectMcOption(${i})">
+          <button type="button" class="mc-option-btn" id="mc-opt-${i}" onclick="selectMcOption(${i})" title="Taste ${i + 1} / ${String.fromCharCode(65 + i)}">
             <span class="mc-key">${String.fromCharCode(65 + i)}</span>
             <span>${escapeHtml(opt)}</span>
           </button>
@@ -1196,7 +1450,7 @@ function renderExerciseQuestion() {
   } else if (q.type === "gap") {
     interactionHtml = `
       <div class="gap-input-wrap">
-        <input type="text" id="gap-answer-input" class="gap-text-input" placeholder="Antwort eingeben..." autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();handleExercisePrimaryAction();}" />
+        <input type="text" id="gap-answer-input" class="gap-text-input" placeholder="Antwort eingeben..." autocomplete="off" />
       </div>
     `;
   } else if (q.type === "words") {
@@ -1228,8 +1482,9 @@ function renderExerciseQuestion() {
       <div class="q-meta-row">
         <span class="pill-badge pill-blue">${escapeHtml(sessionState.badge)}</span>
         <span class="q-topic-label">${escapeHtml(q.topic || sessionState.title)}</span>
+        <button type="button" class="duo-btn btn-outline btn-sm speak-btn" data-speak="${escapeHtml(q.prompt || "")}" onclick="speakGermanWord(this.dataset.speak)" title="Frage vorlesen" aria-label="Frage vorlesen">🔊 Anhören</button>
       </div>
-      <h2 class="q-prompt">${escapeHtml(q.prompt)}</h2>
+      <h2 class="q-prompt">${formatExercisePromptHtml(q)}</h2>
       <div id="q-hint-box" class="q-hint-box hidden">${escapeHtml(q.hint || "")}</div>
       ${interactionHtml}
     `;
@@ -1711,10 +1966,71 @@ function resetCurrentProfile() {
 }
 
 // --------------------------------------------------------------------------
+// Tastaturnavigation in Modalen (#exercise-modal & #theory-modal)
+// --------------------------------------------------------------------------
+function initModalKeyboardNavigation() {
+  window.addEventListener("keydown", (e) => {
+    const exerciseModal = document.getElementById("exercise-modal");
+    const theoryModal = document.getElementById("theory-modal");
+    const isExerciseOpen = exerciseModal && !exerciseModal.classList.contains("hidden");
+    const isTheoryOpen = theoryModal && !theoryModal.classList.contains("hidden");
+
+    if (!isExerciseOpen && !isTheoryOpen) return;
+
+    // Taste Escape: schließt das aktive Modal
+    if (e.key === "Escape") {
+      e.preventDefault();
+      if (isExerciseOpen) {
+        closeExerciseModal();
+      } else if (isTheoryOpen) {
+        closeTheoryModal();
+      }
+      return;
+    }
+
+    if (isExerciseOpen) {
+      const activeEl = document.activeElement;
+      const isInputFocused =
+        activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.tagName === "SELECT" ||
+          activeEl.isContentEditable);
+
+      // Taste Enter: Primäraktion im Übungsmodal ausführen
+      if (e.key === "Enter") {
+        e.preventDefault();
+        handleExercisePrimaryAction();
+        return;
+      }
+
+      // Tasten 1–4 und A–D (ohne Beachtung von Groß-/Kleinschreibung) für MC-Aufgaben
+      if (!isInputFocused && sessionState && !sessionState.checked) {
+        const q = sessionState.questions && sessionState.questions[sessionState.index];
+        if (q && q.type === "mc" && Array.isArray(q.options)) {
+          let targetIndex = -1;
+          const keyUpper = e.key.toUpperCase();
+          if (e.key === "1" || keyUpper === "A") targetIndex = 0;
+          else if (e.key === "2" || keyUpper === "B") targetIndex = 1;
+          else if (e.key === "3" || keyUpper === "C") targetIndex = 2;
+          else if (e.key === "4" || keyUpper === "D") targetIndex = 3;
+
+          if (targetIndex >= 0 && targetIndex < q.options.length) {
+            e.preventDefault();
+            selectMcOption(targetIndex);
+          }
+        }
+      }
+    }
+  });
+}
+
+// --------------------------------------------------------------------------
 // Initialisierung
 // --------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   loadPreferences();
+  initModalKeyboardNavigation();
   let initialCode = "SCHUELER-7G";
   try {
     const savedActive = localStorage.getItem(`${STORAGE_PREFIX}active_profile`);
