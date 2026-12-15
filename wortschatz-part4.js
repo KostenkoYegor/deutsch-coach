@@ -1,7 +1,7 @@
 // ============================================================================
 // Daniel DeutschCoach · Wortschatz Teil 4 (426 bereinigte Wörter · Klasse 7)
 // ============================================================================
-const __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCAB__ =
+var __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCAB__ =
   (typeof window !== "undefined" ? window : globalThis).__DC_VOCAB__ || {
     parts: {},
     catIds: [
