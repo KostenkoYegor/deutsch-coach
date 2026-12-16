@@ -903,7 +903,7 @@ body.dark-mode .pill-coral {
 }
 
 .module-block {
-  margin-bottom: 30px;
+  margin-bottom: 26px;
 }
 
 .module-header-card {
@@ -914,11 +914,80 @@ body.dark-mode .pill-coral {
   gap: 16px;
   background: var(--bg-card);
   border: 2px solid var(--border-color);
-  border-left: 7px solid var(--duo-green);
+  border-left: 8px solid var(--duo-green);
   border-radius: var(--radius-lg);
-  padding: 18px 20px;
+  padding: 18px 22px;
   margin-bottom: 14px;
   box-shadow: 0 4px 0 var(--border-color);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.module-header-card:hover {
+  border-color: var(--duo-blue);
+  box-shadow: 0 6px 0 var(--border-color);
+  transform: translateY(-2px);
+}
+
+.duo-path-stage.is-open .module-header-card {
+  border-left-color: var(--duo-blue);
+  box-shadow: 0 5px 0 var(--duo-blue-border);
+}
+
+.duo-path-stage.is-collapsed .path-nodes-stack {
+  display: none !important;
+}
+
+.module-stage-icon {
+  font-size: 24px;
+  line-height: 1;
+  margin-right: 4px;
+}
+
+.module-status-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.module-status-badge.is-mastered {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.module-status-badge.is-in-progress {
+  background: rgba(28, 176, 246, 0.16);
+  color: #0284c7;
+  border: 1px solid rgba(28, 176, 246, 0.35);
+}
+
+.module-status-badge.is-not-started {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.expand-chevron-btn {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--duo-blue);
+  background: rgba(28, 176, 246, 0.1);
+  padding: 4px 10px;
+  border-radius: 999px;
+  transition: all 0.15s ease;
+}
+
+.module-header-card:hover .expand-chevron-btn {
+  background: var(--duo-blue);
+  color: #ffffff;
 }
 
 .module-header-main {
@@ -1102,18 +1171,79 @@ body.dark-mode .pill-coral {
   flex-shrink: 0;
 }
 
-.node-meta {
+.node-sub-subtitle {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--text-muted);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
-.node-actions {
+.node-meta-bar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  margin-bottom: 10px;
+}
+
+.node-status-tag {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.node-status-tag.tag-done {
+  background: #d7ffb8;
+  color: #2f6b00;
+  border: 1px solid #bbf7d0;
+}
+
+.node-status-tag.tag-progress {
+  background: rgba(28, 176, 246, 0.16);
+  color: #0284c7;
+  border: 1px solid rgba(28, 176, 246, 0.3);
+}
+
+.node-status-tag.tag-new {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+}
+
+.duo-node-btn {
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--border-color);
+  transition: all 0.1s ease;
+}
+
+.duo-node-btn:hover {
+  background: var(--bg-hover);
+  border-color: var(--duo-blue);
+  transform: translateY(-1px);
+}
+
+.duo-node-btn:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.duo-node-btn.primary {
+  background: var(--duo-green);
+  border-color: var(--duo-green);
+  color: #ffffff;
+  box-shadow: 0 3px 0 var(--duo-green-dark);
+}
+
+.duo-node-btn.primary:hover {
+  filter: brightness(1.05);
 }
 
 .round-select {
@@ -1789,59 +1919,197 @@ body.dark-mode .game-option-btn.wrong {
   margin-top: auto;
 }
 
+/* =========================================================
+   TAB 5: THEORIE & THEORIE-MODAL (ENHANCED READABILITY)
+   ========================================================= */
 .theory-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 72vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.theory-card-block {
+  background: var(--bg-subtle);
+  border: 2px solid var(--border-color);
+  border-left: 6px solid var(--duo-blue);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  box-shadow: 0 3px 0 var(--border-color);
+}
+
+.theory-block-rule {
+  border-left-color: var(--duo-blue);
+  background: rgba(28, 176, 246, 0.05);
+}
+
+.theory-block-examples {
+  border-left-color: var(--duo-green);
+  background: rgba(88, 204, 2, 0.05);
+}
+
+.theory-block-merksatz {
+  border-left-color: var(--duo-gold);
+  background: rgba(255, 200, 0, 0.08);
+}
+
+.theory-block-rounds {
+  border-left-color: var(--duo-purple, #a855f7);
+  background: var(--bg-subtle);
+}
+
+.theory-block-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.theory-block-icon {
+  font-size: 18px;
+}
+
+.theory-block-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--text-main);
+  letter-spacing: 0.3px;
+}
+
+.theory-block-body, .rule-text, .merksatz-text {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.merksatz-text {
+  font-weight: 800;
+}
+
+.theory-examples-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.theory-callout {
-  background: var(--bg-subtle);
-  border: 1.5px solid var(--border-color);
-  border-left: 4px solid var(--duo-blue);
-  border-radius: 14px;
-  padding: 13px 15px;
-  font-size: 14.5px;
-  line-height: 1.5;
-}
-
-.theory-callout.alt {
-  border-left-color: var(--duo-green);
-}
-
-.theory-callout p {
-  margin: 6px 0 0;
-}
-
-.theory-tip {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.round-chips-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.round-chip {
-  min-width: 40px;
-  padding: 6px 8px;
-  border-radius: 9px;
-  border: 1.5px solid var(--border-color);
+.example-card-item {
   background: var(--bg-card);
-  color: var(--text-main);
-  font-size: 12.5px;
-  font-weight: 800;
-  cursor: pointer;
+  border: 1.5px solid var(--border-color);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 2px 0 var(--border-color);
 }
 
-.round-chip.active {
-  background: var(--duo-blue);
-  border-color: var(--duo-blue);
-  color: #ffffff;
+.ex-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ex-pill {
+  font-size: 11.5px;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.pill-ok {
+  background: #d7ffb8;
+  color: #2f6b00;
+  border: 1px solid #bbf7d0;
+}
+
+.pill-bad {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.ex-de-text {
+  font-size: 18.5px;
+  line-height: 1.55;
+  font-weight: 700;
+  color: var(--text-main);
+  flex: 1;
+  min-width: 220px;
+}
+
+.bad-text {
+  text-decoration: line-through;
+  opacity: 0.82;
+}
+
+.ex-why {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  border-top: 1px dashed var(--border-color);
+  padding-top: 6px;
+  margin-top: 2px;
+}
+
+.why-badge {
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 200, 0, 0.2);
+  color: #92400e;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+/* Color Coding for Highlights inside Grammar Rules & Examples */
+.g-bold-hl {
+  color: var(--duo-blue);
+  font-weight: 900;
+  background: rgba(28, 176, 246, 0.12);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+
+.g-pill-hl {
+  color: var(--duo-green-dark, #2f6b00);
+  background: #d7ffb8;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid #bbf7d0;
+}
+
+html.dark .g-pill-hl, body.dark-mode .g-pill-hl {
+  background: rgba(88, 204, 2, 0.22);
+  color: #8ce838;
+  border-color: rgba(88, 204, 2, 0.4);
+}
+
+html.dark .pill-ok, body.dark-mode .pill-ok {
+  background: rgba(88, 204, 2, 0.22);
+  color: #8ce838;
+  border-color: rgba(88, 204, 2, 0.4);
+}
+
+html.dark .pill-bad, body.dark-mode .pill-bad {
+  background: rgba(255, 75, 75, 0.22);
+  color: #ff8585;
+  border-color: rgba(255, 75, 75, 0.4);
+}
+
+html.dark .theory-block-rule, body.dark-mode .theory-block-rule {
+  background: rgba(28, 176, 246, 0.08);
+}
+
+html.dark .theory-block-examples, body.dark-mode .theory-block-examples {
+  background: rgba(88, 204, 2, 0.08);
+}
+
+html.dark .theory-block-merksatz, body.dark-mode .theory-block-merksatz {
+  background: rgba(255, 200, 0, 0.12);
 }
 
 .round-chip.done {

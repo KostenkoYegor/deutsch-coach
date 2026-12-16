@@ -681,6 +681,45 @@ function renderCurrentTab() {
   }
 }
 
+let openModuleIds = new Set();
+
+function toggleModuleExpand(modId) {
+  playUiSound("click");
+  if (openModuleIds.has(modId)) {
+    openModuleIds.delete(modId);
+  } else {
+    openModuleIds.add(modId);
+  }
+  const container = document.getElementById("main-view");
+  if (container) renderLernpfad(container);
+}
+
+// Helper für farbliche Formatierung von Grammatikregeln & Beispielen
+function formatGrammarText(str) {
+  if (!str) return "";
+  let text = escapeHtml(String(str));
+  // **fett** -> <strong class="g-bold-hl">fett</strong>
+  text = text.replace(/\*\*(.*?)\*\*/g, '<strong class="g-bold-hl">$1</strong>');
+  // [pill] -> <span class="g-pill-hl">pill</span>
+  text = text.replace(/\[(.*?)\]/g, '<span class="g-pill-hl">$1</span>');
+  return text;
+}
+
+function getSubtopicTheoryData(sub, mod) {
+  const t = sub.theory || {};
+  const rule = t.rule || sub.rule || mod?.theorySummary || sub.focus || "";
+  const merksatz = t.merksatz || sub.merksatz || "";
+  let examples = [];
+  if (Array.isArray(t.examples) && t.examples.length > 0) {
+    examples = t.examples;
+  } else if (Array.isArray(sub.examples) && sub.examples.length > 0) {
+    examples = sub.examples;
+  } else if (sub.example) {
+    examples = [{ ok: sub.example }];
+  }
+  return { rule, merksatz, examples };
+}
+
 // --------------------------------------------------------------------------
 // TAB 1: Lernpfad (30 Trainings pro Thema, 90 pro Modul, Pokal erst bei 90/90)
 // --------------------------------------------------------------------------
@@ -689,6 +728,16 @@ function renderLernpfad(container) {
   const doneModules = countCompletedModules(activePathGrade);
   const totalTrainingsInGrade = modules.reduce((s, m) => s + getModuleCompletedTrainings(m), 0);
   const maxTrainingsInGrade = modules.length * MODULE_TRAINING_TARGET;
+
+  // Auto-expand first uncompleted module (or first module) if none currently open
+  const gradeModuleIds = modules.map((m) => m.id);
+  const hasOpenInGrade = gradeModuleIds.some((id) => openModuleIds.has(id));
+  if (!hasOpenInGrade && modules.length > 0) {
+    const firstUncompleted = modules.find((m) => !isModuleMastered(m)) || modules[0];
+    if (firstUncompleted) {
+      openModuleIds.add(firstUncompleted.id);
+    }
+  }
 
   const gradeSwitchHtml = `
     <div class="grade-switch-row">
@@ -722,6 +771,8 @@ function renderLernpfad(container) {
     const modTarget = getModuleMaxTrainings(mod);
     const modPct = Math.min(100, Math.round((modCompleted / modTarget) * 100));
     const modCup = isModuleMastered(mod);
+    const isOpen = openModuleIds.has(mod.id);
+    const subMasteredCount = mod.subtopics.filter((s) => getSubtopicTrainingCount(s.id) >= TRAININGS_PER_SUBTOPIC).length;
 
     const nodesHtml = mod.subtopics.map((sub, sIdx) => {
       const doneRounds = getCompletedRoundsForSubtopic(sub.id);
@@ -748,16 +799,26 @@ function renderLernpfad(container) {
             <div class="node-info">
               <div class="node-title-row">
                 <span class="node-title">${escapeHtml(sub.title)}</span>
-                <span class="node-stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
+                <span class="node-stars" title="${stars} von 3 Sternen">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
               </div>
-              <div class="node-meta">${count} / ${TRAININGS_PER_SUBTOPIC} Trainings · ${escapeHtml(sub.focus)}</div>
+              <div class="node-sub-subtitle">${escapeHtml(sub.subtitle || sub.focus || "")}</div>
+              <div class="node-meta-bar">
+                <span class="node-count-tag">${count} / ${TRAININGS_PER_SUBTOPIC} Runden</span>
+                ${isMastered 
+                  ? `<span class="node-status-tag tag-done">🏆 Abgeschlossen</span>` 
+                  : count > 0 
+                    ? `<span class="node-status-tag tag-progress">⚡ Empfohlen: R${recRound}</span>`
+                    : `<span class="node-status-tag tag-new">▶ Bereit</span>`}
+              </div>
               <div class="node-actions">
                 <select id="round-select-${sub.id}" class="round-select" aria-label="Training 1 bis 30 wählen">
                   ${roundOptions}
                 </select>
-                <button type="button" class="mini-action-btn" onclick="openTheoryModal('${sub.id}', getSelectedRound('${sub.id}'))">📖 Theorie</button>
-                <button type="button" class="mini-action-btn primary" onclick="startExerciseSession('${sub.id}', getSelectedRound('${sub.id}'))">
-                  Training ${recRound} ▶
+                <button type="button" class="duo-node-btn theory-btn" onclick="openTheoryModal('${sub.id}', getSelectedRound('${sub.id}'))">
+                  📖 Regel
+                </button>
+                <button type="button" class="duo-node-btn train-btn primary" onclick="startExerciseSession('${sub.id}', getSelectedRound('${sub.id}'))">
+                  ⚡ Üben ▶
                 </button>
               </div>
             </div>
@@ -767,25 +828,31 @@ function renderLernpfad(container) {
     }).join("");
 
     return `
-      <section class="module-block">
-        <div class="module-header-card">
+      <section class="module-block duo-path-stage ${isOpen ? "is-open" : "is-collapsed"}">
+        <div class="module-header-card" onclick="toggleModuleExpand('${mod.id}')" role="button" tabindex="0" aria-expanded="${isOpen}">
           <div class="module-header-main">
             <div class="module-badge-row">
-              <span class="module-pill">MODUL ${mIdx + 1}</span>
-              <span class="module-count-pill ${modCup ? "is-done" : ""}">${modCompleted} / ${modTarget} Trainings</span>
-              ${modCup ? `<span class="module-cup-badge">🏆 MODUL-POKAL</span>` : `<span class="module-cup-lock">🔒 Pokal bei ${modTarget}</span>`}
+              <span class="module-stage-icon">${mod.icon || "✍️"}</span>
+              <span class="module-pill">ETAPPE ${mIdx + 1}</span>
+              <span class="module-count-pill ${modCup ? "is-done" : ""}">${subMasteredCount} / ${mod.subtopics.length} Unterthemen</span>
+              ${modCup 
+                ? `<span class="module-status-badge is-mastered">🏆 MODUL MEISTERN</span>` 
+                : modCompleted > 0 
+                  ? `<span class="module-status-badge is-in-progress">⚡ ${modCompleted}/${modTarget} Trainings</span>`
+                  : `<span class="module-status-badge is-not-started">▶ 0/${modTarget} Trainings</span>`}
             </div>
             <h2 class="module-title">${escapeHtml(mod.title)}</h2>
-            <p class="module-goal">${escapeHtml(mod.goal)}</p>
+            <p class="module-goal">${escapeHtml(mod.subtitle || mod.goal || mod.unit || "")}</p>
           </div>
           <div class="module-progress-ring-box">
             <div class="module-pct">${modPct}%</div>
             <div class="progress-track sm">
               <div class="progress-fill" style="width: ${modPct}%;"></div>
             </div>
+            <span class="expand-chevron-btn">${isOpen ? "▲ Einklappen" : "▼ Unterthemen anzeigen"}</span>
           </div>
         </div>
-        <div class="path-nodes-stack">
+        <div class="path-nodes-stack ${isOpen ? "is-open" : "is-collapsed"}">
           ${nodesHtml}
         </div>
       </section>
@@ -1183,23 +1250,67 @@ function openTheoryModal(subId, roundNumber = null) {
     `;
   }).join("");
 
+  const { rule, merksatz, examples } = getSubtopicTheoryData(sub, mod);
+
   if (body) {
     body.innerHTML = `
-      <div class="theory-callout">
-        <strong>Kernregel:</strong>
-        <p>${escapeHtml(sub.rule || mod.theorySummary || sub.focus)}</p>
-      </div>
-      ${sub.example ? `
-        <div class="theory-callout alt">
-          <div class="theory-callout-header">
-            <strong>Musterbeispiel:</strong>
-            <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(sub.example)}" onclick="speakGermanWord(this.dataset.speak)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊 Anhören</button>
+      ${rule ? `
+        <div class="theory-card-block theory-block-rule">
+          <div class="theory-block-header">
+            <span class="theory-block-icon">📜</span>
+            <span class="theory-block-title">Regel & Formel</span>
           </div>
-          <p>${escapeHtml(sub.example)}</p>
+          <div class="theory-block-body rule-text">${formatGrammarText(rule)}</div>
         </div>
       ` : ""}
-      <div class="theory-callout">
-        <strong>Training wählen (${doneRounds.length}/30 erledigt):</strong>
+
+      ${examples && examples.length > 0 ? `
+        <div class="theory-card-block theory-block-examples">
+          <div class="theory-block-header">
+            <span class="theory-block-icon">💬</span>
+            <span class="theory-block-title">Beispiele mit Aussprache</span>
+          </div>
+          <div class="theory-examples-stack">
+            ${examples.map((ex) => `
+              <div class="example-card-item">
+                <div class="ex-row ex-ok">
+                  <span class="ex-pill pill-ok">✅ Richtig</span>
+                  <span class="ex-de-text">${formatGrammarText(ex.ok)}</span>
+                  <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(ex.ok)}" onclick="speakGermanWord(this.dataset.speak)" title="Satz anhören" aria-label="Satz anhören">🔊 Anhören</button>
+                </div>
+                ${ex.bad ? `
+                  <div class="ex-row ex-bad">
+                    <span class="ex-pill pill-bad">❌ Falsch</span>
+                    <span class="ex-de-text bad-text">${formatGrammarText(ex.bad)}</span>
+                  </div>
+                ` : ""}
+                ${ex.why ? `
+                  <div class="ex-row ex-why">
+                    <span class="why-badge">💡 Warum?</span>
+                    <span class="why-text">${formatGrammarText(ex.why)}</span>
+                  </div>
+                ` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : ""}
+
+      ${merksatz ? `
+        <div class="theory-card-block theory-block-merksatz">
+          <div class="theory-block-header">
+            <span class="theory-block-icon">💡</span>
+            <span class="theory-block-title">Wichtige Merkhilfe (Merke!)</span>
+          </div>
+          <div class="theory-block-body merksatz-text">${formatGrammarText(merksatz)}</div>
+        </div>
+      ` : ""}
+
+      <div class="theory-card-block theory-block-rounds">
+        <div class="theory-block-header">
+          <span class="theory-block-icon">🎯</span>
+          <span class="theory-block-title">Training wählen (${doneRounds.length}/30 erledigt)</span>
+        </div>
         <div class="round-chips-grid" id="modal-round-chips">${roundPills}</div>
       </div>
       <p class="theory-tip">Jedes Training umfasst 10 Fragen. Nach allen 30 Trainings im Thema (90 im Modul) winkt der Pokal 🏆.</p>
