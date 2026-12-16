@@ -17,17 +17,6 @@
       .replace(/'/g, "&#39;");
   }
 
-  function escJsAttr(str) {
-    return String(str ?? "")
-      .replace(/\\/g, "\\\\")
-      .replace(/'/g, "\\'")
-      .replace(/\r?\n/g, " ")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
   function shuffleArr(list) {
     const arr = list.slice();
     for (let i = arr.length - 1; i > 0; i--) {
@@ -56,6 +45,15 @@
   }
 
   function getFullVocabPool() {
+    if (typeof window.getVocabularyTrainingPool === "function") {
+      return window.getVocabularyTrainingPool().map((item) => ({
+        ...item,
+        word: item.term,
+        meaning: item.definition,
+        pos: item.posLabel
+      }));
+    }
+
     const seen = new Set();
     const out = [];
     const sources = [
@@ -626,7 +624,69 @@
     memoryTiles: [],
     memoryFlipped: [],
     memoryMatchedCount: 0,
+    memoryPairCount: 6,
     memoryBusy: false
+  };
+
+  let trainingSection = "vocabulary";
+  let selectedTrainingModule = null;
+
+  function getTrainingToolbar(section, showVocabularyFilters = false) {
+    return `
+      <div class="training-section-switch" role="tablist" aria-label="Trainingsbereich">
+        <button type="button" class="training-section-tab ${section === "grammar" ? "active" : ""}" role="tab" aria-selected="${section === "grammar"}" onclick="setTrainingSection('grammar')">Grammatik-Training</button>
+        <button type="button" class="training-section-tab ${section === "vocabulary" ? "active" : ""}" role="tab" aria-selected="${section === "vocabulary"}" onclick="setTrainingSection('vocabulary')">Wortschatz-Training</button>
+      </div>
+      ${showVocabularyFilters ? window.renderVocabularyTrainingControls() : ""}
+    `;
+  }
+  window.getTrainingToolbar = getTrainingToolbar;
+
+  window.renderVocabularyTrainingControls = function renderVocabularyTrainingControls() {
+    if (typeof window.getVocabularyTrainingFilters !== "function") return "";
+    const filters = window.getVocabularyTrainingFilters();
+    return `
+      <div class="training-vocab-filters">
+        <label class="training-filter-label">
+          Thematische Kategorie
+          <select class="training-filter-select" id="training-vocab-category" aria-label="Thematische Kategorie" onchange="applyTrainingVocabFilters(this.value, document.getElementById('training-vocab-pos').value)">
+            <option value="all" ${filters.category === "all" ? "selected" : ""}>Alle Themen (${window.getVocabularyTrainingPool("all", filters.pos).length.toLocaleString("de-DE")} Wörter)</option>
+            ${filters.categories.map((item) => `<option value="${esc(item.value)}" ${filters.category === item.value ? "selected" : ""}>${esc(item.value)} (${item.count})</option>`).join("")}
+          </select>
+        </label>
+        <label class="training-filter-label">
+          Wortart
+          <select class="training-filter-select" id="training-vocab-pos" aria-label="Wortart" onchange="applyTrainingVocabFilters(document.getElementById('training-vocab-category').value, this.value)">
+            ${filters.positions.map((item) => `<option value="${esc(item.value)}" ${filters.pos === item.value ? "selected" : ""}>${esc(item.label)} (${item.count})</option>`).join("")}
+          </select>
+        </label>
+        <span class="training-filter-count">${window.getVocabularyTrainingPool().length.toLocaleString("de-DE")} Wörter verfügbar</span>
+      </div>
+    `;
+  };
+
+  window.applyTrainingVocabFilters = function applyTrainingVocabFilters(category, pos) {
+    if (typeof window.setVocabularyTrainingFilters !== "function") return;
+    window.setVocabularyTrainingFilters(category, pos, false);
+    gameState.activeGame = null;
+    selectedTrainingModule = null;
+    if (window.VocabTrainers && window.VocabTrainers.isOpen()) {
+      window.VocabTrainers.resetRound();
+    }
+    window.renderTrainingView();
+  };
+
+  window.setTrainingSection = function setTrainingSection(section) {
+    trainingSection = section === "grammar" ? "grammar" : "vocabulary";
+    selectedTrainingModule = null;
+    gameState.activeGame = null;
+    if (window.VocabTrainers) window.VocabTrainers.close();
+    window.renderTrainingView();
+  };
+
+  window.selectTrainingModule = function selectTrainingModule(moduleId) {
+    selectedTrainingModule = moduleId;
+    window.renderTrainingView();
   };
 
   window.renderTrainingView = function renderTrainingView(targetContainer) {
@@ -634,43 +694,118 @@
     if (!container) return;
 
     if (gameState.activeGame) {
-      renderActiveGameStage(container);
+      container.innerHTML = `${getTrainingToolbar(trainingSection)}<div id="training-active-stage"></div>`;
+      renderActiveGameStage(document.getElementById("training-active-stage"));
       return;
     }
 
-    const totalWords = getFullVocabPool().length;
+    if (window.VocabTrainers && window.VocabTrainers.isOpen()) {
+      window.VocabTrainers.render(container, getTrainingToolbar("vocabulary", true));
+      return;
+    }
+
+    const allVocabCount = typeof window.getVocabularyTrainingPool === "function"
+      ? window.getVocabularyTrainingPool("all", "all").length
+      : getFullVocabPool().length;
+    const trainingContent = trainingSection === "grammar"
+      ? renderGrammarTrainingContent()
+      : renderVocabularyTrainingContent(allVocabCount);
 
     container.innerHTML = `
       <div class="hero-banner">
         <div class="hero-left">
           <div class="hero-mascot">🎮</div>
           <div>
-            <h1 class="hero-title">Trainings-Arena · 12 Lernspiele</h1>
-            <p class="hero-subtitle">Trainiere ${totalWords.toLocaleString("de-DE")} Gymnasium-Wörter und alle 20 Grammatik-Module spielerisch mit XP-Belohnung.</p>
+            <h1 class="hero-title">Trainings-Arena</h1>
+            <p class="hero-subtitle">${trainingSection === "grammar" ? "Grammatik aus allen Modulen der Klassen 6 und 7 gezielt trainieren." : `Trainiere ${allVocabCount.toLocaleString("de-DE")} Gymnasium-Wörter thematisch oder in Kontexten.`}</p>
           </div>
         </div>
-        <span class="pill-badge pill-green">${totalWords.toLocaleString("de-DE")} Wörter aktiv</span>
+        ${trainingSection === "vocabulary" ? `<span class="pill-badge pill-green">${allVocabCount.toLocaleString("de-DE")} Wörter aktiv</span>` : ""}
       </div>
+      ${getTrainingToolbar(trainingSection, trainingSection === "vocabulary")}
+      ${trainingContent}
+    `;
+  };
 
+  function renderVocabularyTrainingContent(totalWords) {
+    const dictionaryGames = GAMES_CATALOG.filter((game) =>
+      ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"].includes(game.id)
+    );
+    const cards = dictionaryGames.map((g) => `
+      <article class="game-card" style="border-bottom: 4px solid ${g.accentColor};" onclick="startMiniGame('${g.id}')">
+        <div class="game-card-content">
+          <span class="game-card-tag" style="background:${g.tagBg}; color:${g.tagColor};">${esc(g.tag)}</span>
+          <h3 class="game-card-title">${esc(g.title)}</h3>
+          <p class="game-card-desc">${esc(g.desc)}</p>
+        </div>
+        <div class="game-card-art" aria-hidden="true">${g.art}</div>
+        <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">Spielen ▶</button>
+      </article>
+    `);
+    const trainerCards = window.VocabTrainers ? window.VocabTrainers.getCards() : [];
+    return `
+      <p class="training-results-count">${totalWords.toLocaleString("de-DE")} Wörter im gewählten Filter · Spiele mit kürzeren Runden passen sich automatisch an.</p>
+      <div class="games-grid">${cards.join("")}${trainerCards.join("")}</div>
+    `;
+  }
+
+  function renderGrammarTrainingContent() {
+    const modules = typeof window.getModulesByGrade === "function"
+      ? [...window.getModulesByGrade("kl6"), ...window.getModulesByGrade("kl7")]
+      : [];
+    const grammarGames = GAMES_CATALOG.filter((game) =>
+      ["grammatik-sprint", "konjunktiv-tempus", "komma-profi", "ausdruck-stil", "satzglieder-profi"].includes(game.id)
+    );
+    if (selectedTrainingModule) {
+      const selected = modules.find((module) => module.id === selectedTrainingModule);
+      if (selected) {
+        return `
+          <div class="training-module-heading">
+            <button type="button" class="duo-btn btn-outline btn-sm" onclick="selectTrainingModule('')">← Alle Module</button>
+            <h2>${esc(selected.title)}</h2>
+          </div>
+          <div class="games-grid">
+            ${(selected.subtopics || []).map((subtopic) => `
+              <article class="game-card" onclick="startExerciseSession('${esc(subtopic.id)}')">
+                <div class="game-card-content">
+                  <span class="game-card-tag">${selected.grade === "kl6" ? "KLASSE 6" : "KLASSE 7"} · GRAMMATIK</span>
+                  <h3 class="game-card-title">${esc(subtopic.title)}</h3>
+                  <p class="game-card-desc">${esc(subtopic.focus || subtopic.rule || "")}</p>
+                </div>
+                <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startExerciseSession('${esc(subtopic.id)}')">Training starten ▶</button>
+              </article>
+            `).join("")}
+          </div>
+        `;
+      }
+      selectedTrainingModule = null;
+    }
+    return `
+      <h2 class="training-subheading">Grammatik-Module · Klassen 6 & 7</h2>
       <div class="games-grid">
-        ${GAMES_CATALOG.map(
-          (g) => `
+        ${modules.map((module) => `
+          <article class="game-card" onclick="selectTrainingModule('${esc(module.id)}')">
+            <div class="game-card-content">
+              <span class="game-card-tag">${module.grade === "kl6" ? "KLASSE 6" : "KLASSE 7"} · ${esc(module.subtopics.length)} THEMEN</span>
+              <h3 class="game-card-title">${esc(module.title)}</h3>
+              <p class="game-card-desc">${esc(module.goal || module.theorySummary || "")}</p>
+            </div>
+            <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); selectTrainingModule('${esc(module.id)}')">Themen ansehen →</button>
+          </article>
+        `).join("")}
+        ${grammarGames.map((g) => `
           <article class="game-card" style="border-bottom: 4px solid ${g.accentColor};" onclick="startMiniGame('${g.id}')">
             <div class="game-card-content">
               <span class="game-card-tag" style="background:${g.tagBg}; color:${g.tagColor};">${esc(g.tag)}</span>
               <h3 class="game-card-title">${esc(g.title)}</h3>
               <p class="game-card-desc">${esc(g.desc)}</p>
             </div>
-            <div class="game-card-art" aria-hidden="true">${g.art}</div>
-            <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">
-              Spielen ▶
-            </button>
+            <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">Spielen ▶</button>
           </article>
-        `
-        ).join("")}
+        `).join("")}
       </div>
     `;
-  };
+  }
 
   window.renderTrainingGamesTab = function renderTrainingGamesTab(container) {
     window.renderTrainingView(container);
@@ -689,6 +824,21 @@
     if (!meta) return;
 
     const vocab = getFullVocabPool();
+    const vocabularyGameIds = ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"];
+    if (vocabularyGameIds.includes(gameId) && vocab.length === 0) {
+      const container = document.getElementById("main-view");
+      if (container) {
+        container.innerHTML = `
+          ${getTrainingToolbar("vocabulary", true)}
+          <div class="empty-card">
+            <h2>Keine Wörter in dieser Auswahl</h2>
+            <p>Wähle eine andere Wortart oder Kategorie, oder nutze den gesamten Wortschatz.</p>
+            <button type="button" class="duo-btn btn-green" onclick="applyTrainingVocabFilters('all','all')">Alle Themen anzeigen</button>
+          </div>
+        `;
+      }
+      return;
+    }
     gameState.activeGame = meta;
     gameState.step = 0;
     gameState.score = 0;
@@ -705,6 +855,7 @@
       gameState.memoryTiles = shuffleArr(tiles);
       gameState.memoryFlipped = [];
       gameState.memoryMatchedCount = 0;
+      gameState.memoryPairCount = pick6.length;
       gameState.memoryBusy = false;
       window.renderTrainingView();
       return;
@@ -828,6 +979,21 @@
       rounds = shuffleArr(SPECIAL_BANKS.antonyme).slice(0, 6);
     }
 
+    if ((!rounds || rounds.length === 0) && vocabularyGameIds.includes(gameId)) {
+      gameState.activeGame = null;
+      const container = document.getElementById("main-view");
+      if (container) {
+        container.innerHTML = `
+          ${getTrainingToolbar("vocabulary", true)}
+          <div class="empty-card">
+            <h2>Zu wenige passende Wörter</h2>
+            <p>Für dieses Spiel braucht die Auswahl passende Beispielsätze. Wähle eine andere Kategorie oder alle Themen.</p>
+            <button type="button" class="duo-btn btn-green" onclick="applyTrainingVocabFilters('all','all')">Alle Themen anzeigen</button>
+          </div>
+        `;
+      }
+      return;
+    }
     if (!rounds || rounds.length === 0) {
       rounds = shuffleArr(SPECIAL_BANKS.konjunktiv).slice(0, 6);
     }
@@ -844,14 +1010,14 @@
 
     // Sonderfall: Wort-Memory
     if (g.id === "wort-memory") {
-      const doneAll = gameState.memoryMatchedCount >= 6;
+      const doneAll = gameState.memoryMatchedCount >= gameState.memoryPairCount;
       if (doneAll) {
         container.innerHTML = `
           <div class="game-stage-box" style="text-align:center; padding:34px 20px;">
             <div style="font-size:52px; margin-bottom:10px;">🏆⚽</div>
             <h2 style="margin:0 0 8px; font-size:24px;">Wort-Memory gemeistert!</h2>
             <p style="color:var(--text-muted); font-size:16px; margin:0 0 20px;">
-              Alle 6 Paare gefunden · <strong>+60 XP</strong> gutgeschrieben!
+              Alle ${gameState.memoryPairCount} Paare gefunden · <strong>+${gameState.memoryPairCount * 10} XP</strong> gutgeschrieben!
             </p>
             <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
               <button type="button" class="duo-btn btn-green" onclick="startMiniGame('wort-memory')">Nochmal spielen ↻</button>
@@ -866,7 +1032,7 @@
         <div class="game-stage-box">
           <div class="game-stage-header">
             <div>
-              <span class="pill-badge pill-green">${gameState.memoryMatchedCount} / 6 Paare</span>
+              <span class="pill-badge pill-green">${gameState.memoryMatchedCount} / ${gameState.memoryPairCount} Paare</span>
               <h2 style="margin:6px 0 0; font-size:20px;">${esc(g.title)}</h2>
             </div>
             <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">✕ Beenden</button>
@@ -912,7 +1078,7 @@
           </p>
           <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
             <button type="button" class="duo-btn btn-green" onclick="startMiniGame('${g.id}')">Noch eine Runde ↻</button>
-            <button type="button" class="duo-btn btn-outline" onclick="exitMiniGame()">Alle 12 Spiele</button>
+            <button type="button" class="duo-btn btn-outline" onclick="exitMiniGame()">Zurück zu den Übungen</button>
           </div>
         </div>
       `;
@@ -920,7 +1086,7 @@
     }
 
     const q = gameState.rounds[gameState.step];
-    const safeSpeak = q.speakWord ? escJsAttr(q.speakWord) : "";
+    const safeSpeak = q.speakWord ? esc(q.speakWord) : "";
 
     container.innerHTML = `
       <div class="game-stage-box">
@@ -930,7 +1096,7 @@
             <span class="pill-badge pill-green">Treffer: ${gameState.score}</span>
             ${
               safeSpeak
-                ? `<button type="button" class="duo-btn btn-outline btn-sm" onclick="speakGermanWord('${safeSpeak}')" title="Vorlesen">🔊 Anhören</button>`
+                ? `<button type="button" class="duo-btn btn-outline btn-sm" data-speak="${safeSpeak}" onclick="speakGermanWord(this.dataset.speak, this)" title="Vorlesen">🔊 Anhören</button>`
                 : ""
             }
           </div>
@@ -1045,7 +1211,7 @@
         gameState.memoryMatchedCount += 1;
         if (typeof window.awardXP === "function") window.awardXP(10);
 
-        if (gameState.memoryMatchedCount >= 6) {
+        if (gameState.memoryMatchedCount >= gameState.memoryPairCount) {
           setTimeout(() => playSfx("complete"), 250);
         }
         window.renderTrainingView();

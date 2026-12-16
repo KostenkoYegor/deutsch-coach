@@ -1,0 +1,726 @@
+(function () {
+  "use strict";
+
+  const THEMES = {
+    school: "Schule & Bildung",
+    language: "Sprache, Literatur & Kommunikation",
+    thinking: "Denken, Planen & Entscheiden",
+    feelings: "Gefühle & Charakter",
+    society: "Gesellschaft, Politik & Recht",
+    work: "Wirtschaft, Arbeit & Beruf",
+    nature: "Natur, Umwelt & Klima",
+    technology: "Technik, Medien & Digitales",
+    health: "Körper, Gesundheit & Sport",
+    everyday: "Alltag, Familie & Wohnen",
+    travel: "Reisen, Verkehr & Geografie",
+    culture: "Kultur, Kunst & Geschichte",
+    change: "Zeit, Menge & Veränderung",
+    grammar: "Konnektoren, Präpositionen & Satzbau"
+  };
+
+  const PREPOSITION_VERBS = [
+    ["sich freuen", "auf", "Akkusativ", "Ich freue mich sehr ___ die kommenden Sommerferien.", "feelings", "Bei Vorfreude steht auf + Akkusativ."],
+    ["sich freuen", "über", "Akkusativ", "Mia freut sich ___ das schöne Geschenk.", "feelings", "Über bezeichnet den Anlass der Freude: über + Akkusativ."],
+    ["warten", "auf", "Akkusativ", "Wir warten schon ___ den Bus.", "travel", "warten auf + Akkusativ."],
+    ["denken", "an", "Akkusativ", "Denkst du oft ___ deine Freunde?", "thinking", "denken an + Akkusativ."],
+    ["träumen", "von", "Dativ", "Er träumt ___ einer Reise nach Berlin.", "travel", "träumen von + Dativ."],
+    ["teilnehmen", "an", "Dativ", "Unsere Klasse nimmt ___ einem Vorlesewettbewerb teil.", "school", "teilnehmen an + Dativ."],
+    ["sich interessieren", "für", "Akkusativ", "Daniel interessiert sich ___ Geschichte.", "culture", "sich interessieren für + Akkusativ."],
+    ["abhängen", "von", "Dativ", "Der Ausflug hängt ___ dem Wetter ab.", "nature", "abhängen von + Dativ."],
+    ["sich erinnern", "an", "Akkusativ", "Ich erinnere mich gern ___ unseren letzten Ausflug.", "everyday", "sich erinnern an + Akkusativ."],
+    ["bitten", "um", "Akkusativ", "Die Schülerin bittet den Lehrer ___ Hilfe.", "school", "bitten um + Akkusativ."],
+    ["zweifeln", "an", "Dativ", "Niemand zweifelt ___ seiner Ehrlichkeit.", "thinking", "zweifeln an + Dativ."],
+    ["gehören", "zu", "Dativ", "Dieses Kapitel gehört ___ dem zweiten Teil.", "grammar", "gehören zu + Dativ."],
+    ["leiden", "unter", "Dativ", "Die Pflanzen leiden ___ der großen Hitze.", "nature", "leiden unter + Dativ."],
+    ["achten", "auf", "Akkusativ", "Achte bitte ___ den Verkehr.", "travel", "achten auf + Akkusativ."],
+    ["sich kümmern", "um", "Akkusativ", "Lena kümmert sich ___ ihren kleinen Bruder.", "everyday", "sich kümmern um + Akkusativ."],
+    ["verzichten", "auf", "Akkusativ", "Wir verzichten heute ___ das Auto.", "nature", "verzichten auf + Akkusativ."],
+    ["warnen", "vor", "Dativ", "Die Wetter-App warnt ___ dem starken Sturm.", "nature", "warnen vor + Dativ."],
+    ["bestehen", "aus", "Dativ", "Das Team besteht ___ fünf Spielerinnen.", "health", "bestehen aus + Dativ beschreibt die Zusammensetzung."],
+    ["bestehen", "auf", "Dativ", "Sie besteht ___ ihrem Recht.", "society", "bestehen auf + Dativ bedeutet: etwas bestimmt verlangen."],
+    ["sich ärgern", "über", "Akkusativ", "Paul ärgert sich ___ den verlorenen Schlüssel.", "feelings", "sich ärgern über + Akkusativ."],
+    ["sich bedanken", "für", "Akkusativ", "Wir bedanken uns ___ deine Nachricht.", "language", "sich bedanken für + Akkusativ."],
+    ["sich bedanken", "bei", "Dativ", "Ich bedanke mich ___ meiner Nachbarin.", "everyday", "sich bedanken bei + Dativ nennt die Person."],
+    ["sich beschweren", "über", "Akkusativ", "Die Gäste beschweren sich ___ das kalte Essen.", "everyday", "sich beschweren über + Akkusativ nennt den Grund."],
+    ["sich beschweren", "bei", "Dativ", "Er beschwert sich ___ dem Trainer.", "health", "sich beschweren bei + Dativ nennt die Ansprechperson."],
+    ["sich bewerben", "um", "Akkusativ", "Mara bewirbt sich ___ einen Ferienjob.", "work", "sich bewerben um + Akkusativ."],
+    ["sich beschäftigen", "mit", "Dativ", "Wir beschäftigen uns ___ dem Klimawandel.", "nature", "sich beschäftigen mit + Dativ."],
+    ["sich entscheiden", "für", "Akkusativ", "Ich entscheide mich ___ das blaue Heft.", "thinking", "sich entscheiden für + Akkusativ."],
+    ["sich entscheiden", "gegen", "Akkusativ", "Sie entscheidet sich ___ den gefährlichen Weg.", "thinking", "sich entscheiden gegen + Akkusativ."],
+    ["sich entschuldigen", "für", "Akkusativ", "Er entschuldigt sich ___ den Fehler.", "feelings", "sich entschuldigen für + Akkusativ nennt den Anlass."],
+    ["sich entschuldigen", "bei", "Dativ", "Sie entschuldigt sich ___ ihrer Freundin.", "everyday", "sich entschuldigen bei + Dativ nennt die Person."],
+    ["sich erinnern", "an", "Akkusativ", "Erinnerst du dich ___ den ersten Schultag?", "school", "sich erinnern an + Akkusativ."],
+    ["sich erkundigen", "nach", "Dativ", "Wir erkundigen uns ___ dem Weg zum Museum.", "travel", "sich erkundigen nach + Dativ."],
+    ["sich freuen", "auf", "Akkusativ", "Die Kinder freuen sich ___ das Schulfest.", "school", "Bei einem Ereignis in der Zukunft: auf + Akkusativ."],
+    ["sich gewöhnen", "an", "Akkusativ", "Ich gewöhne mich langsam ___ den neuen Stundenplan.", "school", "sich gewöhnen an + Akkusativ."],
+    ["sich kümmern", "um", "Akkusativ", "Der Hausmeister kümmert sich ___ die Pflanzen.", "everyday", "sich kümmern um + Akkusativ."],
+    ["sich vorbereiten", "auf", "Akkusativ", "Wir bereiten uns ___ die Klassenarbeit vor.", "school", "sich vorbereiten auf + Akkusativ."],
+    ["sich wundern", "über", "Akkusativ", "Ich wundere mich ___ die seltsame Nachricht.", "feelings", "sich wundern über + Akkusativ."],
+    ["anfangen", "mit", "Dativ", "Die Gruppe fängt ___ der ersten Aufgabe an.", "school", "anfangen mit + Dativ."],
+    ["aufhören", "mit", "Dativ", "Bitte hör ___ dem Lärm auf.", "everyday", "aufhören mit + Dativ."],
+    ["aufpassen", "auf", "Akkusativ", "Die Kinder passen ___ den Hund auf.", "everyday", "aufpassen auf + Akkusativ."],
+    ["sich verlassen", "auf", "Akkusativ", "Du kannst dich ___ deine Freunde verlassen.", "feelings", "sich verlassen auf + Akkusativ."],
+    ["sich wenden", "an", "Akkusativ", "Wende dich ___ die Schulsprecherin.", "school", "sich wenden an + Akkusativ."],
+    ["fragen", "nach", "Dativ", "Der Tourist fragt ___ dem Bahnhof.", "travel", "fragen nach + Dativ."],
+    ["suchen", "nach", "Dativ", "Die Forscher suchen ___ einer Lösung.", "thinking", "suchen nach + Dativ."],
+    ["riechen", "nach", "Dativ", "Die Küche riecht ___ frischem Brot.", "everyday", "riechen nach + Dativ."],
+    ["schmecken", "nach", "Dativ", "Die Soße schmeckt ___ Knoblauch.", "everyday", "schmecken nach + Dativ."],
+    ["sprechen", "mit", "Dativ", "Ich spreche ___ meiner Lehrerin.", "school", "sprechen mit + Dativ nennt die Person."],
+    ["sprechen", "über", "Akkusativ", "Wir sprechen ___ den neuen Film.", "culture", "sprechen über + Akkusativ nennt das Thema."],
+    ["erzählen", "von", "Dativ", "Opa erzählt ___ seiner Kindheit.", "culture", "erzählen von + Dativ."],
+    ["berichten", "über", "Akkusativ", "Die Zeitung berichtet ___ das Fußballturnier.", "technology", "berichten über + Akkusativ."],
+    ["hoffen", "auf", "Akkusativ", "Alle hoffen ___ gutes Wetter.", "nature", "hoffen auf + Akkusativ."],
+    ["lachen", "über", "Akkusativ", "Die Kinder lachen ___ den lustigen Witz.", "feelings", "lachen über + Akkusativ."],
+    ["kämpfen", "für", "Akkusativ", "Viele Menschen kämpfen ___ saubere Flüsse.", "nature", "kämpfen für + Akkusativ."],
+    ["kämpfen", "gegen", "Akkusativ", "Die Mannschaft kämpft ___ den Abstieg.", "health", "kämpfen gegen + Akkusativ."],
+    ["protestieren", "gegen", "Akkusativ", "Die Jugendlichen protestieren ___ die geplante Abholzung.", "society", "protestieren gegen + Akkusativ."],
+    ["sich schützen", "vor", "Dativ", "Wir schützen uns ___ der starken Sonne.", "health", "sich schützen vor + Dativ."],
+    ["sich sehnen", "nach", "Dativ", "Nach der Reise sehnen wir uns ___ Ruhe.", "feelings", "sich sehnen nach + Dativ."],
+    ["sich streiten", "mit", "Dativ", "Er streitet sich ___ seinem Bruder.", "everyday", "sich streiten mit + Dativ nennt die Person."],
+    ["sich streiten", "über", "Akkusativ", "Sie streiten sich ___ das letzte Stück Kuchen.", "everyday", "sich streiten über + Akkusativ nennt den Streitpunkt."],
+    ["sich unterhalten", "mit", "Dativ", "Daniel unterhält sich ___ seinem Freund.", "language", "sich unterhalten mit + Dativ."],
+    ["sich unterhalten", "über", "Akkusativ", "Wir unterhalten uns ___ das Buch.", "culture", "sich unterhalten über + Akkusativ."],
+    ["sich bedanken", "für", "Akkusativ", "Die Klasse bedankt sich ___ die spannende Führung.", "school", "sich bedanken für + Akkusativ."],
+    ["sich einsetzen", "für", "Akkusativ", "Sie setzt sich ___ den Tierschutz ein.", "nature", "sich einsetzen für + Akkusativ."],
+    ["sich entscheiden", "für", "Akkusativ", "Die Gruppe entscheidet sich ___ den kurzen Wanderweg.", "travel", "sich entscheiden für + Akkusativ."],
+    ["sich konzentrieren", "auf", "Akkusativ", "Konzentriere dich ___ die wichtige Aufgabe.", "school", "sich konzentrieren auf + Akkusativ."],
+    ["sich erkundigen", "bei", "Dativ", "Ich erkundige mich ___ der Information.", "travel", "sich erkundigen bei + Dativ nennt die Stelle oder Person."],
+    ["leiden", "an", "Dativ", "Der Sportler leidet ___ einer Erkältung.", "health", "leiden an + Dativ bezeichnet eine Krankheit."],
+    ["abhängen", "von", "Dativ", "Der Erfolg hängt ___ guter Zusammenarbeit ab.", "work", "abhängen von + Dativ."],
+    ["sich verabschieden", "von", "Dativ", "Wir verabschieden uns ___ unseren Gästen.", "everyday", "sich verabschieden von + Dativ."],
+    ["sich fürchten", "vor", "Dativ", "Das kleine Kind fürchtet sich ___ dem Gewitter.", "nature", "sich fürchten vor + Dativ."],
+    ["sich beschäftigen", "mit", "Dativ", "Die Klasse beschäftigt sich ___ einer Ballade.", "grammar", "sich beschäftigen mit + Dativ."],
+    ["gehören", "zu", "Dativ", "Der Schluss gehört ___ einer guten Geschichte.", "language", "gehören zu + Dativ."],
+    ["beitragen", "zu", "Dativ", "Jeder kann ___ einer sauberen Umwelt beitragen.", "nature", "beitragen zu + Dativ."]
+  ].map(([verb, preposition, kasus, sentence, theme, hint], index) => {
+    const startsWithVowel = /^[aeiouäöü]/i.test(preposition);
+    const stem = `${startsWithVowel ? "r" : ""}${preposition}`;
+    return {
+      id: `prep-${index + 1}`,
+      verb,
+      preposition,
+      kasus,
+      sentence,
+      hint,
+      themeCategory: THEMES[theme],
+      daForm: `da${stem}`,
+      woForm: `wo${stem}`
+    };
+  });
+
+  const IRREGULAR_GROUPS = [
+    ["Schule & Bildung", [
+      ["sein", "ist", "war", "gewesen", "ist", "existieren oder sich an einem Ort befinden", "Er ist heute in der Schule.", "school"],
+      ["haben", "hat", "hatte", "gehabt", "hat", "etwas besitzen oder erleben", "Sie hat ein neues Wörterbuch.", "school"],
+      ["werden", "wird", "wurde", "geworden", "ist", "sich verändern oder zu etwas entwickeln", "Der Himmel wird am Abend dunkel.", "change"],
+      ["können", "kann", "konnte", "gekonnt", "hat", "fähig oder in der Lage sein", "Er kann die Aufgabe allein lösen.", "school"],
+      ["dürfen", "darf", "durfte", "gedurft", "hat", "die Erlaubnis haben", "Die Klasse darf heute früher gehen.", "school"],
+      ["müssen", "muss", "musste", "gemusst", "hat", "verpflichtet sein oder etwas brauchen", "Mia muss noch ihre Hausaufgaben machen.", "school"],
+      ["sollen", "soll", "sollte", "gesollt", "hat", "einen Auftrag oder Rat bekommen", "Er soll das Buch morgen zurückbringen.", "school"],
+      ["wollen", "will", "wollte", "gewollt", "hat", "etwas beabsichtigen", "Er will am Wettbewerb teilnehmen.", "school"],
+      ["mögen", "mag", "mochte", "gemocht", "hat", "etwas gernhaben", "Sie mag spannende Geschichten.", "feelings"],
+      ["kennen", "kennt", "kannte", "gekannt", "hat", "mit jemandem oder etwas vertraut sein", "Daniel kennt den Weg zur Bibliothek.", "school"],
+      ["beginnen", "beginnt", "begann", "begonnen", "hat", "anfangen; starten", "Der Unterricht beginnt um acht Uhr.", "school"],
+      ["lesen", "liest", "las", "gelesen", "hat", "einen Text mit den Augen aufnehmen", "Sie liest jeden Abend ein Kapitel.", "school"],
+      ["schreiben", "schreibt", "schrieb", "geschrieben", "hat", "Buchstaben oder Texte verfassen", "Er schreibt einen Brief an seine Lehrerin.", "school"],
+      ["sprechen", "spricht", "sprach", "gesprochen", "hat", "Worte sagen; sich unterhalten", "Die Klasse spricht über die Ballade.", "language"],
+      ["wissen", "weiß", "wusste", "gewusst", "hat", "Kenntnis von etwas haben", "Daniel weiß die richtige Antwort.", "thinking"],
+      ["helfen", "hilft", "half", "geholfen", "hat", "jemandem Unterstützung geben", "Mia hilft ihrem Bruder bei den Hausaufgaben.", "school"],
+      ["empfehlen", "empfiehlt", "empfahl", "empfohlen", "hat", "einen guten Rat geben", "Der Lehrer empfiehlt ein spannendes Buch.", "school"],
+      ["bitten", "bittet", "bat", "gebeten", "hat", "freundlich um etwas fragen", "Der Schüler bittet um einen neuen Stift.", "school"],
+      ["verstehen", "versteht", "verstand", "verstanden", "hat", "den Sinn von etwas begreifen", "Alle verstehen die schwierige Regel.", "thinking"],
+      ["vergessen", "vergisst", "vergaß", "vergessen", "hat", "etwas nicht mehr im Gedächtnis haben", "Ich vergesse manchmal meinen Turnbeutel.", "school"]
+    ]],
+    ["Denken, Planen & Entscheiden", [
+      ["denken", "denkt", "dachte", "gedacht", "hat", "Gedanken haben; überlegen", "Er denkt an die Lösung.", "thinking"],
+      ["finden", "findet", "fand", "gefunden", "hat", "etwas entdecken oder eine Meinung haben", "Sie findet den Schlüssel unter dem Tisch.", "thinking"],
+      ["geben", "gibt", "gab", "gegeben", "hat", "jemandem etwas reichen", "Der Trainer gibt der Mannschaft einen Tipp.", "everyday"],
+      ["nehmen", "nimmt", "nahm", "genommen", "hat", "etwas greifen oder auswählen", "Daniel nimmt den Bus zur Schule.", "travel"],
+      ["halten", "hält", "hielt", "gehalten", "hat", "festhalten; eine bestimmte Meinung haben", "Die Lehrerin hält das Buch in der Hand.", "school"],
+      ["lassen", "lässt", "ließ", "gelassen", "hat", "etwas nicht selbst tun oder zurücklassen", "Er lässt sein Fahrrad vor dem Haus.", "everyday"],
+      ["raten", "rät", "riet", "geraten", "hat", "einen Vorschlag machen", "Opa rät ihr zu einer Pause.", "thinking"],
+      ["schließen", "schließt", "schloss", "geschlossen", "hat", "zumachen; zu einem Ergebnis kommen", "Sie schließt das Fenster vor dem Schlafen.", "everyday"],
+      ["werfen", "wirft", "warf", "geworfen", "hat", "etwas durch die Luft bewegen", "Der Torwart wirft den Ball ins Spielfeld.", "health"]
+    ]],
+    ["Gefühle & Charakter", [
+      ["beißen", "beißt", "biss", "gebissen", "hat", "mit den Zähnen greifen", "Der Hund beißt nicht.", "everyday"],
+      ["brechen", "bricht", "brach", "gebrochen", "hat", "etwas mit Kraft beschädigen oder teilen", "Sie bricht einen trockenen Ast in zwei Stücke.", "nature"],
+      ["erschrecken", "erschrickt", "erschrak", "erschrocken", "ist", "plötzlich Angst bekommen", "Sie erschrickt vor dem lauten Knall.", "feelings"],
+      ["frieren", "friert", "fror", "gefroren", "hat", "Kälte empfinden", "Ich friere ohne meine Jacke.", "health"],
+      ["lügen", "lügt", "log", "gelogen", "hat", "absichtlich die Unwahrheit sagen", "Der Zeuge lügt im Gericht nicht.", "feelings"],
+      ["verlieren", "verliert", "verlor", "verloren", "hat", "etwas nicht mehr besitzen oder einen Wettkampf nicht gewinnen", "Die Mannschaft verliert heute kein Spiel.", "health"],
+      ["verzeihen", "verzeiht", "verzieh", "verziehen", "hat", "jemandem einen Fehler nicht nachtragen", "Sie verzeiht ihrer Freundin den Irrtum.", "feelings"],
+      ["gewinnen", "gewinnt", "gewann", "gewonnen", "hat", "einen Wettkampf für sich entscheiden", "Unser Team gewinnt das Finale.", "health"],
+      ["schweigen", "schweigt", "schwieg", "geschwiegen", "hat", "nichts sagen", "Nach der Frage schweigt der Junge kurz.", "feelings"],
+      ["schwören", "schwört", "schwor", "geschworen", "hat", "feierlich versprechen", "Er schwört, die Wahrheit zu sagen.", "society"]
+    ]],
+    ["Natur, Umwelt & Klima", [
+      ["fließen", "fließt", "floss", "geflossen", "ist", "sich als Flüssigkeit bewegen", "Der Fluss fließt durch das Tal.", "nature"],
+      ["fallen", "fällt", "fiel", "gefallen", "ist", "sich nach unten bewegen", "Im Herbst fällt das Laub von den Bäumen.", "nature"],
+      ["wachsen", "wächst", "wuchs", "gewachsen", "ist", "größer werden; sich entwickeln", "Im Garten wächst eine junge Eiche.", "nature"],
+      ["liegen", "liegt", "lag", "gelegen", "hat", "sich in waagerechter Position befinden", "Das Buch liegt neben dem Fenster.", "everyday"],
+      ["schmelzen", "schmilzt", "schmolz", "geschmolzen", "ist", "durch Wärme flüssig werden", "Im Frühling schmilzt der letzte Schnee.", "nature"],
+      ["sinken", "sinkt", "sank", "gesunken", "ist", "sich nach unten bewegen", "Der Wasserstand sinkt nach dem Regen.", "nature"],
+      ["steigen", "steigt", "stieg", "gestiegen", "ist", "sich nach oben bewegen", "Die Temperatur steigt am Nachmittag.", "change"],
+      ["sterben", "stirbt", "starb", "gestorben", "ist", "aufhören zu leben", "Viele Pflanzen sterben ohne Wasser.", "nature"],
+      ["fliegen", "fliegt", "flog", "geflogen", "ist", "sich mit Flügeln oder einem Flugzeug bewegen", "Ein Schwarm Vögel fliegt nach Süden.", "nature"],
+      ["kriechen", "kriecht", "kroch", "gekrochen", "ist", "sich langsam dicht am Boden bewegen", "Eine kleine Schnecke kriecht über das Blatt.", "nature"],
+      ["weichen", "weicht", "wich", "gewichen", "ist", "sich zurückziehen; Platz machen", "Der Nebel weicht langsam der Sonne.", "nature"]
+    ]],
+    ["Körper, Gesundheit & Sport", [
+      ["essen", "isst", "aß", "gegessen", "hat", "Nahrung zu sich nehmen", "Sie isst einen Apfel in der Pause.", "health"],
+      ["fahren", "fährt", "fuhr", "gefahren", "ist", "sich mit einem Fahrzeug fortbewegen", "Er fährt mit dem Rad zur Schule.", "travel"],
+      ["laufen", "läuft", "lief", "gelaufen", "ist", "zu Fuß schnell gehen", "Daniel läuft jeden Morgen zum Bus.", "health"],
+      ["schlafen", "schläft", "schlief", "geschlafen", "hat", "sich im Schlaf erholen", "Das Baby schläft schon seit einer Stunde.", "health"],
+      ["schwimmen", "schwimmt", "schwamm", "geschwommen", "ist", "sich im Wasser fortbewegen", "Im Sommer schwimmt die Familie im See.", "health"],
+      ["springen", "springt", "sprang", "gesprungen", "ist", "sich mit einem Satz vom Boden lösen", "Der Spieler springt über die Pfütze.", "health"],
+      ["treffen", "trifft", "traf", "getroffen", "hat", "jemandem begegnen; genau erreichen", "Nach dem Training trifft sie ihre Freundin.", "everyday"],
+      ["tragen", "trägt", "trug", "getragen", "hat", "Kleidung anhaben oder etwas halten und bewegen", "Er trägt seine Sporttasche nach Hause.", "health"],
+      ["trinken", "trinkt", "trank", "getrunken", "hat", "Flüssigkeit zu sich nehmen", "Nach dem Sport trinkt Mia Wasser.", "health"],
+      ["beißen", "beißt", "biss", "gebissen", "hat", "mit den Zähnen greifen", "Der Stürmer beißt sich im Wettkampf durch.", "health"]
+    ]],
+    ["Reisen, Verkehr & Geografie", [
+      ["bleiben", "bleibt", "blieb", "geblieben", "ist", "an einem Ort sein oder nicht weggehen", "Wir bleiben während der Ferien in Bayern.", "travel"],
+      ["gehen", "geht", "ging", "gegangen", "ist", "sich zu Fuß fortbewegen", "Die Gruppe geht zum Bahnhof.", "travel"],
+      ["kommen", "kommt", "kam", "gekommen", "ist", "sich auf einen Ort zu bewegen", "Der Zug kommt aus München.", "travel"],
+      ["reiten", "reitet", "ritt", "geritten", "ist", "auf einem Pferd sitzen und sich fortbewegen", "Sie reitet am Wochenende durch den Wald.", "travel"],
+      ["rennen", "rennt", "rannte", "gerannt", "ist", "sehr schnell laufen", "Der Junge rennt zur Bushaltestelle.", "health"],
+      ["verschwinden", "verschwindet", "verschwand", "verschwunden", "ist", "nicht mehr zu sehen sein", "Das Schiff verschwindet hinter der Insel.", "travel"],
+      ["steigen", "steigt", "stieg", "gestiegen", "ist", "nach oben gehen oder fahren", "Der Wanderer steigt auf den Berg.", "travel"],
+      ["treten", "tritt", "trat", "getreten", "ist", "einen Schritt machen; sich fortbewegen", "Die Gäste treten in den großen Saal.", "travel"],
+      ["fliehen", "flieht", "floh", "geflohen", "ist", "schnell vor Gefahr weglaufen", "Die Wanderer fliehen vor dem Gewitter.", "travel"],
+      ["ziehen", "zieht", "zog", "gezogen", "ist", "an einen anderen Ort umziehen", "Die Familie zieht im Sommer nach Dresden.", "travel"]
+    ]],
+    ["Alltag, Familie & Wohnen", [
+      ["backen", "bäckt", "buk", "gebacken", "hat", "im Ofen garen", "Meine Oma bäckt einen Apfelkuchen.", "everyday"],
+      ["binden", "bindet", "band", "gebunden", "hat", "mit einer Schnur befestigen", "Er bindet seine Schuhe selbst.", "everyday"],
+      ["blasen", "bläst", "blies", "geblasen", "hat", "Luft aus dem Mund oder Wind bewegen", "Der Wind bläst die Blätter über den Hof.", "nature"],
+      ["braten", "brät", "briet", "gebraten", "hat", "in heißem Fett garen", "Der Vater brät Gemüse in der Pfanne.", "everyday"],
+      ["bringen", "bringt", "brachte", "gebracht", "hat", "etwas oder jemanden an einen Ort befördern", "Sie bringt ein Buch in die Bibliothek.", "everyday"],
+      ["brennen", "brennt", "brannte", "gebrannt", "hat", "Feuer oder Wärme erzeugen", "Die Kerze brennt auf dem Tisch.", "everyday"],
+      ["denken", "denkt", "dachte", "gedacht", "hat", "Gedanken haben; überlegen", "Wir denken an den Einkauf für das Abendessen.", "everyday"],
+      ["gießen", "gießt", "goss", "gegossen", "hat", "Wasser über etwas schütten", "Daniel gießt die Blumen auf dem Balkon.", "everyday"],
+      ["heben", "hebt", "hob", "gehoben", "hat", "etwas nach oben bewegen", "Sie hebt den schweren Karton vorsichtig an.", "everyday"],
+      ["riechen", "riecht", "roch", "gerochen", "hat", "einen Geruch wahrnehmen", "Das frische Brot riecht wunderbar.", "everyday"],
+      ["rufen", "ruft", "rief", "gerufen", "hat", "laut sprechen, damit jemand es hört", "Die Mutter ruft die Kinder zum Essen.", "everyday"],
+      ["schneiden", "schneidet", "schnitt", "geschnitten", "hat", "mit einem Werkzeug teilen", "Er schneidet das Gemüse in kleine Stücke.", "everyday"],
+      ["sitzen", "sitzt", "saß", "gesessen", "hat", "auf einem Stuhl oder Boden sein", "Die Katze sitzt auf dem Fensterbrett.", "everyday"],
+      ["stehen", "steht", "stand", "gestanden", "hat", "aufrecht auf den Füßen sein", "Die Schuhe stehen neben der Tür.", "everyday"],
+      ["waschen", "wäscht", "wusch", "gewaschen", "hat", "mit Wasser reinigen", "Sie wäscht sich vor dem Frühstück die Hände.", "everyday"]
+    ]],
+    ["Wirtschaft, Arbeit & Beruf", [
+      ["bieten", "bietet", "bot", "geboten", "hat", "etwas zur Auswahl oder zum Verkauf geben", "Der Laden bietet frisches Obst aus der Region.", "work"],
+      ["gelten", "gilt", "galt", "gegolten", "hat", "gültig oder allgemein anerkannt sein", "Die Regel gilt für alle Schülerinnen und Schüler.", "society"],
+      ["laden", "lädt", "lud", "geladen", "hat", "etwas auf ein Fahrzeug legen; einladen", "Der Fahrer lädt die Kisten in den Lieferwagen.", "work"],
+      ["leihen", "leiht", "lieh", "geliehen", "hat", "etwas vorübergehend zur Verfügung stellen", "Die Bibliothek leiht Bücher an ihre Mitglieder.", "school"],
+      ["schaffen", "schafft", "schuf", "geschaffen", "hat", "etwas Neues herstellen oder hervorbringen", "Die Künstlerin schafft ein buntes Bild.", "culture"],
+      ["schieben", "schiebt", "schob", "geschoben", "hat", "etwas mit Kraft vorwärts bewegen", "Der Mitarbeiter schiebt den Wagen ins Lager.", "work"],
+      ["schießen", "schießt", "schoss", "geschossen", "hat", "ein Projektil oder einen Ball schnell fortbewegen", "Der Stürmer schießt den Ball ins Tor.", "health"],
+      ["stehlen", "stiehlt", "stahl", "gestohlen", "hat", "etwas nehmen, das jemand anderem gehört", "Der Dieb stiehlt ein Fahrrad aus dem Hof.", "society"],
+      ["streichen", "streicht", "strich", "gestrichen", "hat", "Farbe mit einem Pinsel auftragen", "Die Handwerker streichen die Wand weiß.", "work"],
+      ["werben", "wirbt", "warb", "geworben", "hat", "Menschen für etwas interessieren wollen", "Der Verein wirbt um neue Mitglieder.", "work"]
+    ]],
+    ["Kultur, Kunst & Geschichte", [
+      ["heißen", "heißt", "hieß", "geheißen", "hat", "einen Namen haben; bedeuten", "Das Gedicht heißt „Der Abend“. ", "culture"],
+      ["klingen", "klingt", "klang", "geklungen", "hat", "einen bestimmten Ton hören lassen", "Die Melodie klingt fröhlich und leicht.", "culture"],
+      ["singen", "singt", "sang", "gesungen", "hat", "mit der Stimme Töne und Melodien erzeugen", "Der Chor singt ein altes Volkslied.", "culture"],
+      ["schreien", "schreit", "schrie", "geschrien", "hat", "sehr laut rufen", "Im Theater schreit die Figur vor Schreck.", "culture"],
+      ["schreiten", "schreitet", "schritt", "geschritten", "ist", "mit großen, feierlichen Schritten gehen", "Der König schreitet durch den Saal.", "culture"],
+      ["schwinden", "schwindet", "schwand", "geschwunden", "ist", "nach und nach weniger werden", "Mit der Zeit schwindet die Erinnerung.", "change"],
+      ["schwingen", "schwingt", "schwang", "geschwungen", "hat", "in einer Bogenbewegung bewegen", "Die Tänzerin schwingt das bunte Tuch.", "culture"],
+      ["sehen", "sieht", "sah", "gesehen", "hat", "mit den Augen wahrnehmen", "Wir sehen einen Film über das Weltall.", "culture"],
+      ["sinken", "sinkt", "sank", "gesunken", "ist", "nach unten gehen", "Die Sonne sinkt hinter den Hügeln.", "culture"],
+      ["geschehen", "geschieht", "geschah", "geschehen", "ist", "passieren; sich ereignen", "Im Märchen geschieht etwas Unerwartetes.", "culture"]
+    ]],
+    ["Zeit, Menge & Veränderung", [
+      ["fangen", "fängt", "fing", "gefangen", "hat", "jemanden oder etwas festhalten", "Der Torwart fängt den Ball sicher.", "health"],
+      ["genießen", "genießt", "genoss", "genossen", "hat", "etwas Schönes bewusst erleben", "Wir genießen die ruhige Zeit im Garten.", "everyday"],
+      ["gelingen", "gelingt", "gelang", "gelungen", "ist", "ein gutes Ergebnis haben", "Der Versuch gelingt beim zweiten Mal.", "change"],
+      ["messen", "misst", "maß", "gemessen", "hat", "Größe oder Menge feststellen", "Die Klasse misst die Länge des Schulhofs.", "school"],
+      ["reißen", "reißt", "riss", "gerissen", "hat", "mit Kraft auseinanderziehen", "Der starke Wind reißt das Papier entzwei.", "nature"],
+      ["schlagen", "schlägt", "schlug", "geschlagen", "hat", "mit Kraft treffen; eine Uhr zeigt eine Stunde", "Die Uhr schlägt um zwölf.", "change"],
+      ["stoßen", "stößt", "stieß", "gestoßen", "hat", "mit Kraft gegen etwas drücken", "Er stößt die Tür vorsichtig auf.", "everyday"],
+      ["sterben", "stirbt", "starb", "gestorben", "ist", "aufhören zu leben", "Die alte Pflanze stirbt ohne Licht.", "change"],
+      ["verderben", "verdirbt", "verdarb", "verdorben", "ist", "schlecht oder ungenießbar werden", "Die Milch verdirbt in der warmen Sonne.", "everyday"],
+      ["wiegen", "wiegt", "wog", "gewogen", "hat", "das Gewicht von etwas feststellen", "Der Verkäufer wiegt die Äpfel ab.", "everyday"]
+    ]],
+    ["Technik, Medien & Digitales", [
+      ["empfehlen", "empfiehlt", "empfahl", "empfohlen", "hat", "einen Rat geben", "Die App empfiehlt ein passendes Lernvideo.", "technology"],
+      ["empfangen", "empfängt", "empfing", "empfangen", "hat", "ein Signal oder eine Nachricht erhalten", "Das Tablet empfängt ein neues Signal.", "technology"],
+      ["schließen", "schließt", "schloss", "geschlossen", "hat", "zumachen oder beenden", "Der Browser schließt das Fenster nach dem Klick.", "technology"],
+      ["laden", "lädt", "lud", "geladen", "hat", "Daten oder Energie aufnehmen", "Das Tablet lädt die Seite sehr schnell.", "technology"],
+      ["lesen", "liest", "las", "gelesen", "hat", "geschriebene Zeichen verstehen", "Sie liest die Nachricht auf dem Tablet.", "technology"],
+      ["schreiben", "schreibt", "schrieb", "geschrieben", "hat", "Text mit einer Tastatur erstellen", "Er schreibt eine E-Mail an den Coach.", "technology"],
+      ["sehen", "sieht", "sah", "gesehen", "hat", "mit den Augen wahrnehmen", "Wir sehen einen Film über das Weltall.", "technology"],
+      ["finden", "findet", "fand", "gefunden", "hat", "etwas suchen und entdecken", "Die Suchmaschine findet die passende Seite.", "technology"],
+      ["verbinden", "verbindet", "verband", "verbunden", "hat", "zwei Dinge zusammenbringen", "Das Kabel verbindet den Laptop mit dem Bildschirm.", "technology"]
+    ]]
+  ];
+
+  const IRREGULAR_VERBS = IRREGULAR_GROUPS.flatMap(([themeCategory, rows]) =>
+    rows.map(([infinitiv, praesens3, praeteritum, partizip2, hilfsverb, meaning, example, themeKey], index) => ({
+      id: `irregular-${themeCategory.slice(0, 3)}-${index}-${infinitiv}`,
+      infinitiv,
+      praesens3,
+      praeteritum,
+      praeteritumAlternativen: infinitiv === "backen" ? ["backte"] : [],
+      partizip2,
+      hilfsverb,
+      meaning,
+      example,
+      themeCategory: themeKey ? THEMES[themeKey] : themeCategory
+    }))
+  );
+
+  let activeTrainer = null;
+  let trainerMode = "menu";
+  let lastTrainerMode = null;
+  let questions = [];
+  let currentIndex = 0;
+  let correctCount = 0;
+  let answered = false;
+  let lastFocusedInput = null;
+
+  function esc(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function getSelectedPool(source) {
+    const filters = window.getVocabularyTrainingFilters
+      ? window.getVocabularyTrainingFilters()
+      : { category: "all", pos: "all" };
+    return source.filter((item) =>
+      (filters.category === "all" || item.themeCategory === filters.category) &&
+      (filters.pos === "all" || filters.pos === "V")
+    );
+  }
+
+  function getRoundCount(pool) {
+    return Math.min(8, pool.length);
+  }
+
+  function start(mode) {
+    trainerMode = mode;
+    lastTrainerMode = mode;
+    const source = activeTrainer === "prepositions" ? PREPOSITION_VERBS : IRREGULAR_VERBS;
+    const pool = shuffle(getSelectedPool(source));
+    const roundLength = getRoundCount(pool);
+    if (!roundLength) {
+      questions = [];
+      trainerMode = "menu";
+      render();
+      return;
+    }
+    questions = pool.slice(0, roundLength);
+    currentIndex = 0;
+    correctCount = 0;
+    answered = false;
+    render();
+  }
+
+  function render(target, toolbar) {
+    const container = target || document.getElementById("main-view");
+    if (!container || !activeTrainer) return;
+    const sharedToolbar = toolbar || (window.getTrainingToolbar
+      ? window.getTrainingToolbar("vocabulary", true)
+      : "");
+    const trainerTitle = activeTrainer === "prepositions" ? "Verben mit Präpositionen" : "Unregelmäßige Verben";
+
+    if (trainerMode === "menu") {
+      const matching = getSelectedPool(activeTrainer === "prepositions" ? PREPOSITION_VERBS : IRREGULAR_VERBS);
+      container.innerHTML = `
+        ${sharedToolbar}
+        <div class="game-stage-box vocab-trainer-intro">
+          <div class="game-stage-header">
+            <div>
+              <span class="pill-badge pill-blue">Wortschatz-Training</span>
+              <h2 class="vocab-trainer-title">${trainerTitle}</h2>
+            </div>
+            <button type="button" class="duo-btn btn-outline btn-sm" onclick="closeVocabTrainer()">← Alle Wortschatz-Übungen</button>
+          </div>
+          <p class="page-sub">${matching.length} passende Aufgaben in der gewählten Kategorie. Unter 10 Wörtern wird die Runde automatisch verkürzt.</p>
+          ${matching.length < 10 ? `<div class="training-small-pool-note">Die Auswahl enthält weniger als 10 Einträge. Die Runde wird auf ${matching.length} Aufgaben angepasst. <button type="button" class="duo-btn btn-outline btn-sm" onclick="applyTrainingVocabFilters('all','all')">Alle Themen anzeigen</button></div>` : ""}
+          <div class="games-grid">
+            ${activeTrainer === "prepositions" ? `
+              <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('prep-context')">
+                <span class="training-mode-icon">🧩</span>
+                <strong>Präposition & Kasus</strong>
+                <span>Ergänze die Präposition und bestimme den richtigen Kasus.</span>
+              </button>
+              <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('prep-pronominal')">
+                <span class="training-mode-icon">🔁</span>
+                <strong>Pronominaladverbien</strong>
+                <span>Übe da(r)- und wo(r)-Formen wie darauf, darüber und wofür.</span>
+              </button>
+            ` : `
+              <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('irregular-drill')">
+                <span class="training-mode-icon">✍️</span>
+                <strong>Stammformen-Drill</strong>
+                <span>Schreibe Präteritum und Partizip II und wähle das Hilfsverb.</span>
+              </button>
+              <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('irregular-tempus')">
+                <span class="training-mode-icon">⏳</span>
+                <strong>Tempus-Werkstatt</strong>
+                <span>Forme Präsenssätze ins Präteritum und Perfekt um.</span>
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    if (currentIndex >= questions.length) {
+      renderComplete(container, sharedToolbar, trainerTitle);
+      return;
+    }
+    const question = questions[currentIndex];
+    const isPrep = activeTrainer === "prepositions";
+    const progress = Math.round((currentIndex / questions.length) * 100);
+    container.innerHTML = `
+      ${sharedToolbar}
+      <section class="game-stage-box vocab-trainer-stage">
+        <div class="game-stage-header">
+          <div class="training-progress-heading">
+            <span class="pill-badge pill-blue">Runde ${currentIndex + 1} / ${questions.length}</span>
+            <span class="pill-badge pill-green">Richtig: ${correctCount}</span>
+            <strong>${trainerTitle}</strong>
+          </div>
+          <button type="button" class="duo-btn btn-outline btn-sm" onclick="openVocabTrainerMenu()">✕ Beenden</button>
+        </div>
+        <div class="training-progress-track"><span style="width:${progress}%"></span></div>
+        ${isPrep ? renderPrepositionQuestion(question) : renderIrregularQuestion(question)}
+        <div class="trainer-feedback ${answered ? "is-visible" : ""}" id="vocab-trainer-feedback" aria-live="polite"></div>
+        <div class="training-stage-actions">
+          <button type="button" class="duo-btn btn-green" onclick="submitVocabTrainerAnswer()" ${answered ? "disabled" : ""}>Prüfen</button>
+          ${answered ? `<button type="button" class="duo-btn btn-blue" onclick="nextVocabTrainerQuestion()">Weiter ▶</button>` : ""}
+        </div>
+      </section>
+    `;
+    container.querySelectorAll(".trainer-input").forEach((input) => {
+      input.addEventListener("focus", () => { lastFocusedInput = input; });
+      input.addEventListener("input", () => { lastFocusedInput = input; });
+    });
+  }
+
+  function renderPrepositionQuestion(question) {
+    if (trainerMode === "prep-context") {
+      const prepChoices = ["an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"];
+      const cases = ["Akkusativ", "Dativ"];
+      return `
+        <div class="trainer-prompt">${esc(question.sentence.replace("___", "_____"))}</div>
+        <p class="trainer-hint-label">Verb: <strong>${esc(question.verb)}</strong></p>
+        <div class="trainer-answer-row">
+          <label>Präposition
+            <select id="trainer-preposition" class="training-filter-select" ${answered ? "disabled" : ""}>
+              <option value="">Bitte wählen</option>
+              ${prepChoices.map((choice) => `<option value="${choice}">${choice}</option>`).join("")}
+            </select>
+          </label>
+          <label>Kasus
+            <select id="trainer-kasus" class="training-filter-select" ${answered ? "disabled" : ""}>
+              <option value="">Bitte wählen</option>
+              ${cases.map((choice) => `<option value="${choice}">${choice}</option>`).join("")}
+            </select>
+          </label>
+          <button type="button" class="audio-mini-btn" data-speak="${esc(question.sentence.replace("___", question.preposition))}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Beispielsatz anhören">🔊</button>
+        </div>
+      `;
+    }
+    const isQuestionWord = currentIndex % 2 === 0;
+    const target = isQuestionWord ? question.woForm : question.daForm;
+    const sentence = isQuestionWord
+      ? `Wie lautet die passende Frage zu „${question.verb} ${question.preposition} + eine Sache“?`
+      : `Wie ersetzt du „${question.preposition} + eine Sache“ bei „${question.verb}“ durch ein Pronominaladverb?`;
+    const distractors = shuffle([...new Set(PREPOSITION_VERBS.flatMap((item) => [item.daForm, item.woForm]))]
+      .filter((answer) => answer !== target)).slice(0, 3);
+    const options = shuffle([target, ...distractors]);
+    return `
+      <div class="trainer-prompt">${esc(sentence)}</div>
+      <p class="trainer-hint-label">${isQuestionWord ? "Wähle die passende wo(r)-Frage, zum Beispiel worauf oder wofür." : "Wähle das passende da(r)-Pronominaladverb, zum Beispiel darauf oder darüber."}</p>
+      <div class="trainer-options-grid">
+        ${options.map((option) => `<button type="button" class="trainer-option" data-answer="${esc(option)}" onclick="chooseVocabTrainerOption(this)" ${answered ? "disabled" : ""}>${esc(option)}</button>`).join("")}
+      </div>
+      <input id="trainer-pronominal-answer" type="hidden" value="">
+      <button type="button" class="audio-mini-btn" data-speak="${esc(sentence)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Beispielsatz anhören">🔊 Satz anhören</button>
+      <span class="trainer-answer-key" data-answer="${esc(target)}"></span>
+    `;
+  }
+
+  function renderIrregularQuestion(verb) {
+    const speakText = `${verb.infinitiv}, ${verb.praeteritum}, ${verb.partizip2}`;
+    if (trainerMode === "irregular-drill") {
+      return `
+        <div class="trainer-verb-heading">
+          <div><span class="trainer-infinitive">${esc(verb.infinitiv)}</span><p>${esc(verb.meaning)}</p></div>
+          <button type="button" class="audio-mini-btn" data-speak="${esc(speakText)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Alle Stammformen anhören">🔊</button>
+        </div>
+        <div class="trainer-form-grid">
+          <label>Präteritum<input id="trainer-praeteritum" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" ${answered ? "disabled" : ""}></label>
+          <label>Partizip II<input id="trainer-partizip" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" ${answered ? "disabled" : ""}></label>
+          <label>Hilfsverb
+            <select id="trainer-auxiliary" class="training-filter-select" ${answered ? "disabled" : ""}>
+              <option value="">Bitte wählen</option><option value="hat">hat</option><option value="ist">ist</option>
+            </select>
+          </label>
+        </div>
+        <div class="german-character-panel" aria-label="Deutsche Sonderzeichen">
+          ${["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"].map((char) => `<button type="button" class="german-char-btn" onclick="insertGermanCharacter('${char}')">${char}</button>`).join("")}
+        </div>
+      `;
+    }
+    const forms = getTempusSentences(verb);
+    return `
+      <div class="trainer-verb-heading">
+        <div><span class="trainer-infinitive">${esc(verb.infinitiv)}</span><p>${esc(verb.meaning)}</p></div>
+        <button type="button" class="audio-mini-btn" data-speak="${esc(speakText)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Alle Stammformen anhören">🔊</button>
+      </div>
+      <p class="trainer-present-example">Präsens: ${esc(forms.present)}</p>
+      <div class="trainer-form-grid">
+        <label>Präteritum<input id="trainer-tempus-praeteritum" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" placeholder="Satz im Präteritum" ${answered ? "disabled" : ""}></label>
+        <label>Perfekt<input id="trainer-tempus-perfekt" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" placeholder="Satz im Perfekt" ${answered ? "disabled" : ""}></label>
+      </div>
+      <div class="german-character-panel" aria-label="Deutsche Sonderzeichen">
+        ${["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"].map((char) => `<button type="button" class="german-char-btn" onclick="insertGermanCharacter('${char}')">${char}</button>`).join("")}
+      </div>
+    `;
+  }
+
+  function findGermanForm(text, form) {
+    const source = text.toLocaleLowerCase("de-DE");
+    const target = form.toLocaleLowerCase("de-DE");
+    let index = source.indexOf(target);
+    while (index >= 0) {
+      const before = text[index - 1];
+      const after = text[index + form.length];
+      const isWordCharacter = (character) => /[A-Za-zÄÖÜäöüß]/.test(character || "");
+      if (!isWordCharacter(before) && !isWordCharacter(after)) {
+        return { index, length: form.length };
+      }
+      index = source.indexOf(target, index + target.length);
+    }
+    return null;
+  }
+
+  function getTempusSentences(verb) {
+    let match = findGermanForm(verb.example, verb.praesens3);
+    let pluralSubject = false;
+    if (!match) {
+      match = findGermanForm(verb.example, verb.infinitiv);
+      pluralSubject = /^(?:wir|sie|alle|viele|die (?:pflanzen|kinder|vögel|gäste|schuhe|blumen))\b/i.test(verb.example.slice(0, match ? match.index : 0).trim());
+    }
+    if (!match) {
+      return {
+        present: `Er ${verb.praesens3} heute.`,
+        praeteritum: `Er ${verb.praeteritum} heute.`,
+        perfekt: `Er ${verb.hilfsverb} heute ${verb.partizip2}.`
+      };
+    }
+
+    const before = verb.example.slice(0, match.index);
+    const after = verb.example.slice(match.index + match.length);
+    const punctuation = (after.match(/[.!?]\s*$/) || ["."])[0].trim();
+    const complement = after.replace(/[.!?]\s*$/, "").trim();
+    const auxiliary = pluralSubject ? (verb.hilfsverb === "ist" ? "sind" : "haben") : verb.hilfsverb;
+    const pastVerb = pluralSubject
+      ? `${verb.praeteritum}${verb.praeteritum.endsWith("e") ? "n" : "en"}`
+      : verb.praeteritum;
+    const modalInfinitives = ["lösen", "gehen", "machen", "zurückbringen", "teilnehmen"];
+    const modalInfinitive = modalInfinitives.find((infinitive) => complement.endsWith(infinitive));
+    if (modalInfinitive) {
+      const remainder = complement.slice(0, -modalInfinitive.length).trim();
+      return {
+        present: verb.example,
+        praeteritum: `${before}${pastVerb}${after}`,
+        perfekt: `${before}${auxiliary}${remainder ? ` ${remainder}` : ""} ${modalInfinitive} ${verb.infinitiv}${punctuation}`
+      };
+    }
+    return {
+      present: verb.example,
+      praeteritum: `${before}${pastVerb}${after}`,
+      perfekt: `${before}${auxiliary}${complement ? ` ${complement}` : ""} ${verb.partizip2}${punctuation}`
+    };
+  }
+
+  function normalized(value) {
+    return String(value || "").trim().toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+  }
+
+  function recordError(question, answer, explanation, topic) {
+    if (typeof window.recordWeakness === "function") {
+      window.recordWeakness({ topic, question, answer, explanation });
+    }
+  }
+
+  function submitAnswer() {
+    if (answered) return;
+    const question = questions[currentIndex];
+    let correct = false;
+    let expected = "";
+    let supplied = "";
+    let explanation = "";
+    if (activeTrainer === "prepositions" && trainerMode === "prep-context") {
+      const prep = document.getElementById("trainer-preposition");
+      const kasus = document.getElementById("trainer-kasus");
+      supplied = `${prep.value} + ${kasus.value}`;
+      expected = `${question.preposition} + ${question.kasus}`;
+      correct = prep.value === question.preposition && kasus.value === question.kasus;
+      explanation = question.hint;
+    } else if (activeTrainer === "prepositions") {
+      const answer = document.getElementById("trainer-pronominal-answer");
+      const key = document.querySelector(".trainer-answer-key");
+      supplied = answer.value;
+      expected = key.dataset.answer;
+      correct = normalized(supplied) === normalized(expected);
+      explanation = `Mit „${question.preposition}“ lautet die passende Pronominalform ${expected}.`;
+    } else if (trainerMode === "irregular-drill") {
+      const praeteritum = document.getElementById("trainer-praeteritum");
+      const partizip = document.getElementById("trainer-partizip");
+      const auxiliary = document.getElementById("trainer-auxiliary");
+      supplied = `${praeteritum.value} | ${partizip.value} | ${auxiliary.value}`;
+      expected = `${question.praeteritum} | ${question.partizip2} | ${question.hilfsverb}`;
+      correct = [question.praeteritum, ...question.praeteritumAlternativen]
+        .some((form) => normalized(praeteritum.value) === normalized(form)) &&
+        normalized(partizip.value) === normalized(question.partizip2) &&
+        auxiliary.value === question.hilfsverb;
+      explanation = `${question.infinitiv} – ${question.praesens3} – ${question.praeteritum} – ${question.partizip2} (${question.hilfsverb}).`;
+    } else {
+      const praeteritum = document.getElementById("trainer-tempus-praeteritum");
+      const perfekt = document.getElementById("trainer-tempus-perfekt");
+      supplied = `${praeteritum.value} | ${perfekt.value}`;
+      const forms = getTempusSentences(question);
+      const expectedPreterite = forms.praeteritum;
+      const expectedPerfect = forms.perfekt;
+      expected = `${expectedPreterite} | ${expectedPerfect}`;
+      const acceptedPreteriteSentences = [expectedPreterite, ...question.praeteritumAlternativen.map((form) =>
+        expectedPreterite.replace(question.praeteritum, form)
+      )];
+      correct = acceptedPreteriteSentences.some((form) => normalized(praeteritum.value) === normalized(form)) &&
+        normalized(perfekt.value) === normalized(expectedPerfect);
+      explanation = `Präteritum: ${expectedPreterite}. Perfekt: ${expectedPerfect}.`;
+    }
+    answered = true;
+    if (correct) {
+      correctCount += 1;
+      if (typeof window.awardXP === "function") window.awardXP(10);
+    } else {
+      recordError(
+        `${activeTrainer === "prepositions" ? question.verb : question.infinitiv}: ${activeTrainer === "prepositions" ? question.sentence : question.example}`,
+        expected,
+        explanation,
+        activeTrainer === "prepositions" ? "Verben mit Präpositionen" : "Unregelmäßige Verben"
+      );
+    }
+    render();
+    const feedback = document.getElementById("vocab-trainer-feedback");
+    if (feedback) {
+      feedback.className = `trainer-feedback is-visible ${correct ? "is-correct" : "is-wrong"}`;
+      feedback.innerHTML = correct
+        ? `<strong>Richtig! +10 XP</strong><span>${esc(explanation)}</span>`
+        : `<strong>Noch nicht ganz.</strong><span>Richtige Lösung: <b>${esc(expected)}</b></span><span>${esc(explanation)}</span>`;
+    }
+  }
+
+  function renderComplete(container, toolbar, title) {
+    const bonus = 20;
+    if (typeof window.awardXP === "function") window.awardXP(bonus);
+    trainerMode = "menu";
+    container.innerHTML = `
+      ${toolbar}
+      <div class="game-stage-box training-complete-card">
+        <div class="trainer-complete-icon">🏆</div>
+        <h2>${esc(title)} abgeschlossen</h2>
+        <p>${correctCount} von ${questions.length} richtig · +${correctCount * 10 + bonus} XP</p>
+        <div class="training-stage-actions">
+          <button type="button" class="duo-btn btn-green" onclick="restartVocabTrainer()">Noch eine Runde ↻</button>
+          <button type="button" class="duo-btn btn-outline" onclick="openVocabTrainerMenu()">Modus wählen</button>
+          <button type="button" class="duo-btn btn-outline" onclick="closeVocabTrainer()">Zur Übersicht</button>
+        </div>
+      </div>
+    `;
+  }
+
+  window.VocabTrainers = {
+    getDataCounts: () => ({
+      prepositions: PREPOSITION_VERBS.length,
+      uniquePrepositionVerbs: new Set(PREPOSITION_VERBS.map((item) => item.verb)).size,
+      irregular: IRREGULAR_VERBS.length,
+      uniqueIrregular: new Set(IRREGULAR_VERBS.map((item) => item.infinitiv)).size
+    }),
+    getCards() {
+      return [
+        `<article class="game-card" onclick="openVocabTrainer('prepositions')">
+          <div class="game-card-content"><span class="game-card-tag">VERBEN & PRÄPOSITIONEN</span><h3 class="game-card-title">Verben mit Präpositionen</h3><p class="game-card-desc">Kasus, feste Präpositionen und da(r)-/wo(r)-Adverbien üben.</p></div>
+          <div class="game-card-art" aria-hidden="true">🔗</div><button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); openVocabTrainer('prepositions')">Üben ▶</button></article>`,
+        `<article class="game-card" onclick="openVocabTrainer('irregular')">
+          <div class="game-card-content"><span class="game-card-tag">STAMMFORMEN & TEMPUS</span><h3 class="game-card-title">Unregelmäßige Verben</h3><p class="game-card-desc">Wichtige starke Verben, Stammformen und Vergangenheitsformen trainieren.</p></div>
+          <div class="game-card-art" aria-hidden="true">📚</div><button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); openVocabTrainer('irregular')">Üben ▶</button></article>`
+      ];
+    },
+    isOpen: () => activeTrainer !== null,
+    resetRound() {
+      trainerMode = "menu";
+      questions = [];
+      currentIndex = 0;
+      answered = false;
+    },
+    open(name) {
+      activeTrainer = name === "irregular" ? "irregular" : "prepositions";
+      trainerMode = "menu";
+      questions = [];
+      window.renderTrainingView();
+    },
+    close() {
+      activeTrainer = null;
+      trainerMode = "menu";
+      questions = [];
+    },
+    render
+  };
+
+  window.openVocabTrainer = (name) => window.VocabTrainers.open(name);
+  window.closeVocabTrainer = () => {
+    window.VocabTrainers.close();
+    window.renderTrainingView();
+  };
+  window.startVocabTrainer = start;
+  window.submitVocabTrainerAnswer = submitAnswer;
+  window.openVocabTrainerMenu = () => {
+    trainerMode = "menu";
+    render();
+  };
+  window.restartVocabTrainer = () => start(lastTrainerMode || (activeTrainer === "prepositions" ? "prep-context" : "irregular-drill"));
+  window.nextVocabTrainerQuestion = () => {
+    currentIndex += 1;
+    answered = false;
+    render();
+  };
+  window.chooseVocabTrainerOption = (button) => {
+    if (answered) return;
+    document.getElementById("trainer-pronominal-answer").value = button.dataset.answer;
+    document.querySelectorAll(".trainer-option").forEach((option) => option.classList.toggle("is-selected", option === button));
+  };
+  window.insertGermanCharacter = (character) => {
+    if (!lastFocusedInput || lastFocusedInput.disabled) return;
+    const startAt = lastFocusedInput.selectionStart;
+    const endAt = lastFocusedInput.selectionEnd;
+    const value = lastFocusedInput.value;
+    lastFocusedInput.value = `${value.slice(0, startAt)}${character}${value.slice(endAt)}`;
+    lastFocusedInput.focus();
+    lastFocusedInput.setSelectionRange(startAt + character.length, startAt + character.length);
+  };
+})();

@@ -293,34 +293,118 @@ window.recordWeakness = ({ topic, question, answer, explanation }) => {
   saveState(false);
 };
 
-window.speakGermanWord = (text) => {
+const germanSpeech = {
+  voices: [],
+  activeButton: null,
+  unavailableNotified: false,
+  requestTimer: null
+};
+
+function refreshGermanVoices() {
+  if (!("speechSynthesis" in window)) return;
+  germanSpeech.voices = window.speechSynthesis.getVoices();
+}
+
+function getPreferredGermanVoice() {
+  const germanVoices = germanSpeech.voices.filter((voice) =>
+    String(voice.lang || "").toLowerCase().startsWith("de")
+  );
+  const preferredNames = /microsoft (katja|hedda|stefan)|google deutsch|(?:apple )?(anna|helena|viktor)/i;
+  return germanVoices.sort((a, b) => {
+    const score = (voice) =>
+      (String(voice.lang).toLowerCase() === "de-de" ? 100 : 0) +
+      (preferredNames.test(voice.name || "") ? 10 : 0);
+    return score(b) - score(a);
+  })[0] || null;
+}
+
+function setSpeechButtonState(button, isSpeaking) {
+  if (!button) return;
+  button.classList.toggle("is-speaking", isSpeaking);
+  button.setAttribute("aria-pressed", String(isSpeaking));
+}
+
+function stopGermanSpeech() {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  setSpeechButtonState(germanSpeech.activeButton, false);
+  germanSpeech.activeButton = null;
+  if (germanSpeech.requestTimer) {
+    clearTimeout(germanSpeech.requestTimer);
+    germanSpeech.requestTimer = null;
+  }
+}
+
+function speakGermanWhenReady(cleaned, button, waitForVoice = true) {
+  refreshGermanVoices();
+  const voice = getPreferredGermanVoice();
+  if (!voice) {
+    if (waitForVoice) {
+      germanSpeech.requestTimer = setTimeout(() => {
+        germanSpeech.requestTimer = null;
+        speakGermanWhenReady(cleaned, button, false);
+      }, 1400);
+      return;
+    }
+    setSpeechButtonState(button, false);
+    germanSpeech.activeButton = null;
+    if (!germanSpeech.unavailableNotified) {
+      showToast("Für die deutsche Aussprache fehlt ein deutscher Sprachdownload. Bitte installiere auf dem Gerät ein Sprachpaket für Deutsch (Deutschland).", "info");
+      germanSpeech.unavailableNotified = true;
+    }
+    return;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(cleaned);
+  utterance.lang = "de-DE";
+  utterance.voice = voice;
+  utterance.rate = 0.94;
+  utterance.pitch = 1.0;
+  utterance.onstart = () => setSpeechButtonState(button, true);
+  utterance.onend = () => {
+    setSpeechButtonState(button, false);
+    if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
+  };
+  utterance.onerror = () => {
+    setSpeechButtonState(button, false);
+    if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
+    showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+  };
+  germanSpeech.activeButton = button || null;
+  setSpeechButtonState(button, true);
+  window.speechSynthesis.speak(utterance);
+}
+
+if ("speechSynthesis" in window) {
+  refreshGermanVoices();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", refreshGermanVoices);
+  } else {
+    window.speechSynthesis.onvoiceschanged = refreshGermanVoices;
+  }
+}
+
+window.speakGermanWord = (text, button = null) => {
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     showToast("Sprachausgabe wird von diesem Browser leider nicht unterstützt.", "info");
     return;
   }
   try {
-    window.speechSynthesis.cancel();
+    stopGermanSpeech();
     let cleaned = String(text ?? "")
-      // Удаляем markdown жирный/курсив
       .replace(/\*{1,3}/g, "")
-      // Раскрываем квадратные скобки [Satzglied] -> Satzglied
       .replace(/\[([^\]]+)\]/g, "$1")
-      // Убираем пропуски типа _____ чтобы синтезатор не читал "Unterstrich"
-      .replace(/_{2,}/g, " ")
-      // Убираем лишние кавычки и заменяем на естественную речь
+      .replace(/\(\s*\+\s*(?:Akk\.?|Dat\.?)\s*\)|\(\s*Pl\.\s*\)|\bPl\.(?=[\s,;:]|$)/gi, " ")
+      .replace(/_+/g, " ")
       .replace(/[„“"‚‘»«]/g, " ")
-      // Сжимаем пробелы
       .replace(/\s+/g, " ")
       .trim();
 
     if (!cleaned) return;
-
-    const utter = new SpeechSynthesisUtterance(cleaned);
-    utter.lang = "de-DE";
-    utter.rate = 0.95; // Чуть более разборчивый темп для учебного процесса
-    window.speechSynthesis.speak(utter);
-  } catch (_) {
-    showToast("Sprachausgabe konnte nicht gestartet werden.", "info");
+    speakGermanWhenReady(cleaned, button);
+  } catch (error) {
+    setSpeechButtonState(button, false);
+    showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
   }
 };
 
@@ -1189,6 +1273,39 @@ function getAllVocabItems() {
   return list;
 }
 
+window.getVocabularyTrainingFilters = () => {
+  const items = getAllVocabItems();
+  const inPosition = (item) => activeVocabCategory === "all" || item.posCode === activeVocabCategory;
+  const inCategory = (item) => activeVocabMeaning === "all" || item.themeCategory === activeVocabMeaning;
+  return {
+    category: activeVocabMeaning,
+    pos: activeVocabCategory,
+    categories: VOCAB_THEME_CATEGORIES.map((category) => ({
+      value: category,
+      count: items.filter((item) => item.themeCategory === category && inPosition(item)).length
+    })),
+    positions: [{ value: "all", label: "Alle Wortarten", count: items.filter(inCategory).length }, ...POS_ORDER.map((code) => ({
+      value: code,
+      label: POS_METADATA[code].label,
+      count: items.filter((item) => inCategory(item) && item.posCode === code).length
+    }))]
+  };
+};
+
+window.getVocabularyTrainingPool = (category = activeVocabMeaning, pos = activeVocabCategory) =>
+  getAllVocabItems().filter((item) =>
+    (category === "all" || item.themeCategory === category) &&
+    (pos === "all" || item.posCode === pos)
+  );
+
+window.setVocabularyTrainingFilters = (category, pos = activeVocabCategory, shouldRender = true) => {
+  if (category !== "all" && !VOCAB_THEME_CATEGORIES.includes(category)) return;
+  if (pos !== "all" && !POS_ORDER.includes(pos)) return;
+  activeVocabMeaning = category;
+  activeVocabCategory = pos;
+  if (shouldRender) renderCurrentTab();
+};
+
 function getFilteredVocabItems(allItems) {
   const q = activeVocabSearch.trim().toLowerCase();
   return allItems.filter((item) => {
@@ -1230,7 +1347,7 @@ function renderVocabCardsHtml(items) {
             <span class="vocab-pos-badge ${escapeHtml(item.posBadgeClass)}">${escapeHtml(item.posLabel)}</span>
             <span class="vocab-category-badge">${escapeHtml(item.themeCategory)}</span>
             <div class="vocab-top-actions">
-              <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak)" title="Wort anhören" aria-label="Wort anhören">🔊</button>
+              <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Wort anhören" aria-label="Wort anhören">🔊</button>
               <span class="pill-badge pill-blue">${item.grade === "kl6" ? "Kl. 6" : "Kl. 7"}</span>
             </div>
           </div>
@@ -1240,7 +1357,7 @@ function renderVocabCardsHtml(items) {
           ${item.example ? `
             <div class="vocab-example">
               <span class="vocab-example-text">„${escapeHtml(item.example)}“</span>
-              <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.example)}" onclick="speakGermanWord(this.dataset.speak)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
+              <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.example)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
             </div>
           ` : ""}
           ${item.theme ? `<span class="vocab-theme-tag">${escapeHtml(item.theme)}</span>` : ""}
@@ -1379,7 +1496,7 @@ function renderTheorie(container) {
                   ${sub.example ? `
                     <div class="theory-example">
                       <span class="theory-example-text">Beispiel: ${escapeHtml(sub.example)}</span>
-                      <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(sub.example)}" onclick="speakGermanWord(this.dataset.speak)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
+                      <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(sub.example)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
                     </div>
                   ` : ""}
                   <button type="button" class="duo-btn btn-green sm mt-2" onclick="startExerciseSession('${sub.id}', ${rec})">
@@ -1452,7 +1569,7 @@ function openTheoryModal(subId, roundNumber = null) {
                 <div class="ex-row ex-ok">
                   <span class="ex-pill pill-ok">✅ Richtig</span>
                   <span class="ex-de-text">${formatGrammarText(ex.ok)}</span>
-                  <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(ex.ok)}" onclick="speakGermanWord(this.dataset.speak)" title="Satz anhören" aria-label="Satz anhören">🔊 Anhören</button>
+                  <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(ex.ok)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Satz anhören" aria-label="Satz anhören">🔊 Anhören</button>
                 </div>
                 ${ex.bad ? `
                   <div class="ex-row ex-bad">
@@ -2215,7 +2332,7 @@ function renderExerciseQuestion() {
         <span class="pill-badge pill-blue">${escapeHtml(sessionState.badge)}</span>
         <span class="q-topic-label">${escapeHtml(q.topic || sessionState.title)}</span>
         <span class="exercise-mode-label">${escapeHtml(modeNames[sessionState.mode] || modeNames.standard)}</span>
-        <button type="button" class="duo-btn btn-outline btn-sm speak-btn" data-speak="${escapeHtml(q.prompt || "")}" onclick="speakGermanWord(this.dataset.speak)" title="Frage vorlesen" aria-label="Frage vorlesen">🔊 Anhören</button>
+        <button type="button" class="duo-btn btn-outline btn-sm speak-btn" data-speak="${escapeHtml(q.prompt || "")}" onclick="speakGermanWord(this.dataset.speak, this)" title="Frage vorlesen" aria-label="Frage vorlesen">🔊 Anhören</button>
       </div>
       <h2 class="q-prompt">${formatExercisePromptHtml(q)}</h2>
       <div id="exercise-formula-card" class="exercise-formula-card ${sessionState.formulaOpen ? "" : "hidden"}">${getExerciseFormulaHtml()}</div>
@@ -2862,7 +2979,7 @@ function updateCoachVocabSearch(query) {
     const showArticle = article && !/^(der|die|das)\b/i.test(String(item.term));
     return `<article class="coach-vocab-card">
       <div class="coach-vocab-term ${articleClass}"><strong>${showArticle ? `<span class="article-label">${escapeHtml(article[1])}</span> ` : ""}${escapeHtml(item.term)}</strong>
-        <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak)" aria-label="Wort anhören">🔊</button>
+        <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak, this)" aria-label="Wort anhören">🔊</button>
       </div>
       ${item.forms ? `<div class="vocab-forms">${escapeHtml(item.forms)}</div>` : ""}
       <p>${escapeHtml(item.translation || item.definition)}</p>
