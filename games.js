@@ -631,9 +631,25 @@
   let trainingSection = "vocabulary";
   let selectedTrainingModule = null;
 
+  const GAME_DURATIONS = {
+    "artikel-blitz": "60 Sek.",
+    "wortarten-jaeger": "~2 Min.",
+    "vokabel-duell": "~2 Min.",
+    "wort-memory": "~2 Min.",
+    "lueckentext-meister": "~2 Min.",
+    "wahr-oder-falsch": "60 Sek.",
+    "grammatik-sprint": "~3 Min.",
+    "konjunktiv-tempus": "~2 Min.",
+    "komma-profi": "~2 Min.",
+    "ausdruck-stil": "~2 Min.",
+    "satzglieder-profi": "~2 Min.",
+    "synonym-antonym": "~2 Min."
+  };
+
   function getTrainingToolbar(section, showVocabularyFilters = false) {
     return `
-      <div class="training-section-switch" role="tablist" aria-label="Trainingsbereich">
+      <div class="training-section-switch ${section === "vocabulary" ? "is-vocab" : "is-grammar"}" role="tablist" aria-label="Trainingsbereich">
+        <span class="training-segment-slider" aria-hidden="true"></span>
         <button type="button" class="training-section-tab ${section === "grammar" ? "active" : ""}" role="tab" aria-selected="${section === "grammar"}" onclick="setTrainingSection('grammar')">Grammatik-Training</button>
         <button type="button" class="training-section-tab ${section === "vocabulary" ? "active" : ""}" role="tab" aria-selected="${section === "vocabulary"}" onclick="setTrainingSection('vocabulary')">Wortschatz-Training</button>
       </div>
@@ -648,19 +664,18 @@
     return `
       <div class="training-vocab-filters">
         <label class="training-filter-label">
-          Thematische Kategorie
+          <span>Thematische Kategorie</span>
           <select class="training-filter-select" id="training-vocab-category" aria-label="Thematische Kategorie" onchange="applyTrainingVocabFilters(this.value, document.getElementById('training-vocab-pos').value)">
-            <option value="all" ${filters.category === "all" ? "selected" : ""}>Alle Themen (${window.getVocabularyTrainingPool("all", filters.pos).length.toLocaleString("de-DE")} Wörter)</option>
-            ${filters.categories.map((item) => `<option value="${esc(item.value)}" ${filters.category === item.value ? "selected" : ""}>${esc(item.value)} (${item.count})</option>`).join("")}
+            <option value="all" ${filters.category === "all" ? "selected" : ""}>Alle Themen (${window.getVocabularyTrainingPool("all", filters.pos).length.toLocaleString("de-DE")})</option>
+            ${filters.categories.map((item) => `<option value="${esc(item.value)}" ${filters.category === item.value ? "selected" : ""}>${esc(item.value)} (${Number(item.count).toLocaleString("de-DE")})</option>`).join("")}
           </select>
         </label>
         <label class="training-filter-label">
-          Wortart
+          <span>Wortart</span>
           <select class="training-filter-select" id="training-vocab-pos" aria-label="Wortart" onchange="applyTrainingVocabFilters(document.getElementById('training-vocab-category').value, this.value)">
-            ${filters.positions.map((item) => `<option value="${esc(item.value)}" ${filters.pos === item.value ? "selected" : ""}>${esc(item.label)} (${item.count})</option>`).join("")}
+            ${filters.positions.map((item) => `<option value="${esc(item.value)}" ${filters.pos === item.value ? "selected" : ""}>${esc(item.label)} (${Number(item.count).toLocaleString("de-DE")})</option>`).join("")}
           </select>
         </label>
-        <span class="training-filter-count">${window.getVocabularyTrainingPool().length.toLocaleString("de-DE")} Wörter verfügbar</span>
       </div>
     `;
   };
@@ -727,24 +742,37 @@
     `;
   };
 
+  function renderGameLauncherCard(g) {
+    const duration = GAME_DURATIONS[g.id] || "~2 Min.";
+    const tagText = g.tag
+      ? g.tag.toLocaleLowerCase("de-DE").replace(/(^|[\s-])([a-zäöüß])/g, (_, separator, letter) => separator + letter.toLocaleUpperCase("de-DE"))
+      : "";
+    return `
+      <article class="game-card game-launcher-card" style="--card-accent: ${g.accentColor};" onclick="startMiniGame('${g.id}')">
+        <div class="game-card-top-row">
+          <span class="game-card-tag">${esc(tagText)}</span>
+          <span class="game-duration-badge tabular-nums">⏱ ${esc(duration)}</span>
+        </div>
+        <div class="game-card-main">
+          <div class="game-card-content">
+            <h3 class="game-card-title">${esc(g.title)}</h3>
+            <p class="game-card-desc">${esc(g.desc)}</p>
+          </div>
+          <div class="game-card-art" aria-hidden="true">${g.art}</div>
+        </div>
+        <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">Spielen ▶</button>
+      </article>
+    `;
+  }
+
   function renderVocabularyTrainingContent(totalWords) {
     const dictionaryGames = GAMES_CATALOG.filter((game) =>
       ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"].includes(game.id)
     );
-    const cards = dictionaryGames.map((g) => `
-      <article class="game-card" style="border-bottom: 4px solid ${g.accentColor};" onclick="startMiniGame('${g.id}')">
-        <div class="game-card-content">
-          <span class="game-card-tag" style="background:${g.tagBg}; color:${g.tagColor};">${esc(g.tag)}</span>
-          <h3 class="game-card-title">${esc(g.title)}</h3>
-          <p class="game-card-desc">${esc(g.desc)}</p>
-        </div>
-        <div class="game-card-art" aria-hidden="true">${g.art}</div>
-        <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">Spielen ▶</button>
-      </article>
-    `);
+    const cards = dictionaryGames.map(renderGameLauncherCard);
     const trainerCards = window.VocabTrainers ? window.VocabTrainers.getCards() : [];
     return `
-      <p class="training-results-count">${totalWords.toLocaleString("de-DE")} Wörter im gewählten Filter · Spiele mit kürzeren Runden passen sich automatisch an.</p>
+      <p class="training-results-count tabular-nums">${totalWords.toLocaleString("de-DE")} Wörter im gewählten Filter · Spiele mit kürzeren Runden passen sich automatisch an.</p>
       <div class="games-grid">${cards.join("")}${trainerCards.join("")}</div>
     `;
   }
@@ -766,13 +794,16 @@
           </div>
           <div class="games-grid">
             ${(selected.subtopics || []).map((subtopic) => `
-              <article class="game-card" onclick="startExerciseSession('${esc(subtopic.id)}')">
+              <article class="game-card game-launcher-card" style="--card-accent: #38BDF8;" onclick="startExerciseSession('${esc(subtopic.id)}')">
+                <div class="game-card-top-row">
+                  <span class="game-card-tag">${selected.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · Grammatik</span>
+                  <span class="game-duration-badge tabular-nums">10 Fragen</span>
+                </div>
                 <div class="game-card-content">
-                  <span class="game-card-tag">${selected.grade === "kl6" ? "KLASSE 6" : "KLASSE 7"} · GRAMMATIK</span>
                   <h3 class="game-card-title">${esc(subtopic.title)}</h3>
                   <p class="game-card-desc">${esc(subtopic.focus || subtopic.rule || "")}</p>
                 </div>
-                <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startExerciseSession('${esc(subtopic.id)}')">Training starten ▶</button>
+                <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); startExerciseSession('${esc(subtopic.id)}')">Training starten ▶</button>
               </article>
             `).join("")}
           </div>
@@ -784,25 +815,18 @@
       <h2 class="training-subheading">Grammatik-Module · Klassen 6 & 7</h2>
       <div class="games-grid">
         ${modules.map((module) => `
-          <article class="game-card" onclick="selectTrainingModule('${esc(module.id)}')">
+          <article class="game-card game-launcher-card" style="--card-accent: #6366F1;" onclick="selectTrainingModule('${esc(module.id)}')">
+            <div class="game-card-top-row">
+              <span class="game-card-tag">${module.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · ${esc(module.subtopics.length)} Themen</span>
+            </div>
             <div class="game-card-content">
-              <span class="game-card-tag">${module.grade === "kl6" ? "KLASSE 6" : "KLASSE 7"} · ${esc(module.subtopics.length)} THEMEN</span>
               <h3 class="game-card-title">${esc(module.title)}</h3>
               <p class="game-card-desc">${esc(module.goal || module.theorySummary || "")}</p>
             </div>
-            <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); selectTrainingModule('${esc(module.id)}')">Themen ansehen →</button>
+            <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); selectTrainingModule('${esc(module.id)}')">Themen ansehen →</button>
           </article>
         `).join("")}
-        ${grammarGames.map((g) => `
-          <article class="game-card" style="border-bottom: 4px solid ${g.accentColor};" onclick="startMiniGame('${g.id}')">
-            <div class="game-card-content">
-              <span class="game-card-tag" style="background:${g.tagBg}; color:${g.tagColor};">${esc(g.tag)}</span>
-              <h3 class="game-card-title">${esc(g.title)}</h3>
-              <p class="game-card-desc">${esc(g.desc)}</p>
-            </div>
-            <button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">Spielen ▶</button>
-          </article>
-        `).join("")}
+        ${grammarGames.map(renderGameLauncherCard).join("")}
       </div>
     `;
   }
@@ -1038,6 +1062,7 @@
             <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">✕ Beenden</button>
           </div>
 
+          <div class="game-round-progress" aria-label="Fortschritt im Spiel"><i style="width:${Math.round((gameState.memoryMatchedCount / gameState.memoryPairCount) * 100)}%"></i></div>
           <div class="memory-grid">
             ${gameState.memoryTiles
               .map((tile, idx) => {
@@ -1103,7 +1128,8 @@
           <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">✕ Beenden</button>
         </div>
 
-        <div style="font-size:12.5px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin-bottom:6px;">
+        <div class="game-round-progress" aria-label="Fortschritt im Spiel"><i style="width:${Math.round((gameState.step / gameState.rounds.length) * 100)}%"></i></div>
+        <div style="font-size:12.5px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">
           ${esc(g.title)} · ${esc(q.topic || "")}
         </div>
         <div class="game-prompt">
@@ -1135,7 +1161,7 @@
                  ${
                    gameState.chosen === q.answer
                      ? `⚽ <strong>Richtig! (+10 XP)</strong>`
-                     : `❌ <strong>Nicht ganz.</strong> Richtige Antwort: <strong>${esc(q.answer)}</strong>`
+                     : `❌ <strong>Fast richtig!</strong> Richtige Antwort: <strong>${esc(q.answer)}</strong>`
                  }
                  ${q.explanation ? `<br><small>${esc(q.explanation)}</small>` : ""}
                </div>

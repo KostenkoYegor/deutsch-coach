@@ -800,7 +800,7 @@
       container.innerHTML = `
         ${toolbar}
         <div class="game-stage-box training-complete-card verb-tetris-complete">
-          <div class="trainer-complete-icon">🏆</div><span class="pill-badge pill-green">LEVEL ${tetrisLevel} · ${tetrisScore} PUNKTE</span>
+          <div class="trainer-complete-icon">🏆</div><span class="pill-badge pill-green">Level ${tetrisLevel} · ${tetrisScore} Punkte</span>
           <h2>Stark gespielt!</h2><p>${tetrisCorrectCount} von ${tetrisQuestions.length} Verbformen richtig · XP wurden deinem Fortschritt gutgeschrieben.</p>
           <div class="training-stage-actions"><button type="button" class="duo-btn btn-green" onclick="restartVocabTrainer()">Noch eine Runde ↻</button><button type="button" class="duo-btn btn-outline" onclick="openVocabTrainerMenu()">Modus wählen</button></div>
         </div>
@@ -926,12 +926,26 @@
     }),
     getCards() {
       return [
-        `<article class="game-card" onclick="openVocabTrainer('prepositions')">
-          <div class="game-card-content"><span class="game-card-tag">VERBEN & PRÄPOSITIONEN</span><h3 class="game-card-title">Verben mit Präpositionen</h3><p class="game-card-desc">Kasus, feste Präpositionen und da(r)-/wo(r)-Adverbien üben.</p></div>
-          <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-link" viewBox="0 0 64 64" fill="none"><path d="M25 39l-5 5a10 10 0 0 1-14-14l10-10a10 10 0 0 1 14 0M39 25l5-5a10 10 0 0 1 14 14L48 44a10 10 0 0 1-14 0M22 42l20-20" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); openVocabTrainer('prepositions')">Üben ▶</button></article>`,
-        `<article class="game-card" onclick="openVocabTrainer('irregular')">
-          <div class="game-card-content"><span class="game-card-tag">STAMMFORMEN & TEMPUS</span><h3 class="game-card-title">Unregelmäßige Verben</h3><p class="game-card-desc">Wichtige starke Verben, Stammformen und Vergangenheitsformen trainieren.</p></div>
-          <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-verb" viewBox="0 0 64 64" fill="none"><path d="M14 11h29a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6V11Z" fill="currentColor" opacity=".22"/><path d="M14 11h29a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6V11ZM21 23h18M21 31h13M21 39h10M43 8v12M37 14h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><button type="button" class="duo-btn btn-blue btn-sm game-card-cta" onclick="event.stopPropagation(); openVocabTrainer('irregular')">Üben ▶</button></article>`
+        `<article class="game-card game-launcher-card" style="--card-accent: #38BDF8;" onclick="openVocabTrainer('prepositions')">
+          <div class="game-card-top-row">
+            <span class="game-card-tag">Verben & Präpositionen</span>
+            <span class="game-duration-badge tabular-nums">⏱ ~2 Min.</span>
+          </div>
+          <div class="game-card-main">
+            <div class="game-card-content"><h3 class="game-card-title">Verben mit Präpositionen</h3><p class="game-card-desc">Kasus, feste Präpositionen und da(r)-/wo(r)-Adverbien üben.</p></div>
+            <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-link" viewBox="0 0 64 64" fill="none"><path d="M25 39l-5 5a10 10 0 0 1-14-14l10-10a10 10 0 0 1 14 0M39 25l5-5a10 10 0 0 1 14 14L48 44a10 10 0 0 1-14 0M22 42l20-20" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); openVocabTrainer('prepositions')">Spielen ▶</button></article>`,
+        `<article class="game-card game-launcher-card" style="--card-accent: #10B981;" onclick="openVocabTrainer('irregular')">
+          <div class="game-card-top-row">
+            <span class="game-card-tag">Stammformen & Tempus</span>
+            <span class="game-duration-badge tabular-nums">⏱ ~3 Min.</span>
+          </div>
+          <div class="game-card-main">
+            <div class="game-card-content"><h3 class="game-card-title">Unregelmäßige Verben</h3><p class="game-card-desc">Wichtige starke Verben, Stammformen und Vergangenheitsformen trainieren.</p></div>
+            <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-verb" viewBox="0 0 64 64" fill="none"><path d="M14 11h29a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6V11Z" fill="currentColor" opacity=".22"/><path d="M14 11h29a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6V11ZM21 23h18M21 31h13M21 39h10M43 8v12M37 14h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          </div>
+          <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); openVocabTrainer('irregular')">Spielen ▶</button></article>`
       ];
     },
     isOpen: () => activeTrainer !== null,

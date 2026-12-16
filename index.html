@@ -8,164 +8,118 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2358CC02'/%3E%3Cpath d='M16 14h15c11 0 18 7 18 18s-7 18-18 18H16V14zm9 8v20h6c6 0 9-4 9-10s-3-10-9-10h-6z' fill='%23FFFFFF'/%3E%3Ccircle cx='47' cy='47' r='13' fill='%23FFFFFF' stroke='%23131F24' stroke-width='2.5'/%3E%3Cpolygon points='47,40 52,44 50,50 44,50 42,44' fill='%23131F24'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800;900&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <div class="app-layout">
     <!-- Linke Seitenleiste (Desktop & iPad) -->
     <aside class="left-sidebar" aria-label="Hauptnavigation">
-      <div class="brand-header" onclick="kickBrandBall()" role="button" tabindex="0" title="Klick auf das D-Fußball-Logo!">
-        <div class="brand-logo interactive-d-logo" id="brand-d-logo" aria-hidden="true">
-          <svg viewBox="0 0 44 44" width="32" height="32" fill="none">
-            <path d="M8 8H20C29.5 8 35 13.8 35 22C35 30.2 29.5 36 20 36H8V8ZM15 14V30H19.8C25.2 30 28 26.8 28 22C28 17.2 25.2 14 19.8 14H15Z" fill="#FFFFFF"/>
-            <g class="brand-football-group">
-              <circle cx="33" cy="33" r="9.5" fill="#FFFFFF" stroke="#131F24" stroke-width="2"/>
-              <polygon points="33,27.8 37,30.7 35.5,35.4 30.5,35.4 29,30.7" fill="#131F24"/>
-              <path d="M33 23.8V27.8M41.8 30.5L37 30.7M38.5 40.5L35.5 35.4M27.5 40.5L30.5 35.4M24.2 30.5L29 30.7" stroke="#131F24" stroke-width="1.5" stroke-linecap="round"/>
-            </g>
-          </svg>
-        </div>
+      <div class="brand-header" onclick="kickBrandBall()" role="button" tabindex="0" title="DeutschCoach">
+        <div class="brand-logo" id="brand-d-logo" aria-hidden="true">DC</div>
         <div class="brand-text">
-          <div class="brand-title">Daniel DeutschCoach</div>
-          <div class="brand-subtitle">Gymnasium · Kl. 6 & 7</div>
-          <span class="edition-badge">DANIEL EDITION</span>
+          <div class="brand-title">DeutschCoach</div>
+          <div class="brand-subtitle">Daniel · Klasse 7</div>
         </div>
       </div>
 
       <nav class="side-nav">
         <button class="side-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <rect x="3" y="5" width="22" height="18" rx="4" fill="#58CC02"/>
-              <rect x="5" y="7" width="18" height="14" rx="2.5" stroke="#FFFFFF" stroke-width="1.8" fill="none"/>
-              <line x1="14" y1="7" x2="14" y2="21" stroke="#FFFFFF" stroke-width="1.8"/>
-              <circle cx="14" cy="14" r="3.2" stroke="#FFFFFF" stroke-width="1.8" fill="none"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
             </svg>
           </span>
-          <span class="nav-label">LERNPFAD</span>
+          <span class="nav-label">Lernpfad</span>
         </button>
 
         <button class="side-nav-item" data-tab="inhalt" onclick="switchTab('inhalt')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <rect x="4" y="4" width="20" height="20" rx="4" fill="#FF9600"/>
-              <circle cx="9.5" cy="10" r="1.5" fill="#FFFFFF"/>
-              <line x1="13" y1="10" x2="20" y2="10" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="9.5" cy="14.5" r="1.5" fill="#FFFFFF"/>
-              <line x1="13" y1="14.5" x2="20" y2="14.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="9.5" cy="19" r="1.5" fill="#FFFFFF"/>
-              <line x1="13" y1="19" x2="18" y2="19" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>
             </svg>
           </span>
-          <span class="nav-label">INHALT (20 MODULE)</span>
+          <span class="nav-label">Inhalt (20 Module)</span>
         </button>
 
         <button class="side-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <rect x="4" y="5" width="20" height="18" rx="4" fill="#1CB0F6"/>
-              <path d="M14 5V23" stroke="#DDF4FF" stroke-width="2"/>
-              <path d="M7.5 10H11.5M7.5 14H11.5M16.5 10H20.5M16.5 14H20.5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
             </svg>
           </span>
-          <span class="nav-label">WORTSCHATZ</span>
+          <span class="nav-label">Wortschatz</span>
         </button>
 
         <button class="side-nav-item" data-tab="training" onclick="switchTab('training')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <rect x="3" y="8" width="22" height="13" rx="6.5" fill="#CE82FF"/>
-              <path d="M9 12V17M6.5 14.5H11.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-              <circle cx="18.5" cy="13" r="1.4" fill="#FFC800"/>
-              <circle cx="21" cy="15.5" r="1.4" fill="#58CC02"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/>
+              <rect x="2" y="6" width="20" height="12" rx="4"/>
             </svg>
           </span>
-          <span class="nav-label">TRAINING</span>
+          <span class="nav-label">Training</span>
         </button>
 
         <button class="side-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <rect x="5" y="4" width="18" height="20" rx="3.5" fill="#FFC800"/>
-              <rect x="8" y="4" width="3" height="20" fill="#FF9600"/>
-              <path d="M13.5 10H19.5M13.5 14H19.5M13.5 18H17.5" stroke="#78350F" stroke-width="2" stroke-linecap="round"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
             </svg>
           </span>
-          <span class="nav-label">THEORIE</span>
+          <span class="nav-label">Theorie</span>
         </button>
 
         <button class="side-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <circle cx="14" cy="14" r="10" fill="#FF4B4B"/>
-              <circle cx="14" cy="14" r="6.2" fill="#fff"/>
-              <circle cx="14" cy="14" r="2.8" fill="#FF4B4B"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>
             </svg>
           </span>
-          <span class="nav-label">FEHLERTRAINING</span>
+          <span class="nav-label">Fehlertraining</span>
           <span class="nav-badge hidden" id="nav-error-badge">0</span>
         </button>
 
         <button class="side-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <rect x="4" y="6" width="20" height="15" rx="5" fill="#00CD9C"/>
-              <path d="M9 21L7 25L13 21H9Z" fill="#00CD9C"/>
-              <circle cx="10.5" cy="13.5" r="1.7" fill="#FFFFFF"/>
-              <circle cx="14.5" cy="13.5" r="1.7" fill="#FFFFFF"/>
-              <circle cx="18.5" cy="13.5" r="1.7" fill="#FFFFFF"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
           </span>
-          <span class="nav-label">KI-COACH</span>
+          <span class="nav-label">KI-Coach</span>
         </button>
 
         <button class="side-nav-item" data-tab="statistik" onclick="switchTab('statistik')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <path d="M5 23V13h4v10M12 23V6h4v17M19 23V10h4v13" fill="#1CB0F6"/>
-              <path d="M3 23.5h22" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 20V10M12 20V4M6 20v-6"/>
             </svg>
           </span>
-          <span class="nav-label">STATISTIK</span>
+          <span class="nav-label">Statistik</span>
         </button>
 
         <button class="side-nav-item" data-tab="profil" onclick="switchTab('profil')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <circle cx="14" cy="14" r="10" fill="#94A3B8"/>
-              <circle cx="14" cy="11" r="3.4" fill="#fff"/>
-              <path d="M8.5 20.5C9.7 17.6 18.3 17.6 19.5 20.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
             </svg>
           </span>
-          <span class="nav-label">PROFIL & ADMIN</span>
+          <span class="nav-label">Profil & Admin</span>
         </button>
       </nav>
 
-      <!-- Unten links: Ton an/aus, Hell-/Dunkelmodus & Aktives Profil -->
+      <!-- Unten links: Kompakte Steuerung (Thema & Ton) -->
       <div class="sidebar-footer">
-        <button type="button" class="sidebar-theme-btn" id="sidebar-sound-btn" onclick="toggleSoundEffects()">
-          <span class="theme-btn-icon" id="sidebar-sound-icon">🔊</span>
-          <span class="theme-btn-label" id="sidebar-sound-label">TON AN</span>
-        </button>
-
-        <button type="button" class="sidebar-theme-btn" id="sidebar-theme-btn" onclick="toggleDarkMode()">
-          <span class="theme-btn-icon" id="sidebar-theme-icon">🌙</span>
-          <span class="theme-btn-label" id="sidebar-theme-label">DUNKELMODUS</span>
-        </button>
-
-        <div class="sidebar-profile-card" onclick="switchTab('profil')" role="button" tabindex="0" title="Profil & Sync öffnen">
-          <div class="sidebar-profile-avatar" aria-hidden="true">
-            <svg viewBox="0 0 28 28" width="24" height="24">
-              <circle cx="14" cy="14" r="12" fill="#58CC02"/>
-              <text x="14" y="19" text-anchor="middle" fill="#FFFFFF" font-size="14" font-weight="900" font-family="Fredoka, sans-serif">D</text>
-            </svg>
-          </div>
-          <div class="sidebar-profile-meta">
-            <div class="sidebar-profile-code profile-code-display">SCHUELER-7G</div>
-            <div class="sidebar-profile-status" id="sidebar-sync-label">• Lokal aktiv</div>
-          </div>
+        <div class="sidebar-student" aria-label="Schülerprofil">
+          <span class="sidebar-student-avatar" aria-hidden="true">D</span>
+          <span>Schüler 7G</span>
         </div>
+        <button type="button" class="sidebar-icon-btn" id="sidebar-theme-btn" onclick="toggleDarkMode()" title="Hell-/Dunkelmodus wechseln" aria-label="Hell-/Dunkelmodus wechseln">
+          <span class="theme-btn-icon" id="sidebar-theme-icon">🌙</span>
+        </button>
+        <button type="button" class="sidebar-icon-btn" id="sidebar-sound-btn" onclick="toggleSoundEffects()" title="Soundeffekte ein-/ausschalten" aria-label="Soundeffekte umschalten">
+          <span class="theme-btn-icon" id="sidebar-sound-icon">🔊</span>
+        </button>
       </div>
     </aside>
 
@@ -174,8 +128,8 @@
       <!-- Kompakte Statusleiste für Mobilgeräte -->
       <div class="mobile-top-bar">
         <div class="mobile-brand" onclick="kickBrandBall()">
-          <span class="brand-logo-sm">D⚽</span>
-          <span class="mobile-brand-name">Daniel DeutschCoach</span>
+          <span class="brand-logo-sm">DC</span>
+          <span class="mobile-brand-name">DeutschCoach</span>
         </div>
         <div class="mobile-pills">
           <button type="button" class="stat-chip" onclick="toggleSoundEffects()" title="Ton an/aus">
@@ -185,9 +139,8 @@
             <span class="mobile-theme-icon">🌙</span>
           </button>
           <button type="button" class="stat-chip" onclick="switchTab('profil')" title="Profil & Einstellungen">👤</button>
-          <div class="stat-chip chip-streak">⚽ <span class="streak-display">1</span></div>
+          <div class="stat-chip chip-streak">🔥 <span class="streak-display">1</span></div>
           <div class="stat-chip chip-xp">💎 <span class="xp-display">0</span></div>
-          <div class="stat-chip active-time-chip active-time-indicator">⏱ 0 Min. aktiv</div>
         </div>
       </div>
 
@@ -197,67 +150,44 @@
 
     <!-- Rechte Seitenleiste (Status & Widgets) -->
     <aside class="right-sidebar" aria-label="Fortschritt und Synchronisation">
-      <!-- Obere Status-Pills -->
+      <!-- Obere Status-Pills (eine kompakte Zeile) -->
       <div class="top-stats-bar">
-        <button type="button" class="stat-chip chip-profile" id="header-profile-btn" onclick="switchTab('profil')" title="Profil wechseln">
-          <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-            <circle cx="10" cy="7" r="3.2" fill="#CE82FF"/>
-            <path d="M4.5 16.5C5.6 13.5 14.4 13.5 15.5 16.5" stroke="#CE82FF" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-          </svg>
-          <span class="profile-code-display">SCHUELER-7G</span>
-        </button>
-
         <div class="stat-chip chip-streak" title="Aktuelle Lernserie">
-          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
-            <path d="M10.8 2C11.2 5.4 15 6.8 15 11.4C15 14.8 12.6 17.5 9.8 17.5C6.8 17.5 4.8 15.2 4.8 12.1C4.8 9.6 6.4 7.7 7.6 6.6C7.5 8.2 8.4 9.1 9.2 9.1C8.7 6.8 9.4 4.1 10.8 2Z" fill="#FF9600"/>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
           </svg>
-          <span><span class="streak-display">1</span></span>
+          <span class="streak-display tabular-nums">1</span>
         </div>
 
         <div class="stat-chip chip-xp" title="Gesammelte Erfahrungspunkte">
-          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
-            <polygon points="10,2 17,7.5 10,18 3,7.5" fill="#1CB0F6"/>
-            <polygon points="10,2 17,7.5 10,9.5" fill="#7DD3FC"/>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 19 8.5 12 22 5 8.5 12 2"/>
           </svg>
-          <span><span class="xp-display">0</span> XP</span>
+          <span class="tabular-nums"><span class="xp-display">0</span> XP</span>
         </div>
 
-        <div class="stat-chip active-time-chip active-time-indicator" id="active-time-indicator">⏱ 0 Min. aktiv</div>
-        <div class="stat-chip league-chip" id="league-indicator">🛡️ Kreisliga</div>
-        <span class="league-progress" id="league-progress-indicator" title="Fortschritt zum Aufstieg"></span>
+        <div class="stat-chip active-time-chip active-time-indicator tabular-nums" title="Aktive Lernzeit">Ⅱ ⏱ 0 Min. aktiv</div>
+        <div class="stat-chip league-chip" id="league-indicator" title="Aktuelle Liga">🛡️ Kreisliga</div>
+        <span class="league-progress hidden" id="league-progress-indicator" title="Fortschritt zum Aufstieg"></span>
 
-        <button type="button" class="stat-chip chip-sound-toggle" id="top-sound-btn" onclick="toggleSoundEffects()" title="Soundeffekte ein-/ausschalten">
-          <span class="top-sound-icon">🔊</span>
+        <button type="button" class="stat-chip chip-sync-icon" id="top-sync-btn" onclick="switchTab('profil')" title="Cloud-Synchronisation & Profil">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+            <path d="m9 15 2 2 4-4"/>
+          </svg>
         </button>
       </div>
 
-      <!-- Widget 1: Tagesziel -->
-      <section class="widget-card">
+      <!-- Widget 1: Tagesmission -->
+      <section class="widget-card widget-daily-compact">
         <div class="widget-header">
-          <h3 class="widget-title">Tagesmission</h3>
-          <span class="pill-badge pill-green" id="daily-goal-pill">0 / 60 XP</span>
+          <h3 class="widget-title"><span class="widget-title-icon" aria-hidden="true">⚡</span>Tagesmission</h3>
+          <span class="pill-badge pill-green tabular-nums" id="daily-goal-pill">0 / 60 XP</span>
         </div>
-        <div class="daily-goal-row">
-          <div class="goal-bolt-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="22" height="22">
-              <path d="M13 2L4.5 13.5H11.5L10.5 22L19.5 10.5H12.5L13 2Z" fill="#FFC800"/>
-            </svg>
-          </div>
-          <div class="goal-progress-wrap">
-            <div class="goal-caption" id="daily-goal-caption">Sammle 60 XP pro Tag (4 Übungen)</div>
-            <div class="progress-track">
-              <div class="progress-fill" id="daily-goal-bar" style="width: 4%;"></div>
-            </div>
-          </div>
-        </div>
-        <div class="widget-subgrid">
-          <div class="mini-stat-box">
-            <div class="mini-stat-label">KLASSE 7</div>
-            <div class="mini-stat-value text-green" id="stat-kl7">0 / 12</div>
-          </div>
-          <div class="mini-stat-box">
-            <div class="mini-stat-label">KLASSE 6</div>
-            <div class="mini-stat-value text-blue" id="stat-kl6">0 / 8</div>
+        <div class="goal-progress-wrap">
+          <div class="goal-caption" id="daily-goal-caption">Sammle 60 XP pro Tag (4 Übungen)</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="daily-goal-bar" style="width: 4%;"></div>
           </div>
         </div>
       </section>
@@ -265,32 +195,13 @@
       <!-- Widget 2: Schwachstellen-Radar -->
       <section class="widget-card">
         <div class="widget-header">
-          <h3 class="widget-title">Schwachstellen-Radar</h3>
-          <span class="pill-badge pill-gray" id="weakness-count-pill">0 offen</span>
+          <h3 class="widget-title"><span class="widget-title-icon" aria-hidden="true">🎯</span>Schwachstellen-Radar</h3>
+          <span class="pill-badge pill-gray tabular-nums" id="weakness-count-pill">0 offen</span>
         </div>
         <p class="widget-desc" id="weakness-radar-text">Alle bisherigen Aufgaben sitzen sicher!</p>
         <button type="button" class="duo-btn btn-coral-soft w-full" id="weakness-practice-btn" onclick="startWeaknessDrill()">
           Fehler gezielt üben
         </button>
-      </section>
-
-      <!-- Widget 3: Cloud-Synchronisation -->
-      <section class="widget-card">
-        <div class="widget-header">
-          <h3 class="widget-title">Cloud-Synchronisation</h3>
-          <span class="pill-badge pill-gray" id="sync-status-pill">• Lokal aktiv</span>
-        </div>
-        <p class="widget-desc" id="sync-status-text">
-          Fortschritt wird automatisch unter <strong class="profile-code-display">SCHUELER-7G</strong> gespeichert.
-        </p>
-        <div class="widget-action-row">
-          <button type="button" class="duo-btn btn-outline flex-1" id="btn-sync-now" onclick="syncNow()">
-            Jetzt abgleichen
-          </button>
-          <button type="button" class="duo-btn btn-outline btn-icon-only" onclick="switchTab('profil')" title="Sync-Einstellungen">
-            ⚙️
-          </button>
-        </div>
       </section>
     </aside>
   </div>
@@ -406,7 +317,7 @@
           <button type="button" class="duo-btn btn-outline" id="exercise-formula-btn" onclick="toggleExerciseFormula()">💡 Formel</button>
           <button type="button" class="duo-btn btn-outline" id="exercise-hint-btn" onclick="showExerciseHint()">🔍 Tipp (0/2)</button>
         </div>
-        <button type="button" class="duo-btn btn-green" id="exercise-check-btn" onclick="handleExercisePrimaryAction()">PRÜFEN</button>
+        <button type="button" class="duo-btn btn-green" id="exercise-check-btn" onclick="handleExercisePrimaryAction()">Prüfen</button>
       </div>
     </div>
   </div>
@@ -427,8 +338,8 @@
   <script src="wortschatz-part3.js?v=12"></script>
   <script src="wortschatz-part4.js?v=12"></script>
   <script src="wortschatz-part5.js?v=12"></script>
-  <script src="games.js?v=12"></script>
-  <script src="vocab-trainers.js?v=8"></script>
-  <script src="engine.js?v=17"></script>
+  <script src="games.js?v=13"></script>
+  <script src="vocab-trainers.js?v=9"></script>
+  <script src="engine.js?v=18"></script>
 </body>
 </html>
