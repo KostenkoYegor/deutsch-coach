@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800;900&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
+  <link rel="stylesheet" href="styles.css?v=18" />
 </head>
 <body>
   <div class="app-layout">
@@ -121,7 +121,12 @@
         </button>
 
         <button class="side-nav-item" data-tab="statistik" onclick="switchTab('statistik')">
-          <span class="nav-svg-icon" aria-hidden="true">📊</span>
+          <span class="nav-svg-icon" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="24" height="24">
+              <path d="M5 23V13h4v10M12 23V6h4v17M19 23V10h4v13" fill="#1CB0F6"/>
+              <path d="M3 23.5h22" stroke="#64748B" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </span>
           <span class="nav-label">STATISTIK</span>
         </button>
 
@@ -293,35 +298,35 @@
   <!-- Untere Navigation (nur Smartphone) -->
   <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
     <button type="button" class="mobile-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
-      <span>⚽</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c1-5 5-4 5-8s-4-3-3-8"/><path d="M18 4c-1 4 3 5 1 9s-5 2-4 7"/><circle cx="7" cy="5" r="2"/><circle cx="17" cy="20" r="2"/></svg>
       <small>Pfad</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="inhalt" onclick="switchTab('inhalt')">
-      <span>📑</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4h13v16H6zM9 8h7M9 12h7M9 16h4"/><path d="M3 7v14h13"/></svg>
       <small>Inhalt</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
-      <span>📘</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v18H7.5A3.5 3.5 0 0 0 4 23z"/><path d="M4 5.5v17.2M9 7h7M9 11h7M9 15h5"/></svg>
       <small>Wörter</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="training" onclick="switchTab('training')">
-      <span>🎮</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.3.8L14 14h-4l-2.5 2.8a2 2 0 0 1-3.3-.8l-1-3A4 4 0 0 1 7 8z"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8" fill="currentColor"/><circle cx="18" cy="13" r=".8" fill="currentColor"/></svg>
       <small>Spiele</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
-      <span>📒</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/><path d="M8 3v18"/></svg>
       <small>Theorie</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
-      <span>🎯</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
       <small>Fehler</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
-      <span>💬</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/></svg>
       <small>KI</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="statistik" onclick="switchTab('statistik')">
-      <span>📊</span>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12h4v8M10 20V4h4v16M16 20V8h4v12"/><path d="M2 20h20"/></svg>
       <small>Statistik</small>
     </button>
   </nav>
@@ -423,7 +428,7 @@
   <script src="wortschatz-part4.js?v=12"></script>
   <script src="wortschatz-part5.js?v=12"></script>
   <script src="games.js?v=12"></script>
-  <script src="vocab-trainers.js?v=3"></script>
-  <script src="engine.js?v=13"></script>
+  <script src="vocab-trainers.js?v=8"></script>
+  <script src="engine.js?v=17"></script>
 </body>
 </html>

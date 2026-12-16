@@ -296,9 +296,9 @@ window.recordWeakness = ({ topic, question, answer, explanation }) => {
 const germanSpeech = {
   voices: [],
   activeButton: null,
-  unavailableNotified: false,
   requestTimer: null
 };
+let activeUtterance = null;
 
 function refreshGermanVoices() {
   if (!("speechSynthesis" in window)) return;
@@ -326,53 +326,62 @@ function setSpeechButtonState(button, isSpeaking) {
 
 function stopGermanSpeech() {
   if (!("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
+  const synthesis = window.speechSynthesis;
+  const shouldCancel = synthesis.speaking || synthesis.pending;
+  if (shouldCancel) synthesis.cancel();
   setSpeechButtonState(germanSpeech.activeButton, false);
   germanSpeech.activeButton = null;
   if (germanSpeech.requestTimer) {
     clearTimeout(germanSpeech.requestTimer);
     germanSpeech.requestTimer = null;
   }
+  return Boolean(shouldCancel);
 }
 
-function speakGermanWhenReady(cleaned, button, waitForVoice = true) {
+function speakGermanWhenReady(cleaned, button, delayStart = false) {
   refreshGermanVoices();
   const voice = getPreferredGermanVoice();
-  if (!voice) {
-    if (waitForVoice) {
-      germanSpeech.requestTimer = setTimeout(() => {
-        germanSpeech.requestTimer = null;
-        speakGermanWhenReady(cleaned, button, false);
-      }, 1400);
-      return;
-    }
-    setSpeechButtonState(button, false);
-    germanSpeech.activeButton = null;
-    if (!germanSpeech.unavailableNotified) {
-      showToast("Für die deutsche Aussprache fehlt ein deutscher Sprachdownload. Bitte installiere auf dem Gerät ein Sprachpaket für Deutsch (Deutschland).", "info");
-      germanSpeech.unavailableNotified = true;
-    }
-    return;
-  }
-
   const utterance = new SpeechSynthesisUtterance(cleaned);
   utterance.lang = "de-DE";
-  utterance.voice = voice;
+  utterance.voice = voice || null;
   utterance.rate = 0.94;
   utterance.pitch = 1.0;
-  utterance.onstart = () => setSpeechButtonState(button, true);
+  utterance.onstart = () => {
+    if (activeUtterance === utterance) setSpeechButtonState(button, true);
+  };
   utterance.onend = () => {
+    if (activeUtterance !== utterance) return;
     setSpeechButtonState(button, false);
     if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
+    activeUtterance = null;
   };
   utterance.onerror = () => {
+    if (activeUtterance !== utterance) return;
     setSpeechButtonState(button, false);
     if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
+    activeUtterance = null;
     showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
   };
   germanSpeech.activeButton = button || null;
+  activeUtterance = utterance;
   setSpeechButtonState(button, true);
-  window.speechSynthesis.speak(utterance);
+  const speak = () => {
+    germanSpeech.requestTimer = null;
+    try {
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      setSpeechButtonState(button, false);
+      if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
+      if (activeUtterance === utterance) activeUtterance = null;
+      showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+    }
+  };
+  if (delayStart) {
+    germanSpeech.requestTimer = setTimeout(speak, 40);
+  } else {
+    speak();
+  }
 }
 
 if ("speechSynthesis" in window) {
@@ -390,7 +399,7 @@ window.speakGermanWord = (text, button = null) => {
     return;
   }
   try {
-    stopGermanSpeech();
+    const delayStart = stopGermanSpeech();
     let cleaned = String(text ?? "")
       .replace(/\*{1,3}/g, "")
       .replace(/\[([^\]]+)\]/g, "$1")
@@ -401,7 +410,7 @@ window.speakGermanWord = (text, button = null) => {
       .trim();
 
     if (!cleaned) return;
-    speakGermanWhenReady(cleaned, button);
+    speakGermanWhenReady(cleaned, button, delayStart);
   } catch (error) {
     setSpeechButtonState(button, false);
     showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
@@ -858,6 +867,10 @@ function updateShellStats() {
 // --------------------------------------------------------------------------
 function switchTab(tabName) {
   playUiSound("click");
+  if (activeTab === "training" && tabName !== "training" &&
+      window.VocabTrainers && typeof window.VocabTrainers.suspend === "function") {
+    window.VocabTrainers.suspend();
+  }
   activeTab = tabName;
   document.querySelectorAll(".side-nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tabName);
@@ -915,6 +928,7 @@ function renderCurrentTab() {
 
 let openModuleIds = new Set();
 const initializedPathGrades = new Set();
+let selectedPathNodeId = null;
 
 function toggleModuleExpand(modId) {
   playUiSound("click");
@@ -954,6 +968,27 @@ function getSubtopicTheoryData(sub, mod) {
   return { rule, merksatz, examples };
 }
 
+function coachSvgIcon(index, kind = "module") {
+  const paths = [
+    '<path d="M7 5.5h8l4 4V20H7z"/><path d="M15 5.5v4h4M10 13h6M10 16h6"/>',
+    '<path d="M6 19l2.2-5.5L17 4.7l3.3 3.3-8.8 8.8L6 19z"/><path d="M14.5 7.2l3.3 3.3"/>',
+    '<circle cx="12" cy="12" r="8"/><path d="M8.5 12l2.2 2.2 4.8-5"/>',
+    '<path d="M6 7h12M6 12h12M6 17h8"/><circle cx="19" cy="17" r="2"/>',
+    '<path d="M12 4v16M6 9h12M7.5 6.5l9 11M16.5 6.5l-9 11"/>',
+    '<path d="M6 6h12v12H6z"/><path d="M9 10h6M9 14h4"/>',
+    '<path d="M12 3.5l2.5 5.2 5.8.8-4.2 4.1 1 5.8-5.1-2.7-5.1 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+    '<path d="M4 5h16v12H9l-5 4z"/><path d="M8 9h8M8 13h5"/>',
+    '<path d="M4 6c3-1.5 5.7-1 8 1.2C14.3 5 17 4.5 20 6v13c-3-1.5-5.7-1-8 1.2C9.7 18 7 17.5 4 19z"/><path d="M12 7v13"/>',
+    '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
+    '<circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 7l3 9M16 7l-3 9M8 6h8"/>',
+    '<path d="M5 5h6v6H5zM13 5h6v6h-6zM9 13h6v6H9z"/><path d="M8 8h.1M16 8h.1M12 16h.1"/>',
+    '<path d="M4 18l5-6 3 3 7-9"/><path d="M15 6h4v4"/>'
+  ];
+  const icon = paths[Math.abs(index) % paths.length];
+  const color = kind === "hero" || kind === "stage" ? "#ffffff" : `hsl(${(Math.abs(index) * 37 + 195) % 360} 72% 46%)`;
+  return `<svg class="coach-svg-icon coach-svg-icon-${kind}" style="color:${color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
+}
+
 // --------------------------------------------------------------------------
 // TAB 1: Lernpfad (30 Trainings pro Thema, 90 pro Modul, Pokal erst bei 90/90)
 // --------------------------------------------------------------------------
@@ -962,18 +997,11 @@ function renderLernpfad(container) {
   const doneModules = countCompletedModules(activePathGrade);
   const totalTrainingsInGrade = modules.reduce((s, m) => s + getModuleCompletedTrainings(m), 0);
   const maxTrainingsInGrade = modules.length * MODULE_TRAINING_TARGET;
-
-  // Auto-expand first uncompleted module (or first module) if none currently open
-  const gradeModuleIds = modules.map((m) => String(m.id));
-  const hasOpenInGrade = gradeModuleIds.some((id) => openModuleIds.has(id));
-  const gradeKey = String(activePathGrade);
-  if (!initializedPathGrades.has(gradeKey) && !hasOpenInGrade && modules.length > 0) {
-    const firstUncompleted = modules.find((m) => !isModuleMastered(m)) || modules[0];
-    if (firstUncompleted) {
-      openModuleIds.add(String(firstUncompleted.id));
-    }
-  }
-  initializedPathGrades.add(gradeKey);
+  const firstActiveModule = modules.find((mod) => !isModuleMastered(mod)) || modules[0];
+  const firstActiveSubtopic = firstActiveModule?.subtopics.find((sub) =>
+    getSubtopicTrainingCount(sub.id) < TRAININGS_PER_SUBTOPIC
+  );
+  const activeSubtopicId = firstActiveSubtopic?.id || "";
 
   const gradeSwitchHtml = `
     <div class="grade-switch-row">
@@ -990,9 +1018,10 @@ function renderLernpfad(container) {
     <div class="path-hero-banner ${activePathGrade === "kl6" ? "is-kl6" : ""}">
       <div class="path-hero-top">
         <div>
+          <span class="path-hero-emblem">${coachSvgIcon(activePathGrade === "kl6" ? 7 : 3, "hero")}</span>
           <span class="hero-tag">${activePathGrade === "kl7" ? "GYMNASIUM KLASSE 7" : "GYMNASIUM KLASSE 6"}</span>
           <h1 class="hero-title">${activePathGrade === "kl7" ? "Lernpfad Klasse 7" : "Lernpfad Klasse 6"}</h1>
-          <p class="hero-sub">Jedes Thema bietet 30 Trainings à 10 Fragen · Pokal ab 90 / 90 Trainings im Modul</p>
+          <p class="hero-sub">Dein nächster Schritt wartet schon. Sammle Sterne und meistere jede Etappe!</p>
         </div>
         <div class="hero-progress-box">
           <div class="hero-progress-num">${totalTrainingsInGrade} / ${maxTrainingsInGrade}</div>
@@ -1002,101 +1031,81 @@ function renderLernpfad(container) {
     </div>
   `;
 
+  const quickNavHtml = `
+    <nav class="path-quick-nav" aria-label="Etappen-Schnellwahl">
+      ${modules.map((mod, index) => {
+        const done = getModuleCompletedTrainings(mod);
+        const max = getModuleMaxTrainings(mod);
+        const pct = max ? Math.round((done / max) * 100) : 0;
+        return `<button type="button" class="path-quick-chip ${mod.id === firstActiveModule?.id ? "is-current" : ""}" onclick="focusPathStage('${mod.id}')">
+          ${coachSvgIcon(index, "chip")}<span>${index + 1}. ${escapeHtml(mod.title)}</span><b>${pct}%</b>
+        </button>`;
+      }).join("")}
+    </nav>
+  `;
+
   const modulesHtml = modules.map((mod, mIdx) => {
     const modCompleted = getModuleCompletedTrainings(mod);
     const modTarget = getModuleMaxTrainings(mod);
     const modPct = Math.min(100, Math.round((modCompleted / modTarget) * 100));
     const modCup = isModuleMastered(mod);
-    const moduleId = String(mod.id);
-    const isOpen = openModuleIds.has(moduleId);
     const subMasteredCount = mod.subtopics.filter((s) => getSubtopicTrainingCount(s.id) >= TRAININGS_PER_SUBTOPIC).length;
-
+    const activeModule = mod.id === firstActiveModule?.id;
     const nodesHtml = mod.subtopics.map((sub, sIdx) => {
       const doneRounds = getCompletedRoundsForSubtopic(sub.id);
       const count = doneRounds.length;
       const recRound = getNextRecommendedRound(sub.id);
       const stars = appState.subtopicStars[sub.id] || 0;
       const isMastered = count >= TRAININGS_PER_SUBTOPIC;
-      const offsetClass = sIdx % 3 === 1 ? "offset-right" : sIdx % 3 === 2 ? "offset-left" : "";
-
-      const roundOptions = Array.from({ length: TRAININGS_PER_SUBTOPIC }, (_, idx) => {
-        const rNum = idx + 1;
-        const isDone = doneRounds.includes(rNum);
-        const sel = rNum === recRound ? "selected" : "";
-        return `<option value="${rNum}" ${sel}>Training ${rNum}/${TRAININGS_PER_SUBTOPIC} ${isDone ? "✓" : ""}</option>`;
-      }).join("");
+      const isSelected = selectedPathNodeId === sub.id;
+      const isNext = activeModule && sub.id === activeSubtopicId;
+      const progress = Math.round((count / TRAININGS_PER_SUBTOPIC) * 100);
 
       return `
-        <div class="path-node-row ${offsetClass}">
-          <div class="node-card ${isMastered ? "is-done" : count > 0 ? "is-started" : ""}">
-            <button type="button" class="node-circle-btn" onclick="openTheoryModal('${sub.id}', getSelectedRound('${sub.id}'))" title="Theorie & Training starten">
-              <span class="node-num">${mIdx + 1}.${sIdx + 1}</span>
-              <span class="node-status-icon">${isMastered ? "🏆" : count > 0 ? "⚡" : "▶"}</span>
+        <div class="path-node-row ${isSelected ? "is-selected" : ""} ${isNext ? "is-next" : ""}">
+          <div class="path-node-item">
+            <button type="button" class="node-circle-btn ${isMastered ? "is-done" : count ? "is-started" : ""} ${isNext ? "is-current" : ""}" style="--node-progress:${progress * 3.6}deg" onclick="openPathNode('${sub.id}')" aria-expanded="${isSelected}" aria-label="${escapeHtml(sub.title)} · ${count}/30 Runden" title="${escapeHtml(sub.title)}">
+              <span class="node-inner">${coachSvgIcon(mIdx * 3 + sIdx, "node")}<span class="node-num">${mIdx + 1}.${sIdx + 1}</span></span>
+              ${isNext ? `<span class="node-start-label">${count ? "WEITER" : "STARTEN"}</span>` : ""}
             </button>
-            <div class="node-info">
-              <div class="node-title-row">
-                <span class="node-title">${escapeHtml(sub.title)}</span>
-                <span class="node-stars" title="${stars} von 3 Sternen">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
-              </div>
-              <div class="node-sub-subtitle">${escapeHtml(sub.subtitle || sub.focus || "")}</div>
-              <div class="node-meta-bar">
-                <span class="node-count-tag">${count} / ${TRAININGS_PER_SUBTOPIC} Runden</span>
-                ${isMastered 
-                  ? `<span class="node-status-tag tag-done">🏆 Abgeschlossen</span>` 
-                  : count > 0 
-                    ? `<span class="node-status-tag tag-progress">⚡ Empfohlen: R${recRound}</span>`
-                    : `<span class="node-status-tag tag-new">▶ Bereit</span>`}
-              </div>
-              <div class="node-actions">
-                <select id="round-select-${sub.id}" class="round-select" aria-label="Training 1 bis 30 wählen">
-                  ${roundOptions}
-                </select>
-                <button type="button" class="duo-node-btn theory-btn" onclick="openTheoryModal('${sub.id}', getSelectedRound('${sub.id}'))">
-                  📖 Regel
-                </button>
-                <button type="button" class="duo-node-btn train-btn primary" onclick="startExerciseSession('${sub.id}', getSelectedRound('${sub.id}'))">
-                  ⚡ Üben ▶
-                </button>
-              </div>
-            </div>
+            <span class="path-node-caption">${escapeHtml(sub.title)}</span>
           </div>
+          ${isSelected ? `<aside class="path-detail-card">
+            <button type="button" class="path-detail-close" onclick="openPathNode('${sub.id}')" aria-label="Details schließen">×</button>
+            <span class="path-detail-kicker">ETAPPE ${mIdx + 1} · SCHRITT ${sIdx + 1}</span>
+            <h3>${escapeHtml(sub.title)}</h3>
+            <p>${escapeHtml(sub.subtitle || sub.focus || "")}</p>
+            <div class="path-detail-progress"><span>${count}/30 Runden</span><strong>${stars} ★</strong><div><i style="width:${progress}%"></i></div></div>
+            <div class="path-detail-actions">
+              <button type="button" class="duo-btn btn-outline" onclick="openTheoryModal('${sub.id}', ${recRound})">📖 Kurzregel</button>
+              <button type="button" class="duo-btn btn-green" onclick="startExerciseSession('${sub.id}', ${recRound})">Üben ▶</button>
+            </div>
+          </aside>` : ""}
         </div>
       `;
     }).join("");
 
     return `
-      <section class="module-block duo-path-stage ${isOpen ? "is-open" : "is-collapsed"}">
-        <div class="module-header-card" onclick="toggleModuleExpand('${escapeHtml(moduleId)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleModuleExpand('${escapeHtml(moduleId)}');}" role="button" tabindex="0" aria-expanded="${isOpen}">
-          <div class="module-header-main">
-            <div class="module-badge-row">
-              <span class="module-stage-icon">${mod.icon || "✍️"}</span>
-              <span class="module-pill">ETAPPE ${mIdx + 1}</span>
-              <span class="module-count-pill ${modCup ? "is-done" : ""}">${subMasteredCount} / ${mod.subtopics.length} Unterthemen</span>
-              ${modCup 
-                ? `<span class="module-status-badge is-mastered">🏆 MODUL MEISTERN</span>` 
-                : modCompleted > 0 
-                  ? `<span class="module-status-badge is-in-progress">⚡ ${modCompleted}/${modTarget} Trainings</span>`
-                  : `<span class="module-status-badge is-not-started">▶ 0/${modTarget} Trainings</span>`}
-            </div>
-            <h2 class="module-title">${escapeHtml(mod.title)}</h2>
-            <p class="module-goal">${escapeHtml(mod.subtitle || mod.goal || mod.unit || "")}</p>
+      <section class="path-stage" id="path-stage-${escapeHtml(mod.id)}" style="--stage-hue:${(mIdx * 31 + (activePathGrade === "kl6" ? 194 : 110)) % 360}">
+        <header class="path-stage-banner">
+          <div class="path-stage-emblem">${coachSvgIcon(mIdx, "stage")}</div>
+          <div class="path-stage-title">
+            <span>ETAPPE ${mIdx + 1} <i>${escapeHtml(mod.unit || "")}</i></span>
+            <h2>${escapeHtml(mod.title)}</h2>
+            <p>${escapeHtml(mod.subtitle || mod.goal || "")}</p>
           </div>
-          <div class="module-progress-ring-box">
-            <div class="module-pct">${modPct}%</div>
-            <div class="progress-track sm">
-              <div class="progress-fill" style="width: ${modPct}%;"></div>
-            </div>
-            <span class="expand-chevron-btn">${isOpen ? "▲ Einklappen" : "▼ Unterthemen anzeigen"}</span>
+          <div class="path-stage-stats">
+            <strong>${modCompleted}/${modTarget}</strong><span>Trainings</span>
+            <button type="button" class="path-stage-theory" onclick="openTheoryModule('${mod.id}')">📖 Regel</button>
           </div>
-        </div>
-        <div class="path-nodes-stack ${isOpen ? "is-open" : "is-collapsed"}">
-          ${nodesHtml}
-        </div>
+          <div class="path-stage-progress"><i style="width:${modPct}%"></i></div>
+        </header>
+        <div class="path-winding-track">${nodesHtml}<div class="path-finish-cup ${modCup ? "is-earned" : ""}" aria-label="${modCup ? "Etappe abgeschlossen" : "Pokal nach 90 Trainings"}">${modCup ? "🏆" : "♜"}</div></div>
       </section>
     `;
   }).join("");
 
-  container.innerHTML = gradeSwitchHtml + bannerHtml + modulesHtml;
+  container.innerHTML = `<div class="path-page">${gradeSwitchHtml}${bannerHtml}${quickNavHtml}<div class="path-stages">${modulesHtml}</div></div>`;
 }
 
 function getSelectedRound(subId) {
@@ -1109,8 +1118,25 @@ function setPathGrade(gradeKey) {
   playUiSound("click");
   activePathGrade = gradeKey;
   appState.gradeFocus = gradeKey;
+  selectedPathNodeId = null;
   saveState(false);
   renderLernpfad(document.getElementById("main-view"));
+}
+
+function focusPathStage(moduleId) {
+  const stage = document.getElementById(`path-stage-${moduleId}`);
+  if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function openPathNode(subId) {
+  selectedPathNodeId = selectedPathNodeId === subId ? null : subId;
+  renderLernpfad(document.getElementById("main-view"));
+  if (selectedPathNodeId) {
+    requestAnimationFrame(() => {
+      const card = document.querySelector(".path-node-row.is-selected .path-detail-card");
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  }
 }
 
 // --------------------------------------------------------------------------
@@ -1459,57 +1485,188 @@ function renderWortschatz(container) {
 // --------------------------------------------------------------------------
 // TAB 5: Theorie & Merkwissen
 // --------------------------------------------------------------------------
+let activeTheoryModuleId = null;
+let activeTheorySubtopicIndex = 0;
+let activeTheorySearch = "";
+const theoryCheckResults = {};
+
 function renderTheorie(container) {
   const modules = getModulesByGrade(activeTheoryGrade);
+  const activeModule = modules.find((mod) => mod.id === activeTheoryModuleId);
+  if (activeModule) {
+    renderTheoryStudio(container, activeModule);
+    return;
+  }
+  activeTheoryModuleId = null;
+  const query = activeTheorySearch.trim().toLocaleLowerCase("de-DE");
+  const searchTerms = query.split(/\s+/).filter(Boolean);
+  const visibleModules = modules.filter((mod) => {
+    const searchable = [
+      mod.title,
+      mod.subtitle,
+      mod.unit,
+      ...mod.subtopics.flatMap((sub) => [
+        sub.title,
+        sub.subtitle,
+        sub.rule,
+        sub.merksatz,
+        sub.theory?.rule,
+        sub.theory?.merksatz
+      ])
+    ].join(" ").toLocaleLowerCase("de-DE").replace(/[^a-z0-9äöüß]+/g, " ");
+    return searchTerms.every((term) => searchable.includes(term));
+  });
 
   container.innerHTML = `
-    <div class="section-head-card">
-      <div>
+    <div class="theory-page">
+      <div class="section-head-card theory-hub-header">
+        <div>
         <h1 class="page-heading">Theorie & Merkwissen</h1>
-        <p class="page-sub">Kompakte Regeln, Signalwörter und Beispielsätze vor jedem der 30 Trainings pro Thema.</p>
+        <p class="page-sub">Wähle ein Modul und entdecke die Regeln Schritt für Schritt.</p>
+        </div>
+        <div class="grade-switch-row compact">
+          <button type="button" class="grade-pill ${activeTheoryGrade === "kl7" ? "active" : ""}" onclick="setTheoryGrade('kl7')">Klasse 7</button>
+          <button type="button" class="grade-pill ${activeTheoryGrade === "kl6" ? "active" : ""}" onclick="setTheoryGrade('kl6')">Klasse 6</button>
+        </div>
       </div>
-      <div class="grade-switch-row compact">
-        <button type="button" class="grade-pill ${activeTheoryGrade === "kl7" ? "active" : ""}" onclick="activeTheoryGrade='kl7'; renderCurrentTab();">Klasse 7</button>
-        <button type="button" class="grade-pill ${activeTheoryGrade === "kl6" ? "active" : ""}" onclick="activeTheoryGrade='kl6'; renderCurrentTab();">Klasse 6</button>
-      </div>
-    </div>
-
-    <div class="theory-modules-list">
-      ${modules.map((mod, idx) => `
-        <section class="theory-module-card">
-          <div class="theory-mod-head">
+      <label class="theory-search-wrap">
+        <span aria-hidden="true">⌕</span>
+        <input type="search" value="${escapeHtml(activeTheorySearch)}" placeholder="Regel oder Thema suchen..." oninput="updateTheorySearch(this.value)" aria-label="Regeln durchsuchen">
+        <kbd>Ctrl K</kbd>
+      </label>
+      <div class="theory-hub-count">${visibleModules.length} Module · ${activeTheoryGrade === "kl7" ? "Klasse 7" : "Klasse 6"}</div>
+      <div class="theory-module-grid">
+        ${visibleModules.map((mod) => {
+          const idx = modules.findIndex((item) => item.id === mod.id);
+          const progress = mod.subtopics.reduce((total, sub) => total + getSubtopicTrainingCount(sub.id), 0);
+          const teaser = mod.subtopics.map((sub) => sub.title).join(" · ");
+          return `<button type="button" class="theory-hub-card" onclick="selectTheoryModule('${mod.id}')">
+            <span class="theory-hub-icon">${coachSvgIcon(idx, "hub")}</span>
             <span class="module-pill">MODUL ${idx + 1}</span>
-            <h2>${escapeHtml(mod.title)}</h2>
-          </div>
-          <p class="theory-mod-summary">${escapeHtml(mod.theorySummary || mod.goal)}</p>
-          <div class="theory-subtopics-grid">
-            ${mod.subtopics.map((sub) => {
-              const rec = getNextRecommendedRound(sub.id);
-              const done = getSubtopicTrainingCount(sub.id);
-              return `
-                <div class="theory-sub-box">
-                  <div class="theory-sub-top">
-                    <h4>${escapeHtml(sub.title)}</h4>
-                    <span class="curr-count-tag">${done}/30</span>
-                  </div>
-                  <p>${escapeHtml(sub.rule || sub.focus)}</p>
-                  ${sub.example ? `
-                    <div class="theory-example">
-                      <span class="theory-example-text">Beispiel: ${escapeHtml(sub.example)}</span>
-                      <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(sub.example)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
-                    </div>
-                  ` : ""}
-                  <button type="button" class="duo-btn btn-green sm mt-2" onclick="startExerciseSession('${sub.id}', ${rec})">
-                    Training ${rec}/30 starten ▶
-                  </button>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </section>
-      `).join("")}
+            <strong>${escapeHtml(mod.title)}</strong>
+            <span class="theory-hub-teaser">${escapeHtml(teaser)}</span>
+            <span class="theory-hub-progress"><i><b style="width:${Math.min(100, Math.round(progress / 90 * 100))}%"></b></i>${progress}/90 Trainings</span>
+            <span class="theory-hub-open">Regeln entdecken <b>→</b></span>
+          </button>`;
+        }).join("")}
+        ${visibleModules.length ? "" : `<div class="theory-no-results">Keine passende Regel gefunden. Prüfe deinen Suchbegriff.</div>`}
+      </div>
     </div>
   `;
+}
+
+function updateTheorySearch(value) {
+  const input = document.querySelector(".theory-search-wrap input");
+  const selectionStart = input ? input.selectionStart : null;
+  activeTheorySearch = String(value || "");
+  renderTheorie(document.getElementById("main-view"));
+  const nextInput = document.querySelector(".theory-search-wrap input");
+  if (nextInput) {
+    nextInput.focus();
+    if (selectionStart !== null) nextInput.setSelectionRange(selectionStart, selectionStart);
+  }
+}
+
+function setTheoryGrade(grade) {
+  activeTheoryGrade = grade;
+  activeTheoryModuleId = null;
+  activeTheorySearch = "";
+  renderCurrentTab();
+}
+
+function selectTheoryModule(moduleId) {
+  activeTheoryModuleId = moduleId;
+  activeTheorySubtopicIndex = 0;
+  renderTheorie(document.getElementById("main-view"));
+}
+
+function openTheoryModule(moduleId) {
+  activeTheoryGrade = String(moduleId).startsWith("k6-") ? "kl6" : "kl7";
+  activeTheoryModuleId = moduleId;
+  activeTheorySubtopicIndex = 0;
+  switchTab("theorie");
+}
+
+function renderTheoryStudio(container, mod) {
+  const index = mod.subtopics.length
+    ? Math.max(0, Math.min(activeTheorySubtopicIndex, mod.subtopics.length - 1))
+    : 0;
+  activeTheorySubtopicIndex = index;
+  const sub = mod.subtopics[index];
+  if (!sub) {
+    container.innerHTML = `<div class="empty-state">Für dieses Modul sind noch keine Regeln verfügbar.</div>`;
+    return;
+  }
+  const { rule, merksatz, examples } = getSubtopicTheoryData(sub, mod);
+  const rec = getNextRecommendedRound(sub.id);
+  const count = getSubtopicTrainingCount(sub.id);
+  const example = examples.find((item) => item && item.ok) || null;
+  const quizFromExample = example && example.bad;
+  const seed = (sub.seedQuestions || []).find((question) => Array.isArray(question.options) && question.options.length > 1);
+  const quiz = quizFromExample
+    ? { prompt: "Welcher Satz ist korrekt?", options: [example.ok, example.bad], correct: 0 }
+    : seed
+      ? { prompt: seed.prompt, options: seed.options, correct: seed.correct }
+      : { prompt: "Welche Aussage passt zur Regel?", options: [merksatz || rule, "Die Regel wird in diesem Fall nicht angewendet."], correct: 0 };
+  const selectedAnswer = theoryCheckResults[sub.id];
+  const checkDone = selectedAnswer !== undefined;
+  const checkCorrect = checkDone && Number(selectedAnswer) === Number(quiz.correct);
+  const shortRule = merksatz || rule;
+
+  container.innerHTML = `
+    <div class="theory-studio">
+      <button type="button" class="theory-back-btn" onclick="backToTheoryHub()">← Alle Module</button>
+      <header class="theory-studio-header">
+        <span class="theory-studio-icon">${coachSvgIcon(Number(mod.id.match(/m(\d+)/)?.[1] || 1) - 1, "studio")}</span>
+        <div><span class="module-pill">MODUL ${getModulesByGrade(activeTheoryGrade).findIndex((item) => item.id === mod.id) + 1}</span>
+          <h1>${escapeHtml(mod.title)}</h1><p>${escapeHtml(mod.subtitle || mod.goal || "")}</p></div>
+      </header>
+      <nav class="theory-step-tabs" aria-label="Regeln dieses Moduls">
+        ${mod.subtopics.map((topic, topicIndex) => `<button type="button" class="theory-step-tab ${topicIndex === index ? "is-active" : ""} ${getSubtopicTrainingCount(topic.id) >= TRAININGS_PER_SUBTOPIC ? "is-done" : ""}" onclick="selectTheoryStep(${topicIndex})">
+          <span>${topicIndex + 1}</span><strong>${escapeHtml(topic.title)}</strong><small>${getSubtopicTrainingCount(topic.id)}/30</small>
+        </button>`).join("")}
+      </nav>
+      <article class="theory-rule-studio">
+        <div class="theory-rule-heading"><span>REGEL ${index + 1} VON ${mod.subtopics.length}</span><span>${count}/30 Trainings</span></div>
+        <h2>${escapeHtml(sub.title)}</h2>
+        ${shortRule ? `<section class="theory-merksatz"><span>MERKSATZ</span><p>${formatGrammarText(shortRule)}</p></section>` : ""}
+        ${rule && merksatz ? `<section class="theory-rule-copy"><h3>So funktioniert's</h3><p>${formatGrammarText(rule)}</p></section>` : ""}
+        <section class="theory-signals">
+          <h3>Signalwörter &amp; Stolperfallen</h3>
+          <div class="theory-signal-chips">
+            ${examples.map((item) => `<span class="theory-signal-chip is-right"><b>✓ Richtig</b> ${formatGrammarText(item.ok || "")}</span>${item.bad ? `<span class="theory-signal-chip is-wrong"><b>× Typischer Fehler</b> ${formatGrammarText(item.bad)}</span>` : ""}`).join("")}
+            ${!examples.length ? `<span class="theory-signal-chip is-right">${escapeHtml(sub.subtitle || sub.focus || "Achte auf die Regel im Satz.")}</span>` : ""}
+          </div>
+        </section>
+        ${example ? `<section class="theory-audio-example"><div><span>BEISPIEL</span><p>${formatGrammarText(example.ok)}</p></div><button type="button" class="duo-btn btn-outline" data-speak="${escapeHtml(example.ok)}" onclick="speakGermanWord(this.dataset.speak,this)">🔊 Anhören</button></section>` : ""}
+        <section class="theory-quick-check">
+          <div class="theory-check-title"><span>SOFORT-CHECK</span><strong>Zeig, was du verstanden hast</strong></div>
+          <p>${formatGrammarText(quiz.prompt || "Welche Antwort passt?")}</p>
+          <div class="theory-check-options">
+            ${quiz.options.map((option, optionIndex) => `<button type="button" class="theory-check-option ${checkDone && optionIndex === Number(quiz.correct) ? "is-correct" : ""} ${checkDone && optionIndex === Number(selectedAnswer) && !checkCorrect ? "is-wrong" : ""}" onclick="answerTheoryCheck('${sub.id}', ${optionIndex})" ${checkDone ? "disabled" : ""}>${formatGrammarText(option)}</button>`).join("")}
+          </div>
+          ${checkDone ? `<div class="theory-check-feedback ${checkCorrect ? "is-correct" : "is-wrong"}">${checkCorrect ? "Genau! Die Regel sitzt. ✨" : "Noch nicht ganz – schau dir den Merksatz noch einmal an."}</div>` : ""}
+        </section>
+        <button type="button" class="duo-btn btn-green theory-start-training" onclick="startExerciseSession('${sub.id}', ${rec})">Training ${rec}/30 starten ▶</button>
+      </article>
+    </div>
+  `;
+}
+
+function selectTheoryStep(index) {
+  activeTheorySubtopicIndex = Number(index) || 0;
+  renderTheorie(document.getElementById("main-view"));
+}
+
+function backToTheoryHub() {
+  activeTheoryModuleId = null;
+  renderTheorie(document.getElementById("main-view"));
+}
+
+function answerTheoryCheck(subId, answerIndex) {
+  if (theoryCheckResults[subId] !== undefined) return;
+  theoryCheckResults[subId] = Number(answerIndex);
+  renderTheorie(document.getElementById("main-view"));
 }
 
 // --------------------------------------------------------------------------
