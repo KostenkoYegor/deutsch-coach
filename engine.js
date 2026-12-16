@@ -72,6 +72,7 @@ let activeVocabSearch = "";
 let activeCoachGrammarSearch = "";
 let activeCoachVocabSearch = "";
 let activeCoachVocabCategory = "all";
+let activeStatisticsPeriod = "7-days";
 
 let sessionState = null;
 let pendingTrainingSession = null;
@@ -104,6 +105,7 @@ function getDailyStats(date = getTodayStr()) {
   if (!Number.isFinite(stats.activeSeconds) || stats.activeSeconds < 0) stats.activeSeconds = 0;
   if (!Number.isFinite(stats.tasksTotal) || stats.tasksTotal < 0) stats.tasksTotal = 0;
   if (!Number.isFinite(stats.tasksCorrect) || stats.tasksCorrect < 0) stats.tasksCorrect = 0;
+  if (!Number.isFinite(stats.trainingsCompleted) || stats.trainingsCompleted < 0) stats.trainingsCompleted = 0;
   if (!stats.topics || typeof stats.topics !== "object" || Array.isArray(stats.topics)) stats.topics = {};
   if (!stats.modes || typeof stats.modes !== "object" || Array.isArray(stats.modes)) stats.modes = {};
   return stats;
@@ -2478,6 +2480,7 @@ function finishExerciseSession() {
     if (!doneList.includes(sessionState.roundNumber)) {
       doneList.push(sessionState.roundNumber);
       doneList.sort((a, b) => a - b);
+      getDailyStats().trainingsCompleted += 1;
     }
     appState.completedTrainings[subId] = doneList;
     subCompletedCount = doneList.length;
@@ -2608,30 +2611,81 @@ function getLocalDateString(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+const STATISTICS_PERIODS = [
+  { id: "today", label: "Heute", days: 1 },
+  { id: "7-days", label: "7 Tage", days: 7 },
+  { id: "30-days", label: "1 Monat", days: 30 },
+  { id: "90-days", label: "3 Monate", days: 90 },
+  { id: "180-days", label: "6 Monate", days: 180 }
+];
+
+function setStatisticsPeriod(periodId) {
+  if (!STATISTICS_PERIODS.some((period) => period.id === periodId)) return;
+  activeStatisticsPeriod = periodId;
+  renderCurrentTab();
+}
+
+function formatStatisticsDuration(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const hours = (minutes / 60).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `${minutes} Min. · ${hours} Std.`;
+}
+
 function renderStatistics(container) {
-  const days = Array.from({ length: 14 }, (_, index) => {
-    const date = getDateOffset(index - 13);
-    const stats = appState.dailyStats?.[date] || { activeSeconds: 0, tasksTotal: 0, tasksCorrect: 0, topics: {}, modes: {} };
-    return { date, ...stats };
+  const period = STATISTICS_PERIODS.find((item) => item.id === activeStatisticsPeriod) || STATISTICS_PERIODS[1];
+  const numberOrZero = (value) => Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0;
+  const allPeriodDays = Array.from({ length: 180 }, (_, index) => {
+    const date = getDateOffset(index - 179);
+    const raw = appState.dailyStats?.[date] || {};
+    return {
+      date,
+      activeSeconds: numberOrZero(raw.activeSeconds),
+      tasksTotal: numberOrZero(raw.tasksTotal),
+      tasksCorrect: numberOrZero(raw.tasksCorrect),
+      trainingsCompleted: numberOrZero(raw.trainingsCompleted),
+      topics: raw.topics && typeof raw.topics === "object" && !Array.isArray(raw.topics) ? raw.topics : {},
+      modes: raw.modes && typeof raw.modes === "object" && !Array.isArray(raw.modes) ? raw.modes : {}
+    };
   });
-  const allDays = Object.values(appState.dailyStats || {});
-  const totalTasks = allDays.reduce((sum, day) => sum + (Number(day.tasksTotal) || 0), 0);
-  const totalCorrect = allDays.reduce((sum, day) => sum + (Number(day.tasksCorrect) || 0), 0);
-  const totalActive = allDays.reduce((sum, day) => sum + (Number(day.activeSeconds) || 0), 0);
-  const weekActive = days.slice(-7).reduce((sum, day) => sum + (Number(day.activeSeconds) || 0), 0);
-  const todayStats = getDailyStats();
-  const maxMinutes = Math.max(1, ...days.map((day) => Math.ceil((day.activeSeconds || 0) / 60)));
-  const chart = days.map((day) => {
-    const minutes = Math.floor((day.activeSeconds || 0) / 60);
+  const days = allPeriodDays.slice(-period.days);
+  const totalsForDays = (rangeDays) => allPeriodDays.slice(-rangeDays).reduce((totals, day) => ({
+    activeSeconds: totals.activeSeconds + day.activeSeconds,
+    tasksTotal: totals.tasksTotal + day.tasksTotal,
+    tasksCorrect: totals.tasksCorrect + day.tasksCorrect,
+    trainingsCompleted: totals.trainingsCompleted + day.trainingsCompleted
+  }), { activeSeconds: 0, tasksTotal: 0, tasksCorrect: 0, trainingsCompleted: 0 });
+  const totals = totalsForDays(period.days);
+  const comparison = STATISTICS_PERIODS.map((item) => {
+    const range = totalsForDays(item.days);
+    return `<article class="statistics-period-card ${item.id === period.id ? "is-selected" : ""}">
+      <span>${item.label}</span><strong>${formatStatisticsDuration(range.activeSeconds)}</strong>
+    </article>`;
+  }).join("");
+  const useWeeklyChart = period.days > 30;
+  const chartDays = useWeeklyChart
+    ? days.reduce((weeks, day, index) => {
+      const weekIndex = Math.floor(index / 7);
+      if (!weeks[weekIndex]) weeks[weekIndex] = { date: day.date, endDate: day.date, activeSeconds: 0 };
+      weeks[weekIndex].endDate = day.date;
+      weeks[weekIndex].activeSeconds += day.activeSeconds;
+      return weeks;
+    }, [])
+    : days;
+  const maxMinutes = Math.max(1, ...chartDays.map((day) => Math.ceil(day.activeSeconds / 60)));
+  const chart = chartDays.map((day) => {
+    const minutes = Math.floor(day.activeSeconds / 60);
     const height = Math.max(3, Math.round((minutes / maxMinutes) * 100));
     const dateLabel = day.date.slice(5);
-    return `<div class="activity-bar-column" title="${escapeHtml(day.date)}: ${minutes} Min.">
-      <span class="activity-bar-value">${minutes ? minutes : ""}</span>
+    const title = day.endDate
+      ? `${day.date}–${day.endDate}: ${minutes} Min.`
+      : `${day.date}: ${minutes} Min.`;
+    return `<div class="activity-bar-column" title="${escapeHtml(title)}">
+      <span class="activity-bar-value">${minutes || ""}</span>
       <span class="activity-bar" style="height:${height}%"></span>
       <span class="activity-bar-label">${escapeHtml(dateLabel)}</span>
     </div>`;
   }).join("");
-  const timeline = days.slice().reverse().map((day) => {
+  const timeline = days.filter((day) => day.activeSeconds || day.tasksTotal || day.trainingsCompleted).reverse().map((day) => {
     const accuracy = day.tasksTotal ? Math.round((day.tasksCorrect / day.tasksTotal) * 100) : 0;
     const topics = Object.keys(day.topics || {});
     const modeNames = { standard: "Standard-Mix", satzbau: "Satzbau-Trainer", schnell: "Schnell-Check", detektiv: "Fehler-Detektiv" };
@@ -2641,7 +2695,7 @@ function renderStatistics(container) {
     return `<article class="statistics-day">
       <div class="statistics-day-head">
         <strong>${escapeHtml(new Date(`${day.date}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }))}</strong>
-        <span>${Math.floor((day.activeSeconds || 0) / 60)} Min. · ${day.tasksTotal || 0} Aufgaben · ${accuracy}%</span>
+        <span>${Math.floor(day.activeSeconds / 60)} Min. · ${day.tasksTotal} Aufgaben · ${accuracy}% · ${day.trainingsCompleted} Trainings</span>
       </div>
       <div class="statistics-tags">${chips.length ? chips.join("") : '<span class="text-muted">Keine Lernaktivität</span>'}</div>
     </article>`;
@@ -2649,23 +2703,29 @@ function renderStatistics(container) {
 
   container.innerHTML = `
     <div class="section-head-card">
-      <div><h1 class="page-heading">📊 Statistik</h1><p class="page-sub">Deine aktive Lernzeit und Aufgaben der letzten Tage.</p></div>
+      <div><h1 class="page-heading">📊 Statistik</h1><p class="page-sub">Deine Lernzeit, Aufgaben und Trainings im gewählten Zeitraum.</p></div>
+    </div>
+    <div class="statistics-period-switch" role="group" aria-label="Statistikzeitraum">
+      ${STATISTICS_PERIODS.map((item) => `<button type="button" class="statistics-period-btn ${item.id === period.id ? "is-selected" : ""}" aria-pressed="${item.id === period.id}" onclick="setStatisticsPeriod('${item.id}')">${item.label}</button>`).join("")}
     </div>
     <div class="statistics-metrics">
-      <article class="statistics-metric"><span>Heute aktiv</span><strong>${Math.floor((todayStats.activeSeconds || 0) / 60)} Min.</strong></article>
-      <article class="statistics-metric"><span>Letzte 7 Tage</span><strong>${Math.floor(weekActive / 60)} Min.</strong></article>
-      <article class="statistics-metric"><span>Aufgaben insgesamt</span><strong>${totalTasks}</strong></article>
-      <article class="statistics-metric"><span>Durchschnittliche Genauigkeit</span><strong>${totalTasks ? Math.round((totalCorrect / totalTasks) * 100) : 0}%</strong></article>
+      <article class="statistics-metric"><span>Aktiv · ${period.label}</span><strong>${formatStatisticsDuration(totals.activeSeconds)}</strong></article>
+      <article class="statistics-metric"><span>Aufgaben gelöst</span><strong>${totals.tasksTotal}</strong></article>
+      <article class="statistics-metric"><span>Durchschnittliche Genauigkeit</span><strong>${totals.tasksTotal ? Math.round((totals.tasksCorrect / totals.tasksTotal) * 100) : 0}%</strong></article>
+      <article class="statistics-metric"><span>Trainings abgeschlossen</span><strong>${totals.trainingsCompleted}</strong></article>
     </div>
+    <section class="statistics-period-summary" aria-label="Aktive Lernzeit im Vergleich">
+      <h2>Aktive Lernzeit im Vergleich</h2>
+      <div class="statistics-period-grid">${comparison}</div>
+    </section>
     <section class="widget-card statistics-chart-card">
-      <h2>Aktivität · letzte 14 Tage</h2>
-      <div class="activity-chart" role="img" aria-label="Balkendiagramm der täglichen Lernminuten">${chart}</div>
+      <h2>Aktivität · ${period.label}${useWeeklyChart ? " (Wochen)" : " (Tage)"}</h2>
+      <div class="activity-chart ${useWeeklyChart ? "is-weekly" : ""}" style="--activity-columns:${chartDays.length}" role="img" aria-label="Balkendiagramm der Lernminuten im Zeitraum ${period.label}">${chart}</div>
     </section>
     <section class="widget-card statistics-timeline">
       <h2>Lernverlauf</h2>
-      ${timeline}
+      ${timeline || '<p class="text-muted">In diesem Zeitraum gibt es noch keine Lernaktivität.</p>'}
     </section>
-    <p class="page-sub statistics-total">Gesamte aktive Lernzeit: ${Math.floor(totalActive / 60)} Min.</p>
   `;
 }
 
@@ -3115,6 +3175,7 @@ function validateProgressBackup(value) {
         !Number.isFinite(daily.tasksTotal) || daily.tasksTotal < 0 ||
         !Number.isFinite(daily.tasksCorrect) || daily.tasksCorrect < 0 ||
         daily.tasksCorrect > daily.tasksTotal ||
+        (daily.trainingsCompleted !== undefined && (!Number.isInteger(daily.trainingsCompleted) || daily.trainingsCompleted < 0)) ||
         !isRecord(daily.topics) || !isRecord(daily.modes) ||
         [...Object.values(daily.topics), ...Object.values(daily.modes)].some((count) => !Number.isFinite(count) || count < 0)) {
       return "Das Statistik-Journal in der Sicherungsdatei ist fehlerhaft.";

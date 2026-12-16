@@ -145,8 +145,10 @@ textarea {
    ========================================================= */
 .app-layout {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr) 340px;
+  grid-template-columns: 224px minmax(0, 1fr) 300px;
   min-height: 100vh;
+  min-width: 0;
+  width: 100%;
   max-width: 1480px;
   margin: 0 auto;
 }
@@ -156,28 +158,29 @@ textarea {
   position: sticky;
   top: 0;
   height: 100vh;
-  padding: 20px 16px;
+  padding: 14px 12px;
   border-right: 2px solid var(--border-color);
   background: var(--bg-page);
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
   z-index: 20;
   overflow-y: auto;
+  min-width: 0;
 }
 
 .brand-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 6px;
+  gap: 9px;
+  padding: 2px 4px;
   cursor: pointer;
   user-select: none;
 }
 
 .brand-logo {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   border-radius: 14px;
   background: linear-gradient(145deg, #58cc02, #43a000);
   box-shadow: 0 4px 0 var(--duo-green-dark);
@@ -223,7 +226,7 @@ textarea {
 }
 
 .brand-title {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--duo-green);
   line-height: 1.12;
@@ -239,15 +242,15 @@ textarea {
 .side-nav {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .side-nav-item {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 9px;
   width: 100%;
-  padding: 10px 13px;
+  padding: 6px 9px;
   border-radius: var(--radius-md);
   border: 2px solid transparent;
   background: transparent;
@@ -295,16 +298,16 @@ textarea {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 8px;
+  gap: 5px;
+  padding-top: 4px;
 }
 
 .sidebar-theme-btn {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   width: 100%;
-  padding: 10px 13px;
+  padding: 6px 9px;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-color);
   background: var(--bg-card);
@@ -335,9 +338,9 @@ textarea {
 .sidebar-profile-card {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   width: 100%;
-  padding: 10px 13px;
+  padding: 7px 9px;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-color);
   background: var(--bg-subtle);
@@ -380,7 +383,7 @@ textarea {
 
 /* Mittlerer Hauptbereich */
 .main-stage {
-  padding: 22px 28px 72px;
+  padding: 18px 20px 72px;
   min-width: 0;
 }
 
@@ -395,24 +398,28 @@ textarea {
   top: 0;
   height: 100vh;
   overflow-y: auto;
-  padding: 22px 20px 32px 10px;
+  padding: 18px 12px 28px 8px;
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
 }
 
 .top-stats-bar {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 5px;
 }
 
 .stat-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 10px;
+  min-width: 0;
+  padding: 6px 7px;
   border-radius: var(--radius-md);
   border: 2px solid var(--border-color);
   background: var(--bg-card);
@@ -426,6 +433,15 @@ textarea {
 .chip-sound-toggle {
   cursor: pointer;
   transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.chip-profile {
+  max-width: 100%;
+}
+
+.chip-profile .profile-code-display {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chip-profile:hover,
@@ -2689,7 +2705,7 @@ body.dark-mode .exercise-feedback.is-wrong {
 
 @media (max-width: 1099px) {
   .app-layout {
-    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-columns: 210px minmax(0, 1fr);
   }
 
   .right-sidebar {
@@ -2698,6 +2714,10 @@ body.dark-mode .exercise-feedback.is-wrong {
     grid-column: 2;
     padding: 20px 24px 40px;
     border-top: 2px solid var(--border-color);
+  }
+
+  .top-stats-bar {
+    justify-content: flex-start;
   }
 }
 
@@ -2714,8 +2734,11 @@ body.dark-mode .exercise-feedback.is-wrong {
 
   .mobile-top-bar {
     display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     padding: 10px 14px;
     border-bottom: 2px solid var(--border-color);
     background: var(--bg-page);
@@ -2726,6 +2749,8 @@ body.dark-mode .exercise-feedback.is-wrong {
 
   .mobile-brand {
     display: flex;
+    min-width: 0;
+    flex: 1 1 100%;
     align-items: center;
     gap: 8px;
     font-family: 'Fredoka', sans-serif;
@@ -2745,6 +2770,9 @@ body.dark-mode .exercise-feedback.is-wrong {
 
   .mobile-pills {
     display: flex;
+    min-width: 0;
+    width: 100%;
+    flex-wrap: wrap;
     align-items: center;
     gap: 5px;
   }
@@ -3313,6 +3341,74 @@ body {
   height: 12px;
 }
 
+.statistics-period-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+
+.statistics-period-btn {
+  min-height: 38px;
+  padding: 7px 12px;
+  border: 2px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.statistics-period-btn:hover,
+.statistics-period-btn.is-selected {
+  border-color: var(--duo-blue);
+  background: var(--duo-blue-soft);
+  color: var(--duo-blue-dark);
+}
+
+.statistics-period-summary {
+  margin: 18px 0;
+}
+
+.statistics-period-summary h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+
+.statistics-period-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.statistics-period-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.statistics-period-card.is-selected {
+  border-color: var(--duo-blue);
+  background: var(--duo-blue-soft);
+}
+
+.statistics-period-card span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.statistics-period-card strong {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .statistics-metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3351,11 +3447,16 @@ body {
 
 .activity-chart {
   display: grid;
-  grid-template-columns: repeat(14, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--activity-columns, 7), minmax(0, 1fr));
   align-items: end;
   gap: 7px;
   height: 190px;
   padding: 14px 4px 0;
+  min-width: 0;
+}
+
+.activity-chart.is-weekly {
+  gap: 4px;
 }
 
 .activity-bar-column {
@@ -3591,6 +3692,10 @@ body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .statistics-period-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .trophy-gallery {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -3603,6 +3708,10 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .statistics-period-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .trophy-gallery {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3610,6 +3719,10 @@ body {
   .activity-chart {
     gap: 3px;
     height: 150px;
+  }
+
+  .activity-chart.is-weekly {
+    gap: 2px;
   }
 
   .activity-bar-label {
@@ -3627,6 +3740,30 @@ body {
   .mobile-bottom-nav .mobile-nav-item {
     min-width: 0;
     min-height: 54px;
+  }
+}
+
+@media (min-width: 768px) and (max-height: 800px) {
+  .left-sidebar {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    gap: 6px;
+  }
+
+  .side-nav-item {
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .sidebar-footer {
+    gap: 3px;
+    padding-top: 2px;
+  }
+
+  .sidebar-theme-btn,
+  .sidebar-profile-card {
+    padding-top: 4px;
+    padding-bottom: 4px;
   }
 }
 
