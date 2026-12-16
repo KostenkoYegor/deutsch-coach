@@ -8,13 +8,43 @@ const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
 const LAST_TRAINING_MODE_KEY = "daniel_deutschcoach_training_mode_v1";
 const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
 const VOCAB_THEME_CATEGORIES = [
-  "Schule & Lernen",
-  "Sport & Fußball",
-  "Alltag & Familie",
-  "Reisen & Natur",
-  "Eigenschaften & Gefühle",
-  "Medien & Technik"
+  "Schule & Bildung",
+  "Sprache, Literatur & Kommunikation",
+  "Denken, Planen & Entscheiden",
+  "Gefühle & Charakter",
+  "Gesellschaft, Politik & Recht",
+  "Wirtschaft, Arbeit & Beruf",
+  "Natur, Umwelt & Klima",
+  "Technik, Medien & Digitales",
+  "Körper, Gesundheit & Sport",
+  "Alltag, Familie & Wohnen",
+  "Reisen, Verkehr & Geografie",
+  "Kultur, Kunst & Geschichte",
+  "Zeit, Menge & Veränderung",
+  "Konnektoren, Präpositionen & Satzbau"
 ];
+const VOCAB_THEME_CATEGORY_ALIASES = {
+  schule: "Schule & Bildung",
+  sprache: "Sprache, Literatur & Kommunikation",
+  denken: "Denken, Planen & Entscheiden",
+  gefuehle: "Gefühle & Charakter",
+  gesellschaft: "Gesellschaft, Politik & Recht",
+  wirtschaft: "Wirtschaft, Arbeit & Beruf",
+  natur: "Natur, Umwelt & Klima",
+  technik: "Technik, Medien & Digitales",
+  gesundheit: "Körper, Gesundheit & Sport",
+  alltag: "Alltag, Familie & Wohnen",
+  reisen: "Reisen, Verkehr & Geografie",
+  kultur: "Kultur, Kunst & Geschichte",
+  zeit: "Zeit, Menge & Veränderung",
+  konnektoren: "Konnektoren, Präpositionen & Satzbau",
+  "Schule & Lernen": "Schule & Bildung",
+  "Sport & Fußball": "Körper, Gesundheit & Sport",
+  "Alltag & Familie": "Alltag, Familie & Wohnen",
+  "Reisen & Natur": "Reisen, Verkehr & Geografie",
+  "Eigenschaften & Gefühle": "Gefühle & Charakter",
+  "Medien & Technik": "Technik, Medien & Digitales"
+};
 const FOOTBALL_LEAGUES = [
   { name: "Kreisliga", xp: 0, topics: 0 },
   { name: "Bezirksliga", xp: 100, topics: 2 },
@@ -1110,10 +1140,12 @@ function getAllVocabItems() {
     typeof WORTSCHATZ_PART2 !== "undefined" ? WORTSCHATZ_PART2 : window.WORTSCHATZ_PART2,
     typeof WORTSCHATZ_PART3 !== "undefined" ? WORTSCHATZ_PART3 : window.WORTSCHATZ_PART3,
     typeof WORTSCHATZ_PART4 !== "undefined" ? WORTSCHATZ_PART4 : window.WORTSCHATZ_PART4,
+    typeof WORTSCHATZ_PART5 !== "undefined" ? WORTSCHATZ_PART5 : window.WORTSCHATZ_PART5,
     typeof VOCAB_PART1 !== "undefined" ? VOCAB_PART1 : window.VOCAB_PART1,
     typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : window.VOCAB_PART2,
     typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : window.VOCAB_PART3,
-    typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4
+    typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4,
+    typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5
   ];
   const seen = new Set();
   const list = [];
@@ -1133,6 +1165,10 @@ function getAllVocabItems() {
       const forms = String(item.forms || item.grammar || item.inflection || item.plural || "").trim();
       const theme = String(item.theme || item.topic || item.sachfeld || item.bereich || "").trim();
       const example = String(item.example || item.sentence || "").trim();
+      const rawThemeCategory = String(item.themeCategory || item.cat || item.theme || "").trim();
+      const resolvedThemeCategory =
+        VOCAB_THEME_CATEGORY_ALIASES[rawThemeCategory] ||
+        (VOCAB_THEME_CATEGORIES.includes(rawThemeCategory) ? rawThemeCategory : "Alltag, Familie & Wohnen");
 
       list.push({
         ...item,
@@ -1141,7 +1177,7 @@ function getAllVocabItems() {
         forms,
         theme,
         example,
-        themeCategory: VOCAB_THEME_CATEGORIES.includes(item.themeCategory) ? item.themeCategory : "Alltag & Familie",
+        themeCategory: resolvedThemeCategory,
         grade: normalizeVocabGrade(item.grade),
         posCode: posMeta.code,
         posLabel: posMeta.label,
@@ -1159,7 +1195,6 @@ function getFilteredVocabItems(allItems) {
     const gradeMatch = activeVocabGrade === "all" || item.grade === activeVocabGrade;
     const catMatch =
       activeVocabCategory === "all" ||
-      (activeVocabCategory === "OTHER" && !["N", "V", "ADJ"].includes(item.posCode)) ||
       item.posCode === activeVocabCategory ||
       item.posLabel === activeVocabCategory;
     const themeMatch = activeVocabTheme === "all" || item.theme === activeVocabTheme;
@@ -1233,12 +1268,15 @@ function renderWortschatz(container) {
   const all = getAllVocabItems();
   const filtered = getFilteredVocabItems(all);
 
-  const posFilterItems = [
-    POS_METADATA.N,
-    POS_METADATA.V,
-    POS_METADATA.ADJ,
-    { code: "OTHER", label: "Andere", badgeClass: "pos-OTHER" }
-  ];
+  const posCounts = Object.fromEntries(POS_ORDER.map((code) => [
+    code,
+    all.filter((item) => item.posCode === code).length
+  ]));
+  const themeCounts = Object.fromEntries(VOCAB_THEME_CATEGORIES.map((category) => [
+    category,
+    all.filter((item) => item.themeCategory === category).length
+  ]));
+  const posFilterItems = POS_ORDER.map((code) => POS_METADATA[code]);
   const themes = [...new Set(all.map((i) => i.theme).filter(Boolean))];
 
   container.innerHTML = `
@@ -1264,7 +1302,7 @@ function renderWortschatz(container) {
           </button>
           ${posFilterItems.map((meta) => `
             <button type="button" class="cat-chip ${activeVocabCategory === meta.code ? "active" : ""}" onclick="activeVocabCategory='${meta.code}'; renderCurrentTab();">
-              ${escapeHtml(meta.label)}
+              ${escapeHtml(meta.label)} (${posCounts[meta.code]})
             </button>
           `).join("")}
         </div>
@@ -1289,7 +1327,7 @@ function renderWortschatz(container) {
         <div class="vocab-theme-pills">
           <button type="button" class="theme-chip ${activeVocabMeaning === "all" ? "active" : ""}" onclick="activeVocabMeaning='all'; renderCurrentTab();">Alle Themen</button>
           ${VOCAB_THEME_CATEGORIES.map((category) => `
-            <button type="button" class="theme-chip ${activeVocabMeaning === category ? "active" : ""}" onclick="activeVocabMeaning='${escapeHtml(category)}'; renderCurrentTab();">${escapeHtml(category)}</button>
+            <button type="button" class="theme-chip ${activeVocabMeaning === category ? "active" : ""}" onclick="activeVocabMeaning='${escapeHtml(category)}'; renderCurrentTab();">${escapeHtml(category)} (${themeCounts[category]})</button>
           `).join("")}
         </div>
       </div>

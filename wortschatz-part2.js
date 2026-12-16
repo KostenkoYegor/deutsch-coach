@@ -87,7 +87,7 @@ const VOCAB_PART2 = __DC_REG__.register(2, 6, [
   [11, "ADJ", "zeitgenössisch", "aus derselben Zeit stammend oder gegenwärtig", "Wir verglichen historische Gemälde mit zeitgenössischer Kunst."],
   [12, "ADJ", "ehemalig", "früher einmal bestehend, heute aber nicht mehr", "Das Gebäude war eine ehemalige Fabrik und ist heute ein Kulturzentrum."],
   [12, "ADJ", "ursprünglich", "am Anfang vorhanden oder unverfälscht", "Die Burg wurde im ursprünglichen Stil wieder aufgebaut."],
-  [13, "ADJ", "bedeutend", "sehr wichtig und einflussreich", "Nürnberg war im Mittelalter eine bedeutende Handelsstadt."],
+  [3, "ADJ", "bedeutend", "sehr wichtig und einflussreich", "Nürnberg war im Mittelalter eine bedeutende Handelsstadt."],
   [11, "ADJ", "kulturell", "die Kultur und Bildung einer Gesellschaft betreffend", "Das Theater bietet ein vielfältiges kulturelles Programm."],
   [11, "ADJ", "traditionell", "überlieferten Bräuchen entsprechend", "Beim Umzug trugen viele Teilnehmer traditionelle Trachten."],
   [12, "ADV", "damals", "zu jener vergangenen Zeit", "Damals gab es weder elektrisches Licht noch fließendes Wasser."],
@@ -153,7 +153,7 @@ const VOCAB_PART2 = __DC_REG__.register(2, 6, [
   [3, "V", "täuschen", "jemanden absichtlich in die Irre führen", "Manche Werbeversprechen täuschen über den wahren Preis hinweg."],
   [9, "V", "entsorgen", "Abfall fachgerecht beseitigen oder recyceln", "Alte Batterien müssen getrennt im Sondermüll entsorgt werden."],
   [9, "ADJ", "kostspielig", "sehr teuer und mit hohen Ausgaben verbunden", "Die Reparatur des alten Motors erwies sich als äußerst kostspielig."],
-  [9, "ADV", "günstig", "zu einem vorteilhaften, niedrigen Preis", "Außerhalb der Ferienzeit sind Reisen oft günstiger."],
+  [9, "ADJ", "günstig", "zu einem vorteilhaften, niedrigen Preis", "Außerhalb der Ferienzeit sind Reisen oft günstiger."],
   [2, "V", "in Kauf nehmen", "einen Nachteil bewusst akzeptieren", "Für die ruhige Lage nimmt die Familie einen längeren Schulweg in Kauf."],
   [11, "N", "die Perspektive", "die räumliche Darstellung auf einer flachen Fläche", "Mit der Zentralperspektive wirken Straßen auf Bildern dreidimensional."],
   [11, "N", "der Vordergrund", "der Bereich eines Bildes, der dem Betrachter am nächsten ist", "Im Vordergrund des Gemäldes steht ein alter Baum."],
@@ -183,7 +183,7 @@ const VOCAB_PART2 = __DC_REG__.register(2, 6, [
   [11, "ADJ", "gegenständlich", "erkennbare Dinge oder Personen abbildend", "Auf gegenständlichen Bildern erkennt man Landschaften oder Menschen."],
   [11, "ADJ", "symmetrisch", "spiegelbildlich gleichmäßig aufgebaut", "Die Fassade des Schlosses ist streng symmetrisch angelegt."],
   [11, "ADJ", "räumlich", "die Tiefe und den Raum betreffend", "Durch Schatten entsteht auf dem Papier ein räumlicher Eindruck."],
-  [13, "ADJ", "eindrucksvoll", "starken Eindruck hinterlassend", "Das Konzert im großen Saal war ein eindrucksvolles Erlebnis."],
+  [3, "ADJ", "eindrucksvoll", "starken Eindruck hinterlassend", "Das Konzert im großen Saal war ein eindrucksvolles Erlebnis."],
   [11, "V", "zur Geltung kommen", "besonders gut sichtbar und wirksam werden", "Vor der weißen Wand kommt das bunte Gemälde gut zur Geltung."],
   [0, "N", "die Hypothese", "eine begründete Vermutung, die erst geprüft werden muss", "Vor dem Versuch formulieren wir eine klare Hypothese."],
   [0, "N", "die Messung", "das genaue Bestimmen einer Größe mit einem Gerät", "Für verlässliche Werte wiederholten wir die Messung dreimal."],
@@ -221,46 +221,29 @@ const VOCAB_PART2 = __DC_REG__.register(2, 6, [
   [1, "V", "widerlegen", "durch Beweise zeigen, dass eine Aussage falsch ist", "Mit diesen Zahlen konnte er das Gerücht eindeutig widerlegen."],
   [4, "V", "benachteiligen", "jemanden ungerecht behandeln", "Niemand darf wegen seiner Herkunft benachteiligt werden."],
   [4, "V", "schlichten", "einen Streit zwischen anderen vermittelnd beenden", "Die Streitschlichter halfen beiden Schülern bei einer Lösung."],
-  [13, "ADJ", "umstritten", "so, dass es darüber sehr verschiedene Meinungen gibt", "Das geplante Handyverbot ist an vielen Schulen stark umstritten."],
-  [13, "ADJ", "angemessen", "passend und im richtigen Maß", "Die Strafe muss dem Vergehen angemessen sein."],
-  [13, "ADJ", "widersprüchlich", "nicht zusammenpassend und sich selbst widersprechend", "Die Aussagen der beiden Zeugen waren völlig widersprüchlich."],
+  [3, "ADJ", "umstritten", "so, dass es darüber sehr verschiedene Meinungen gibt", "Das geplante Handyverbot ist an vielen Schulen stark umstritten."],
+  [3, "ADJ", "angemessen", "passend und im richtigen Maß", "Die Strafe muss dem Vergehen angemessen sein."],
+  [3, "ADJ", "widersprüchlich", "nicht zusammenpassend und sich selbst widersprechend", "Die Aussagen der beiden Zeugen waren völlig widersprüchlich."],
   [1, "V", "Stellung nehmen", "seine eigene Meinung zu einem Thema darlegen", "Im letzten Absatz sollst du zur Fragestellung Stellung nehmen."],
-  [14, "KONJ", "infolgedessen", "als direkte Folge des zuvor Genannten", "Die Straße war vereist; infolgedessen fuhren alle Autos sehr langsam."],
-  [14, "ADV", "einerseits", "auf der einen Seite (oft gefolgt von andererseits)", "Einerseits spart das Tablet Papier, andererseits lenkt es manchmal ab."],
-  [14, "ADV", "darüber hinaus", "noch weiter gehend, zusätzlich", "Darüber hinaus sollte man auch die langfristigen Kosten beachten."],
-  [14, "ADV", "teilweise", "nur zu einem Teil, nicht vollständig", "Die Aufgaben waren teilweise sehr anspruchsvoll."],
-  [14, "V", "im Hinblick auf", "mit Blick auf, bezogen auf einen bestimmten Punkt", "Im Hinblick auf die Klassenarbeit wiederholen wir alle Zeitformen."],
-  [14, "V", "auf den Punkt bringen", "das Wesentliche kurz und treffend sagen", "Mit diesem einen Satz hat sie das Problem genau auf den Punkt gebracht."],
-  [14, "V", "eine Rolle spielen", "wichtig sein und Einfluss haben", "Bei der Bewertung spielt auch der sprachliche Ausdruck eine Rolle."],
-  [14, "V", "in Frage kommen", "möglich oder geeignet sein", "Für das Referat kommen drei verschiedene Themen in Frage."],
-  [14, "V", "zur Verfügung stehen", "nutzbar und vorhanden sein", "In der Schulbibliothek stehen über tausend Bücher zur Verfügung."],
-  [14, "V", "Wert legen auf", "etwas für besonders wichtig halten", "Unser Deutschlehrer legt großen Wert auf klare Absätze."],
-  [14, "V", "in Betracht ziehen", "etwas als Möglichkeit ernsthaft überlegen", "Wir sollten auch eine gemeinsame Gruppenarbeit in Betracht ziehen."],
-  [14, "V", "außer Acht lassen", "etwas Wichtiges übersehen oder nicht berücksichtigen", "Diesen wichtigen Hinweis darf man bei der Deutung nicht außer Acht lassen."],
-  [14, "V", "zu dem Schluss kommen", "nach Überlegung ein Ergebnis feststellen", "Nach dem Vergleich kommen wir zu dem Schluss, dass Option B sinnvoller ist."],
-  [14, "PRÄP", "im Gegensatz zu", "anders als, im Unterschied zu", "Im Gegensatz zum Roman wird ein Drama für die Bühne geschrieben."],
-  [14, "V", "sich im Klaren sein über", "etwas genau wissen und bewusst erkennen", "Man muss sich darüber im Klaren sein, dass Übung Zeit braucht."],
-  [14, "V", "ins Auge fallen", "sofort auffallen und Aufmerksamkeit erregen", "Auf dem Plakat fällt sofort die große Überschrift ins Auge."],
-  [14, "V", "Hand in Hand gehen", "eng zusammenhängen und gemeinsam wirken", "Leseverständnis und ein großer Wortschatz gehen Hand in Hand."],
-  [14, "V", "den Faden verlieren", "beim Sprechen plötzlich nicht mehr wissen, was man sagen wollte", "Trotz kleiner Aufregung verlor er beim Vortrag nie den Faden."],
-  [14, "V", "ins Schwarze treffen", "genau das Richtige sagen oder erraten", "Mit deiner Vermutung hast du völlig ins Schwarze getroffen."]
+  [13, "ADV", "infolgedessen", "als direkte Folge des zuvor Genannten", "Die Straße war vereist; infolgedessen fuhren alle Autos sehr langsam."],
+  [13, "ADV", "einerseits", "auf der einen Seite (oft gefolgt von andererseits)", "Einerseits spart das Tablet Papier, andererseits lenkt es manchmal ab."],
+  [13, "ADV", "darüber hinaus", "noch weiter gehend, zusätzlich", "Darüber hinaus sollte man auch die langfristigen Kosten beachten."],
+  [13, "ADV", "teilweise", "nur zu einem Teil, nicht vollständig", "Die Aufgaben waren teilweise sehr anspruchsvoll."],
+  [13, "V", "im Hinblick auf", "mit Blick auf, bezogen auf einen bestimmten Punkt", "Im Hinblick auf die Klassenarbeit wiederholen wir alle Zeitformen."],
+  [13, "V", "auf den Punkt bringen", "das Wesentliche kurz und treffend sagen", "Mit diesem einen Satz hat sie das Problem genau auf den Punkt gebracht."],
+  [13, "V", "eine Rolle spielen", "wichtig sein und Einfluss haben", "Bei der Bewertung spielt auch der sprachliche Ausdruck eine Rolle."],
+  [13, "V", "in Frage kommen", "möglich oder geeignet sein", "Für das Referat kommen drei verschiedene Themen in Frage."],
+  [13, "V", "zur Verfügung stehen", "nutzbar und vorhanden sein", "In der Schulbibliothek stehen über tausend Bücher zur Verfügung."],
+  [13, "V", "Wert legen auf", "etwas für besonders wichtig halten", "Unser Deutschlehrer legt großen Wert auf klare Absätze."],
+  [13, "V", "in Betracht ziehen", "etwas als Möglichkeit ernsthaft überlegen", "Wir sollten auch eine gemeinsame Gruppenarbeit in Betracht ziehen."],
+  [13, "V", "außer Acht lassen", "etwas Wichtiges übersehen oder nicht berücksichtigen", "Diesen wichtigen Hinweis darf man bei der Deutung nicht außer Acht lassen."],
+  [13, "V", "zu dem Schluss kommen", "nach Überlegung ein Ergebnis feststellen", "Nach dem Vergleich kommen wir zu dem Schluss, dass Option B sinnvoller ist."],
+  [13, "PRÄP", "im Gegensatz zu", "anders als, im Unterschied zu", "Im Gegensatz zum Roman wird ein Drama für die Bühne geschrieben."],
+  [13, "V", "sich im Klaren sein über", "etwas genau wissen und bewusst erkennen", "Man muss sich darüber im Klaren sein, dass Übung Zeit braucht."],
+  [13, "V", "ins Auge fallen", "sofort auffallen und Aufmerksamkeit erregen", "Auf dem Plakat fällt sofort die große Überschrift ins Auge."],
+  [13, "V", "Hand in Hand gehen", "eng zusammenhängen und gemeinsam wirken", "Leseverständnis und ein großer Wortschatz gehen Hand in Hand."],
+  [13, "V", "den Faden verlieren", "beim Sprechen plötzlich nicht mehr wissen, was man sagen wollte", "Trotz kleiner Aufregung verlor er beim Vortrag nie den Faden."],
+  [13, "V", "ins Schwarze treffen", "genau das Richtige sagen oder erraten", "Mit deiner Vermutung hast du völlig ins Schwarze getroffen."]
 ]);
 
 if (typeof window !== 'undefined') window.VOCAB_PART2 = VOCAB_PART2;
-
-
-/* Daniel DeutschCoach: meaning-based vocabulary categories */
-;(function () {
-  const categoryNames = ["Schule & Lernen","Sport & Fußball","Alltag & Familie","Reisen & Natur","Eigenschaften & Gefühle","Medien & Technik"];
-  const markerPairs = [["\\b(schul|lern|lehr|unterricht|klasse|heft|buch|tafel|prüfung|aufgabe|grammatik|satz|lesen|schreib|rechn|wörterbuch|sprache|note|hausaufgabe)\\w*","школ|учеб|учиться|урок|класс|тетрад|книг|доска|экзамен|задани|грамматик|предложени|читать|писать|считать|словар|язык|оценк"],["\\b(sport|fußball|fussball|ball|tor|mannschaft|spieler|trainer|spiel|laufen|rennen|schwimm|turn|wettkampf|sieg|verlieren|trainier)\\w*","спорт|футбол|мяч|ворот|команд|игрок|тренер|игр|бежать|бег|плав|гимнаст|соревнован|побед|проигр|трениров"],["\\b(famil|eltern|mutter|vater|bruder|schwester|oma|opa|haus|wohnung|zimmer|küche|essen|trinken|kochen|kaufen|arbeit|morgen|abend|tag|woche|geld|kleidung|möbel)\\w*","семь|родител|мам|пап|брат|сестр|бабуш|дедуш|дом|квартир|комнат|кухн|ед|пить|готов|покуп|работ|утро|вечер|день|недел|деньг|одежд|мебел"],["\\b(reis|urlaub|natur|wald|baum|blume|pflanz|tier|meer|berg|fluss|see|strand|zug|bahnhof|fahrkarte|flug|wandern|wetter|himmel|regen|sonne|wind|land|stadt|dorf)\\w*","путешеств|отпуск|природ|лес|дерев|цвет|растен|животн|море|гор|рек|озер|пляж|поезд|вокзал|билет|самол|лететь|гуля|погод|неб|дожд|солнц|ветер|стран|город|деревн"],["\\b(freundlich|fröhlich|froh|traurig|wütend|ängstlich|mutig|klug|fleißig|faul|ruhig|laut|nett|hilfsbereit|ehrlich|Gefühl|Angst|Freude|Liebe|Hoffnung|Charakter|Eigenschaft|glücklich|unglücklich)\\w*","добр|весел|радост|груст|зл|сердит|испуган|смел|умн|старател|ленив|спокой|громк|мил|отзывчив|честн|чувств|страх|радост|любов|надежд|характер|свойств|счастлив|несчастлив"],["\\b(medi|computer|handy|telefon|internet|bildschirm|app|fernseh|radio|nachricht|zeitung|film|kamera|digital|technik|tastatur|maus|drucker|datei|netz|online|website|programm)\\w*","медиа|компьютер|телефон|мобильн|интернет|экран|приложен|телевиз|радио|новост|газет|фильм|камер|цифров|техник|клавиатур|мышь|принтер|файл|сеть|онлайн|сайт|программ"]];
-  const entries = window.VOCAB_PART2 || window.RAW_VOCAB_DATA_PART2 || window.ALL_VOCAB || [];
-  entries.forEach((entry) => {
-    const searchable = String(entry.term || entry.word || "") + " " + String(entry.meaning || entry.definition || entry.translation || "");
-    const scores = markerPairs.map(([de, ru]) =>
-      (searchable.match(new RegExp(de, "gi")) || []).length +
-      (searchable.match(new RegExp(ru, "gi")) || []).length
-    );
-    const highest = Math.max(0, ...scores);
-    entry.themeCategory = highest ? categoryNames[scores.indexOf(highest)] : "Alltag & Familie";
-  });
-})();

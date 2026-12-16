@@ -2,21 +2,20 @@
 // Daniel DeutschCoach · Wortschatz Teil 1 (745 bereinigte Wörter · Klasse 6)
 // ============================================================================
 const VOCAB_CATEGORIES = [
-  {"id": "schule", "name": "Schule, Bildung & Wissenschaft", "icon": "🎓", "desc": "Unterricht, Forschung, Prüfungen & Fachbegriffe"},
+  {"id": "schule", "name": "Schule & Bildung", "icon": "🎓", "desc": "Unterricht, Forschung, Prüfungen & Fachbegriffe"},
   {"id": "sprache", "name": "Sprache, Literatur & Kommunikation", "icon": "📚", "desc": "Texte, Diskussion, Medien & Ausdruck"},
   {"id": "denken", "name": "Denken, Planen & Entscheiden", "icon": "🧠", "desc": "Logik, Analyse, Ziele & Problemlösung"},
-  {"id": "gefuehle", "name": "Gefühle, Charakter & Verhalten", "icon": "💬", "desc": "Eigenschaften, Emotionen & soziales Miteinander"},
+  {"id": "gefuehle", "name": "Gefühle & Charakter", "icon": "💬", "desc": "Eigenschaften, Emotionen & soziales Miteinander"},
   {"id": "gesellschaft", "name": "Gesellschaft, Politik & Recht", "icon": "⚖️", "desc": "Demokratie, Regeln, Verantwortung & Gemeinschaft"},
   {"id": "wirtschaft", "name": "Wirtschaft, Arbeit & Beruf", "icon": "💼", "desc": "Berufswelt, Finanzen, Projekte & Organisation"},
   {"id": "natur", "name": "Natur, Umwelt & Klima", "icon": "🌿", "desc": "Ökologie, Nachhaltigkeit, Wetter & Ressourcen"},
   {"id": "technik", "name": "Technik, Medien & Digitales", "icon": "💻", "desc": "Informatik, Geräte, Internet & Innovation"},
-  {"id": "gesundheit", "name": "Gesundheit, Körper & Sport", "icon": "🏃", "desc": "Ernährung, Bewegung, Medizin & Wohlbefinden"},
-  {"id": "alltag", "name": "Alltag, Wohnen & Haushalt", "icon": "🏠", "desc": "Tagesablauf, Einrichtung, Kleidung & Einkauf"},
+  {"id": "gesundheit", "name": "Körper, Gesundheit & Sport", "icon": "🏃", "desc": "Ernährung, Bewegung, Medizin & Wohlbefinden"},
+  {"id": "alltag", "name": "Alltag, Familie & Wohnen", "icon": "🏠", "desc": "Tagesablauf, Einrichtung, Kleidung & Einkauf"},
   {"id": "reisen", "name": "Reisen, Verkehr & Geografie", "icon": "🧭", "desc": "Orientierung, Mobilität, Länder & Landschaften"},
   {"id": "kultur", "name": "Kultur, Kunst & Geschichte", "icon": "🏛️", "desc": "Epochen, Musik, Theater & Traditionen"},
   {"id": "zeit", "name": "Zeit, Menge & Veränderung", "icon": "⏳", "desc": "Wichtige Verben & Adverbien für Abläufe"},
-  {"id": "eigenschaften", "name": "Eigenschaften & Bewertungen", "icon": "✨", "desc": "Präzise Adjektive für Aufsätze & Beschreibungen"},
-  {"id": "konnektoren", "name": "Konnektoren, Präpositionen & Struktur", "icon": "🔗", "desc": "Bindewörter, Verhältniswörter & Satzverknüpfung"}
+  {"id": "konnektoren", "name": "Konnektoren, Präpositionen & Satzbau", "icon": "🔗", "desc": "Bindewörter, Verhältniswörter & Satzverknüpfung"}
 ];
 
 const POS_MAP = {
@@ -37,33 +36,53 @@ var __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCA
     catIds: [
       "schule", "sprache", "denken", "gefuehle", "gesellschaft",
       "wirtschaft", "natur", "technik", "gesundheit", "alltag",
-      "reisen", "kultur", "zeit", "eigenschaften", "konnektoren"
+      "reisen", "kultur", "zeit", "konnektoren"
     ],
     posNorm: { N: "N", V: "V", A: "ADJ", ADJ: "ADJ", D: "ADV", ADV: "ADV", P: "PRÄP", PRÄP: "PRÄP", KONJ: "KONJ", PHR: "V" },
+    prepositionForms: {
+      "im Gegensatz zu": "+ Dativ",
+      anstatt: "+ Genitiv (auch von + Dativ)",
+      innerhalb: "+ Genitiv",
+      außerhalb: "+ Genitiv",
+      mithilfe: "+ Genitiv",
+      außer: "+ Dativ",
+      zwischen: "+ Dativ (Wo?) / Akkusativ (Wohin?)",
+      diesseits: "+ Genitiv",
+      jenseits: "+ Genitiv",
+      anlässlich: "+ Genitiv"
+    },
     register(partNum, klasse, rows) {
       const isP1 = partNum === 1;
+      const isP5 = partNum === 5;
       this.parts[partNum] = rows.map((r, i) => {
         const catIdx = Number(r[0]) || 0;
-        const cat = (typeof VOCAB_CATEGORIES !== "undefined" && VOCAB_CATEGORIES[catIdx]?.id) || this.catIds[catIdx] || "schule";
+        const category = VOCAB_CATEGORIES[catIdx] || VOCAB_CATEGORIES[0];
+        const cat = category.id || this.catIds[catIdx] || "schule";
         const pos = this.posNorm[String(r[1] || "N").trim()] || "N";
         const word = String(r[2] || "").trim();
-        return isP1
+        const isExtended = isP1 || isP5;
+        const exampleIndex = isP1 ? 6 : isP5 ? 5 : 4;
+        return isExtended
           ? {
-              id: "vp1_" + (i + 1), cat, catIdx, pos, klasse, grade: klasse, level: klasse,
-              word, term: word, forms: String(r[3] || ""),
+              id: "vp" + partNum + "_" + (i + 1), cat, catIdx, pos, klasse, grade: klasse, level: klasse,
+              themeCategory: category.name,
+              word, term: word,
+              forms: String(r[3] || ""),
               meaning: String(r[4] || ""), clue: String(r[4] || ""),
-              wrong: String(r[5] || ""), sentence: String(r[6] || ""), example: String(r[6] || "")
+              wrong: isP1 ? String(r[5] || "") : "",
+              sentence: String(r[exampleIndex] || ""), example: String(r[exampleIndex] || "")
             }
           : {
               id: "vp" + partNum + "_" + (i + 1), cat, catIdx, pos, klasse, grade: klasse, level: klasse,
-              word, term: word, forms: "",
+              themeCategory: category.name,
+              word, term: word, forms: pos === "PRÄP" ? this.prepositionForms[word] || "" : "",
               meaning: String(r[3] || ""), clue: String(r[3] || ""),
               wrong: "", sentence: "", example: String(r[4] || "")
             };
       });
       const seen = new Set();
       const all = [];
-      [1, 2, 3, 4].forEach((n) => {
+      [1, 2, 3, 4, 5].forEach((n) => {
         (this.parts[n] || []).forEach((item) => {
           const k = item.word.toLowerCase();
           if (!seen.has(k)) { seen.add(k); all.push(item); }
@@ -168,7 +187,7 @@ const RAW_VOCAB_DATA_PART1 = [
   [0, "ADV", "zusammenfassend", "unveränderlich", "als kurzes Fazit am Ende", "zusamenfassend", "Man kann ___ sagen, dass sich regelmäßiges Üben auszahlt."],
   [0, "ADV", "allerdings", "unveränderlich", "jedoch, einschränkend betrachtet", "alerdings", "Die Regel ist einfach, ___ gibt es zwei wichtige Ausnahmen."],
   [0, "ADV", "ebenso", "unveränderlich", "genauso, auf dieselbe Weise", "ebensoh", "Der Hauptteil muss ___ sorgfältig geplant werden wie der Schluss."],
-  [0, "ADV", "regelmäßig", "unveränderlich", "in festen Abständen immer wieder", "regelmäsig", "Es ist sinnvoll, ___ kurze Übungseinheiten einzulegen."],
+  [0, "ADJ", "regelmäßig", "unveränderlich", "in festen Abständen immer wieder", "regelmäsig", "Es ist sinnvoll, ___ kurze Übungseinheiten einzulegen."],
   [0, "ADV", "hingegen", "unveränderlich", "im Gegensatz dazu", "hingegenn", "Im Aktiv steht der Täter vorne, im Passiv ___ das Geschehen."],
   [0, "ADV", "zunächst", "unveränderlich", "als Erstes, am Anfang", "zunähst", "Markiere ___ alle konjugierten Verben im Satzgefüge."],
   [0, "PRÄP", "aufgrund", "+ Genitiv", "wegen einer bestimmten Ursache oder Tatsache", "aufgrunnd", "___ des starken Regens fand der Sportunterricht in der Halle statt."],
@@ -463,12 +482,12 @@ const RAW_VOCAB_DATA_PART1 = [
   [3, "ADV", "hoffentlich", "unveränderlich", "wie man sehr hofft", "hofentlich", "___ scheint am Samstag bei unserem Ausflug die Sonne."],
   [3, "ADV", "leider", "unveränderlich", "bedauerlicherweise", "laider", "___ hatte ich gestern keine Zeit mehr für die letzte Übung."],
   [3, "ADV", "glücklicherweise", "unveränderlich", "zum Glück", "glücklicherweiße", "___ fiel ihm die richtige Regel noch rechtzeitig ein."],
-  [3, "ADV", "ungeduldig", "unveränderlich", "ohne Geduld, voller Erwartung", "ungeduldich", "Die Schüler warteten ___ auf die Rückgabe der Klassenarbeit."],
-  [3, "ADV", "freiwillig", "unveränderlich", "aus eigenem Antrieb, ohne Zwang", "freiwillich", "Drei Schüler meldeten sich ___ für das erste Referat."],
-  [3, "ADV", "gemeinsam", "unveränderlich", "zusammen mit anderen", "gemeinsamm", "___ lösten wir auch die schwierigste Zusatzaufgabe."],
-  [3, "ADV", "gegenseitig", "unveränderlich", "einander, wechselseitig", "gegenseitich", "In der Partnerarbeit korrigieren wir uns ___."],
-  [3, "ADV", "aufrichtig", "unveränderlich", "ehrlich und von Herzen", "aufrichtich", "Er entschuldigte sich ___ für das Missverständnis."],
-  [3, "ADV", "heimlich", "unveränderlich", "im Verborgenen, ohne dass andere es merken", "heimlih", "Sie bereitete ___ eine Geburtstagsüberraschung vor."],
+  [3, "ADJ", "ungeduldig", "unveränderlich", "ohne Geduld, voller Erwartung", "ungeduldich", "Die Schüler warteten ___ auf die Rückgabe der Klassenarbeit."],
+  [3, "ADJ", "freiwillig", "unveränderlich", "aus eigenem Antrieb, ohne Zwang", "freiwillich", "Drei Schüler meldeten sich ___ für das erste Referat."],
+  [3, "ADJ", "gemeinsam", "unveränderlich", "zusammen mit anderen", "gemeinsamm", "___ lösten wir auch die schwierigste Zusatzaufgabe."],
+  [3, "ADJ", "gegenseitig", "unveränderlich", "einander, wechselseitig", "gegenseitich", "In der Partnerarbeit korrigieren wir uns ___."],
+  [3, "ADJ", "aufrichtig", "unveränderlich", "ehrlich und von Herzen", "aufrichtich", "Er entschuldigte sich ___ für das Missverständnis."],
+  [3, "ADJ", "heimlich", "unveränderlich", "im Verborgenen, ohne dass andere es merken", "heimlih", "Sie bereitete ___ eine Geburtstagsüberraschung vor."],
   [3, "PRÄP", "gegenüber", "+ Dativ", "im Verhältnis zu einer Person oder räumlich vis-à-vis", "gegenüberr", "Man sollte Mitschülern ___ immer fair bleiben."],
   [3, "PRÄP", "statt", "+ Genitiv / Infinitiv", "anstelle von etwas anderem", "stat", "___ zu streiten, suchten sie gemeinsam nach einer Lösung."],
   [3, "KONJ", "obgleich", "konzessive Konjunktion", "obwohl (gehobener Stil)", "obgleih", "___ sie aufgeregt war, hielt sie einen großartigen Vortrag."],
@@ -556,13 +575,13 @@ const RAW_VOCAB_DATA_PART1 = [
   [4, "ADJ", "offiziell", "offizieller, am offiziellsten", "amtlich bestätigt und formell gültig", "ofiziell", "Die ___ Einladung zum Wettbewerb hängt am Schwarzen Brett."],
   [4, "ADJ", "staatlich", "nicht steigerbar", "vom Staat eingerichtet oder getragen", "statlich", "Das Gymnasium ist eine ___ Schule."],
   [4, "ADJ", "ehrenamtlich", "nicht steigerbar", "freiwillig und unbezahlt für das Gemeinwohl tätig", "erenamtlich", "Viele Trainer im Sportverein arbeiten ___."],
-  [4, "ADV", "einstimmig", "unveränderlich", "ohne eine einzige Gegenstimme", "einstimig", "Der Vorschlag wurde von der gesamten Klasse ___ angenommen."],
-  [4, "ADV", "mehrheitlich", "unveränderlich", "durch die Mehrheit der Stimmen", "merheitlich", "Wir haben uns ___ für das Theaterstück entschieden."],
-  [4, "ADV", "grundsätzlich", "unveränderlich", "im Prinzip, als feste Regel", "gruntsätzlich", "Im Unterricht gelten ___ dieselben Gesprächsregeln."],
+  [4, "ADJ", "einstimmig", "unveränderlich", "ohne eine einzige Gegenstimme", "einstimig", "Der Vorschlag wurde von der gesamten Klasse ___ angenommen."],
+  [4, "ADJ", "mehrheitlich", "unveränderlich", "durch die Mehrheit der Stimmen", "merheitlich", "Wir haben uns ___ für das Theaterstück entschieden."],
+  [4, "ADJ", "grundsätzlich", "unveränderlich", "im Prinzip, als feste Regel", "gruntsätzlich", "Im Unterricht gelten ___ dieselben Gesprächsregeln."],
   [4, "ADV", "keinesfalls", "unveränderlich", "unter keinen Umständen", "keinesfals", "Man darf fremde Texte ___ ohne Quellenangabe übernehmen."],
-  [4, "ADV", "selbstständig", "unveränderlich", "ohne fremde Hilfe, eigenverantwortlich", "selbstständich", "Im Gymnasium lernt man, Aufgaben zunehmend ___ zu lösen."],
+  [4, "ADJ", "selbstständig", "unveränderlich", "ohne fremde Hilfe, eigenverantwortlich", "selbstständich", "Im Gymnasium lernt man, Aufgaben zunehmend ___ zu lösen."],
   [4, "ADV", "ebenfalls", "unveränderlich", "auch, gleichermaßen", "ebenfals", "Die Parallelklasse nimmt ___ am Projekttag teil."],
-  [4, "ADV", "rechtzeitig", "unveränderlich", "pünktlich vor Ablauf einer Frist", "rechdzeitig", "Gib deinen Entwurf bitte ___ vor Freitag ab."],
+  [4, "ADJ", "rechtzeitig", "unveränderlich", "pünktlich vor Ablauf einer Frist", "rechdzeitig", "Gib deinen Entwurf bitte ___ vor Freitag ab."],
   [4, "ADV", "zusammen", "unveränderlich", "miteinander, gemeinsam", "zusamen", "Wir halten als Klassengemeinschaft immer fest ___."],
   [4, "PRÄP", "entgegen", "+ Dativ", "im Widerspruch zu einer Erwartung oder Vorschrift", "entgejen", "___ allen Befürchtungen verlief die Veranstaltung reibungslos."],
   [4, "PRÄP", "zugunsten", "+ Genitiv", "zum Vorteil von jemandem", "zugunnsten", "Der Erlös des Kuchenverkaufs geht ___ des Tierheims."],
@@ -642,13 +661,13 @@ const RAW_VOCAB_DATA_PART1 = [
   [5, "ADJ", "produktiv", "produktiver, am produktivsten", "ergiebig und viel schaffend", "produktiw", "Am Vormittag arbeiten die meisten Menschen besonders ___."],
   [5, "ADJ", "qualifiziert", "qualifizierter, am qualifiziertesten", "durch Ausbildung und Wissen gut geeignet", "qualifizirt", "Für diesen Beruf braucht man ___ Fachkräfte."],
   [5, "ADJ", "modern", "moderner, am modernsten", "zeitgemäß und auf dem neuesten Stand", "moderrn", "Unsere Schule verfügt über ___ digitale Tafeln."],
-  [5, "ADV", "frühzeitig", "unveränderlich", "rechtzeitig im Voraus", "früzeitig", "Wir beginnen ___ mit der Wiederholung für die Prüfung."],
+  [5, "ADJ", "frühzeitig", "unveränderlich", "rechtzeitig im Voraus", "früzeitig", "Wir beginnen ___ mit der Wiederholung für die Prüfung."],
   [5, "ADV", "insgesamt", "unveränderlich", "alles zusammengenommen", "insgesammt", "___ haben wir in diesem Modul 300 Aufgaben gelöst."],
-  [5, "ADV", "monatlich", "unveränderlich", "jeden Monat wiederkehrend", "monatlih", "Die Schülerzeitung erscheint einmal ___."],
-  [5, "ADV", "jährlich", "unveränderlich", "jedes Jahr wiederkehrend", "järlich", "Der Vorlesewettbewerb findet ___ im Herbst statt."],
-  [5, "ADV", "anteilig", "unveränderlich", "dem jeweiligen Anteil entsprechend", "antailig", "Die Kosten wurden ___ auf alle Teilnehmer umgelegt."],
-  [5, "ADV", "vorübergehend", "unveränderlich", "nur für eine begrenzte Zeit", "vorübergehent", "Wegen Bauarbeiten ist der Eingang ___ gesperrt."],
-  [5, "ADV", "dauerhaft", "unveränderlich", "für lange Zeit bleibend", "dauerhafft", "Nur durch Verstehen bleibt Wissen ___ erhalten."],
+  [5, "ADJ", "monatlich", "unveränderlich", "jeden Monat wiederkehrend", "monatlih", "Die Schülerzeitung erscheint einmal ___."],
+  [5, "ADJ", "jährlich", "unveränderlich", "jedes Jahr wiederkehrend", "järlich", "Der Vorlesewettbewerb findet ___ im Herbst statt."],
+  [5, "ADJ", "anteilig", "unveränderlich", "dem jeweiligen Anteil entsprechend", "antailig", "Die Kosten wurden ___ auf alle Teilnehmer umgelegt."],
+  [5, "ADJ", "vorübergehend", "unveränderlich", "nur für eine begrenzte Zeit", "vorübergehent", "Wegen Bauarbeiten ist der Eingang ___ gesperrt."],
+  [5, "ADJ", "dauerhaft", "unveränderlich", "für lange Zeit bleibend", "dauerhafft", "Nur durch Verstehen bleibt Wissen ___ erhalten."],
   [5, "PRÄP", "pro", "+ Akkusativ / Nominativ", "jeweils für eine Einheit", "proh", "Bei jeder richtig gelösten Aufgabe erhältst du 15 XP ___ Schritt."],
   [5, "PRÄP", "inklusive", "+ Genitiv", "einschließlich, mit inbegriffen", "inklusiwe", "Der Teilnahmebeitrag gilt ___ aller Arbeitsmaterialien."],
   [5, "PRÄP", "abzüglich", "+ Genitiv", "nach Abzug eines Betrags", "abzüglih", "___ der Ausgaben bleibt ein schöner Gewinn für die Klassenkasse."],
@@ -734,19 +753,19 @@ const RAW_VOCAB_DATA_PART1 = [
   [6, "ADJ", "ökologisch", "ökologischer, am ökologischsten", "den Naturhaushalt und Umweltschutz berücksichtigend", "ökologish", "Der Schulgarten wird streng ___ bewirtschaftet."],
   [6, "ADJ", "global", "globaler, am globalsten", "die ganze Erde betreffend, weltweit", "globahl", "Der Klimaschutz ist eine ___ Herausforderung für alle Staaten."],
   [6, "ADV", "draußen", "unveränderlich", "im Freien, außerhalb eines Gebäudes (nach Diphthong au → ß)", "draussen", "Bei schönem Wetter findet der Sportunterricht ___ statt."],
-  [6, "ADV", "weltweit", "unveränderlich", "auf der ganzen Erde", "welltweit", "Wälder spielen ___ eine entscheidende Rolle für das Klima."],
-  [6, "ADV", "regional", "unveränderlich", "aus der näheren Umgebung stammend", "regjonahl", "Wir kaufen Obst und Gemüse am liebsten ___."],
+  [6, "ADJ", "weltweit", "unveränderlich", "auf der ganzen Erde", "welltweit", "Wälder spielen ___ eine entscheidende Rolle für das Klima."],
+  [6, "ADJ", "regional", "unveränderlich", "aus der näheren Umgebung stammend", "regjonahl", "Wir kaufen Obst und Gemüse am liebsten ___."],
   [6, "ADV", "überall", "unveränderlich", "an jedem Ort", "überal", "Im Frühling zwitschern ___ in den Bäumen die Vögel."],
   [6, "ADV", "nirgends", "unveränderlich", "an keinem Ort", "nirjends", "Im Naturschutzgebiet darf ___ Müll hinterlassen werden."],
   [6, "ADV", "allmählich", "unveränderlich", "langsam, Schritt für Schritt", "almählich", "Im Herbst färben sich die Blätter ___ bunt."],
   [6, "ADV", "bergauf", "unveränderlich", "den Berg hinauf", "berkauf", "Mit dem Fahrrad ist die Strecke ___ ein gutes Training."],
   [6, "ADV", "bergab", "unveränderlich", "den Berg hinunter", "berkap", "Auf der Rückfahrt rollten wir entspannt ___."],
-  [6, "ADV", "unmittelbar", "unveränderlich", "direkt, ohne Abstand dazwischen", "unmitelbar", "Der Wanderweg verläuft ___ am Seeufer entlang."],
+  [6, "ADJ", "unmittelbar", "unveränderlich", "direkt, ohne Abstand dazwischen", "unmitelbar", "Der Wanderweg verläuft ___ am Seeufer entlang."],
   [6, "PRÄP", "entlang", "+ Akkusativ / Genitiv", "an einer Linie oder einem Ufer parallel folgend", "entlank", "Wir radeln den Fluss ___ bis zur nächsten Brücke."],
   [6, "PRÄP", "oberhalb", "+ Genitiv", "weiter oben als ein bestimmter Punkt", "oberhallp", "___ der Baumgrenze wachsen nur noch Gräser und Moose."],
   [6, "PRÄP", "unterhalb", "+ Genitiv", "weiter unten als ein bestimmter Punkt", "unterhallp", "___ des Gipfels liegt eine kleine Berghütte."],
   [6, "PRÄP", "durch", "+ Akkusativ", "hindurch oder als Ursache beim Passiv", "durchh", "Der Wanderweg führt mitten ___ den Nationalpark."],
-  [6, "PRÄP", "während", "+ Genitiv / Konjunktion", "im Zeitraum von", "währent", "___ der Sommermonate bleibt es abends lange hell."],
+  [13, "KONJ", "während", "subordinierende Konjunktion (Verb am Ende); als Präposition + Genitiv", "в то время как; в течение (с Genitiv)", "währent", "Während es draußen regnete, lasen wir gemeinsam eine Ballade."],
   [7, "N", "die Technik", "Pl. -en", "Anwendung naturwissenschaftlicher Erkenntnisse in Geräten und Verfahren", "die Tecknik", "Moderne ___ erleichtert heute viele Aufgaben im Alltag."],
   [7, "N", "das Gerät", "Pl. -e", "technischer Apparat oder Werkzeug für einen bestimmten Zweck", "das Geräht", "Vor dem Schlafen sollte man digitale ___ ausschalten."],
   [7, "N", "der Bildschirm", "Pl. -e", "Anzeigefläche von Computer, Tablet oder Smartphone", "der Bildschirrm", "Eine entspiegelte Folie schützt ___ vor Kratzern."],
@@ -813,8 +832,8 @@ const RAW_VOCAB_DATA_PART1 = [
   [7, "ADJ", "virtuell", "virtueller, am virtuellsten", "nur digital vorhanden, nicht physisch", "virtuel", "Die ___ Karteikarten lassen sich per Fingertipp umdrehen."],
   [7, "ADJ", "vertraulich", "vertraulicher, am vertraulichsten", "geheim und nur für bestimmte Personen bestimmt", "vertraulih", "Zugangsdaten werden immer streng ___ behandelt."],
   [7, "ADJ", "fehlerhaft", "fehlerhafter, am fehlerhaftesten", "mit Fehlern behaftet", "felerhaft", "Im Fehler-Detektiv musst du ___ Schreibweisen erkennen."],
-  [7, "ADV", "online", "unveränderlich", "mit dem Internet verbunden", "onlein", "Wenn du ___ bist, kannst du neue KI-Aufgaben generieren."],
-  [7, "ADV", "offline", "unveränderlich", "ohne Internetverbindung", "oflein", "Alle 1.500 Vokabeln und 12 Spiele funktionieren komplett ___."],
+  [7, "ADJ", "online", "unveränderlich", "mit dem Internet verbunden", "onlein", "Wenn du ___ bist, kannst du neue KI-Aufgaben generieren."],
+  [7, "ADJ", "offline", "unveränderlich", "ohne Internetverbindung", "oflein", "Alle 1.500 Vokabeln und 12 Spiele funktionieren komplett ___."],
   [7, "ADV", "sofort", "unveränderlich", "ohne Verzögerung, augenblicklich", "soford", "Nach dem Prüfen erhältst du ___ eine Rückmeldung mit Regel."],
   [7, "ADV", "jederzeit", "unveränderlich", "zu jedem beliebigen Zeitpunkt", "jederzait", "Du kannst ___ zwischen Lernpfad und Wortschatz wechseln."],
   [7, "ADV", "unterwegs", "unveränderlich", "auf Reisen oder außerhalb von zu Hause", "unterwechs", "Auch ___ im Zug lässt sich eine kurze Einheit erledigen."],
@@ -828,20 +847,3 @@ if (typeof window !== 'undefined') {
   window.RAW_VOCAB_DATA_PART1 = RAW_VOCAB_DATA_PART1;
   window.VOCAB_PART1 = VOCAB_PART1;
 }
-
-
-/* Daniel DeutschCoach: meaning-based vocabulary categories */
-;(function () {
-  const categoryNames = ["Schule & Lernen","Sport & Fußball","Alltag & Familie","Reisen & Natur","Eigenschaften & Gefühle","Medien & Technik"];
-  const markerPairs = [["\\b(schul|lern|lehr|unterricht|klasse|heft|buch|tafel|prüfung|aufgabe|grammatik|satz|lesen|schreib|rechn|wörterbuch|sprache|note|hausaufgabe)\\w*","школ|учеб|учиться|урок|класс|тетрад|книг|доска|экзамен|задани|грамматик|предложени|читать|писать|считать|словар|язык|оценк"],["\\b(sport|fußball|fussball|ball|tor|mannschaft|spieler|trainer|spiel|laufen|rennen|schwimm|turn|wettkampf|sieg|verlieren|trainier)\\w*","спорт|футбол|мяч|ворот|команд|игрок|тренер|игр|бежать|бег|плав|гимнаст|соревнован|побед|проигр|трениров"],["\\b(famil|eltern|mutter|vater|bruder|schwester|oma|opa|haus|wohnung|zimmer|küche|essen|trinken|kochen|kaufen|arbeit|morgen|abend|tag|woche|geld|kleidung|möbel)\\w*","семь|родител|мам|пап|брат|сестр|бабуш|дедуш|дом|квартир|комнат|кухн|ед|пить|готов|покуп|работ|утро|вечер|день|недел|деньг|одежд|мебел"],["\\b(reis|urlaub|natur|wald|baum|blume|pflanz|tier|meer|berg|fluss|see|strand|zug|bahnhof|fahrkarte|flug|wandern|wetter|himmel|regen|sonne|wind|land|stadt|dorf)\\w*","путешеств|отпуск|природ|лес|дерев|цвет|растен|животн|море|гор|рек|озер|пляж|поезд|вокзал|билет|самол|лететь|гуля|погод|неб|дожд|солнц|ветер|стран|город|деревн"],["\\b(freundlich|fröhlich|froh|traurig|wütend|ängstlich|mutig|klug|fleißig|faul|ruhig|laut|nett|hilfsbereit|ehrlich|Gefühl|Angst|Freude|Liebe|Hoffnung|Charakter|Eigenschaft|glücklich|unglücklich)\\w*","добр|весел|радост|груст|зл|сердит|испуган|смел|умн|старател|ленив|спокой|громк|мил|отзывчив|честн|чувств|страх|радост|любов|надежд|характер|свойств|счастлив|несчастлив"],["\\b(medi|computer|handy|telefon|internet|bildschirm|app|fernseh|radio|nachricht|zeitung|film|kamera|digital|technik|tastatur|maus|drucker|datei|netz|online|website|programm)\\w*","медиа|компьютер|телефон|мобильн|интернет|экран|приложен|телевиз|радио|новост|газет|фильм|камер|цифров|техник|клавиатур|мышь|принтер|файл|сеть|онлайн|сайт|программ"]];
-  const entries = window.VOCAB_PART1 || window.RAW_VOCAB_DATA_PART1 || window.ALL_VOCAB || [];
-  entries.forEach((entry) => {
-    const searchable = String(entry.term || entry.word || "") + " " + String(entry.meaning || entry.definition || entry.translation || "");
-    const scores = markerPairs.map(([de, ru]) =>
-      (searchable.match(new RegExp(de, "gi")) || []).length +
-      (searchable.match(new RegExp(ru, "gi")) || []).length
-    );
-    const highest = Math.max(0, ...scores);
-    entry.themeCategory = highest ? categoryNames[scores.indexOf(highest)] : "Alltag & Familie";
-  });
-})();

@@ -248,54 +248,37 @@ const VOCAB_PART3 = __DC_REG__.register(3, 7, [
   [12, "ADV", "unverzüglich", "sofort und ohne jede Verzögerung", "Nach dem Foul eilte der Betreuer unverzüglich aufs Feld."],
   [12, "ADV", "häufig", "oft vorkommend", "‚Dass‘ mit Doppel-s ist eine sehr häufig verwendete Konjunktion."],
   [12, "ADV", "schließlich", "am Ende, nach allem Vorherigen", "Schließlich fanden alle gemeinsam die perfekte Lösung."],
-  [13, "ADJ", "hervorragend", "außerordentlich gut und vorbildlich", "Daniel hat eine hervorragende Arbeit abgeliefert."],
-  [13, "ADJ", "ausgezeichnet", "besonders lobenswert und fehlerfrei", "Deine Erklärung des Konjunktivs war ausgezeichnet."],
-  [13, "ADJ", "ungewöhnlich", "vom Üblichen abweichend, besonders", "Dieser Satz hat eine ungewöhnliche, aber korrekte Wortstellung."],
-  [13, "ADJ", "treffend", "genau passend und präzise formuliert", "Du hast ein sehr treffendes Adjektiv gewählt."],
-  [13, "ADJ", "zweifelhaft", "unsicher und nicht verlässlich", "Die Glaubwürdigkeit dieser Quelle ist äußerst zweifelhaft."],
-  [13, "ADJ", "oberflächlich", "nicht in die Tiefe gehend, ungenau", "Eine oberflächliche Betrachtung übersieht wichtige Details."],
-  [13, "ADJ", "vielfältig", "abwechslungsreich und aus vielen Arten bestehend", "Die Aufgaben im Lernpfad sind sehr vielfältig."],
-  [13, "ADJ", "merkwürdig", "seltsam und auffällig", "Es erschien ihm merkwürdig, dass die Tür offen stand."],
-  [13, "ADJ", "unverzichtbar", "so wichtig, dass man nicht darauf verzichten kann", "Satzzeichen sind für das Textverständnis unverzichtbar."],
-  [13, "ADJ", "plausibel", "einleuchtend und nachvollziehbar", "Seine Begründung klang völlig plausibel."],
-  [13, "ADJ", "ansprechend", "gefällig und einladend gestaltet", "Die neuen Karten der Lernspiele sind sehr ansprechend."],
-  [13, "ADJ", "schwierig", "nicht leicht zu lösen, herausfordernd", "Auch schwierige Aufgaben meisterst du mit Ruhe."],
-  [13, "ADJ", "außergewöhnlich", "besonders selten und herausragend", "Sie zeigte eine außergewöhnliche Leistung im Vortrag."],
-  [13, "N", "das Merkmal", "ein kennzeichnendes Zeichen zur Unterscheidung", "Ein wichtiges Merkmal der Ballade ist ihr spannender Aufbau."],
-  [13, "N", "das Niveau", "die Leistungsstufe oder der Qualitätsgrad", "Die Übungen entsprechen genau dem Niveau des Gymnasiums."],
-  [14, "KONJ", "nachdem", "drückt Vorzeitigkeit aus (mit Plusquamperfekt/Perfekt)", "Nachdem er die Regel gelesen hatte, löste er alle Aufgaben richtig."],
-  [14, "KONJ", "bevor", "drückt Nachzeitigkeit aus (ehe etwas geschieht)", "Lies den Satz noch einmal, bevor du auf ‚Prüfen‘ klickst."],
-  [14, "KONJ", "seitdem", "bezeichnet den Beginn eines Zustands bis heute", "Seitdem er regelmäßig liest, schreibt er viel sicherer."],
-  [14, "KONJ", "sobald", "drückt unmittelbare zeitliche Abfolge aus", "Sobald der Anpfiff ertönt, beginnt das Spiel."],
-  [14, "ADV", "deshalb", "aus diesem Grund (kausal)", "Morgen schreiben wir einen Test, deshalb übe ich heute noch einmal."],
-  [14, "PRÄP", "anstatt", "Präposition mit Genitiv: anstelle von", "Anstatt langer Erklärungen half ein kurzes Beispiel sofort."],
-  [14, "PRÄP", "innerhalb", "Präposition mit Genitiv: im Inneren oder binnen einer Frist", "Innerhalb einer Woche meisterte er drei komplette Module."],
-  [14, "PRÄP", "außerhalb", "Präposition mit Genitiv: nicht innerhalb eines Bereichs", "Außerhalb des Strafraums darf der Torwart den Ball nicht in die Hand nehmen."],
-  [14, "PRÄP", "mithilfe", "Präposition mit Genitiv: durch die Unterstützung von", "Mithilfe der Umstellprobe erkennt man jedes Satzglied."],
-  [14, "KONJ", "weder … noch", "zweiteilige Konjunktion zur doppelten Verneinung", "Er machte weder einen Rechtschreib- noch einen Kommafehler."],
-  [14, "KONJ", "sowohl … als auch", "zweiteilige Konjunktion zur Verbindung zweier Elemente", "Wir üben sowohl Grammatik als auch Wortschatz."],
-  [14, "KONJ", "entweder … oder", "zweiteilige Konjunktion für zwei sich ausschließende Möglichkeiten", "Entweder steht hier ein Artikel oder eine Konjunktion."],
-  [14, "KONJ", "nicht nur … sondern auch", "zweiteilige Konjunktion zur steigernden Aufzählung", "Das Spiel fördert nicht nur die Schnelligkeit, sondern auch die Genauigkeit."],
-  [14, "KONJ", "je … desto", "zweiteilige Konjunktion für eine proportionale Steigerung", "Je öfter du übst, desto leichter fallen dir die Aufgaben."],
-  [14, "ADV", "demzufolge", "aus diesem Grund, folglich", "Das Subjekt steht im Singular, demzufolge braucht das Verb die Singularform."],
-  [14, "ADV", "im Gegensatz dazu", "im Unterschied zum Vorherigen", "Im Gegensatz dazu verlangt der Konjunktiv I eigene Endungen."]
+  [3, "ADJ", "hervorragend", "außerordentlich gut und vorbildlich", "Daniel hat eine hervorragende Arbeit abgeliefert."],
+  [3, "ADJ", "ausgezeichnet", "besonders lobenswert und fehlerfrei", "Deine Erklärung des Konjunktivs war ausgezeichnet."],
+  [3, "ADJ", "ungewöhnlich", "vom Üblichen abweichend, besonders", "Dieser Satz hat eine ungewöhnliche, aber korrekte Wortstellung."],
+  [3, "ADJ", "treffend", "genau passend und präzise formuliert", "Du hast ein sehr treffendes Adjektiv gewählt."],
+  [3, "ADJ", "zweifelhaft", "unsicher und nicht verlässlich", "Die Glaubwürdigkeit dieser Quelle ist äußerst zweifelhaft."],
+  [3, "ADJ", "oberflächlich", "nicht in die Tiefe gehend, ungenau", "Eine oberflächliche Betrachtung übersieht wichtige Details."],
+  [3, "ADJ", "vielfältig", "abwechslungsreich und aus vielen Arten bestehend", "Die Aufgaben im Lernpfad sind sehr vielfältig."],
+  [3, "ADJ", "merkwürdig", "seltsam und auffällig", "Es erschien ihm merkwürdig, dass die Tür offen stand."],
+  [3, "ADJ", "unverzichtbar", "so wichtig, dass man nicht darauf verzichten kann", "Satzzeichen sind für das Textverständnis unverzichtbar."],
+  [3, "ADJ", "plausibel", "einleuchtend und nachvollziehbar", "Seine Begründung klang völlig plausibel."],
+  [3, "ADJ", "ansprechend", "gefällig und einladend gestaltet", "Die neuen Karten der Lernspiele sind sehr ansprechend."],
+  [3, "ADJ", "schwierig", "nicht leicht zu lösen, herausfordernd", "Auch schwierige Aufgaben meisterst du mit Ruhe."],
+  [3, "ADJ", "außergewöhnlich", "besonders selten und herausragend", "Sie zeigte eine außergewöhnliche Leistung im Vortrag."],
+  [3, "N", "das Merkmal", "ein kennzeichnendes Zeichen zur Unterscheidung", "Ein wichtiges Merkmal der Ballade ist ihr spannender Aufbau."],
+  [3, "N", "das Niveau", "die Leistungsstufe oder der Qualitätsgrad", "Die Übungen entsprechen genau dem Niveau des Gymnasiums."],
+  [13, "KONJ", "nachdem", "drückt Vorzeitigkeit aus (mit Plusquamperfekt/Perfekt)", "Nachdem er die Regel gelesen hatte, löste er alle Aufgaben richtig."],
+  [13, "KONJ", "bevor", "drückt Nachzeitigkeit aus (ehe etwas geschieht)", "Lies den Satz noch einmal, bevor du auf ‚Prüfen‘ klickst."],
+  [13, "KONJ", "seitdem", "bezeichnet den Beginn eines Zustands bis heute", "Seitdem er regelmäßig liest, schreibt er viel sicherer."],
+  [13, "KONJ", "sobald", "drückt unmittelbare zeitliche Abfolge aus", "Sobald der Anpfiff ertönt, beginnt das Spiel."],
+  [13, "ADV", "deshalb", "aus diesem Grund (kausal)", "Morgen schreiben wir einen Test, deshalb übe ich heute noch einmal."],
+  [13, "PRÄP", "anstatt", "Präposition mit Genitiv: anstelle von", "Anstatt langer Erklärungen half ein kurzes Beispiel sofort."],
+  [13, "PRÄP", "innerhalb", "Präposition mit Genitiv: im Inneren oder binnen einer Frist", "Innerhalb einer Woche meisterte er drei komplette Module."],
+  [13, "PRÄP", "außerhalb", "Präposition mit Genitiv: nicht innerhalb eines Bereichs", "Außerhalb des Strafraums darf der Torwart den Ball nicht in die Hand nehmen."],
+  [13, "PRÄP", "mithilfe", "Präposition mit Genitiv: durch die Unterstützung von", "Mithilfe der Umstellprobe erkennt man jedes Satzglied."],
+  [13, "KONJ", "weder … noch", "zweiteilige Konjunktion zur doppelten Verneinung", "Er machte weder einen Rechtschreib- noch einen Kommafehler."],
+  [13, "KONJ", "sowohl … als auch", "zweiteilige Konjunktion zur Verbindung zweier Elemente", "Wir üben sowohl Grammatik als auch Wortschatz."],
+  [13, "KONJ", "entweder … oder", "zweiteilige Konjunktion für zwei sich ausschließende Möglichkeiten", "Entweder steht hier ein Artikel oder eine Konjunktion."],
+  [13, "KONJ", "nicht nur … sondern auch", "zweiteilige Konjunktion zur steigernden Aufzählung", "Das Spiel fördert nicht nur die Schnelligkeit, sondern auch die Genauigkeit."],
+  [13, "KONJ", "je … desto", "zweiteilige Konjunktion für eine proportionale Steigerung", "Je öfter du übst, desto leichter fallen dir die Aufgaben."],
+  [13, "ADV", "demzufolge", "aus diesem Grund, folglich", "Das Subjekt steht im Singular, demzufolge braucht das Verb die Singularform."],
+  [13, "ADV", "im Gegensatz dazu", "im Unterschied zum Vorherigen", "Im Gegensatz dazu verlangt der Konjunktiv I eigene Endungen."]
 ]);
 
 if (typeof window !== 'undefined') window.VOCAB_PART3 = VOCAB_PART3;
-
-
-/* Daniel DeutschCoach: meaning-based vocabulary categories */
-;(function () {
-  const categoryNames = ["Schule & Lernen","Sport & Fußball","Alltag & Familie","Reisen & Natur","Eigenschaften & Gefühle","Medien & Technik"];
-  const markerPairs = [["\\b(schul|lern|lehr|unterricht|klasse|heft|buch|tafel|prüfung|aufgabe|grammatik|satz|lesen|schreib|rechn|wörterbuch|sprache|note|hausaufgabe)\\w*","школ|учеб|учиться|урок|класс|тетрад|книг|доска|экзамен|задани|грамматик|предложени|читать|писать|считать|словар|язык|оценк"],["\\b(sport|fußball|fussball|ball|tor|mannschaft|spieler|trainer|spiel|laufen|rennen|schwimm|turn|wettkampf|sieg|verlieren|trainier)\\w*","спорт|футбол|мяч|ворот|команд|игрок|тренер|игр|бежать|бег|плав|гимнаст|соревнован|побед|проигр|трениров"],["\\b(famil|eltern|mutter|vater|bruder|schwester|oma|opa|haus|wohnung|zimmer|küche|essen|trinken|kochen|kaufen|arbeit|morgen|abend|tag|woche|geld|kleidung|möbel)\\w*","семь|родител|мам|пап|брат|сестр|бабуш|дедуш|дом|квартир|комнат|кухн|ед|пить|готов|покуп|работ|утро|вечер|день|недел|деньг|одежд|мебел"],["\\b(reis|urlaub|natur|wald|baum|blume|pflanz|tier|meer|berg|fluss|see|strand|zug|bahnhof|fahrkarte|flug|wandern|wetter|himmel|regen|sonne|wind|land|stadt|dorf)\\w*","путешеств|отпуск|природ|лес|дерев|цвет|растен|животн|море|гор|рек|озер|пляж|поезд|вокзал|билет|самол|лететь|гуля|погод|неб|дожд|солнц|ветер|стран|город|деревн"],["\\b(freundlich|fröhlich|froh|traurig|wütend|ängstlich|mutig|klug|fleißig|faul|ruhig|laut|nett|hilfsbereit|ehrlich|Gefühl|Angst|Freude|Liebe|Hoffnung|Charakter|Eigenschaft|glücklich|unglücklich)\\w*","добр|весел|радост|груст|зл|сердит|испуган|смел|умн|старател|ленив|спокой|громк|мил|отзывчив|честн|чувств|страх|радост|любов|надежд|характер|свойств|счастлив|несчастлив"],["\\b(medi|computer|handy|telefon|internet|bildschirm|app|fernseh|radio|nachricht|zeitung|film|kamera|digital|technik|tastatur|maus|drucker|datei|netz|online|website|programm)\\w*","медиа|компьютер|телефон|мобильн|интернет|экран|приложен|телевиз|радио|новост|газет|фильм|камер|цифров|техник|клавиатур|мышь|принтер|файл|сеть|онлайн|сайт|программ"]];
-  const entries = window.VOCAB_PART3 || window.RAW_VOCAB_DATA_PART3 || window.ALL_VOCAB || [];
-  entries.forEach((entry) => {
-    const searchable = String(entry.term || entry.word || "") + " " + String(entry.meaning || entry.definition || entry.translation || "");
-    const scores = markerPairs.map(([de, ru]) =>
-      (searchable.match(new RegExp(de, "gi")) || []).length +
-      (searchable.match(new RegExp(ru, "gi")) || []).length
-    );
-    const highest = Math.max(0, ...scores);
-    entry.themeCategory = highest ? categoryNames[scores.indexOf(highest)] : "Alltag & Familie";
-  });
-})();
