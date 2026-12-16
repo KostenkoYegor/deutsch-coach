@@ -5,6 +5,7 @@
 const STORAGE_PREFIX = "daniel_deutschcoach_v6_";
 const SOUND_PREF_KEY = "daniel_deutschcoach_sound_v1";
 const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
+const LAST_TRAINING_MODE_KEY = "daniel_deutschcoach_training_mode_v1";
 const TRAININGS_PER_SUBTOPIC = 30;
 const MODULE_TRAINING_TARGET = 90;
 
@@ -47,6 +48,7 @@ let activeVocabTheme = "all";
 let activeVocabSearch = "";
 
 let sessionState = null;
+let pendingTrainingSession = null;
 
 // --------------------------------------------------------------------------
 // Hilfsfunktionen & Datum
@@ -1362,49 +1364,293 @@ function closeTheoryModal() {
 // --------------------------------------------------------------------------
 function startExerciseSession(subId, roundNumber = null, customQuestions = null, customLabel = null) {
   playUiSound("click");
-  let questions = [];
   let title = "Training";
   let badge = "Klasse 7";
   let roundNum = Number(roundNumber) || getNextRecommendedRound(subId || "k7-m01-s1");
   roundNum = Math.max(1, Math.min(TRAININGS_PER_SUBTOPIC, roundNum));
 
   if (Array.isArray(customQuestions) && customQuestions.length > 0) {
-    questions = customQuestions;
     title = customLabel || "Fehlertraining";
     badge = "Wiederholung";
   } else {
     const found = findSubtopicById(subId);
     title = found ? found.sub.title : subId;
     badge = found ? `${found.mod.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · Training ${roundNum}/30` : `Training ${roundNum}/30`;
-    questions = window.TrainingAggregator
-      ? window.TrainingAggregator.buildTrainingSession(subId, roundNum)
-      : [];
   }
 
-  if (!questions.length) {
-    showToast("Für dieses Thema sind gerade keine Aufgaben verfügbar.", "error");
-    return;
-  }
-
-  sessionState = {
+  pendingTrainingSession = {
     subId,
     roundNumber: roundNum,
     isMistakeDrill: Array.isArray(customQuestions),
     title,
     badge,
+    customQuestions,
+    index: 0,
+    streakCount: 0
+  };
+  const modal = document.getElementById("mode-selection-modal");
+  if (modal) {
+    let lastMode = "standard";
+    try {
+      lastMode = localStorage.getItem(LAST_TRAINING_MODE_KEY) || lastMode;
+    } catch (_) {}
+    modal.querySelectorAll(".training-mode-card").forEach((card) => {
+      card.classList.toggle("is-last-used", card.dataset.mode === lastMode);
+    });
+    modal.classList.remove("hidden");
+  } else {
+    launchExerciseSession("standard");
+  }
+}
+
+function closeModeSelection() {
+  const modal = document.getElementById("mode-selection-modal");
+  if (modal) modal.classList.add("hidden");
+  pendingTrainingSession = null;
+}
+
+function chooseTrainingMode(mode) {
+  if (!pendingTrainingSession) return;
+  const validModes = ["standard", "satzbau", "schnell", "detektiv"];
+  const selectedMode = validModes.includes(mode) ? mode : "standard";
+  try {
+    localStorage.setItem(LAST_TRAINING_MODE_KEY, selectedMode);
+  } catch (_) {}
+  const modal = document.getElementById("mode-selection-modal");
+  if (modal) modal.classList.add("hidden");
+  launchExerciseSession(selectedMode);
+}
+
+function getTopicExamples(subId) {
+  const found = findSubtopicById(subId);
+  return found && found.sub.theory && Array.isArray(found.sub.theory.examples)
+    ? found.sub.theory.examples.filter((example) => example && example.ok && example.bad)
+    : [];
+}
+
+function quotedSentence(text) {
+  const match = String(text || "").match(/[„“"]([^„“”"]+)[“”"]/);
+  return match ? match[1] : "";
+}
+
+function sentenceTokens(sentence) {
+  return String(sentence || "").trim().split(/\s+/).filter(Boolean);
+}
+
+function cleanSentenceForBuilder(sentence) {
+  return String(sentence || "")
+    .replace(/\s*\([^)]*\/[^)]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\s+([,.!?;:])/g, "$1")
+    .trim();
+}
+
+function shuffledSentenceTokens(tokens, seed) {
+  if (tokens.length < 2) return tokens.slice();
+  const shift = (seed % (tokens.length - 1)) + 1;
+  return tokens.slice(shift).concat(tokens.slice(0, shift));
+}
+
+function getQuestionCorrectText(q) {
+  if (q.type === "mc") return (q.options && q.options[q.correct]) || "";
+  return q.answer || "";
+}
+
+function buildSentenceQuestion(q, subId, index) {
+  const answer = cleanSentenceForBuilder(getQuestionCorrectText(q));
+  const prompt = String(q.prompt || "");
+  const examples = getTopicExamples(subId);
+  const isCompleteSentence = (sentence) =>
+    sentenceTokens(sentence).length >= 3 &&
+    sentenceTokens(sentence).length <= 18 &&
+    !sentence.includes("/") &&
+    !/_{2,}/.test(sentence);
+  if (q.type === "words" && isCompleteSentence(answer)) {
+    const words = sentenceTokens(answer);
+    return {
+      ...q,
+      type: "words",
+      prompt: "Ordne die Wörter zu einem grammatisch korrekten Satz. Achte auf die Satzklammer.",
+      answer,
+      words,
+      scrambled: shuffledSentenceTokens(words, index + (q.trainingIndex || 1))
+    };
+  }
+  const blankMatch = prompt.match(/_{2,}/);
+  let sentence = "";
+  if (blankMatch && answer) {
+    const filledPrompt = prompt.replace(/_{2,}/, answer);
+    sentence = cleanSentenceForBuilder(quotedSentence(filledPrompt) || filledPrompt);
+  } else {
+    sentence = cleanSentenceForBuilder(quotedSentence(prompt));
+  }
+  if (!isCompleteSentence(sentence)) {
+    sentence = examples.length ? cleanSentenceForBuilder(examples[index % examples.length].ok) : "";
+  }
+  if (!sentence) {
+    sentence = cleanSentenceForBuilder(prompt.replace(/_{2,}/g, answer || "…"));
+  }
+  const words = sentenceTokens(sentence);
+  return {
+    ...q,
+    type: "words",
+    prompt: "Ordne die Wörter zu einem grammatisch korrekten Satz. Achte auf die Satzklammer.",
+    answer: sentence,
+    words,
+    scrambled: shuffledSentenceTokens(words, index + (q.trainingIndex || 1))
+  };
+}
+
+function buildQuickCheckQuestion(q, bank, index) {
+  if (q.type === "mc" && Array.isArray(q.options) && q.options.length >= 2) {
+    return { ...q };
+  }
+  const answer = getQuestionCorrectText(q);
+  const candidates = [];
+  (bank || []).forEach((item) => {
+    if (item.type === "mc" && Array.isArray(item.options)) {
+      item.options.forEach((option, optionIndex) => {
+        if (optionIndex !== item.correct) candidates.push(option);
+      });
+    } else if (item.answer) {
+      candidates.push(item.answer);
+      if (Array.isArray(item.altAnswers)) candidates.push(...item.altAnswers);
+    }
+  });
+  const options = [answer];
+  for (const candidate of candidates) {
+    if (candidate && !options.includes(candidate)) options.push(candidate);
+    if (options.length === 4) break;
+  }
+  if (options.length < 2 && answer) options.push(`${answer} (falsch)`);
+  const rotated = options.length > 1
+    ? options.slice(index % options.length).concat(options.slice(0, index % options.length))
+    : options;
+  return {
+    ...q,
+    type: "mc",
+    options: rotated,
+    correct: rotated.indexOf(answer),
+    answer
+  };
+}
+
+function findChangedTokenIndex(wrongSentence, correctSentence) {
+  const wrongTokens = sentenceTokens(wrongSentence);
+  const correctTokens = sentenceTokens(correctSentence);
+  const length = Math.max(wrongTokens.length, correctTokens.length);
+  for (let i = 0; i < length; i++) {
+    const wrongToken = String(wrongTokens[i] || "").replace(/[.,!?;:„“"']/g, "");
+    const correctToken = String(correctTokens[i] || "").replace(/[.,!?;:„“"']/g, "");
+    if (wrongToken !== correctToken) return Math.min(i, Math.max(0, wrongTokens.length - 1));
+  }
+  return Math.max(0, wrongTokens.length - 1);
+}
+
+function buildDetectiveQuestion(q, subId, index) {
+  const prompt = String(q.prompt || "");
+  const blank = prompt.match(/_{2,}/);
+  const examples = getTopicExamples(subId);
+  let wrongSentence = "";
+  let correctForm = "";
+  let wrongForm = "";
+  let targetIndex = 0;
+
+  const quotedPrompt = quotedSentence(prompt);
+  if (blank && q.type === "mc" && Array.isArray(q.options) && /_{2,}/.test(quotedPrompt || prompt)) {
+    correctForm = q.options[q.correct] || "";
+    const wrongIndex = q.options.findIndex((_, optionIndex) => optionIndex !== q.correct);
+    wrongForm = q.options[wrongIndex] || "";
+    const source = quotedPrompt || prompt;
+    const prefix = source.slice(0, source.search(/_{2,}/));
+    wrongSentence = source.replace(/_{2,}/, wrongForm);
+    targetIndex = sentenceTokens(prefix).length;
+  } else if (examples.length) {
+    const example = examples[index % examples.length];
+    wrongSentence = example.bad;
+    correctForm = example.ok;
+    targetIndex = findChangedTokenIndex(wrongSentence, correctForm);
+    const correctTokens = sentenceTokens(correctForm);
+    wrongForm = sentenceTokens(wrongSentence)[targetIndex] || "";
+    correctForm = correctTokens[targetIndex] || correctForm;
+  }
+
+  if (!wrongSentence || !correctForm) {
+    wrongSentence = prompt.replace(/_{2,}/g, q.type === "mc" ? (q.options.find((_, i) => i !== q.correct) || "") : "???");
+    correctForm = getQuestionCorrectText(q);
+    wrongForm = correctForm;
+    targetIndex = 0;
+  }
+
+  const options = [correctForm];
+  if (wrongForm && wrongForm !== correctForm) options.push(wrongForm);
+  return {
+    ...q,
+    type: "detective",
+    prompt: "Finde zuerst das falsche Wort. Tippe es an und wähle dann die richtige Form.",
+    detectiveSentence: wrongSentence,
+    targetIndex: Math.max(0, targetIndex),
+    answer: correctForm,
+    options,
+    correct: 0,
+    rule: q.rule || (findSubtopicById(subId)?.sub.theory?.rule) || ""
+  };
+}
+
+function adaptQuestionsForMode(questions, mode, subId) {
+  const bank = (window.TRAINING_BANKS && window.TRAINING_BANKS[subId]) || [];
+  return questions.map((q, index) => {
+    if (mode === "satzbau") return buildSentenceQuestion(q, subId, index);
+    if (mode === "schnell") return buildQuickCheckQuestion(q, bank, index);
+    if (mode === "detektiv") return buildDetectiveQuestion(q, subId, index);
+    return q;
+  });
+}
+
+function launchExerciseSession(mode) {
+  if (!pendingTrainingSession) return;
+  const pending = pendingTrainingSession;
+  pendingTrainingSession = null;
+  let questions = Array.isArray(pending.customQuestions) && pending.customQuestions.length > 0
+    ? pending.customQuestions
+    : window.TrainingAggregator
+      ? window.TrainingAggregator.buildTrainingSession(pending.subId, pending.roundNumber)
+      : [];
+  if (!questions.length) {
+    showToast("Für dieses Thema sind gerade keine Aufgaben verfügbar.", "error");
+    return;
+  }
+  if (!pending.isMistakeDrill) questions = adaptQuestionsForMode(questions, mode, pending.subId);
+
+  sessionState = {
+    subId: pending.subId,
+    roundNumber: pending.roundNumber,
+    isMistakeDrill: pending.isMistakeDrill,
+    title: pending.title,
+    badge: pending.badge,
+    mode,
     questions,
     index: 0,
     correctCount: 0,
     wrongIds: [],
     selectedOption: null,
     wordOrder: [],
+    selectedErrorIndex: null,
+    hintLevel: 0,
+    formulaOpen: false,
+    quickStreak: 0,
     checked: false,
-    hintShown: false
   };
 
   prepareQuestionState();
   const modal = document.getElementById("exercise-modal");
-  if (modal) modal.classList.remove("hidden");
+  if (modal) {
+    modal.classList.remove("hidden");
+    const card = modal.querySelector(".modal-exercise");
+    if (card) {
+      ["standard", "satzbau", "schnell", "detektiv"].forEach((name) => card.classList.toggle(`mode-${name}`, name === mode));
+    }
+  }
   renderExerciseQuestion();
 }
 
@@ -1428,8 +1674,10 @@ function startWeaknessDrill() {
 function prepareQuestionState() {
   const q = sessionState.questions[sessionState.index];
   sessionState.selectedOption = null;
+  sessionState.selectedErrorIndex = null;
   sessionState.checked = false;
-  sessionState.hintShown = false;
+  sessionState.hintLevel = 0;
+  sessionState.formulaOpen = false;
   if (q.type === "words") {
     sessionState.wordOrder = [];
   }
@@ -1530,9 +1778,12 @@ function renderExerciseQuestion() {
   const fb = document.getElementById("exercise-feedback");
   const checkBtn = document.getElementById("exercise-check-btn");
   const hintBtn = document.getElementById("exercise-hint-btn");
+  const formulaBtn = document.getElementById("exercise-formula-btn");
 
   if (bar) bar.style.width = `${Math.round((idx / total) * 100)}%`;
-  if (counter) counter.textContent = `${idx + 1} / ${total}`;
+  if (counter) counter.textContent = sessionState.mode === "schnell"
+    ? `${idx + 1} / ${total} · 🔥 ${sessionState.quickStreak}`
+    : `${idx + 1} / ${total}`;
   if (fb) {
     fb.className = "exercise-feedback hidden";
     fb.innerHTML = "";
@@ -1542,16 +1793,25 @@ function renderExerciseQuestion() {
     checkBtn.className = "duo-btn btn-green";
     checkBtn.title = "Taste Enter";
     checkBtn.onclick = handleExercisePrimaryAction;
+    checkBtn.classList.toggle("hidden", sessionState.mode === "schnell");
   }
-  if (hintBtn) hintBtn.classList.remove("hidden");
+  if (hintBtn) {
+    hintBtn.classList.remove("hidden");
+    hintBtn.disabled = false;
+    hintBtn.textContent = `🔍 Tipp (${sessionState.hintLevel}/2)`;
+  }
+  if (formulaBtn) {
+    formulaBtn.classList.toggle("is-active", sessionState.formulaOpen);
+    formulaBtn.setAttribute("aria-expanded", String(sessionState.formulaOpen));
+  }
 
   let interactionHtml = "";
 
   if (q.type === "mc") {
     interactionHtml = `
-      <div class="mc-options-grid">
+      <div class="mc-options-grid ${sessionState.mode === "schnell" ? "quick-check-options" : ""}">
         ${(q.options || []).map((opt, i) => `
-          <button type="button" class="mc-option-btn" id="mc-opt-${i}" onclick="selectMcOption(${i})" title="Taste ${i + 1} / ${String.fromCharCode(65 + i)}">
+          <button type="button" class="mc-option-btn ${sessionState.selectedOption === i ? "selected" : ""}" id="mc-opt-${i}" onclick="selectMcOption(${i})" title="Taste ${i + 1} / ${String.fromCharCode(65 + i)}">
             <span class="mc-key">${String.fromCharCode(65 + i)}</span>
             <span>${escapeHtml(opt)}</span>
           </button>
@@ -1569,9 +1829,9 @@ function renderExerciseQuestion() {
     const chosenIndices = sessionState.wordOrder;
     interactionHtml = `
       <div class="word-builder-area">
-        <div class="word-drop-zone" id="word-drop-zone">
+        <div class="word-drop-zone ${sessionState.mode === "satzbau" ? "satzklammer-frame" : ""}" id="word-drop-zone">
           ${chosenIndices.length === 0
-            ? `<span class="word-placeholder">Tippe unten auf die Wörter, um den Satz zu bauen...</span>`
+            ? `<span class="word-placeholder">${sessionState.mode === "satzbau" ? "Satzklammer: Baue den Satz aus den Wortkarten." : "Tippe unten auf die Wörter, um den Satz zu bauen..."}</span>`
             : chosenIndices.map((wIdx) => `
                 <button type="button" class="word-chip placed" onclick="removePlacedWord(${wIdx})">${escapeHtml(bankWords[wIdx])}</button>
               `).join("")}
@@ -1586,16 +1846,39 @@ function renderExerciseQuestion() {
         </div>
       </div>
     `;
+  } else if (q.type === "detective") {
+    interactionHtml = `
+      <div class="detective-sentence" aria-label="Satz mit einem Fehler">
+        ${sentenceTokens(q.detectiveSentence).map((word, wordIndex) => `
+          <button type="button" class="detective-word ${sessionState.selectedErrorIndex === wordIndex ? "is-selected" : ""}" onclick="selectDetectiveWord(${wordIndex})">${escapeHtml(word)}</button>
+        `).join(" ")}
+      </div>
+      <p class="detective-step">${sessionState.selectedErrorIndex === null ? "1. Tippe auf das falsche Wort." : "2. Wähle oder tippe die richtige Form."}</p>
+      <div class="mc-options-grid detective-options">
+        ${(q.options || []).map((opt, i) => `
+          <button type="button" class="mc-option-btn ${sessionState.selectedOption === i ? "selected" : ""}" ${sessionState.selectedErrorIndex === null ? "disabled" : ""} onclick="selectDetectiveCorrection(${i})">
+            <span class="mc-key">${String.fromCharCode(65 + i)}</span>
+            <span>${escapeHtml(opt)}</span>
+          </button>
+        `).join("")}
+      </div>
+      <div class="gap-input-wrap">
+        <input type="text" id="detective-answer-input" class="gap-text-input" placeholder="Oder richtige Form eintippen..." autocomplete="off" ${sessionState.selectedErrorIndex === null ? "disabled" : ""} />
+      </div>
+    `;
   }
 
   if (body) {
+    const modeNames = { standard: "Standard-Mix", satzbau: "Satzbau-Trainer", schnell: "Schnell-Check", detektiv: "Fehler-Detektiv" };
     body.innerHTML = `
       <div class="q-meta-row">
         <span class="pill-badge pill-blue">${escapeHtml(sessionState.badge)}</span>
         <span class="q-topic-label">${escapeHtml(q.topic || sessionState.title)}</span>
+        <span class="exercise-mode-label">${escapeHtml(modeNames[sessionState.mode] || modeNames.standard)}</span>
         <button type="button" class="duo-btn btn-outline btn-sm speak-btn" data-speak="${escapeHtml(q.prompt || "")}" onclick="speakGermanWord(this.dataset.speak)" title="Frage vorlesen" aria-label="Frage vorlesen">🔊 Anhören</button>
       </div>
       <h2 class="q-prompt">${formatExercisePromptHtml(q)}</h2>
+      <div id="exercise-formula-card" class="exercise-formula-card ${sessionState.formulaOpen ? "" : "hidden"}">${getExerciseFormulaHtml()}</div>
       <div id="q-hint-box" class="q-hint-box hidden">${escapeHtml(q.hint || "")}</div>
       ${interactionHtml}
     `;
@@ -1616,6 +1899,30 @@ function selectMcOption(i) {
   document.querySelectorAll(".mc-option-btn").forEach((btn, idx) => {
     btn.classList.toggle("selected", idx === i);
   });
+  if (sessionState.mode === "schnell") handleExercisePrimaryAction();
+}
+
+function selectDetectiveWord(index) {
+  if (!sessionState || sessionState.checked) return;
+  playUiSound("click");
+  sessionState.selectedErrorIndex = index;
+  document.querySelectorAll(".detective-word").forEach((word, wordIndex) => {
+    word.classList.toggle("is-selected", wordIndex === index);
+  });
+  document.querySelectorAll(".detective-options .mc-option-btn").forEach((button) => {
+    button.disabled = false;
+  });
+  const input = document.getElementById("detective-answer-input");
+  if (input) input.disabled = false;
+}
+
+function selectDetectiveCorrection(index) {
+  if (!sessionState || sessionState.checked || sessionState.selectedErrorIndex === null) return;
+  playUiSound("click");
+  sessionState.selectedOption = index;
+  document.querySelectorAll(".detective-options .mc-option-btn").forEach((button, buttonIndex) => {
+    button.classList.toggle("selected", buttonIndex === index);
+  });
 }
 
 function placeBankWord(wIdx) {
@@ -1635,10 +1942,69 @@ function removePlacedWord(wIdx) {
 }
 
 function showExerciseHint() {
-  if (!sessionState) return;
+  if (!sessionState || sessionState.checked || sessionState.hintLevel >= 2) return;
   playUiSound("click");
   const box = document.getElementById("q-hint-box");
-  if (box) box.classList.remove("hidden");
+  sessionState.hintLevel += 1;
+  if (box) {
+    box.textContent = getExerciseHintText(sessionState.questions[sessionState.index], sessionState.hintLevel);
+    box.classList.remove("hidden");
+  }
+  const button = document.getElementById("exercise-hint-btn");
+  if (button) {
+    button.textContent = `🔍 Tipp (${sessionState.hintLevel}/2)`;
+    button.disabled = sessionState.hintLevel >= 2;
+  }
+}
+
+function getExerciseFormulaHtml() {
+  if (!sessionState || !sessionState.subId) return "<strong>Prüfe die Regel aus dem aktuellen Thema.</strong>";
+  const found = findSubtopicById(sessionState.subId);
+  if (!found) return "<strong>Prüfe die Regel aus dem aktuellen Thema.</strong>";
+  const theory = found.sub.theory || {};
+  const formula = String(theory.merksatz || theory.rule || found.sub.subtitle || "").split(/[.!?]\s/)[0];
+  const signals = [];
+  const signalRegex = /[„"]([^„“”"]{1,40})[“”"]/g;
+  let signalMatch;
+  while ((signalMatch = signalRegex.exec(String(theory.rule || ""))) !== null && signals.length < 4) {
+    const signal = signalMatch[1].trim();
+    if (signal && !signals.includes(signal)) signals.push(signal);
+  }
+  if (!signals.length && found.sub.subtitle) {
+    found.sub.subtitle.split(/[,&·]/).map((part) => part.trim()).filter(Boolean).slice(0, 4).forEach((part) => signals.push(part));
+  }
+  const examples = Array.isArray(theory.examples) ? theory.examples.slice(0, 2) : [];
+  return `
+    <div class="formula-card-heading">💡 Formel</div>
+    <div class="formula-card-rule">${formatGrammarText(formula || found.sub.title)}</div>
+    ${signals.length ? `<div class="formula-signals"><strong>Signalwörter:</strong> ${signals.map(escapeHtml).join(" · ")}</div>` : ""}
+    ${examples.length ? `<div class="formula-examples">${examples.map((example) => `
+      <div><span class="formula-example-label">✓</span> ${formatGrammarText(example.ok)}${example.bad ? `<div class="formula-example-bad">✗ ${formatGrammarText(example.bad)}</div>` : ""}</div>
+    `).join("")}</div>` : ""}
+  `;
+}
+
+function toggleExerciseFormula() {
+  if (!sessionState) return;
+  sessionState.formulaOpen = !sessionState.formulaOpen;
+  const card = document.getElementById("exercise-formula-card");
+  const button = document.getElementById("exercise-formula-btn");
+  if (card) card.classList.toggle("hidden", !sessionState.formulaOpen);
+  if (button) {
+    button.classList.toggle("is-active", sessionState.formulaOpen);
+    button.setAttribute("aria-expanded", String(sessionState.formulaOpen));
+  }
+}
+
+function getExerciseHintText(q, level) {
+  if (level === 1) {
+    if (q.type === "detective") return "Achte auf die markierte Satzstelle: Welches Wort passt nicht zur Grammatik des ganzen Satzes?";
+    if (q.type === "words") return "Finde zuerst das finite Verb. Gibt es ein Signalwort oder einen Nebensatz, der seine Position bestimmt?";
+    return "Prüfe das Signalwort direkt bei der Lücke und bestimme, welche Wortart oder Satzregel gefragt ist.";
+  }
+  const expected = getExpectedAnswerText(q);
+  const explanation = q.rule || "Die Form folgt der Regel dieses Themas.";
+  return `Gesuchte Form: ${expected}. ${explanation}`;
 }
 
 function isAnswerCorrect(q) {
@@ -1660,11 +2026,20 @@ function isAnswerCorrect(q) {
     const built = sessionState.wordOrder.map((i) => bankWords[i]).join(" ");
     return normalizeAnswer(built) === normalizeAnswer(q.answer);
   }
+  if (q.type === "detective") {
+    if (sessionState.selectedErrorIndex === null) return null;
+    const inp = document.getElementById("detective-answer-input");
+    const userVal = normalizeAnswer(inp ? inp.value : "");
+    if (userVal) return userVal === normalizeAnswer(q.answer);
+    if (sessionState.selectedOption !== null) return sessionState.selectedOption === q.correct;
+    return null;
+  }
   return false;
 }
 
 function getExpectedAnswerText(q) {
   if (q.type === "mc") return (q.options && q.options[q.correct]) || "";
+  if (q.type === "detective") return q.answer || "";
   return q.answer || "";
 }
 
@@ -1688,20 +2063,30 @@ function handleExercisePrimaryAction() {
     const checkBtn = document.getElementById("exercise-check-btn");
     const hintBtn = document.getElementById("exercise-hint-btn");
     if (hintBtn) hintBtn.classList.add("hidden");
+    if (checkBtn) checkBtn.classList.remove("hidden");
 
     if (verdict) {
       sessionState.correctCount += 1;
+      if (sessionState.mode === "schnell") sessionState.quickStreak += 1;
       playUiSound("correct");
       if (q.type === "mc") {
         const chosenBtn = document.getElementById(`mc-opt-${sessionState.selectedOption}`);
         if (chosenBtn) chosenBtn.classList.add("is-correct");
+      }
+      if (q.type === "detective") {
+        const selectedWord = document.querySelectorAll(".detective-word")[sessionState.selectedErrorIndex];
+        if (selectedWord) selectedWord.classList.add("is-correct");
       }
       if (q._mistakeKey && appState.mistakes[q._mistakeKey]) {
         delete appState.mistakes[q._mistakeKey];
       }
       if (fb) {
         fb.className = "exercise-feedback is-correct";
-        fb.innerHTML = `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}</span>`;
+        fb.innerHTML = `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>`;
+      }
+      if (sessionState.mode === "schnell") {
+        const counter = document.getElementById("exercise-counter");
+        if (counter) counter.textContent = `${sessionState.index + 1} / ${sessionState.questions.length} · 🔥 ${sessionState.quickStreak}`;
       }
       if (checkBtn) {
         checkBtn.textContent = sessionState.index === sessionState.questions.length - 1 ? "ERGEBNIS SEHEN" : "WEITER ▶";
@@ -1709,12 +2094,23 @@ function handleExercisePrimaryAction() {
       }
     } else {
       playUiSound("wrong");
+      if (sessionState.mode === "schnell") sessionState.quickStreak = 0;
+      if (sessionState.mode === "schnell") {
+        const counter = document.getElementById("exercise-counter");
+        if (counter) counter.textContent = `${sessionState.index + 1} / ${sessionState.questions.length} · 🔥 0`;
+      }
       sessionState.wrongIds.push(q.id);
       if (q.type === "mc") {
         const chosenBtn = document.getElementById(`mc-opt-${sessionState.selectedOption}`);
         const rightBtn = document.getElementById(`mc-opt-${q.correct}`);
         if (chosenBtn) chosenBtn.classList.add("is-wrong");
         if (rightBtn) rightBtn.classList.add("is-correct");
+      }
+      if (q.type === "detective") {
+        const selectedWord = document.querySelectorAll(".detective-word")[sessionState.selectedErrorIndex];
+        const targetWord = document.querySelectorAll(".detective-word")[q.targetIndex];
+        if (selectedWord) selectedWord.classList.add("is-wrong");
+        if (targetWord) targetWord.classList.add("is-correct");
       }
       const mKey = q._mistakeKey || `${sessionState.subId}__${q.id}`;
       appState.mistakes[mKey] = {
@@ -1729,7 +2125,7 @@ function handleExercisePrimaryAction() {
         fb.className = "exercise-feedback is-wrong";
         fb.innerHTML = `
           <strong>Nicht ganz.</strong>
-          <span>Richtige Lösung: <b>${escapeHtml(expected)}</b>. ${escapeHtml(q.rule || "")}</span>
+          <span>Richtige Lösung: <b>${escapeHtml(expected)}</b>. ${escapeHtml(q.rule || "")}${sessionState.mode === "schnell" ? " · Serie zurück auf 0." : ""}</span>
         `;
       }
       if (checkBtn) {
@@ -1844,6 +2240,8 @@ function finishExerciseSession() {
 function closeExerciseModal() {
   const modal = document.getElementById("exercise-modal");
   if (modal) modal.classList.add("hidden");
+  const card = modal && modal.querySelector(".modal-exercise");
+  if (card) card.classList.remove("mode-standard", "mode-satzbau", "mode-schnell", "mode-detektiv");
   sessionState = null;
   renderCurrentTab();
 }
@@ -2083,10 +2481,12 @@ function initModalKeyboardNavigation() {
   window.addEventListener("keydown", (e) => {
     const exerciseModal = document.getElementById("exercise-modal");
     const theoryModal = document.getElementById("theory-modal");
+    const modeModal = document.getElementById("mode-selection-modal");
     const isExerciseOpen = exerciseModal && !exerciseModal.classList.contains("hidden");
     const isTheoryOpen = theoryModal && !theoryModal.classList.contains("hidden");
+    const isModeOpen = modeModal && !modeModal.classList.contains("hidden");
 
-    if (!isExerciseOpen && !isTheoryOpen) return;
+    if (!isExerciseOpen && !isTheoryOpen && !isModeOpen) return;
 
     // Taste Escape: schließt das aktive Modal
     if (e.key === "Escape") {
@@ -2095,6 +2495,8 @@ function initModalKeyboardNavigation() {
         closeExerciseModal();
       } else if (isTheoryOpen) {
         closeTheoryModal();
+      } else if (isModeOpen) {
+        closeModeSelection();
       }
       return;
     }

@@ -326,6 +326,45 @@
     </div>
   </div>
 
+  <!-- Modal: Trainingsmodus auswählen -->
+  <div id="mode-selection-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mode-selection-title">
+    <div class="modal-card modal-mode-selection">
+      <div class="modal-top">
+        <span class="pill-badge pill-blue">Training vorbereiten</span>
+        <button type="button" class="modal-close-btn" onclick="closeModeSelection()" aria-label="Schließen">✕</button>
+      </div>
+      <div>
+        <h2 class="modal-title" id="mode-selection-title">Wähle deinen Modus</h2>
+        <p class="mode-selection-subtitle">Such dir aus, wie du heute üben möchtest. Deine letzte Wahl wird gemerkt.</p>
+      </div>
+      <div class="training-mode-grid">
+        <button type="button" class="training-mode-card" data-mode="standard" onclick="chooseTrainingMode('standard')">
+          <span class="training-mode-icon">⚖️</span>
+          <span class="training-mode-name">Standard-Mix</span>
+          <span class="training-mode-desc">Der ausgewogene Klassiker mit gemischten Aufgaben.</span>
+        </button>
+        <button type="button" class="training-mode-card" data-mode="satzbau" onclick="chooseTrainingMode('satzbau')">
+          <span class="training-mode-icon">🧩</span>
+          <span class="training-mode-name">Satzbau-Trainer</span>
+          <span class="training-mode-desc">Baue Sätze aus Wortkarten und achte auf Verbposition und Satzklammer.</span>
+        </button>
+        <button type="button" class="training-mode-card" data-mode="schnell" onclick="chooseTrainingMode('schnell')">
+          <span class="training-mode-icon">⚡</span>
+          <span class="training-mode-name">Schnell-Check</span>
+          <span class="training-mode-desc">Ein-Tipp-Blitzfragen mit Serie für jede richtige Antwort.</span>
+        </button>
+        <button type="button" class="training-mode-card" data-mode="detektiv" onclick="chooseTrainingMode('detektiv')">
+          <span class="training-mode-icon">🔎</span>
+          <span class="training-mode-name">Fehler-Detektiv</span>
+          <span class="training-mode-desc">Finde zuerst das falsche Wort und verbessere es danach.</span>
+        </button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="duo-btn btn-outline" onclick="closeModeSelection()">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: Interaktiver Übungs-Player -->
   <div id="exercise-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card modal-exercise">
@@ -342,7 +381,10 @@
       <div id="exercise-feedback" class="exercise-feedback hidden"></div>
 
       <div class="exercise-footer">
-        <button type="button" class="duo-btn btn-outline" id="exercise-hint-btn" onclick="showExerciseHint()">💡 Tipp</button>
+        <div class="exercise-footer-tools">
+          <button type="button" class="duo-btn btn-outline" id="exercise-formula-btn" onclick="toggleExerciseFormula()">💡 Formel</button>
+          <button type="button" class="duo-btn btn-outline" id="exercise-hint-btn" onclick="showExerciseHint()">🔍 Tipp (0/2)</button>
+        </div>
         <button type="button" class="duo-btn btn-green" id="exercise-check-btn" onclick="handleExercisePrimaryAction()">PRÜFEN</button>
       </div>
     </div>

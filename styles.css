@@ -2948,6 +2948,292 @@ body.dark-mode .audio-mini-btn:hover {
   padding: 4px 10px;
 }
 
+/* Trainingsmodi, Mikro-Theorie & touch-freundliche Interaktionen */
+.modal-mode-selection {
+  max-width: 900px;
+}
+
+.mode-selection-subtitle {
+  margin: 8px 0 0;
+  color: var(--text-muted);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.training-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.training-mode-card {
+  position: relative;
+  display: flex;
+  min-height: 140px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 18px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.training-mode-card:hover,
+.training-mode-card:focus-visible {
+  border-color: var(--duo-blue);
+  background: var(--bg-hover);
+  transform: translateY(-2px);
+}
+
+.training-mode-card.is-last-used {
+  border-color: var(--duo-green);
+}
+
+.training-mode-card.is-last-used::after {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  content: "Zuletzt";
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--duo-green-soft);
+  color: var(--duo-green-text);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.training-mode-icon {
+  font-size: 28px;
+}
+
+.training-mode-name {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.training-mode-desc {
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.exercise-mode-label {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--duo-blue-soft);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.exercise-footer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exercise-formula-card {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 2px solid var(--duo-blue);
+  border-radius: var(--radius-md);
+  background: var(--duo-blue-soft);
+  color: var(--text-main);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.formula-card-heading {
+  margin-bottom: 4px;
+  color: var(--duo-blue-dark);
+  font-weight: 900;
+}
+
+.formula-card-rule {
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.formula-signals {
+  margin-top: 6px;
+  font-size: 17px;
+}
+
+.formula-examples {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.formula-example-bad {
+  color: var(--duo-red-dark);
+  font-size: 16px;
+}
+
+.exercise-formula-card.hidden {
+  display: none;
+}
+
+.exercise-footer-tools .duo-btn,
+.exercise-footer > .duo-btn {
+  min-height: 44px;
+}
+
+.quick-check-options .mc-option-btn {
+  min-height: 58px;
+  font-size: 19px;
+}
+
+.quick-check-options .mc-key {
+  width: 36px;
+  height: 36px;
+  font-size: 17px;
+}
+
+.satzklammer-frame {
+  border-style: solid;
+  border-color: var(--duo-purple);
+  padding-top: 30px;
+  position: relative;
+}
+
+.satzklammer-frame::before {
+  position: absolute;
+  top: 5px;
+  left: 12px;
+  content: "Satzklammer · Verbposition beachten";
+  color: var(--duo-purple);
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.detective-sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 6px;
+  padding: 12px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.detective-word {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.detective-word.is-selected {
+  border-color: var(--duo-orange);
+  background: var(--duo-orange-soft);
+}
+
+.detective-word.is-correct {
+  border-color: var(--duo-green);
+  background: var(--duo-green-soft);
+}
+
+.detective-word.is-wrong {
+  border-color: var(--duo-red);
+  background: var(--duo-red-bg);
+}
+
+.detective-step {
+  margin: 4px 0 10px;
+  color: var(--text-muted);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.detective-options .mc-option-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.detective-options .mc-option-btn {
+  min-height: 50px;
+  font-size: 18px;
+}
+
+.modal-exercise.mode-satzbau .q-prompt,
+.modal-exercise.mode-detektiv .q-prompt,
+.modal-exercise.mode-schnell .q-prompt {
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+html.dark .formula-card-heading,
+body.dark-mode .formula-card-heading {
+  color: #7dd3fc;
+}
+
+html.dark .formula-example-bad,
+body.dark-mode .formula-example-bad {
+  color: #ff9a9a;
+}
+
+html.dark .training-mode-card.is-last-used::after,
+body.dark-mode .training-mode-card.is-last-used::after {
+  background: rgba(88, 204, 2, 0.2);
+}
+
+@media (max-width: 767px) {
+  .modal-mode-selection {
+    max-height: 94vh;
+    padding: 18px;
+  }
+
+  .training-mode-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .training-mode-card {
+    min-height: 112px;
+    padding: 14px;
+  }
+
+  .training-mode-icon {
+    font-size: 24px;
+  }
+
+  .training-mode-name {
+    font-size: 19px;
+  }
+
+  .training-mode-desc {
+    font-size: 16px;
+  }
+
+  .exercise-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .exercise-footer-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .exercise-footer-tools .duo-btn,
+  .exercise-footer > .duo-btn {
+    width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
   .q-meta-row .speak-btn {
     margin-left: 0;
