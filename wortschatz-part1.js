@@ -828,3 +828,20 @@ if (typeof window !== 'undefined') {
   window.RAW_VOCAB_DATA_PART1 = RAW_VOCAB_DATA_PART1;
   window.VOCAB_PART1 = VOCAB_PART1;
 }
+
+
+/* Daniel DeutschCoach: meaning-based vocabulary categories */
+;(function () {
+  const categoryNames = ["Schule & Lernen","Sport & Fußball","Alltag & Familie","Reisen & Natur","Eigenschaften & Gefühle","Medien & Technik"];
+  const markerPairs = [["\\b(schul|lern|lehr|unterricht|klasse|heft|buch|tafel|prüfung|aufgabe|grammatik|satz|lesen|schreib|rechn|wörterbuch|sprache|note|hausaufgabe)\\w*","школ|учеб|учиться|урок|класс|тетрад|книг|доска|экзамен|задани|грамматик|предложени|читать|писать|считать|словар|язык|оценк"],["\\b(sport|fußball|fussball|ball|tor|mannschaft|spieler|trainer|spiel|laufen|rennen|schwimm|turn|wettkampf|sieg|verlieren|trainier)\\w*","спорт|футбол|мяч|ворот|команд|игрок|тренер|игр|бежать|бег|плав|гимнаст|соревнован|побед|проигр|трениров"],["\\b(famil|eltern|mutter|vater|bruder|schwester|oma|opa|haus|wohnung|zimmer|küche|essen|trinken|kochen|kaufen|arbeit|morgen|abend|tag|woche|geld|kleidung|möbel)\\w*","семь|родител|мам|пап|брат|сестр|бабуш|дедуш|дом|квартир|комнат|кухн|ед|пить|готов|покуп|работ|утро|вечер|день|недел|деньг|одежд|мебел"],["\\b(reis|urlaub|natur|wald|baum|blume|pflanz|tier|meer|berg|fluss|see|strand|zug|bahnhof|fahrkarte|flug|wandern|wetter|himmel|regen|sonne|wind|land|stadt|dorf)\\w*","путешеств|отпуск|природ|лес|дерев|цвет|растен|животн|море|гор|рек|озер|пляж|поезд|вокзал|билет|самол|лететь|гуля|погод|неб|дожд|солнц|ветер|стран|город|деревн"],["\\b(freundlich|fröhlich|froh|traurig|wütend|ängstlich|mutig|klug|fleißig|faul|ruhig|laut|nett|hilfsbereit|ehrlich|Gefühl|Angst|Freude|Liebe|Hoffnung|Charakter|Eigenschaft|glücklich|unglücklich)\\w*","добр|весел|радост|груст|зл|сердит|испуган|смел|умн|старател|ленив|спокой|громк|мил|отзывчив|честн|чувств|страх|радост|любов|надежд|характер|свойств|счастлив|несчастлив"],["\\b(medi|computer|handy|telefon|internet|bildschirm|app|fernseh|radio|nachricht|zeitung|film|kamera|digital|technik|tastatur|maus|drucker|datei|netz|online|website|programm)\\w*","медиа|компьютер|телефон|мобильн|интернет|экран|приложен|телевиз|радио|новост|газет|фильм|камер|цифров|техник|клавиатур|мышь|принтер|файл|сеть|онлайн|сайт|программ"]];
+  const entries = window.VOCAB_PART1 || window.RAW_VOCAB_DATA_PART1 || window.ALL_VOCAB || [];
+  entries.forEach((entry) => {
+    const searchable = String(entry.term || entry.word || "") + " " + String(entry.meaning || entry.definition || entry.translation || "");
+    const scores = markerPairs.map(([de, ru]) =>
+      (searchable.match(new RegExp(de, "gi")) || []).length +
+      (searchable.match(new RegExp(ru, "gi")) || []).length
+    );
+    const highest = Math.max(0, ...scores);
+    entry.themeCategory = highest ? categoryNames[scores.indexOf(highest)] : "Alltag & Familie";
+  });
+})();

@@ -6,6 +6,25 @@ const STORAGE_PREFIX = "daniel_deutschcoach_v6_";
 const SOUND_PREF_KEY = "daniel_deutschcoach_sound_v1";
 const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
 const LAST_TRAINING_MODE_KEY = "daniel_deutschcoach_training_mode_v1";
+const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
+const VOCAB_THEME_CATEGORIES = [
+  "Schule & Lernen",
+  "Sport & Fußball",
+  "Alltag & Familie",
+  "Reisen & Natur",
+  "Eigenschaften & Gefühle",
+  "Medien & Technik"
+];
+const FOOTBALL_LEAGUES = [
+  { name: "Kreisliga", xp: 0, topics: 0 },
+  { name: "Bezirksliga", xp: 100, topics: 2 },
+  { name: "Landesliga", xp: 250, topics: 5 },
+  { name: "Regionalliga", xp: 500, topics: 10 },
+  { name: "3. Liga", xp: 900, topics: 20 },
+  { name: "2. Bundesliga", xp: 1400, topics: 30 },
+  { name: "Bundesliga", xp: 2200, topics: 45 },
+  { name: "Champions League", xp: 3500, topics: 60 }
+];
 const TRAININGS_PER_SUBTOPIC = 30;
 const MODULE_TRAINING_TARGET = 90;
 
@@ -25,6 +44,9 @@ let appState = {
   dailyGoalXp: 60,
   todayXp: 0,
   lastActiveDate: getTodayStr(),
+  dailyStats: {},
+  perfectRounds: 0,
+  achievementDates: {},
   completedTrainings: {}, // subId -> array of completed training numbers (1..30)
   subtopicStars: {},      // subId -> best stars (0..3)
   mistakes: {},           // questionId -> mistake record
@@ -45,10 +67,16 @@ let activeInhaltGrade = "kl7";
 let activeVocabGrade = "all";
 let activeVocabCategory = "all";
 let activeVocabTheme = "all";
+let activeVocabMeaning = "all";
 let activeVocabSearch = "";
+let activeCoachGrammarSearch = "";
+let activeCoachVocabSearch = "";
+let activeCoachVocabCategory = "all";
 
 let sessionState = null;
 let pendingTrainingSession = null;
+let lastUserActionAt = 0;
+let studyTimer = null;
 
 // --------------------------------------------------------------------------
 // Hilfsfunktionen & Datum
@@ -59,6 +87,55 @@ function getTodayStr() {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+function getDailyStats(date = getTodayStr()) {
+  if (!appState.dailyStats || typeof appState.dailyStats !== "object") appState.dailyStats = {};
+  if (!appState.dailyStats[date] || typeof appState.dailyStats[date] !== "object" || Array.isArray(appState.dailyStats[date])) {
+    appState.dailyStats[date] = {
+      activeSeconds: 0,
+      tasksTotal: 0,
+      tasksCorrect: 0,
+      topics: {},
+      modes: {}
+    };
+  }
+  const stats = appState.dailyStats[date];
+  if (!Number.isFinite(stats.activeSeconds) || stats.activeSeconds < 0) stats.activeSeconds = 0;
+  if (!Number.isFinite(stats.tasksTotal) || stats.tasksTotal < 0) stats.tasksTotal = 0;
+  if (!Number.isFinite(stats.tasksCorrect) || stats.tasksCorrect < 0) stats.tasksCorrect = 0;
+  if (!stats.topics || typeof stats.topics !== "object" || Array.isArray(stats.topics)) stats.topics = {};
+  if (!stats.modes || typeof stats.modes !== "object" || Array.isArray(stats.modes)) stats.modes = {};
+  return stats;
+}
+
+function isStudyActive() {
+  return document.visibilityState === "visible" &&
+    document.hasFocus() &&
+    lastUserActionAt > 0 &&
+    Date.now() - lastUserActionAt <= 30000;
+}
+
+function updateActiveTimeIndicator() {
+  const active = isStudyActive();
+  const seconds = getDailyStats().activeSeconds || 0;
+  document.querySelectorAll(".active-time-indicator").forEach((label) => {
+    label.textContent = `${active ? "●" : "Ⅱ"} ⏱ ${Math.floor(seconds / 60)} Min. aktiv`;
+    label.classList.toggle("is-active", active);
+    label.classList.toggle("is-paused", !active);
+    label.title = active ? "Aktive Lernzeit läuft." : "Lernzeit pausiert bis zur nächsten Aktivität.";
+    label.setAttribute("aria-label", `${Math.floor(seconds / 60)} Minuten aktive Lernzeit, ${active ? "läuft" : "pausiert"}`);
+  });
+}
+
+function recordTaskResult(isCorrect, topicTitle, mode) {
+  const today = getDailyStats();
+  today.tasksTotal += 1;
+  if (isCorrect) today.tasksCorrect += 1;
+  const topic = String(topicTitle || "Grammatik");
+  const modeName = String(mode || "standard");
+  today.topics[topic] = (today.topics[topic] || 0) + 1;
+  today.modes[modeName] = (today.modes[modeName] || 0) + 1;
 }
 
 function getYesterdayStr() {
@@ -161,6 +238,7 @@ window.awardXP = (amount) => {
   appState.xp = (appState.xp || 0) + pts;
   appState.todayXp = (appState.todayXp || 0) + pts;
   appState.lastActiveDate = getTodayStr();
+  getAchievementStatuses();
   saveState(true);
 };
 
@@ -405,6 +483,9 @@ function loadStateForProfile(code) {
     dailyGoalXp: 60,
     todayXp: 0,
     lastActiveDate: getTodayStr(),
+    dailyStats: {},
+    perfectRounds: 0,
+    achievementDates: {},
     completedTrainings: {},
     subtopicStars: {},
     mistakes: {},
@@ -425,7 +506,10 @@ function loadStateForProfile(code) {
         syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
         subtopicStars: parsed.subtopicStars || {},
         mistakes: parsed.mistakes || {},
-        chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : []
+        chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
+        dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {},
+        perfectRounds: Number.isFinite(parsed.perfectRounds) ? parsed.perfectRounds : 0,
+        achievementDates: parsed.achievementDates && typeof parsed.achievementDates === "object" ? parsed.achievementDates : {}
       };
       appState.completedTrainings = migrateCompletedTrainings(parsed.completedTrainings, appState.subtopicStars);
     } else {
@@ -591,6 +675,33 @@ function updateShellStats() {
   if (statKl7) statKl7.textContent = `${kl7Done} / 12`;
   if (statKl6) statKl6.textContent = `${kl6Done} / 8`;
 
+  const activeTopics = Object.values(appState.completedTrainings || {}).filter((rounds) =>
+    Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
+  ).length;
+  const leagueIndex = FOOTBALL_LEAGUES.reduce((best, league, index) =>
+    appState.xp >= league.xp && activeTopics >= league.topics ? index : best, 0
+  );
+  const league = FOOTBALL_LEAGUES[leagueIndex];
+  const nextLeague = FOOTBALL_LEAGUES[leagueIndex + 1];
+  const leagueEl = document.getElementById("league-indicator");
+  if (leagueEl) {
+    const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3Z" fill="currentColor"/><text x="11.5" y="15" text-anchor="middle" font-size="9" font-weight="900" fill="var(--bg-card)">D</text><circle cx="17.5" cy="17.5" r="3" fill="var(--bg-card)"/><polygon points="17.5,15.9 18.8,16.9 18.3,18.3 16.7,18.3 16.2,16.9" fill="currentColor"/></svg>';
+    leagueEl.innerHTML = `${shield}<span>${escapeHtml(league.name)}</span>`;
+  }
+  const leagueProgress = document.getElementById("league-progress-indicator");
+  if (leagueProgress) {
+    if (nextLeague) {
+      const xpProgress = nextLeague.xp <= league.xp ? 1 : (appState.xp - league.xp) / (nextLeague.xp - league.xp);
+      const topicProgress = nextLeague.topics <= league.topics ? 1 : (activeTopics - league.topics) / (nextLeague.topics - league.topics);
+      leagueProgress.title = `Aufstieg: ${Math.max(0, nextLeague.xp - appState.xp)} XP und ${Math.max(0, nextLeague.topics - activeTopics)} Themen`;
+      leagueProgress.style.setProperty("--league-progress", `${Math.max(0, Math.min(100, Math.round(Math.min(xpProgress, topicProgress) * 100)))}%`);
+    } else {
+      leagueProgress.title = "Höchste Liga erreicht";
+      leagueProgress.style.setProperty("--league-progress", "100%");
+    }
+  }
+  updateActiveTimeIndicator();
+
   const mistakeKeys = Object.keys(appState.mistakes || {});
   const badge = document.getElementById("nav-error-badge");
   const wPill = document.getElementById("weakness-count-pill");
@@ -675,6 +786,9 @@ function renderCurrentTab() {
     case "kicoach":
       renderKiCoach(container);
       break;
+    case "statistik":
+      renderStatistics(container);
+      break;
     case "profil":
       renderProfil(container);
       break;
@@ -684,13 +798,15 @@ function renderCurrentTab() {
 }
 
 let openModuleIds = new Set();
+const initializedPathGrades = new Set();
 
 function toggleModuleExpand(modId) {
   playUiSound("click");
-  if (openModuleIds.has(modId)) {
-    openModuleIds.delete(modId);
+  const normalizedId = String(modId);
+  if (openModuleIds.has(normalizedId)) {
+    openModuleIds.delete(normalizedId);
   } else {
-    openModuleIds.add(modId);
+    openModuleIds.add(normalizedId);
   }
   const container = document.getElementById("main-view");
   if (container) renderLernpfad(container);
@@ -732,14 +848,16 @@ function renderLernpfad(container) {
   const maxTrainingsInGrade = modules.length * MODULE_TRAINING_TARGET;
 
   // Auto-expand first uncompleted module (or first module) if none currently open
-  const gradeModuleIds = modules.map((m) => m.id);
+  const gradeModuleIds = modules.map((m) => String(m.id));
   const hasOpenInGrade = gradeModuleIds.some((id) => openModuleIds.has(id));
-  if (!hasOpenInGrade && modules.length > 0) {
+  const gradeKey = String(activePathGrade);
+  if (!initializedPathGrades.has(gradeKey) && !hasOpenInGrade && modules.length > 0) {
     const firstUncompleted = modules.find((m) => !isModuleMastered(m)) || modules[0];
     if (firstUncompleted) {
-      openModuleIds.add(firstUncompleted.id);
+      openModuleIds.add(String(firstUncompleted.id));
     }
   }
+  initializedPathGrades.add(gradeKey);
 
   const gradeSwitchHtml = `
     <div class="grade-switch-row">
@@ -773,7 +891,8 @@ function renderLernpfad(container) {
     const modTarget = getModuleMaxTrainings(mod);
     const modPct = Math.min(100, Math.round((modCompleted / modTarget) * 100));
     const modCup = isModuleMastered(mod);
-    const isOpen = openModuleIds.has(mod.id);
+    const moduleId = String(mod.id);
+    const isOpen = openModuleIds.has(moduleId);
     const subMasteredCount = mod.subtopics.filter((s) => getSubtopicTrainingCount(s.id) >= TRAININGS_PER_SUBTOPIC).length;
 
     const nodesHtml = mod.subtopics.map((sub, sIdx) => {
@@ -831,7 +950,7 @@ function renderLernpfad(container) {
 
     return `
       <section class="module-block duo-path-stage ${isOpen ? "is-open" : "is-collapsed"}">
-        <div class="module-header-card" onclick="toggleModuleExpand('${mod.id}')" role="button" tabindex="0" aria-expanded="${isOpen}">
+        <div class="module-header-card" onclick="toggleModuleExpand('${escapeHtml(moduleId)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleModuleExpand('${escapeHtml(moduleId)}');}" role="button" tabindex="0" aria-expanded="${isOpen}">
           <div class="module-header-main">
             <div class="module-badge-row">
               <span class="module-stage-icon">${mod.icon || "✍️"}</span>
@@ -1001,7 +1120,7 @@ function getAllVocabItems() {
     for (const item of src) {
       if (!item) continue;
       const term = item.term || item.word;
-      const definition = item.definition || item.meaning;
+      const definition = item.definition || item.meaning || item.translation;
       if (!term || !definition) continue;
       const key = String(term).trim().toLowerCase();
       if (seen.has(key)) continue;
@@ -1020,6 +1139,7 @@ function getAllVocabItems() {
         forms,
         theme,
         example,
+        themeCategory: VOCAB_THEME_CATEGORIES.includes(item.themeCategory) ? item.themeCategory : "Alltag & Familie",
         grade: normalizeVocabGrade(item.grade),
         posCode: posMeta.code,
         posLabel: posMeta.label,
@@ -1037,9 +1157,11 @@ function getFilteredVocabItems(allItems) {
     const gradeMatch = activeVocabGrade === "all" || item.grade === activeVocabGrade;
     const catMatch =
       activeVocabCategory === "all" ||
+      (activeVocabCategory === "OTHER" && !["N", "V", "ADJ"].includes(item.posCode)) ||
       item.posCode === activeVocabCategory ||
       item.posLabel === activeVocabCategory;
     const themeMatch = activeVocabTheme === "all" || item.theme === activeVocabTheme;
+    const meaningMatch = activeVocabMeaning === "all" || item.themeCategory === activeVocabMeaning;
     const searchMatch =
       !q ||
       String(item.term || "").toLowerCase().includes(q) ||
@@ -1048,7 +1170,7 @@ function getFilteredVocabItems(allItems) {
       String(item.example || "").toLowerCase().includes(q) ||
       String(item.theme || "").toLowerCase().includes(q) ||
       String(item.posLabel || "").toLowerCase().includes(q);
-    return gradeMatch && catMatch && themeMatch && searchMatch;
+    return gradeMatch && catMatch && themeMatch && meaningMatch && searchMatch;
   });
 }
 
@@ -1069,6 +1191,7 @@ function renderVocabCardsHtml(items) {
         <article class="vocab-card">
           <div class="vocab-card-top">
             <span class="vocab-pos-badge ${escapeHtml(item.posBadgeClass)}">${escapeHtml(item.posLabel)}</span>
+            <span class="vocab-category-badge">${escapeHtml(item.themeCategory)}</span>
             <div class="vocab-top-actions">
               <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak)" title="Wort anhören" aria-label="Wort anhören">🔊</button>
               <span class="pill-badge pill-blue">${item.grade === "kl6" ? "Kl. 6" : "Kl. 7"}</span>
@@ -1108,10 +1231,12 @@ function renderWortschatz(container) {
   const all = getAllVocabItems();
   const filtered = getFilteredVocabItems(all);
 
-  const presentPosCodes = new Set(all.map((i) => i.posCode));
-  const posFilterItems = POS_ORDER
-    .filter((code) => presentPosCodes.has(code))
-    .map((code) => POS_METADATA[code]);
+  const posFilterItems = [
+    POS_METADATA.N,
+    POS_METADATA.V,
+    POS_METADATA.ADJ,
+    { code: "OTHER", label: "Andere", badgeClass: "pos-OTHER" }
+  ];
   const themes = [...new Set(all.map((i) => i.theme).filter(Boolean))];
 
   container.innerHTML = `
@@ -1157,6 +1282,15 @@ function renderWortschatz(container) {
           </div>
         </div>
       ` : ""}
+      <div class="vocab-filter-group">
+        <span class="vocab-filter-label">Thematische Kategorie</span>
+        <div class="vocab-theme-pills">
+          <button type="button" class="theme-chip ${activeVocabMeaning === "all" ? "active" : ""}" onclick="activeVocabMeaning='all'; renderCurrentTab();">Alle Themen</button>
+          ${VOCAB_THEME_CATEGORIES.map((category) => `
+            <button type="button" class="theme-chip ${activeVocabMeaning === category ? "active" : ""}" onclick="activeVocabMeaning='${escapeHtml(category)}'; renderCurrentTab();">${escapeHtml(category)}</button>
+          `).join("")}
+        </div>
+      </div>
     </div>
 
     <div id="vocab-cards-container">
@@ -1385,6 +1519,7 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
     title,
     badge,
     customQuestions,
+    isRoundMistakeDrill: false,
     index: 0,
     streakCount: 0
   };
@@ -1426,6 +1561,129 @@ function getTopicExamples(subId) {
   return found && found.sub.theory && Array.isArray(found.sub.theory.examples)
     ? found.sub.theory.examples.filter((example) => example && example.ok && example.bad)
     : [];
+}
+
+function createFallbackTrainingSession(subId, roundNumber) {
+  const found = findSubtopicById(subId);
+  if (!found) return [];
+  const { sub } = found;
+  const seeds = Array.isArray(sub.seedQuestions) ? sub.seedQuestions : [];
+  const examples = Array.isArray(sub.theory?.examples)
+    ? sub.theory.examples.filter((example) => example && example.ok)
+    : Array.isArray(sub.examples)
+      ? sub.examples.filter((example) => example && example.ok)
+      : sub.example
+        ? [{ ok: sub.example }]
+        : [];
+  const rule = sub.theory?.rule || sub.rule || sub.subtitle || "Prüfe die Regel und den Satz genau.";
+  const questions = [];
+  const seenPrompts = new Set();
+  const add = (question) => {
+    if (!question || !question.prompt || seenPrompts.has(question.prompt)) return;
+    seenPrompts.add(question.prompt);
+    questions.push({
+      ...question,
+      id: `${subId}_fallback_r${roundNumber}_q${questions.length + 1}`,
+      trainingIndex: roundNumber,
+      topic: sub.title,
+      rule,
+      hint: question.hint || rule
+    });
+  };
+
+  seeds.forEach((seed) => add({ ...seed }));
+  examples.forEach((example, index) => {
+    const correct = cleanSentenceForBuilder(example.ok);
+    const incorrect = example.bad ? cleanSentenceForBuilder(example.bad) : "";
+    const mcOptions = [correct, incorrect];
+    if (correct && incorrect && correct !== incorrect) {
+      add({
+        type: "mc",
+        prompt: `Welche Fassung ist richtig? ${example.why ? `(${example.why}) ` : ""}„${incorrect}“`,
+        options: mcOptions,
+        correct: 0,
+        rule: example.why || rule
+      });
+    }
+
+    const sentenceWords = sentenceTokens(correct);
+    if (sentenceWords.length >= 4) {
+      add({
+        type: "words",
+        prompt: `Baue den Beispielsatz ${index + 1} in der richtigen Reihenfolge.`,
+        answer: correct,
+        words: sentenceWords,
+        scrambled: shuffledSentenceTokens(sentenceWords, index + roundNumber)
+      });
+    }
+
+    const incorrectWords = sentenceTokens(incorrect);
+    const correctWords = sentenceTokens(correct);
+    const changedAt = incorrect ? findChangedTokenIndex(incorrect, correct) : -1;
+    const grammarTargets = /^(der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|in|an|auf|aus|bei|durch|für|gegen|mit|nach|über|um|unter|von|vor|zu|zwischen)[,.;:!?]*$/i;
+    correctWords.forEach((word, wordIndex) => {
+      if (!grammarTargets.test(word) && wordIndex !== changedAt) return;
+      const cleanWord = word.replace(/[,.;:!?]+$/, "");
+      const blanked = correctWords.slice();
+      blanked[wordIndex] = "____";
+      add({
+        type: "gap",
+        prompt: `Ergänze die passende Form im Beispielsatz: „${blanked.join(" ")}“`,
+        answer: cleanWord,
+        altAnswers: [word],
+        rule: example.why || rule
+      });
+    });
+    if (correctWords[changedAt] && incorrectWords[changedAt]) {
+      const correctToken = correctWords[changedAt].replace(/[.,!?;:]+$/, "");
+      const before = incorrectWords.slice(0, changedAt).join(" ");
+      const after = incorrectWords.slice(changedAt + 1).join(" ");
+      add({
+        type: "gap",
+        prompt: `Ergänze die passende Form: „${[before, "____", after].filter(Boolean).join(" ")}“`,
+        answer: correctToken,
+        altAnswers: [correctWords[changedAt]],
+        rule: example.why || rule
+      });
+    }
+  });
+
+  const distractors = ["der", "die", "das", "den", "dem", "ein", "eine", "einen", "im", "in", "am", "an", "e", "en", "er", "es"];
+  for (let index = 0; questions.length < 10 && seeds.length; index += 1) {
+    const seed = seeds[index % seeds.length];
+    const originalOptions = Array.isArray(seed.options) ? seed.options.slice() : [];
+    let answer = seed.type === "mc" ? originalOptions[seed.correct || 0] : seed.answer;
+    let options = originalOptions.length ? originalOptions : [answer, ...distractors.filter((word) => word !== answer).slice(0, 3)];
+    if (!options.includes(answer)) options.unshift(answer);
+    options = [...new Set(options)];
+    while (options.length < 4) {
+      const candidate = distractors[(index + options.length) % distractors.length];
+      if (!options.includes(candidate) && candidate !== answer) options.push(candidate);
+    }
+    const shift = (index + 1) % options.length;
+    options = options.slice(shift).concat(options.slice(0, shift));
+    add({
+      type: "mc",
+      prompt: `Runde ${roundNumber}, Aufgabe ${index + 1}: ${String(seed.prompt || "Wähle die richtige Form.")}`,
+      options,
+      correct: options.indexOf(answer),
+      rule: seed.rule || rule
+    });
+  }
+  for (let index = 0; questions.length < 10; index += 1) {
+    add({
+      type: "mc",
+      prompt: `Thema „${sub.title}“, Regelrunde ${index + 1}: Welche Aussage hilft dir beim Prüfen?`,
+      options: [rule, "Die Regel wird im Satz nicht beachtet.", "Das Satzzeichen ist immer entscheidend.", "Die Wortstellung spielt keine Rolle."],
+      correct: 0,
+      rule
+    });
+  }
+  return questions.slice(0, 10).map((question, index) => ({
+    ...question,
+    id: `${subId}_fallback_r${roundNumber}_q${index + 1}`,
+    trainingIndex: roundNumber
+  }));
 }
 
 function quotedSentence(text) {
@@ -1517,6 +1775,9 @@ function buildQuickCheckQuestion(q, bank, index) {
       if (Array.isArray(item.altAnswers)) candidates.push(...item.altAnswers);
     }
   });
+  ["der", "die", "das", "den", "dem", "ein", "eine", "einen", "im", "in", "am", "an"].forEach((candidate) => {
+    if (candidate !== answer && !candidates.includes(candidate)) candidates.push(candidate);
+  });
   const options = [answer];
   for (const candidate of candidates) {
     if (candidate && !options.includes(candidate)) options.push(candidate);
@@ -1573,6 +1834,19 @@ function buildDetectiveQuestion(q, subId, index) {
     const correctTokens = sentenceTokens(correctForm);
     wrongForm = sentenceTokens(wrongSentence)[targetIndex] || "";
     correctForm = correctTokens[targetIndex] || correctForm;
+  } else {
+    const answer = String(getQuestionCorrectText(q) || "");
+    const match = prompt.match(/_{2,}/);
+    const options = Array.isArray(q.options) ? q.options : [];
+    wrongForm = options.find((option) => option !== answer) || "falsche Form";
+    correctForm = answer;
+    const source = quotedSentence(prompt) || prompt;
+    targetIndex = match
+      ? sentenceTokens(source.slice(0, source.search(/_{2,}/))).length
+      : Math.max(0, sentenceTokens(source).length - 1);
+    wrongSentence = match
+      ? source.replace(/_{2,}/, wrongForm)
+      : `${source.replace(/[.!?]$/, "")} ${wrongForm}`;
   }
 
   if (!wrongSentence || !correctForm) {
@@ -1611,21 +1885,27 @@ function launchExerciseSession(mode) {
   if (!pendingTrainingSession) return;
   const pending = pendingTrainingSession;
   pendingTrainingSession = null;
+  const bank = window.TRAINING_BANKS && window.TRAINING_BANKS[pending.subId];
   let questions = Array.isArray(pending.customQuestions) && pending.customQuestions.length > 0
     ? pending.customQuestions
-    : window.TrainingAggregator
+    : Array.isArray(bank) && bank.length && window.TrainingAggregator
       ? window.TrainingAggregator.buildTrainingSession(pending.subId, pending.roundNumber)
-      : [];
+      : createFallbackTrainingSession(pending.subId, pending.roundNumber);
+  if (!questions.length && !pending.isMistakeDrill) {
+    questions = createFallbackTrainingSession(pending.subId, pending.roundNumber);
+  }
   if (!questions.length) {
     showToast("Für dieses Thema sind gerade keine Aufgaben verfügbar.", "error");
     return;
   }
   if (!pending.isMistakeDrill) questions = adaptQuestionsForMode(questions, mode, pending.subId);
+  if (pending.isRoundMistakeDrill) questions = shuffleQuestions(questions);
 
   sessionState = {
     subId: pending.subId,
     roundNumber: pending.roundNumber,
     isMistakeDrill: pending.isMistakeDrill,
+    isRoundMistakeDrill: pending.isRoundMistakeDrill,
     title: pending.title,
     badge: pending.badge,
     mode,
@@ -1633,6 +1913,7 @@ function launchExerciseSession(mode) {
     index: 0,
     correctCount: 0,
     wrongIds: [],
+    roundMistakes: [],
     selectedOption: null,
     wordOrder: [],
     selectedErrorIndex: null,
@@ -1669,6 +1950,25 @@ function startWeaknessDrill() {
     if (drillQuestions.length >= 10) break;
   }
   startExerciseSession("weakness_drill", 1, drillQuestions, "Schwachstellen-Training");
+}
+
+function startRoundMistakeDrill() {
+  if (!sessionState || !sessionState.roundMistakes.length) return;
+  const failedQuestions = shuffleQuestions(sessionState.roundMistakes);
+  const subId = sessionState.subId;
+  const roundNumber = sessionState.roundNumber;
+  const title = sessionState.title;
+  startExerciseSession(subId, roundNumber, failedQuestions, title);
+  if (pendingTrainingSession) pendingTrainingSession.isRoundMistakeDrill = true;
+}
+
+function shuffleQuestions(items) {
+  const shuffled = items.slice();
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled;
 }
 
 function prepareQuestionState() {
@@ -2059,6 +2359,8 @@ function handleExercisePrimaryAction() {
     }
 
     sessionState.checked = true;
+    const topicForStats = findSubtopicById(sessionState.subId)?.sub.title || sessionState.title;
+    recordTaskResult(verdict, topicForStats, sessionState.mode);
     const fb = document.getElementById("exercise-feedback");
     const checkBtn = document.getElementById("exercise-check-btn");
     const hintBtn = document.getElementById("exercise-hint-btn");
@@ -2113,6 +2415,9 @@ function handleExercisePrimaryAction() {
         if (targetWord) targetWord.classList.add("is-correct");
       }
       const mKey = q._mistakeKey || `${sessionState.subId}__${q.id}`;
+      if (!sessionState.roundMistakes.some((item) => item.id === q.id)) {
+        sessionState.roundMistakes.push({ ...q, _mistakeKey: mKey });
+      }
       appState.mistakes[mKey] = {
         subId: sessionState.subId,
         topic: q.topic || sessionState.title,
@@ -2152,6 +2457,7 @@ function finishExerciseSession() {
   const correct = sessionState.correctCount;
   const accuracy = Math.round((correct / total) * 100);
   const earnedXp = Math.max(10, correct * 5 + (accuracy === 100 ? 10 : 0));
+  if (accuracy === 100) appState.perfectRounds = (appState.perfectRounds || 0) + 1;
 
   appState.xp = (appState.xp || 0) + earnedXp;
   appState.todayXp = (appState.todayXp || 0) + earnedXp;
@@ -2184,6 +2490,7 @@ function finishExerciseSession() {
     }
   }
 
+  getAchievementStatuses();
   saveState(true);
 
   const bar = document.getElementById("exercise-progress-bar");
@@ -2208,13 +2515,16 @@ function finishExerciseSession() {
     `;
 
   if (body) {
+    const missedCount = sessionState.roundMistakes.length;
+    const roundDrillCleared = sessionState.isRoundMistakeDrill && missedCount === 0;
     body.innerHTML = `
       <div class="session-summary-card">
         <div class="summary-trophy">${modCupEarned ? "🏆" : accuracy >= 80 ? "⚽" : "💪"}</div>
-        <h2 class="summary-title">${escapeHtml(sessionState.title)} (${sessionState.isMistakeDrill ? "Fehler-Check" : `Training ${sessionState.roundNumber}/${TRAININGS_PER_SUBTOPIC}`})</h2>
+        <h2 class="summary-title">${roundDrillCleared ? "Nachspielzeit gewonnen!" : `${escapeHtml(sessionState.title)} (${sessionState.isMistakeDrill ? "Fehler-Check" : `Training ${sessionState.roundNumber}/${TRAININGS_PER_SUBTOPIC}`})`}</h2>
         <p class="summary-sub">Du hast <strong>${correct} von ${total}</strong> Aufgaben richtig gelöst (${accuracy}%).</p>
         <div class="summary-xp-pill">+${earnedXp} XP verdient!</div>
         ${progressSummaryHtml}
+        ${missedCount ? `<button type="button" class="duo-btn btn-coral round-mistake-cta" onclick="startRoundMistakeDrill()">⚽ Fehler der Runde sofort üben (${missedCount})</button>` : ""}
       </div>
     `;
   }
@@ -2288,6 +2598,77 @@ function renderFehlertraining(container) {
   `;
 }
 
+function getDateOffset(offset) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return getLocalDateString(date);
+}
+
+function getLocalDateString(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function renderStatistics(container) {
+  const days = Array.from({ length: 14 }, (_, index) => {
+    const date = getDateOffset(index - 13);
+    const stats = appState.dailyStats?.[date] || { activeSeconds: 0, tasksTotal: 0, tasksCorrect: 0, topics: {}, modes: {} };
+    return { date, ...stats };
+  });
+  const allDays = Object.values(appState.dailyStats || {});
+  const totalTasks = allDays.reduce((sum, day) => sum + (Number(day.tasksTotal) || 0), 0);
+  const totalCorrect = allDays.reduce((sum, day) => sum + (Number(day.tasksCorrect) || 0), 0);
+  const totalActive = allDays.reduce((sum, day) => sum + (Number(day.activeSeconds) || 0), 0);
+  const weekActive = days.slice(-7).reduce((sum, day) => sum + (Number(day.activeSeconds) || 0), 0);
+  const todayStats = getDailyStats();
+  const maxMinutes = Math.max(1, ...days.map((day) => Math.ceil((day.activeSeconds || 0) / 60)));
+  const chart = days.map((day) => {
+    const minutes = Math.floor((day.activeSeconds || 0) / 60);
+    const height = Math.max(3, Math.round((minutes / maxMinutes) * 100));
+    const dateLabel = day.date.slice(5);
+    return `<div class="activity-bar-column" title="${escapeHtml(day.date)}: ${minutes} Min.">
+      <span class="activity-bar-value">${minutes ? minutes : ""}</span>
+      <span class="activity-bar" style="height:${height}%"></span>
+      <span class="activity-bar-label">${escapeHtml(dateLabel)}</span>
+    </div>`;
+  }).join("");
+  const timeline = days.slice().reverse().map((day) => {
+    const accuracy = day.tasksTotal ? Math.round((day.tasksCorrect / day.tasksTotal) * 100) : 0;
+    const topics = Object.keys(day.topics || {});
+    const modeNames = { standard: "Standard-Mix", satzbau: "Satzbau-Trainer", schnell: "Schnell-Check", detektiv: "Fehler-Detektiv" };
+    const modes = Object.keys(day.modes || {}).map((mode) => modeNames[mode] || mode);
+    const chips = [...topics.map((item) => `<span class="stat-tag">${escapeHtml(item)}</span>`),
+      ...modes.map((item) => `<span class="stat-tag mode-tag">${escapeHtml(item)}</span>`)];
+    return `<article class="statistics-day">
+      <div class="statistics-day-head">
+        <strong>${escapeHtml(new Date(`${day.date}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }))}</strong>
+        <span>${Math.floor((day.activeSeconds || 0) / 60)} Min. · ${day.tasksTotal || 0} Aufgaben · ${accuracy}%</span>
+      </div>
+      <div class="statistics-tags">${chips.length ? chips.join("") : '<span class="text-muted">Keine Lernaktivität</span>'}</div>
+    </article>`;
+  }).join("");
+
+  container.innerHTML = `
+    <div class="section-head-card">
+      <div><h1 class="page-heading">📊 Statistik</h1><p class="page-sub">Deine aktive Lernzeit und Aufgaben der letzten Tage.</p></div>
+    </div>
+    <div class="statistics-metrics">
+      <article class="statistics-metric"><span>Heute aktiv</span><strong>${Math.floor((todayStats.activeSeconds || 0) / 60)} Min.</strong></article>
+      <article class="statistics-metric"><span>Letzte 7 Tage</span><strong>${Math.floor(weekActive / 60)} Min.</strong></article>
+      <article class="statistics-metric"><span>Aufgaben insgesamt</span><strong>${totalTasks}</strong></article>
+      <article class="statistics-metric"><span>Durchschnittliche Genauigkeit</span><strong>${totalTasks ? Math.round((totalCorrect / totalTasks) * 100) : 0}%</strong></article>
+    </div>
+    <section class="widget-card statistics-chart-card">
+      <h2>Aktivität · letzte 14 Tage</h2>
+      <div class="activity-chart" role="img" aria-label="Balkendiagramm der täglichen Lernminuten">${chart}</div>
+    </section>
+    <section class="widget-card statistics-timeline">
+      <h2>Lernverlauf</h2>
+      ${timeline}
+    </section>
+    <p class="page-sub statistics-total">Gesamte aktive Lernzeit: ${Math.floor(totalActive / 60)} Min.</p>
+  `;
+}
+
 // --------------------------------------------------------------------------
 // TAB 7: KI-Coach (Interaktiver Regel- & Aufgaben-Assistent)
 // --------------------------------------------------------------------------
@@ -2314,6 +2695,98 @@ function generateCoachReply(userText) {
   return `<b>Grammatik-Tipp zu „${escapeHtml(userText)}“:</b><br>Bestimme zuerst die Wortart oder Satzgliedfunktion (Subjekt, Prädikat, Objekt, Adverbiale, Nebensatz). Wenn du magst, nenne ein konkretes Thema wie <i>das/dass, Konjunktiv I, Konjunktiv II, Passiv, Satzglieder</i> oder <i>Kommasetzung</i> – ich erkläre es Schritt für Schritt!`;
 }
 
+function getCoachGrammarMatches(query) {
+  const search = String(query || "").trim().toLocaleLowerCase("de");
+  if (!search) return [];
+  return getModulesByGrade("kl6").concat(getModulesByGrade("kl7")).flatMap((mod) =>
+    mod.subtopics.map((sub) => ({ mod, sub, theory: getSubtopicTheoryData(sub, mod) }))
+  ).filter(({ mod, sub, theory }) => {
+    const examples = theory.examples.map((example) => [example.ok, example.bad, example.why].join(" ")).join(" ");
+    const searchable = [
+      mod.title, mod.goal, sub.title, sub.subtitle, sub.focus, sub.rule,
+      theory.rule, theory.merksatz, examples, sub.signalWords, sub.signals
+    ].join(" ").toLocaleLowerCase("de");
+    return searchable.includes(search);
+  });
+}
+
+function renderCoachGrammarResults(query = activeCoachGrammarSearch) {
+  activeCoachGrammarSearch = query;
+  const target = document.getElementById("coach-grammar-results");
+  if (!target) return;
+  const matches = getCoachGrammarMatches(query).slice(0, 30);
+  target.innerHTML = !query.trim()
+    ? '<div class="navigator-empty">Suche in Titel, Regeln, Merksätzen, Signalwörtern und Beispielen.</div>'
+    : matches.length ? matches.map(({ mod, sub, theory }) => `
+      <article class="coach-result-card">
+        <div class="coach-result-heading"><span class="pill-badge pill-blue">${escapeHtml(mod.title)}</span><strong>${escapeHtml(sub.title)}</strong></div>
+        <p>${escapeHtml(theory.merksatz || theory.rule || sub.subtitle || "").slice(0, 300)}</p>
+        <div class="coach-result-actions">
+          <button type="button" class="duo-btn btn-outline sm" onclick="openTheoryModal('${escapeHtml(sub.id)}')">📖 Theorie</button>
+          <button type="button" class="duo-btn btn-green sm" onclick="startExerciseSession('${escapeHtml(sub.id)}')">⚡ Üben</button>
+          <div class="coach-mode-links">
+            <button type="button" onclick="startTrainingInMode('${escapeHtml(sub.id)}','standard')">Standard-Mix</button>
+            <button type="button" onclick="startTrainingInMode('${escapeHtml(sub.id)}','satzbau')">Satzbau</button>
+            <button type="button" onclick="startTrainingInMode('${escapeHtml(sub.id)}','schnell')">Schnell-Check</button>
+            <button type="button" onclick="startTrainingInMode('${escapeHtml(sub.id)}','detektiv')">Fehler-Detektiv</button>
+          </div>
+        </div>
+      </article>
+    `).join("") : '<div class="navigator-empty">Keine passende Grammatik-Unterthemen gefunden.</div>';
+}
+
+function sanitizeCoachHtml(value) {
+  const template = document.createElement("template");
+  template.innerHTML = String(value || "");
+  const allowedTags = new Set(["B", "BR", "I", "U"]);
+  Array.from(template.content.querySelectorAll("*")).reverse().forEach((element) => {
+    if (!allowedTags.has(element.tagName)) {
+      element.replaceWith(document.createTextNode(element.textContent || ""));
+      return;
+    }
+    Array.from(element.attributes).forEach((attribute) => element.removeAttribute(attribute.name));
+  });
+  return template.innerHTML;
+}
+
+function updateCoachVocabSearch(query) {
+  activeCoachVocabSearch = query;
+  const target = document.getElementById("coach-vocab-results");
+  if (!target) return;
+  const needle = query.trim().toLocaleLowerCase("de");
+  const results = getAllVocabItems().filter((item) =>
+    (activeCoachVocabCategory === "all" || item.themeCategory === activeCoachVocabCategory) &&
+    (!needle || [item.term, item.definition, item.translation].some((value) => String(value || "").toLocaleLowerCase("de").includes(needle)))
+  ).slice(0, 40);
+  target.innerHTML = results.length ? results.map((item) => {
+    const article = String(item.article || `${item.term} ${item.forms}`).match(/\b(der|die|das)\b/i);
+    const articleClass = article ? `article-${article[1].toLowerCase()}` : "";
+    const showArticle = article && !/^(der|die|das)\b/i.test(String(item.term));
+    return `<article class="coach-vocab-card">
+      <div class="coach-vocab-term ${articleClass}"><strong>${showArticle ? `<span class="article-label">${escapeHtml(article[1])}</span> ` : ""}${escapeHtml(item.term)}</strong>
+        <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak)" aria-label="Wort anhören">🔊</button>
+      </div>
+      ${item.forms ? `<div class="vocab-forms">${escapeHtml(item.forms)}</div>` : ""}
+      <p>${escapeHtml(item.translation || item.definition)}</p>
+      ${item.example ? `<small>„${escapeHtml(item.example)}“</small>` : ""}
+      <span class="vocab-category-badge">${escapeHtml(item.themeCategory)}</span>
+    </article>`;
+  }).join("") : '<div class="navigator-empty">Keine passenden Wörter gefunden.</div>';
+}
+
+function setCoachVocabCategory(category) {
+  activeCoachVocabCategory = category;
+  document.querySelectorAll(".coach-vocab-category").forEach((button) =>
+    button.classList.toggle("active", button.dataset.category === category)
+  );
+  updateCoachVocabSearch(activeCoachVocabSearch);
+}
+
+function startTrainingInMode(subId, mode) {
+  startExerciseSession(subId);
+  if (pendingTrainingSession) chooseTrainingMode(mode);
+}
+
 function renderKiCoach(container) {
   if (!Array.isArray(appState.chatHistory) || appState.chatHistory.length === 0) {
     appState.chatHistory = [
@@ -2330,6 +2803,9 @@ function renderKiCoach(container) {
     "Wann steht ein Komma bei um ... zu?",
     "Unterschied Vorgangspassiv und Zustandspassiv?"
   ];
+  const hasRussianGlosses = getAllVocabItems().some((item) =>
+    /[\u0400-\u04FF]/.test(String(item.translation || item.definition || ""))
+  );
 
   container.innerHTML = `
     <div class="section-head-card">
@@ -2339,6 +2815,23 @@ function renderKiCoach(container) {
       </div>
       <button type="button" class="duo-btn btn-outline sm" onclick="appState.chatHistory=[]; saveState(false); renderCurrentTab();">Chat leeren</button>
     </div>
+
+    <section class="coach-navigator">
+      <h2>Grammatik-Navigator</h2>
+      <input type="search" class="vocab-search-input" placeholder="Thema, Regel, Merksatz, Signalwort oder Beispiel suchen..." value="${escapeHtml(activeCoachGrammarSearch)}" oninput="renderCoachGrammarResults(this.value)" />
+      <div id="coach-grammar-results" class="coach-results-list"></div>
+    </section>
+
+    <section class="coach-navigator">
+      <h2>Wörterbuch-Schnellsuche</h2>
+      <input type="search" class="vocab-search-input" placeholder="Deutsches Wort oder russische Übersetzung suchen..." value="${escapeHtml(activeCoachVocabSearch)}" oninput="updateCoachVocabSearch(this.value)" />
+      ${hasRussianGlosses ? "" : '<p class="page-sub">Im vorhandenen Wörterbuch sind noch keine russischen Übersetzungen hinterlegt; aktuell wird nach deutschen Wörtern und Bedeutungen gesucht.</p>'}
+      <div class="coach-quick-row coach-vocab-categories">
+        <button type="button" class="cat-chip coach-vocab-category ${activeCoachVocabCategory === "all" ? "active" : ""}" data-category="all" onclick="setCoachVocabCategory('all')">Alle</button>
+        ${VOCAB_THEME_CATEGORIES.map((category) => `<button type="button" class="cat-chip coach-vocab-category ${activeCoachVocabCategory === category ? "active" : ""}" data-category="${escapeHtml(category)}" onclick="setCoachVocabCategory('${escapeHtml(category)}')">${escapeHtml(category)}</button>`).join("")}
+      </div>
+      <div id="coach-vocab-results" class="coach-vocab-results"></div>
+    </section>
 
     <div class="coach-quick-row">
       ${quickPrompts.map((qp) => `
@@ -2350,7 +2843,7 @@ function renderKiCoach(container) {
       <div class="coach-messages" id="coach-messages">
         ${appState.chatHistory.map((m) => `
           <div class="chat-bubble ${m.role === "user" ? "is-user" : "is-bot"}">
-            ${m.role === "user" ? escapeHtml(m.text) : m.html}
+            ${m.role === "user" ? escapeHtml(m.text) : sanitizeCoachHtml(m.html)}
           </div>
         `).join("")}
       </div>
@@ -2361,6 +2854,8 @@ function renderKiCoach(container) {
     </div>
   `;
 
+  renderCoachGrammarResults(activeCoachGrammarSearch);
+  updateCoachVocabSearch(activeCoachVocabSearch);
   const msgList = document.getElementById("coach-messages");
   if (msgList) msgList.scrollTop = msgList.scrollHeight;
 }
@@ -2378,9 +2873,87 @@ function sendCoachMessage(text) {
 // --------------------------------------------------------------------------
 // TAB 8: Profil & Admin (Code-Wechsel, Cloud-Sync, Export/Import)
 // --------------------------------------------------------------------------
+function getMasteredTopicCount() {
+  return Object.values(appState.completedTrainings || {}).filter((rounds) =>
+    Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
+  ).length;
+}
+
+function getTotalActiveSeconds() {
+  return Object.values(appState.dailyStats || {}).reduce((sum, day) => sum + (Number(day.activeSeconds) || 0), 0);
+}
+
+function getAchievementStatuses() {
+  const completedRounds = Object.values(appState.completedTrainings || {}).reduce((sum, rounds) =>
+    sum + (Array.isArray(rounds) ? rounds.length : 0), 0
+  );
+  const topics = getMasteredTopicCount();
+  const xpLeague = FOOTBALL_LEAGUES.reduce((best, league, index) =>
+    appState.xp >= league.xp && topics >= league.topics ? index : best, 0
+  );
+  const definitions = [
+    { id: "first-training", title: "Erste Trainingseinheit", condition: completedRounds >= 1, requirement: "Schließe dein erstes Training ab." },
+    { id: "perfect-round", title: "Fehlerfreie Runde", condition: appState.perfectRounds > 0, requirement: "Löse eine ganze Runde ohne Fehler." },
+    { id: "streak-3", title: "3 Tage Serie", condition: appState.streak >= 3, requirement: "Lerne an 3 Tagen hintereinander." },
+    { id: "streak-7", title: "7 Tage Serie", condition: appState.streak >= 7, requirement: "Lerne an 7 Tagen hintereinander." },
+    { id: "streak-14", title: "14 Tage Serie", condition: appState.streak >= 14, requirement: "Lerne an 14 Tagen hintereinander." },
+    { id: "topics-10", title: "10 Themen gemeistert", condition: topics >= 10, requirement: "Meistere 10 Grammatik-Unterthemen." },
+    { id: "topics-30", title: "30 Themen gemeistert", condition: topics >= 30, requirement: "Meistere 30 Grammatik-Unterthemen." },
+    { id: "topics-60", title: "60 Themen gemeistert", condition: topics >= 60, requirement: "Meistere alle 60 Grammatik-Unterthemen." },
+    { id: "bundesliga", title: "Bundesliga", condition: xpLeague >= 6, requirement: "Erreiche die Bundesliga." },
+    { id: "champions-league", title: "Champions League", condition: xpLeague >= 7, requirement: "Erreiche die Champions League." },
+    { id: "active-60", title: "60 Minuten aktiv", condition: getTotalActiveSeconds() >= 3600, requirement: "Sammle 60 Minuten aktive Lernzeit." },
+    { id: "active-300", title: "300 Minuten aktiv", condition: getTotalActiveSeconds() >= 18000, requirement: "Sammle 300 Minuten aktive Lernzeit." }
+  ];
+  appState.achievementDates = appState.achievementDates || {};
+  let changed = false;
+  definitions.forEach((item) => {
+    if (item.condition && !appState.achievementDates[item.id]) {
+      appState.achievementDates[item.id] = getTodayStr();
+      changed = true;
+    }
+    item.date = appState.achievementDates[item.id] || "";
+  });
+  if (changed) saveState(false);
+  return definitions;
+}
+
+function setDailyGoal(goal) {
+  const value = Number(goal);
+  if (![30, 60, 90, 120].includes(value)) return;
+  appState.dailyGoalXp = value;
+  saveState(false);
+  renderCurrentTab();
+}
+
+function renderTrophyGallery() {
+  return getAchievementStatuses().map((achievement) => `
+    <article class="trophy-card ${achievement.date ? "is-earned" : "is-locked"}">
+      <svg viewBox="0 0 48 48" class="trophy-icon" aria-hidden="true">
+        <path d="M15 7h18v9c0 8-4 13-9 13s-9-5-9-13V7Zm9 22v8m-8 3h16m-18-28H8v5c0 6 4 9 10 9m12-14h10v5c0 6-4 9-10 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M18 11h12v5c0 5-3 9-6 9s-6-4-6-9v-5Z" fill="currentColor" opacity=".25"/>
+      </svg>
+      <svg viewBox="0 0 32 32" class="trophy-edition-mark" aria-hidden="true">
+        <circle cx="16" cy="16" r="14" fill="var(--duo-green)"/>
+        <path d="M8 7h7c6 0 9 3 9 9s-3 9-9 9H8V7Zm5 4v10h2c3 0 4-2 4-5s-1-5-4-5h-2Z" fill="#fff"/>
+        <circle cx="24" cy="23" r="6" fill="#fff" stroke="var(--text-main)" stroke-width="1"/>
+        <polygon points="24,19.5 26.5,21.3 25.5,24.2 22.5,24.2 21.5,21.3" fill="var(--text-main)"/>
+      </svg>
+      <strong>${escapeHtml(achievement.title)}</strong>
+      <span>${achievement.date ? `Erreicht am ${escapeHtml(achievement.date)}` : escapeHtml(achievement.requirement)}</span>
+    </article>
+  `).join("");
+}
+
 function renderProfil(container) {
   const known = listKnownProfiles();
   const cfg = appState.syncConfig || DEFAULT_SYNC_CONFIG;
+  const goalOptions = [
+    { xp: 30, label: "Locker" },
+    { xp: 60, label: "Standard" },
+    { xp: 90, label: "Gymnasium-Pro" },
+    { xp: 120, label: "Champions-Modus" }
+  ];
 
   container.innerHTML = `
     <div class="section-head-card">
@@ -2389,6 +2962,22 @@ function renderProfil(container) {
         <p class="page-sub">Aktiver Code: <strong>${escapeHtml(appState.profileCode)}</strong> · ${appState.xp} XP · ${appState.streak} Tage Serie</p>
       </div>
     </div>
+
+    <section class="widget-card profile-goal-card">
+      <h2>Tagesziel & Fußball-Liga</h2>
+      <div class="goal-choice-row">${goalOptions.map((option) => `
+        <button type="button" class="cat-chip ${appState.dailyGoalXp === option.xp ? "active" : ""}" onclick="setDailyGoal(${option.xp})">${option.xp} XP · ${option.label}</button>
+      `).join("")}</div>
+      <div class="profile-league-row"><strong id="profile-league-name"></strong>
+        <span class="league-progress large" id="league-progress-indicator-profile" title="Aufstieg"></span>
+        <span>${appState.todayXp} / ${appState.dailyGoalXp} XP heute · ${getMasteredTopicCount()} Themen gemeistert</span>
+      </div>
+    </section>
+
+    <section class="widget-card trophy-gallery-wrap">
+      <h2>Meilensteine & Pokale</h2>
+      <div class="trophy-gallery">${renderTrophyGallery()}</div>
+    </section>
 
     <div class="profile-grid">
       <section class="widget-card">
@@ -2429,11 +3018,27 @@ function renderProfil(container) {
         <p class="widget-desc">Sichere deinen Fortschritt als JSON oder setze das aktuelle Profil zurück.</p>
         <div class="widget-action-row">
           <button type="button" class="duo-btn btn-outline flex-1" onclick="exportProgressJson()">JSON exportieren</button>
+          <button type="button" class="duo-btn btn-blue flex-1" onclick="document.getElementById('progress-import-file').click()">📥 Fortschritt importieren (.json)</button>
           <button type="button" class="duo-btn btn-coral-soft" onclick="resetCurrentProfile()">Profil zurücksetzen</button>
         </div>
       </section>
     </div>
   `;
+  const leagueIndex = FOOTBALL_LEAGUES.reduce((best, league, index) =>
+    appState.xp >= league.xp && getMasteredTopicCount() >= league.topics ? index : best, 0
+  );
+  const profileLeague = document.getElementById("profile-league-name");
+  if (profileLeague) profileLeague.textContent = `${leagueIndex === 7 ? "🏆" : "🛡️"} ${FOOTBALL_LEAGUES[leagueIndex].name}`;
+  const profileProgress = document.getElementById("league-progress-indicator-profile");
+  if (profileProgress) {
+    const next = FOOTBALL_LEAGUES[leagueIndex + 1];
+    if (!next) profileProgress.style.setProperty("--league-progress", "100%");
+    else {
+      const xpProgress = (appState.xp - FOOTBALL_LEAGUES[leagueIndex].xp) / Math.max(1, next.xp - FOOTBALL_LEAGUES[leagueIndex].xp);
+      const topicProgress = (getMasteredTopicCount() - FOOTBALL_LEAGUES[leagueIndex].topics) / Math.max(1, next.topics - FOOTBALL_LEAGUES[leagueIndex].topics);
+      profileProgress.style.setProperty("--league-progress", `${Math.max(0, Math.min(100, Math.round(Math.min(xpProgress, topicProgress) * 100)))}%`);
+    }
+  }
 }
 
 function saveSyncSettings() {
@@ -2452,14 +3057,137 @@ function saveSyncSettings() {
 }
 
 function exportProgressJson() {
-  const blob = new Blob([JSON.stringify(appState, null, 2)], { type: "application/json" });
+  const backup = {
+    signature: BACKUP_SIGNATURE,
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    profileCode: appState.profileCode,
+    state: appState
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${appState.profileCode.toLowerCase()}-deutschcoach.json`;
+  a.download = `daniel-deutschcoach-backup-${getTodayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
   showToast("Fortschritt als JSON exportiert.", "success");
+}
+
+function validateProgressBackup(value) {
+  const isRecord = (item) => item !== null && typeof item === "object" && !Array.isArray(item);
+  if (!isRecord(value) || value.signature !== BACKUP_SIGNATURE || value.version !== 1 ||
+      typeof value.exportedAt !== "string" || !Number.isFinite(Date.parse(value.exportedAt)) ||
+      !isRecord(value.state)) {
+    return "Das ist keine gültige Daniel DeutschCoach-Sicherungsdatei.";
+  }
+  const state = value.state;
+  if (typeof state.profileCode !== "string" || value.profileCode !== state.profileCode ||
+      sanitizeProfileCode(state.profileCode) !== state.profileCode ||
+      !Number.isFinite(state.xp) || state.xp < 0 ||
+      !Number.isFinite(state.streak) || state.streak < 0 ||
+      !Number.isFinite(state.todayXp) || state.todayXp < 0 ||
+      ![30, 60, 90, 120].includes(state.dailyGoalXp) ||
+      (state.gradeFocus !== undefined && !["kl6", "kl7"].includes(state.gradeFocus)) ||
+      (state.studentName !== undefined && typeof state.studentName !== "string") ||
+      (state.lastActiveDate !== undefined && (typeof state.lastActiveDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(state.lastActiveDate))) ||
+      (state.perfectRounds !== undefined && (!Number.isInteger(state.perfectRounds) || state.perfectRounds < 0)) ||
+      !isRecord(state.completedTrainings) || !isRecord(state.subtopicStars) ||
+      !isRecord(state.mistakes) || !isRecord(state.dailyStats)) {
+    return "Die Sicherungsdatei enthält ungültige oder unvollständige Profildaten.";
+  }
+  for (const [subId, rounds] of Object.entries(state.completedTrainings)) {
+    if (!subId || !Array.isArray(rounds) || rounds.some((round) => !Number.isInteger(round) || round < 1 || round > TRAININGS_PER_SUBTOPIC)) {
+      return "Die Trainingsstände in der Sicherungsdatei sind fehlerhaft.";
+    }
+    for (const stars of Object.values(state.subtopicStars)) {
+      if (!Number.isInteger(stars) || stars < 0 || stars > 3) return "Die Sterne-Werte in der Sicherungsdatei sind fehlerhaft.";
+    }
+    for (const mistake of Object.values(state.mistakes)) {
+      if (!isRecord(mistake) || !isRecord(mistake.question) || typeof mistake.question.prompt !== "string") {
+        return "Die Fehlerliste in der Sicherungsdatei ist fehlerhaft.";
+      }
+    }
+  }
+  for (const [date, daily] of Object.entries(state.dailyStats)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRecord(daily) ||
+        !Number.isFinite(daily.activeSeconds) || daily.activeSeconds < 0 ||
+        !Number.isFinite(daily.tasksTotal) || daily.tasksTotal < 0 ||
+        !Number.isFinite(daily.tasksCorrect) || daily.tasksCorrect < 0 ||
+        daily.tasksCorrect > daily.tasksTotal ||
+        !isRecord(daily.topics) || !isRecord(daily.modes) ||
+        [...Object.values(daily.topics), ...Object.values(daily.modes)].some((count) => !Number.isFinite(count) || count < 0)) {
+      return "Das Statistik-Journal in der Sicherungsdatei ist fehlerhaft.";
+    }
+  }
+  if (state.chatHistory !== undefined && (!Array.isArray(state.chatHistory) ||
+      state.chatHistory.some((message) => !isRecord(message) ||
+        !["assistant", "user"].includes(message.role) ||
+        (message.role === "user" ? typeof message.text !== "string" : typeof message.html !== "string")))) {
+    return "Der Chat-Verlauf in der Sicherungsdatei ist fehlerhaft.";
+  }
+  if (state.syncConfig !== undefined && (!isRecord(state.syncConfig) ||
+      (state.syncConfig.provider !== undefined && typeof state.syncConfig.provider !== "string") ||
+      typeof state.syncConfig.endpoint !== "string" ||
+      typeof state.syncConfig.apiKey !== "string" ||
+      typeof state.syncConfig.autoSync !== "boolean")) {
+    return "Die Synchronisationseinstellungen in der Sicherungsdatei sind fehlerhaft.";
+  }
+  if (state.achievementDates !== undefined && !isRecord(state.achievementDates)) {
+    return "Die Meilenstein-Daten in der Sicherungsdatei sind fehlerhaft.";
+  }
+  if (state.achievementDates && Object.values(state.achievementDates).some((date) =>
+    typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)
+  )) {
+    return "Ein Datum in den Meilenstein-Daten ist fehlerhaft.";
+  }
+  return "";
+}
+
+function importProgressJson(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    showToast("Die Datei ist größer als 5 MB und wurde nicht importiert.", "error");
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => showToast("Die Sicherungsdatei konnte nicht gelesen werden.", "error");
+  reader.onload = () => {
+    let backup;
+    try {
+      backup = JSON.parse(String(reader.result || ""));
+    } catch (error) {
+      showToast("Die Datei enthält kein gültiges JSON.", "error");
+      return;
+    }
+    const validationError = validateProgressBackup(backup);
+    if (validationError) {
+      showToast(validationError, "error");
+      return;
+    }
+    const imported = {
+      ...appState,
+      ...backup.state,
+      syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(backup.state.syncConfig || {}) },
+      dailyStats: backup.state.dailyStats,
+      achievementDates: backup.state.achievementDates || {},
+      completedTrainings: migrateCompletedTrainings(backup.state.completedTrainings, backup.state.subtopicStars)
+    };
+    try {
+      localStorage.setItem(storageKeyFor(imported.profileCode), JSON.stringify(imported));
+    } catch (error) {
+      showToast(`Import fehlgeschlagen: lokaler Speicher nicht verfügbar (${error.message}).`, "error");
+      return;
+    }
+    appState = imported;
+    activePathGrade = appState.gradeFocus || "kl7";
+    activeTheoryGrade = appState.gradeFocus || "kl7";
+    activeInhaltGrade = appState.gradeFocus || "kl7";
+    updateShellStats();
+    renderCurrentTab();
+    showToast("Fortschritt wurde sicher importiert.", "success");
+  };
+  reader.readAsText(file);
 }
 
 function resetCurrentProfile() {
@@ -2538,18 +3266,47 @@ function initModalKeyboardNavigation() {
   });
 }
 
+function initActiveStudyTimer() {
+  const markActive = () => {
+    lastUserActionAt = Date.now();
+    updateActiveTimeIndicator();
+  };
+  ["pointerdown", "touchstart", "click", "keydown", "input"].forEach((eventName) => {
+    document.addEventListener(eventName, markActive, { passive: true, capture: true });
+  });
+  document.addEventListener("visibilitychange", updateActiveTimeIndicator);
+  window.addEventListener("focus", updateActiveTimeIndicator);
+  window.addEventListener("blur", updateActiveTimeIndicator);
+  studyTimer = window.setInterval(() => {
+    if (isStudyActive()) {
+      const today = getDailyStats();
+      today.activeSeconds += 1;
+      if (today.activeSeconds % 60 === 0) getAchievementStatuses();
+      if (today.activeSeconds % 10 === 0) saveState(false);
+    }
+    updateActiveTimeIndicator();
+  }, 1000);
+}
+
 // --------------------------------------------------------------------------
 // Initialisierung
 // --------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
   loadPreferences();
   initModalKeyboardNavigation();
+  initActiveStudyTimer();
+  const importInput = document.getElementById("progress-import-file");
+  if (importInput) importInput.addEventListener("change", () => {
+    importProgressJson(importInput.files && importInput.files[0]);
+    importInput.value = "";
+  });
   let initialCode = "SCHUELER-7G";
   try {
     const savedActive = localStorage.getItem(`${STORAGE_PREFIX}active_profile`);
     if (savedActive) initialCode = savedActive;
   } catch (_) {}
   loadStateForProfile(initialCode);
+  getAchievementStatuses();
   activePathGrade = appState.gradeFocus || "kl7";
   activeTheoryGrade = appState.gradeFocus || "kl7";
   activeInhaltGrade = appState.gradeFocus || "kl7";

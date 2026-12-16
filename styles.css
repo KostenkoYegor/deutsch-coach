@@ -2768,7 +2768,7 @@ body.dark-mode .exercise-feedback.is-wrong {
 
   .mobile-bottom-nav {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     position: fixed;
     bottom: 0;
     left: 0;
@@ -2780,6 +2780,7 @@ body.dark-mode .exercise-feedback.is-wrong {
   }
 
   .mobile-nav-item {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -3239,5 +3240,425 @@ body.dark-mode .training-mode-card.is-last-used::after {
     margin-left: 0;
     width: 100%;
     margin-top: 4px;
+  }
+}
+
+/* Daniel Edition: focused progress, search and statistics surfaces */
+html,
+body {
+  font-size: 17px;
+}
+
+.edition-badge {
+  display: inline-flex;
+  margin-top: 3px;
+  padding: 2px 7px;
+  border: 1px solid var(--duo-green);
+  border-radius: 999px;
+  color: var(--duo-green-text);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.active-time-chip {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.active-time-chip.is-active {
+  border-color: var(--duo-green);
+  color: var(--duo-green-text);
+}
+
+.active-time-chip.is-paused {
+  opacity: 0.72;
+}
+
+.league-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.league-chip svg {
+  width: 18px;
+  height: 18px;
+  color: var(--duo-gold-dark);
+}
+
+.league-progress {
+  position: relative;
+  display: inline-block;
+  width: 58px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+
+.league-progress::after {
+  content: "";
+  display: block;
+  width: var(--league-progress, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--duo-green), var(--duo-gold));
+  transition: width 0.2s ease;
+}
+
+.league-progress.large {
+  width: min(320px, 42vw);
+  height: 12px;
+}
+
+.statistics-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.statistics-metric,
+.coach-navigator,
+.statistics-chart-card,
+.statistics-timeline,
+.profile-goal-card,
+.trophy-gallery-wrap {
+  padding: 18px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.statistics-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.statistics-metric span {
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.statistics-metric strong {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 25px;
+}
+
+.activity-chart {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  align-items: end;
+  gap: 7px;
+  height: 190px;
+  padding: 14px 4px 0;
+}
+
+.activity-bar-column {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.activity-bar {
+  width: min(26px, 70%);
+  min-height: 3px;
+  border-radius: 7px 7px 2px 2px;
+  background: linear-gradient(180deg, var(--duo-blue), var(--duo-green));
+}
+
+.activity-bar-value,
+.activity-bar-label {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.statistics-day {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.statistics-day-head,
+.statistics-tags,
+.coach-result-heading,
+.coach-result-actions,
+.profile-league-row,
+.goal-choice-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.statistics-day-head {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.statistics-day-head span,
+.statistics-total {
+  color: var(--text-muted);
+}
+
+.statistics-tags {
+  margin-top: 8px;
+}
+
+.stat-tag,
+.vocab-category-badge {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--duo-blue-soft);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.stat-tag.mode-tag,
+.vocab-category-badge {
+  background: var(--duo-green-soft);
+}
+
+.coach-navigator {
+  margin: 18px 0;
+}
+
+.coach-navigator h2,
+.statistics-chart-card h2,
+.statistics-timeline h2,
+.profile-goal-card h2,
+.trophy-gallery-wrap h2 {
+  margin: 0 0 14px;
+}
+
+.coach-results-list,
+.coach-vocab-results {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.coach-result-card,
+.coach-vocab-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.coach-result-heading {
+  align-items: flex-start;
+}
+
+.coach-result-card p,
+.coach-vocab-card p {
+  margin: 9px 0;
+}
+
+.coach-mode-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.coach-mode-links button {
+  min-height: 36px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.coach-vocab-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.coach-vocab-term {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 18px;
+}
+
+.coach-vocab-term.article-der strong { color: #2781c2; }
+.coach-vocab-term.article-die strong { color: #db5b8c; }
+.coach-vocab-term.article-das strong { color: #8b62c7; }
+
+.navigator-empty {
+  padding: 14px;
+  color: var(--text-muted);
+}
+
+.vocab-card-top {
+  flex-wrap: wrap;
+}
+
+.vocab-category-badge {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.trophy-gallery {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.trophy-card {
+  position: relative;
+  display: flex;
+  min-height: 150px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 13px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  text-align: center;
+}
+
+.trophy-card.is-earned {
+  border-color: var(--duo-gold);
+  background: var(--duo-orange-soft);
+  color: var(--duo-gold-dark);
+}
+
+.trophy-card.is-locked {
+  color: var(--text-muted);
+}
+
+.trophy-icon {
+  width: 42px;
+  height: 42px;
+}
+
+.trophy-edition-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 25px;
+  height: 25px;
+}
+
+.trophy-card span {
+  font-size: 12px;
+}
+
+.profile-league-row {
+  margin-top: 14px;
+}
+
+.round-mistake-cta {
+  min-height: 48px;
+  margin: 14px auto 0;
+}
+
+.module-header-card:focus-visible,
+.duo-btn:focus-visible,
+.cat-chip:focus-visible,
+.theme-chip:focus-visible,
+.side-nav-item:focus-visible {
+  outline: 3px solid var(--duo-blue);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  .statistics-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .trophy-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .statistics-metrics,
+  .coach-results-list,
+  .coach-vocab-results {
+    grid-template-columns: 1fr;
+  }
+
+  .trophy-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .activity-chart {
+    gap: 3px;
+    height: 150px;
+  }
+
+  .activity-bar-label {
+    font-size: 8px;
+    transform: rotate(-35deg);
+  }
+
+  .mobile-pills .active-time-chip {
+    max-width: 92px;
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-bottom-nav .mobile-nav-item {
+    min-width: 0;
+    min-height: 54px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 1099px) {
+  .duo-btn,
+  .side-nav-item,
+  .mobile-nav-item,
+  .grade-pill,
+  .cat-chip,
+  .theme-chip,
+  .round-select,
+  .round-chip,
+  .audio-mini-btn,
+  .exercise-footer-tools button,
+  .exercise-footer > button {
+    min-height: 44px;
+  }
+
+  .duo-btn,
+  .cat-chip,
+  .theme-chip,
+  .round-select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .duo-btn,
+  .cat-chip,
+  .theme-chip,
+  .grade-pill,
+  .coach-mode-links button {
+    min-height: 44px;
   }
 }
