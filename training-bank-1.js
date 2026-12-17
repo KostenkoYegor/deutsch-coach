@@ -1,6 +1,6 @@
 // ============================================================================
 // Daniel DeutschCoach · Trainingsbank 1 (Klasse 7, Module 1–5)
-// 15 Unterthemen × 300 Aufgaben = 4.500 Aufgaben (30 Trainings à 10 Fragen)
+// 18 Unterthemen × 300 Aufgaben = 5.400 Aufgaben (30 Trainings à 10 Fragen)
 // ============================================================================
 
 (function () {
@@ -24,6 +24,171 @@
     }
     return out;
   }
+
+  function buildTiered300(subId, topic, tiers) {
+    const prompts = [
+      "Welche Fassung ist korrekt?",
+      "Prüfe die Regel und trage die passende Lösung ein:",
+      "Stelle die Wörter zu einem fehlerfreien Satz zusammen:",
+      "Wähle den Satz ohne Fehler:",
+      "Ergänze die gesuchte Form:",
+      "Ordne den Beispielsatz richtig:",
+      "Welche Lösung passt zur Situation?",
+      "Nenne die passende Form:",
+      "Baue den vollständigen Satz:",
+      "Entscheide dich für die richtige Variante:"
+    ];
+    const out = [];
+    tiers.forEach((items, level) => {
+      items.forEach((item, index) => {
+        for (let template = 0; template < 10; template++) {
+          const type = template % 3 === 0 ? "mc" : template % 3 === 1 ? "gap" : "words";
+          const q = {
+            id: `${subId}_l${level + 1}_q${template * 10 + index + 1}`,
+            type,
+            topic,
+            level: level + 1,
+            prompt: type === "words"
+              ? `${prompts[template]} ${item.focus}`
+              : `${prompts[template]} ${item.mcPrompt || item.focus}`,
+            rule: item.rule,
+            explanation: item.rule
+          };
+          if (type === "mc") {
+            q.options = item.options;
+            q.correct = 0;
+          } else if (type === "gap") {
+            q.answer = item.answer;
+          } else {
+            q.words = item.sentence.split(" ");
+            q.answer = item.sentence;
+          }
+          out.push(q);
+        }
+      });
+    });
+    return out;
+  }
+
+  const particleItem = (sentence, answer, focus, rule, ...wrongSentences) =>
+    ({ sentence, answer, focus, mcPrompt: `Welche vollständige Satzfassung passt? ${focus}`, rule, options: [sentence, ...wrongSentences] });
+
+  const M01_S4_TIERS = [
+    [
+      particleItem("Mia steht jeden Morgen um sieben Uhr auf.", "auf", "Welche Partikel trennt „aufstehen“ im Hauptsatz? „Mia steht jeden Morgen um sieben Uhr auf.“", "„Aufstehen“ ist trennbar: Im Hauptsatz steht „auf“ am Satzende.", "Mia aufsteht jeden Morgen um sieben Uhr.", "Mia steht jeden Morgen auf um sieben Uhr Uhr.", "Mia steht jeden Morgen um sieben Uhr aufstehen."),
+      particleItem("Die Klasse tauscht die Bücher nach der Stunde aus.", "aus", "Welche Partikel trennt „austauschen“ im Hauptsatz?", "Bei „austauschen“ steht die Partikel „aus“ am Ende des Hauptsatzes.", "Die Klasse austauscht die Bücher nach der Stunde.", "Die Klasse tauscht aus die Bücher nach der Stunde.", "Die Klasse tauscht die Bücher nach der Stunde austauschen."),
+      particleItem("Der Mechaniker zieht die Schraube fest.", "fest", "Welche Partikel steht bei „festziehen“ im Hauptsatz am Ende?", "„Festziehen“ ist trennbar: „zieht ... fest“.", "Der Mechaniker festzieht die Schraube.", "Der Mechaniker zieht fest die Schraube.", "Der Mechaniker zieht die Schraube festziehen."),
+      particleItem("Der Zug fährt um acht Uhr ab.", "ab", "Wo steht die Partikel im Hauptsatz „Der Zug fährt um acht Uhr ab“?", "Die betonte Partikel „ab“ steht im Hauptsatz am Satzende.", "Der Zug abfährt um acht Uhr.", "Der Zug fährt ab um acht Uhr Uhr.", "Der Zug fährt um acht Uhr abfahren."),
+      particleItem("Nora sieht sich den Spielplan genau an.", "an", "Welche Partikel gehört im Hauptsatz ans Ende?", "„Ansehen“ ist trennbar: „sieht ... an“.", "Nora ansieht sich den Spielplan genau.", "Nora sieht an sich den Spielplan genau.", "Nora sieht sich den Spielplan genau ansehen."),
+      particleItem("Wir kaufen für das Picknick frisches Obst ein.", "ein", "Welche Partikel steht bei „einkaufen“ am Satzende?", "Die Partikel „ein“ wird im Hauptsatz abgetrennt.", "Wir einkaufen für das Picknick frisches Obst.", "Wir kaufen ein für das Picknick frisches Obst.", "Wir kaufen für das Picknick frisches Obst einkaufen."),
+      particleItem("Lea nimmt zum Training ihre Trinkflasche mit.", "mit", "Welche Partikel ergänzt „mitnehmen“ im Hauptsatz?", "Bei „mitnehmen“ steht die Partikel im Hauptsatz am Ende.", "Lea mitnimmt zum Training ihre Trinkflasche.", "Lea nimmt mit zum Training ihre Trinkflasche.", "Lea nimmt zum Training ihre Trinkflasche mitnehmen."),
+      particleItem("Der Trainer zeigt uns die neue Übung vor.", "vor", "Welche Partikel trennt „vorzeigen“ im Beispielsatz?", "Im Hauptsatz wird „vorzeigen“ zu „zeigt ... vor“.", "Der Trainer vorzeigt uns die neue Übung.", "Der Trainer zeigt vor uns die neue Übung.", "Der Trainer zeigt uns die neue Übung vorzeigen."),
+      particleItem("Der Schüler schlägt das Wort im Wörterbuch nach.", "nach", "Welche Partikel trennt „nachschlagen“ im Hauptsatz?", "„Nachschlagen“ ist trennbar: „schlägt ... nach“.", "Der Schüler nachschlägt das Wort im Wörterbuch.", "Der Schüler schlägt nach das Wort im Wörterbuch.", "Der Schüler schlägt das Wort im Wörterbuch nachschlagen."),
+      particleItem("Jonas hört dem Hörbuch im Zug weiter zu.", "zu", "Welche Partikel ergänzt das Verb „zuhören“?", "„Zuhören“ trennt die Partikel „zu“ im Hauptsatz ab.", "Jonas zuhört dem Hörbuch im Zug weiter.", "Jonas hört zu dem Hörbuch im Zug weiter.", "Jonas hört dem Hörbuch im Zug weiter zuhören.")
+    ],
+    [
+      particleItem("Die Kinder haben den ganzen Weg mitgesungen.", "mitgesungen", "Wie lautet das Partizip II von „mitsingen“?", "Bei trennbaren Verben steht „ge“ zwischen Partikel und Verbstamm: mit + ge + sungen.", "Die Kinder haben den ganzen Weg gesingt.", "Die Kinder haben den ganzen Weg gemitsungen.", "Die Kinder haben den ganzen Weg mitgesingt."),
+      particleItem("Der Hausmeister hat die Tür abgeschlossen.", "abgeschlossen", "Wie heißt das Partizip II von „abschließen“?", "Das trennbare Verb bildet das Partizip mit eingeschobenem „ge“.", "Der Hausmeister hat die Tür abschließt.", "Der Hausmeister hat die Tür geabschlossen.", "Der Hausmeister hat die Tür abschließt gehabt."),
+      particleItem("Wir sind nach dem Ausflug spät zurückgekommen.", "zurückgekommen", "Welches Partizip ergänzt „Wir sind spät ___“ (zurückkommen)?", "Bei „zurückkommen“ steht „ge“ zwischen „zurück“ und „kommen“.", "Wir sind nach dem Ausflug spät zurückkommen.", "Wir sind nach dem Ausflug spät zurückgekommt.", "Wir sind nach dem Ausflug spät zurückgekommen haben."),
+      particleItem("Der Vater hat das Radio leiser gestellt.", "angestellt", "Wie heißt das Partizip II von „anstellen“?", "„Anstellen“ ist trennbar; das Partizip lautet „angestellt“.", "Der Vater hat das Radio angestelltet.", "Der Vater hat das Radio geanstellt.", "Der Vater hat das Radio anstellt."),
+      particleItem("Mia hat sich für den Ausflug freigenommen.", "freigenommen", "Wie lautet das Partizip II von „sich freinehmen“?", "„Freinehmen“ ist trennbar; das Partizip lautet „freigenommen“.", "Mia hat sich für den Ausflug genommen frei.", "Mia hat sich für den Ausflug gefreinehmen.", "Mia hat sich für den Ausflug freigenimmt."),
+      particleItem("Mia schlägt das neue Wort im Wörterbuch nach.", "nach", "Welche Partikel steht bei „nachschlagen“ am Satzende?", "Im Hauptsatz wird „nachschlagen“ zu „schlägt ... nach“.", "Mia nachschlägt das neue Wort im Wörterbuch.", "Mia schlägt nach das neue Wort im Wörterbuch.", "Mia schlägt das neue Wort im Wörterbuch nachschlagen."),
+      particleItem("Der Fahrer hat den Tank vollgetankt.", "vollgetankt", "Wie lautet das Partizip II von „volltanken“?", "Bei „volltanken“ steht „ge“ zwischen Partikel und Verbstamm: „vollgetankt“.", "Der Fahrer hat den Tank getankt voll.", "Der Fahrer hat den Tank gevolltankt.", "Der Fahrer hat den Tank volltankt."),
+      particleItem("Die Familie hat gestern lange ferngesehen.", "ferngesehen", "Welches Partizip gehört zu „fernsehen“?", "Bei „fernsehen“ steht „ge“ zwischen Partikel und Stamm: „ferngesehen“.", "Die Familie hat gestern lange fern gesehen.", "Die Familie hat gestern lange geferngesehen.", "Die Familie hat gestern lange ferngesehen gehabt."),
+      particleItem("Die Klasse arbeitet im nächsten Kapitel weiter.", "weiter", "Welche Partikel trennt „weiterarbeiten“ im Hauptsatz?", "„Weiterarbeiten“ ist trennbar: „arbeitet ... weiter“.", "Die Klasse weiterarbeitet im nächsten Kapitel.", "Die Klasse arbeitet weiter im nächsten Kapitel.", "Die Klasse arbeitet im nächsten Kapitel weiterarbeiten."),
+      particleItem("Vor dem Nomen steht der Infinitiv zusammengeschrieben: das frühe Aufstehen.", "Aufstehen", "Wie wird das Verb in „das frühe ___“ geschrieben?", "Der Infinitiv „aufstehen“ wird zusammengeschrieben; als Nomen außerdem großgeschrieben.", "das frühe auf stehen.", "das frühe aufstehen.", "das frühe Auf stehen.")
+    ],
+    [
+      particleItem("Der Bus fuhr den Poller um und hat ihn umgefahren.", "umgefahren", "Welches Partizip passt zu „umfahren“ im Sinn von „umstoßen“?", "„Umstoßen“ ist betont und trennbar: „fuhr ... um“, „umgefahren“.", "Der Bus fuhr den Poller um und hat ihn umfahren.", "Der Bus umfuhr den Poller und hat ihn umgefahren.", "Der Bus fuhr den Poller um und hat ihn geumfahren."),
+      particleItem("Der Reisebus umfuhr die Baustelle und hat sie umfahren.", "umfahren", "Welche Form passt zu „umfahren“ im Sinn von „drumherum fahren“?", "„Drumherum fahren“ ist untrennbar: „umfuhr“, Partizip ohne zusätzliches „ge“.", "Der Reisebus fuhr die Baustelle um und hat sie umgefahren.", "Der Reisebus umfuhr die Baustelle und hat sie umgefahren.", "Der Reisebus umfuhr die Baustelle und hat sie geumfahren."),
+      particleItem("Die Fähre setzte die Radfahrer über und hat sie übergesetzt.", "übergesetzt", "Welches Partizip gehört zu „übersetzen“ im Sinn von „mit einer Fähre hinüberbringen“?", "„Hinüberbringen“ ist trennbar: „setzte ... über“, „übergesetzt“.", "Die Fähre übersetzte die Radfahrer und hat sie übersetzt.", "Die Fähre setzte die Radfahrer über und hat sie übersetzt.", "Die Fähre setzte die Radfahrer über und hat sie geübersetzt."),
+      particleItem("Mara übersetzte den Brief und hat ihn übersetzt.", "übersetzt", "Welches Partizip passt zu „übersetzen“ im Sinn von „in eine andere Sprache übertragen“?", "„Übertragen“ ist untrennbar: „übersetzte“, Partizip „übersetzt“ ohne ge.", "Mara setzte den Brief über und hat ihn übergesetzt.", "Mara übersetzte den Brief und hat ihn übergesetzt.", "Mara übersetzte den Brief und hat ihn geübersetzt."),
+      particleItem("Der Gärtner stellte die Kübel unter und hat sie untergestellt.", "untergestellt", "Welche Form gehört zu „unterstellen“ im Sinn von „unter ein Dach stellen“?", "„Unterstellen“ mit der Bedeutung „unterbringen“ ist trennbar: „stellte ... unter“, „untergestellt“.", "Der Gärtner unterstellte die Kübel und hat sie unterstellt.", "Der Gärtner stellte die Kübel unter und hat sie unterstellt.", "Der Gärtner stellte die Kübel unter und hat sie geunterstellt."),
+      particleItem("Paul unterstellte seinem Freund einen Trick und hat ihm etwas unterstellt.", "unterstellt", "Wie lautet das Partizip von „unterstellen“ im Sinn von „jemandem etwas vorwerfen“?", "„Unterstellen“ im Sinn von „jemandem etwas zuschreiben“ ist untrennbar und bildet das Partizip ohne ge.", "Paul stellte seinem Freund einen Trick unter und hat ihm etwas untergestellt.", "Paul unterstellte seinem Freund einen Trick und hat ihm etwas geunterstellt.", "Paul unterstellte seinem Freund einen Trick und hat ihm etwas untergestellt."),
+      particleItem("Die Gruppe schaute die Liste durch und hat sie durchgeschaut.", "durchgeschaut", "Welche Form passt zu „durchschauen“ im Sinn von „durchsehen“?", "„Durchsehen“ ist trennbar: „schaute ... durch“, „durchgeschaut“.", "Die Gruppe durchschaute die Liste und hat sie durchschaut.", "Die Gruppe schaute die Liste durch und hat sie durchschaut.", "Die Gruppe schaute die Liste durch und hat sie gedurchschaut."),
+      particleItem("Nina durchschaute den Trick und hat ihn sofort durchschaut.", "durchschaut", "Wie lautet das Partizip von „durchschauen“ im Sinn von „einen Trick erkennen“?", "„Einen Trick erkennen“ ist untrennbar: „durchschaute“, „durchschaut“ ohne ge.", "Nina schaute den Trick durch und hat ihn durchgeschaut.", "Nina durchschaute den Trick und hat ihn durchgeschaut.", "Nina durchschaute den Trick und hat ihn gedurchschaut."),
+      particleItem("Die Klasse wiederholte den Versuch und hat ihn wiederholt.", "wiederholt", "Welche Partizipform gehört zu „wiederholen“ im Sinn von „noch einmal tun“?", "„Noch einmal tun“ ist untrennbar: „wiederholte“, Partizip „wiederholt“.", "Die Klasse holte den Versuch wieder und hat ihn wiedergeholt.", "Die Klasse wiederholte den Versuch und hat ihn wiedergeholt.", "Die Klasse wiederholte den Versuch und hat ihn gewiederholt."),
+      particleItem("Mila holte ihre ausgeliehene Jacke wieder und hat sie wiedergeholt.", "wiedergeholt", "Welche Form passt zu „wiederholen“ im Sinn von „zurückholen“?", "„Zurückholen“ ist trennbar: „holte ... wieder“, Partizip „wiedergeholt“.", "Mila wiederholte ihre Jacke und hat sie wiederholt.", "Mila holte ihre Jacke wieder und hat sie wiederholt.", "Mila holte ihre Jacke wieder und hat sie gewiederholt.")
+    ]
+  ];
+
+  const M04_S4_TIERS = [
+    [
+      particleItem("Ich traf meinen Lehrer, einen erfahrenen Pädagogen, im Park.", "einen erfahrenen Pädagogen", "Welche Wortgruppe ist die Apposition zu „meinen Lehrer“?", "Die Apposition erklärt das Bezugswort und steht im gleichen Fall (Akkusativ).", "Ich traf meinen Lehrer einen erfahrenen Pädagogen, im Park.", "Ich traf meinen Lehrer, einem erfahrenen Pädagogen, im Park.", "Ich traf meinen Lehrer, ein erfahrener Pädagoge, im Park."),
+      particleItem("Frau Roth, unsere Klassenlehrerin, begleitet uns.", "unsere Klassenlehrerin", "Welche Wortgruppe erläutert „Frau Roth“?", "„Unsere Klassenlehrerin“ ist eine Apposition im gleichen Fall wie „Frau Roth“.", "Frau Roth unsere Klassenlehrerin, begleitet uns.", "Frau Roth, unserer Klassenlehrerin, begleitet uns.", "Frau Roth, unsere Klassenlehrerin begleitet uns."),
+      particleItem("Wir besuchen Nürnberg, eine historische Stadt in Bayern.", "eine historische Stadt", "Welche Apposition erklärt den Namen „Nürnberg“?", "Der nachgestellte Zusatz erklärt das Nomen „Nürnberg“ und wird durch ein Komma abgetrennt.", "Wir besuchen Nürnberg eine historische Stadt in Bayern.", "Wir besuchen Nürnberg, einer historischen Stadt in Bayern.", "Wir besuchen Nürnberg, einer historische Stadt, in Bayern."),
+      particleItem("Meine Tante, eine begeisterte Musikerin, spielt Geige.", "eine begeisterte Musikerin", "Welche Wortgruppe ist die Apposition zu „meine Tante“?", "Die Apposition steht im gleichen Fall wie das Bezugswort: Nominativ.", "Meine Tante eine begeisterte Musikerin, spielt Geige.", "Meine Tante, einer begeisterten Musikerin, spielt Geige.", "Meine Tante, eine begeisterte Musikerin spielt Geige."),
+      particleItem("Ich lese den Roman „Tintenherz“, ein spannendes Jugendbuch.", "ein spannendes Jugendbuch", "Welcher Zusatz erläutert den Titel „Tintenherz“?", "Die Apposition erklärt den Titel und erhält bei Satzende nur das Komma davor.", "Ich lese den Roman „Tintenherz“ ein spannendes Jugendbuch.", "Ich lese den Roman „Tintenherz“, einem spannenden Jugendbuch.", "Ich lese den Roman „Tintenherz“, ein spannendes Jugendbuch,"),
+      particleItem("Dem Trainer, einem früheren Nationalspieler, danken alle.", "einem früheren Nationalspieler", "In welchem Fall steht die Apposition zu „dem Trainer“?", "Beide Nomen stehen hier im Dativ; Apposition und Bezugswort haben denselben Fall.", "Dem Trainer, einen früheren Nationalspieler, danken alle.", "Dem Trainer einem früheren Nationalspieler, danken alle.", "Den Trainer, einem früheren Nationalspieler, danken alle."),
+      particleItem("Der Hund Bello, ein junger Labrador, wartet vor der Tür.", "ein junger Labrador", "Welche Form erläutert den Namen „Bello“?", "Der Zusatz ist eine Apposition zu „Bello“ und steht im Nominativ.", "Der Hund Bello ein junger Labrador, wartet vor der Tür.", "Der Hund Bello, einem jungen Labrador, wartet vor der Tür.", "Der Hund Bello, ein junger Labrador wartet vor der Tür."),
+      particleItem("Wir fahren nach Dresden, einer Stadt an der Elbe.", "einer Stadt an der Elbe", "Welche Apposition passt zu „Dresden“ in diesem Satz?", "Nach „nach Dresden“ steht der erläuternde Zusatz im Dativ: „einer Stadt“.", "Wir fahren nach Dresden, eine Stadt an der Elbe.", "Wir fahren nach Dresden einer Stadt an der Elbe.", "Wir fahren nach Dresden, einer Stadt an der Elbe,"),
+      particleItem("Die Klasse schenkt Herrn Wolf, ihrem Musiklehrer, eine Karte.", "ihrem Musiklehrer", "Welche Wortgruppe erläutert „Herrn Wolf“?", "„Ihrem Musiklehrer“ ist die Apposition und steht wie „Herrn Wolf“ im Dativ.", "Die Klasse schenkt Herrn Wolf ihrem Musiklehrer, eine Karte.", "Die Klasse schenkt Herrn Wolf, ihren Musiklehrer, eine Karte.", "Die Klasse schenkt Herrn Wolf, ihrem Musiklehrer eine Karte."),
+      particleItem("Am Freitag, dem letzten Schultag vor den Ferien, feiern wir.", "dem letzten Schultag vor den Ferien", "Welcher Zusatz erklärt die Zeitangabe „Am Freitag“?", "Die Apposition steht im gleichen Fall und wird beidseitig durch Kommas eingeschlossen.", "Am Freitag dem letzten Schultag vor den Ferien, feiern wir.", "Am Freitag, den letzten Schultag vor den Ferien, feiern wir.", "Am Freitag, dem letzten Schultag vor den Ferien feiern wir.")
+    ],
+    [
+      particleItem("Für das Experiment brauchen wir drei Dinge, nämlich Wasser, Salz und ein Glas.", "nämlich", "Welches Signalwort leitet die nachgestellte Erläuterung ein?", "„Nämlich“ führt eine Erklärung oder genauere Aufzählung ein; davor steht ein Komma.", "Für das Experiment brauchen wir drei Dinge nämlich Wasser, Salz und ein Glas.", "Für das Experiment brauchen wir drei Dinge, namlich Wasser, Salz und ein Glas.", "Für das Experiment brauchen wir drei Dinge; nämlich Wasser, Salz und ein Glas."),
+      particleItem("Der Ausflug ist kostenlos, das heißt, du brauchst kein Geld.", "das heißt", "Welcher Ausdruck bedeutet hier „anders gesagt“?", "„Das heißt“ leitet eine nachgestellte Erläuterung ein und wird durch Komma abgetrennt.", "Der Ausflug ist kostenlos das heißt, du brauchst kein Geld.", "Der Ausflug ist kostenlos, dass heißt, du brauchst kein Geld.", "Der Ausflug ist kostenlos: das heisst, du brauchst kein Geld."),
+      particleItem("Alle freuen sich, besonders die neuen Mitschüler.", "besonders", "Welches Wort hebt eine Gruppe aus der Gesamtheit hervor?", "„Besonders“ markiert eine genauere Erläuterung; davor steht ein Komma.", "Alle freuen sich besonders, die neuen Mitschüler.", "Alle freuen sich besonders die neuen Mitschüler.", "Alle freuen sich, besonderst die neuen Mitschüler."),
+      particleItem("Wir brauchen noch Sportgeräte, vor allem Bälle und Hütchen.", "vor allem", "Welcher Ausdruck leitet die Beispiele für Sportgeräte ein?", "„Vor allem“ leitet eine nachgestellte Konkretisierung ein.", "Wir brauchen noch Sportgeräte vor allem, Bälle und Hütchen.", "Wir brauchen noch Sportgeräte vorallem Bälle und Hütchen.", "Wir brauchen noch Sportgeräte, vorallem Bälle und Hütchen."),
+      particleItem("Einige Tiere, zum Beispiel Igel und Fledermäuse, schlafen im Winter.", "zum Beispiel", "Welche Wörter kennzeichnen die Beispiele im Einschub?", "„Zum Beispiel“ leitet Beispiele ein; der eingeschobene Zusatz steht zwischen zwei Kommas.", "Einige Tiere zum Beispiel Igel und Fledermäuse, schlafen im Winter.", "Einige Tiere, zum Beispiel Igel und Fledermäuse schlafen im Winter.", "Einige Tiere, zum beispiel Igel und Fledermäuse, schlafen im Winter."),
+      particleItem("Wir treffen uns an einem Ort, und zwar vor dem Haupteingang.", "und zwar", "Welches Signalwort präzisiert den Treffpunkt?", "„Und zwar“ kündigt eine genauere Angabe an; davor steht ein Komma.", "Wir treffen uns an einem Ort und zwar, vor dem Haupteingang.", "Wir treffen uns an einem Ort und zwar vor dem Haupteingang.", "Wir treffen uns an einem Ort, undzwar vor dem Haupteingang."),
+      particleItem("Viele Tiere, wie etwa Igel und Fledermäuse, schlafen im Winter.", "wie etwa", "Welche Wörter leiten hier konkrete Beispiele ein?", "„Wie etwa“ führt Beispiele ein; der eingeschobene Zusatz steht zwischen Kommas.", "Viele Tiere wie etwa Igel und Fledermäuse schlafen im Winter.", "Viele Tiere, wie etwa Igel und Fledermäuse schlafen im Winter.", "Viele Tiere, wie etwa, Igel und Fledermäuse, schlafen im Winter."),
+      particleItem("Der Workshop kostet nichts, d. h. die Teilnahme ist kostenlos.", "d. h.", "Welche Abkürzung bedeutet hier „das heißt“?", "„D. h.“ ist die Abkürzung für „das heißt“; die Erläuterung wird mit Komma angeschlossen.", "Der Workshop kostet nichts d. h., die Teilnahme ist kostenlos.", "Der Workshop kostet nichts, dh die Teilnahme ist kostenlos.", "Der Workshop kostet nichts, d. h., die Teilnahme ist kostenlos."),
+      particleItem("Die Mannschaften, insbesondere die jüngeren, trainieren heute draußen.", "insbesondere", "Welches Wort hebt die jüngeren Mannschaften besonders hervor?", "„Insbesondere“ leitet eine genauere Erläuterung ein; der Einschub braucht zwei Kommas.", "Die Mannschaften insbesondere, die jüngeren trainieren heute draußen.", "Die Mannschaften, insbesondere die jüngeren trainieren heute draußen.", "Die Mannschaften, insbesonders die jüngeren, trainieren heute draußen."),
+      particleItem("Wir brauchen noch Spiele, z. B. Schach und Uno.", "z. B.", "Welche Abkürzung leitet Beispiele ein?", "„Z. B.“ ist die Abkürzung für „zum Beispiel“ und steht nach einem Komma.", "Wir brauchen noch Spiele z. B., Schach und Uno.", "Wir brauchen noch Spiele, zb Schach und Uno.", "Wir brauchen noch Spiele, z. B., Schach und Uno.")
+    ],
+    [
+      particleItem("Der Läufer war schnell wie der Wind.", "wie", "Braucht der Vergleich „wie der Wind“ hier ein Komma?", "Nein. Ein einfacher Vergleich mit „wie“ wird nicht durch Komma abgetrennt.", "Der Läufer war schnell, wie der Wind.", "Der Läufer war schnell; wie der Wind.", "Der Läufer war, schnell wie der Wind."),
+      particleItem("Meine Schwester ist älter als ich.", "als", "Steht vor dem Vergleich „als ich“ ein Komma?", "Nein. Ein einfacher Vergleich mit „als“ steht ohne Komma.", "Meine Schwester ist älter, als ich.", "Meine Schwester ist, älter als ich.", "Meine Schwester ist älter; als ich."),
+      particleItem("Ich traf unsere Ärztin, eine Spezialistin für Kinder, am Bahnhof.", "eine Spezialistin für Kinder", "Welche Ergänzung steht im selben Fall wie „unsere Ärztin“?", "Die Apposition „eine Spezialistin“ steht im Akkusativ wie „unsere Ärztin“ und wird beidseitig abgetrennt.", "Ich traf unsere Ärztin, einer Spezialistin für Kinder, am Bahnhof.", "Ich traf unsere Ärztin eine Spezialistin für Kinder, am Bahnhof.", "Ich traf unsere Ärztin, eine Spezialistin für Kinder am Bahnhof."),
+      particleItem("Das ist ein schwieriger Weg, nämlich der steile Pfad am Bach.", "nämlich", "Welches Komma trennt die nachgestellte Erklärung ab?", "Vor der mit „nämlich“ beginnenden Erläuterung steht ein Komma.", "Das ist ein schwieriger Weg nämlich, der steile Pfad am Bach.", "Das ist ein schwieriger Weg nämlich der steile Pfad am Bach.", "Das ist ein schwieriger Weg; nämlich der steile Pfad am Bach."),
+      particleItem("Der Turm, das höchste Gebäude der Stadt, ist heute geöffnet.", "das höchste Gebäude der Stadt", "Warum stehen zwei Kommas um den Zusatz?", "Der Zusatz ist eine eingeschobene Apposition zum Nominativ „der Turm“.", "Der Turm das höchste Gebäude der Stadt, ist heute geöffnet.", "Der Turm, dem höchsten Gebäude der Stadt, ist heute geöffnet.", "Der Turm, das höchste Gebäude der Stadt ist heute geöffnet."),
+      particleItem("Die Kinder liefen so schnell wie möglich zum Bus.", "wie", "Wird „wie möglich“ in diesem Vergleich mit Komma abgetrennt?", "Nein. „So schnell wie möglich“ ist ein Vergleich und kein nachgestellter Zusatz.", "Die Kinder liefen so schnell, wie möglich zum Bus.", "Die Kinder liefen, so schnell wie möglich zum Bus.", "Die Kinder liefen so schnell; wie möglich zum Bus."),
+      particleItem("Der Preis, also die Summe von fünf Euro, steht auf dem Schild.", "also", "Welcher Zusatz erläutert „der Preis“ genauer?", "Die Erläuterung ist eingeschoben und braucht Kommas davor und danach.", "Der Preis also, die Summe von fünf Euro, steht auf dem Schild.", "Der Preis, also der Summe von fünf Euro, steht auf dem Schild.", "Der Preis, also die Summe von fünf Euro steht auf dem Schild."),
+      particleItem("Einige Vögel, etwa Amseln und Meisen, bleiben im Winter hier.", "etwa", "Wie werden die Beispiele in der Satzmitte abgetrennt?", "Die Beispiele sind eingeschoben und werden mit zwei Kommas begrenzt.", "Einige Vögel etwa Amseln und Meisen, bleiben im Winter hier.", "Einige Vögel, etwa Amseln und Meisen bleiben im Winter hier.", "Einige Vögel, etwa, Amseln und Meisen bleiben im Winter hier."),
+      particleItem("Der Film war spannender als das Buch.", "als", "Ist vor „als das Buch“ ein Komma nötig?", "Nein. „Als das Buch“ vervollständigt den Vergleich „spannender als“.", "Der Film war spannender, als das Buch.", "Der Film war, spannender als das Buch.", "Der Film war spannender; als das Buch."),
+      particleItem("Wir besuchten Alex, unseren Austauschschüler aus Wien, am Sonntag.", "unseren Austauschschüler aus Wien", "In welchem Fall steht die Apposition zu „Alex“?", "„Alex“ und die Apposition sind Akkusativobjekte; die Fälle stimmen überein.", "Wir besuchten Alex, unser Austauschschüler aus Wien, am Sonntag.", "Wir besuchten Alex unseren Austauschschüler aus Wien, am Sonntag.", "Wir besuchten Alex, unserem Austauschschüler aus Wien, am Sonntag.")
+    ]
+  ];
+
+  const M04_S5_TIERS = [
+    [
+      particleItem("Gibt’s in der Pause noch frisches Obst?", "gibt’s", "Welche Schreibweise zeigt die ausgelassenen Buchstaben in „gibt es“?", "„Gibt’s“ ist eine zulässige Kurzform von „gibt es“; der Apostroph markiert die Auslassung.", "Gibts in der Pause noch frisches Obst?", "Gibt’es in der Pause noch frisches Obst?", "Gibt es’s in der Pause noch frisches Obst?"),
+      particleItem("Weißt du, wie’s morgen weitergeht?", "wie’s", "Wie wird die Kurzform von „wie es“ geschrieben?", "In „wie’s“ zeigt der Apostroph die ausgelassenen Buchstaben von „wie es“.", "Weißt du, wies morgen weitergeht?", "Weißt du, wiees morgen weitergeht?", "Weißt du, wiees’ morgen weitergeht?"),
+      particleItem("Geht’s nach dem Training direkt nach Hause?", "geht’s", "Welche Form markiert die Verkürzung von „geht es“?", "Der Apostroph zeigt die Auslassung in der umgangssprachlichen Kurzform „geht’s“.", "Gehts nach dem Training direkt nach Hause?", "Geht'es nach dem Training direkt nach Hause?", "Geht es’s nach dem Training direkt nach Hause?"),
+      particleItem("Ich hab’ mein Heft im Klassenraum vergessen.", "hab’", "Welche Form zeigt die verkürzte Aussprache von „habe“?", "Bei „hab’“ steht der Apostroph für das ausgelassene e.", "Ich hab mein Heft im Klassenraum vergessen.", "Ich habe’ mein Heft im Klassenraum vergessen.", "Ich hab,' mein Heft im Klassenraum vergessen."),
+      particleItem("Kannst du mir ’ne Nachricht schicken?", "’ne", "Welche Schreibweise markiert die umgangssprachliche Kurzform von „eine“?", "Der vorangestellte Apostroph markiert die ausgelassene Silbe in „’ne“.", "Kannst du mir ne’ Nachricht schicken?", "Kannst du mir eine’ Nachricht schicken?", "Kannst du mir ’ne’ Nachricht schicken?"),
+      particleItem("Wir treffen uns am Nachmittag vor der Bibliothek.", "am", "Wie schreibt man die Verschmelzung aus „an + dem“?", "Die gewöhnliche Verschmelzung „am“ steht ohne Apostroph.", "Wir treffen uns a’m Nachmittag vor der Bibliothek.", "Wir treffen uns an’m Nachmittag vor der Bibliothek.", "Wir treffen uns am’ Nachmittag vor der Bibliothek."),
+      particleItem("Das Geschenk liegt im Schrank.", "im", "Welche Form aus „in + dem“ ist richtig?", "Die Verschmelzung „im“ braucht keinen Apostroph.", "Das Geschenk liegt i’m Schrank.", "Das Geschenk liegt in’m Schrank.", "Das Geschenk liegt im’ Schrank."),
+      particleItem("Stell bitte die Schuhe ins Regal.", "ins", "Wie schreibt man „in + das“ als Verschmelzung?", "„Ins“ ist eine normale Verschmelzung von Präposition und Artikel und wird ohne Apostroph geschrieben.", "Stell bitte die Schuhe in’s Regal.", "Stell bitte die Schuhe i’ns Regal.", "Stell bitte die Schuhe ins’ Regal."),
+      particleItem("Morgen gehen wir ans Meer.", "ans", "Welche Verschmelzung entsteht aus „an + das“?", "„Ans“ wird ohne Apostroph geschrieben.", "Morgen gehen wir an’s Meer.", "Morgen gehen wir a’ns Meer.", "Morgen gehen wir ans’ Meer."),
+      particleItem("Der Brief kam vom Sekretariat.", "vom", "Wie lautet die Verschmelzung von „von + dem“?", "„Vom“ ist eine normale Verschmelzung ohne Apostroph.", "Der Brief kam vo’m Sekretariat.", "Der Brief kam von’m Sekretariat.", "Der Brief kam vom’ Sekretariat.")
+    ],
+    [
+      particleItem("Max’ Fahrrad steht vor dem Haus.", "Max’", "Wie lautet der Genitiv von „Max“ vor „Fahrrad“?", "Bei einem Namen auf x markiert der Apostroph den Genitiv: „Max’ Fahrrad“.", "Max's Fahrrad steht vor dem Haus.", "Maxes Fahrrad steht vor dem Haus.", "Max Fahrrad’ steht vor dem Haus."),
+      particleItem("Alex’ Heft liegt auf dem Tisch.", "Alex’", "Welche Genitivform passt zum Namen „Alex“?", "Bei Namen auf x wird der Genitiv mit Apostroph ohne zusätzliches s geschrieben.", "Alex's Heft liegt auf dem Tisch.", "Alexes Heft liegt auf dem Tisch.", "Alex Heft’ liegt auf dem Tisch."),
+      particleItem("Lukas’ Zimmer ist frisch gestrichen.", "Lukas’", "Wie markierst du den Genitiv bei „Lukas“?", "Bei Namen auf s steht der Genitiv-Apostroph: „Lukas’ Zimmer“.", "Lukas's Zimmer ist frisch gestrichen.", "Lukases Zimmer ist frisch gestrichen.", "Lukas Zimmer’ ist frisch gestrichen."),
+      particleItem("Klaus’ Idee gefiel der ganzen Gruppe.", "Klaus’", "Welche Form zeigt den Genitiv von „Klaus“?", "Nach dem s-Laut am Namen steht im Genitiv ein Apostroph ohne zusätzliches s.", "Klaus's Idee gefiel der ganzen Gruppe.", "Klauses Idee gefiel der ganzen Gruppe.", "Klaus Idee’ gefiel der ganzen Gruppe."),
+      particleItem("Franz’ Rucksack ist schwer.", "Franz’", "Wie wird der Genitiv bei „Franz“ gebildet?", "Bei Namen auf z steht der Genitiv-Apostroph direkt nach dem Namen.", "Franz's Rucksack ist schwer.", "Franzes Rucksack ist schwer.", "Franz Rucksack’ ist schwer."),
+      particleItem("Das ist Daniels Buch.", "Daniels", "Braucht der Genitiv von „Daniel“ einen Apostroph?", "Nein. Bei gewöhnlichen Namen ohne s-Laut steht der Genitiv ohne Apostroph: „Daniels Buch“.", "Das ist Daniel’s Buch.", "Das ist Daniel’ Buch.", "Das ist Daniels’ Buch."),
+      particleItem("Marias Tasche steht neben der Tür.", "Marias", "Welche Schreibweise ist für den Genitiv von „Maria“ richtig?", "Bei einem Namen auf Vokal steht kein Apostroph: „Marias Tasche“.", "Maria’s Tasche steht neben der Tür.", "Maria’ Tasche steht neben der Tür.", "Marias’ Tasche steht neben der Tür."),
+      particleItem("Im Fundbüro liegen mehrere Handys.", "Handys", "Wie schreibt man den Plural von „Handy“?", "Der Plural wird ohne Apostroph geschrieben: „Handys“.", "Im Fundbüro liegen mehrere Handy’s.", "Im Fundbüro liegen mehrere Handys’.", "Im Fundbüro liegen mehrere Handys’s."),
+      particleItem("Die Fotos hängen im Flur.", "Fotos", "Welche Schreibweise ist für den Plural von „Foto“ korrekt?", "Ein Apostroph steht nicht vor dem Plural-s: „Fotos“.", "Die Foto’s hängen im Flur.", "Die Fotos’ hängen im Flur.", "Die Fotos’s hängen im Flur."),
+      particleItem("Strauß’ Gedicht wurde in der Stunde vorgelesen.", "Strauß’", "Wie wird der Genitiv bei einem Namen auf ß markiert?", "Bei Namen auf ß steht im Genitiv ein Apostroph: „Strauß’ Gedicht“.", "Strauß's Gedicht wurde in der Stunde vorgelesen.", "Straußes Gedicht wurde in der Stunde vorgelesen.", "Strauß Gedicht’ wurde in der Stunde vorgelesen.")
+    ],
+    [
+      particleItem("Am Eingang steht Max’ Fahrrad neben Marias Tasche.", "Max’", "Welche Genitivform passt in den Satz: „Am Eingang steht ___ Fahrrad“?", "„Max“ endet auf x; sein Genitiv wird mit Apostroph geschrieben: „Max’ Fahrrad“.", "Am Eingang steht Max's Fahrrad neben Marias Tasche.", "Am Eingang steht Maxes Fahrrad neben Marias Tasche.", "Am Eingang steht Max Fahrrad’ neben Marias Tasche."),
+      particleItem("Gibt’s im Laden auch neue Fotos?", "Gibt’s", "Welche Satzanfangsform zeigt die Auslassung und wird großgeschrieben?", "Der Apostroph markiert die Kurzform „gibt es“; am Satzanfang steht „Gibt’s“ groß.", "Gibts im Laden auch neue Fotos?", "Gibt’es im Laden auch neue Fotos?", "Gibt's im Laden auch neue Foto’s?"),
+      particleItem("Die Klasse fährt morgen zum Museum und geht später ins Café.", "zum", "Welche Verschmelzung aus „zu + dem“ steht korrekt im Satz?", "„Zum“ ist eine reguläre Verschmelzung; ein Apostroph wäre falsch.", "Die Klasse fährt morgen zu’m Museum und geht später ins Café.", "Die Klasse fährt morgen zum’ Museum und geht später ins Café.", "Die Klasse fährt morgen zu dem’ Museum und geht später ins Café."),
+      particleItem("Klaus’ Idee rettete die Fotos vor dem Regen.", "Klaus’", "Welche Schreibung verbindet den Genitiv auf s mit dem folgenden Nomen?", "Der Apostroph steht nach dem Namen auf s; der Plural „Fotos“ bleibt apostrophfrei.", "Klaus's Idee rettete die Foto’s vor dem Regen.", "Klauses Idee rettete die Fotos’ vor dem Regen.", "Klaus Idee’ rettete die Fotos vor dem Regen."),
+      particleItem("Wir fahren zur Schule und gehen danach ins Museum.", "zur", "Wie schreibt man die Verschmelzung aus „zu + der“?", "„Zur“ ist eine normale Verschmelzung und wird ohne Apostroph geschrieben.", "Wir fahren zu’r Schule und gehen danach ins Museum.", "Wir fahren zur’ Schule und gehen danach ins Museum.", "Wir fahren zu der’ Schule und gehen danach ins Museum."),
+      particleItem("Im Klassenraum stehen Peters Bücher neben Alex’ Heft.", "Alex’", "Welcher Name erhält hier im Genitiv einen Apostroph?", "„Alex“ endet auf x; „Peters“ dagegen wird ohne Apostroph geschrieben.", "Im Klassenraum stehen Peter’s Bücher neben Alex’s Heft.", "Im Klassenraum stehen Peters’ Bücher neben Alex’ Heft.", "Im Klassenraum stehen Peters Bücher neben Alex Heft’."),
+      particleItem("Wie’s weitergeht, erfahren wir morgen.", "Wie’s", "Welche Schreibung der Kurzform steht am Satzanfang richtig?", "Der Apostroph markiert die Auslassung in „wie es“; am Satzanfang wird großgeschrieben.", "Wies weitergeht, erfahren wir morgen.", "Wiees weitergeht, erfahren wir morgen.", "Wie’s’ weitergeht, erfahren wir morgen."),
+      particleItem("Wir sehen uns beim Training und danach am Eingang.", "beim", "Wie wird die Verschmelzung aus „bei + dem“ geschrieben?", "„Beim“ wird ohne Apostroph geschrieben.", "Wir sehen uns bei’m Training und danach am Eingang.", "Wir sehen uns beim’ Training und danach am Eingang.", "Wir sehen uns bei dem’ Training und danach am Eingang."),
+      particleItem("Die Handys von Lukas’ Freunden liegen neben dem Fotoalbum.", "Handys", "Welche Schreibweise ist für den Plural im Satz korrekt?", "Der Plural „Handys“ bekommt keinen Apostroph; beim Namen „Lukas“ zeigt er den Genitiv.", "Die Handy’s von Lukas’ Freunden liegen neben dem Fotoalbum.", "Die Handys’ von Lukas’ Freunden liegen neben dem Fotoalbum.", "Die Handys von Lukas’s Freunden liegen neben dem Fotoalbum."),
+      particleItem("Hab’ keine Sorge: Daniels Tasche liegt im Bus.", "Hab’", "Welche Form zeigt die verkürzte Aussprache von „habe“ am Satzanfang?", "Der Apostroph markiert das ausgelassene e in „hab’“; der Name „Daniels“ bleibt apostrophfrei.", "Hab keine Sorge: Daniel’s Tasche liegt im Bus.", "Habe’ keine Sorge: Daniels Tasche liegt im Bus.", "Hab’ keine Sorge: Daniels’ Tasche liegt im Bus.")
+    ]
+  ];
 
   // --------------------------------------------------------------------------
   // MODUL 1: Getrennt- und Zusammenschreibung (k7-m01-s1, s2, s3)
@@ -730,10 +895,11 @@
     (it) => ({ type: "gap", topic: "Indirekte Rede Vergangenheit", prompt: `Abschlussübung Berichte: „${it[3]}“`, answer: it[0], rule: `Konjunktiv I Hilfsverb: „${it[0]}“.` })
   ];
 
-  // Alle 15 Unterthemen von Modul 1–5 registrieren (je 300 Aufgaben)
+  // Alle 18 Unterthemen von Modul 1–5 registrieren (je 300 Aufgaben)
   window.TRAINING_BANKS["k7-m01-s1"] = build300("k7-m01-s1", M01_S1_ITEMS, M01_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m01-s2"] = build300("k7-m01-s2", M01_S2_ITEMS, M01_S2_TEMPLATES);
   window.TRAINING_BANKS["k7-m01-s3"] = build300("k7-m01-s3", M01_S3_ITEMS, M01_S3_TEMPLATES);
+  window.TRAINING_BANKS["k7-m01-s4"] = buildTiered300("k7-m01-s4", "Partikel + Verb", M01_S4_TIERS);
 
   window.TRAINING_BANKS["k7-m02-s1"] = build300("k7-m02-s1", M02_S1_ITEMS, M02_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m02-s2"] = build300("k7-m02-s2", M02_S2_ITEMS, M02_S2_TEMPLATES);
@@ -746,6 +912,8 @@
   window.TRAINING_BANKS["k7-m04-s1"] = build300("k7-m04-s1", M04_S1_ITEMS, M04_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m04-s2"] = build300("k7-m04-s2", M04_S2_ITEMS, M04_S2_TEMPLATES);
   window.TRAINING_BANKS["k7-m04-s3"] = build300("k7-m04-s3", M04_S3_ITEMS, M04_S3_TEMPLATES);
+  window.TRAINING_BANKS["k7-m04-s4"] = buildTiered300("k7-m04-s4", "Appositionen & Erläuterungen", M04_S4_TIERS);
+  window.TRAINING_BANKS["k7-m04-s5"] = buildTiered300("k7-m04-s5", "Apostroph", M04_S5_TIERS);
 
   window.TRAINING_BANKS["k7-m05-s1"] = build300("k7-m05-s1", M05_S1_ITEMS, M05_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m05-s2"] = build300("k7-m05-s2", M05_S2_ITEMS, M05_S2_TEMPLATES);

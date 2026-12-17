@@ -59,6 +59,26 @@ const MODULES = [
           { type: 'gap', topic: 'Substantiv + Verb', prompt: 'Ergänze korrekt: „Beim Abbiegen muss man immer ___ (acht geben / achtgeben).“', answer: 'achtgeben', altAnswers: ['acht geben'], rule: 'Bei verblassten Substantiven wie „achtgeben“ schreibt man zusammen.' },
           { type: 'mc', topic: 'Substantiv + Verb', prompt: '„Das Schulfest wird am Freitag in der Aula ___ .“', options: ['stattfinden', 'Statt finden', 'statt finden', 'Stattfinden'], correct: 0, rule: '„stattfinden“ hat ein verblasstes Substantiv → zusammengeschrieben.' }
         ]
+      },
+      {
+        id: 'k7-m01-s4',
+        title: 'Partikel + Verb',
+        subtitle: 'Trennbare Partikeln und Verben mit Bedeutungswechsel',
+        theory: {
+          rule: 'Bei trennbaren Verben stehen Partikel und Verb im Hauptsatz oft getrennt: „Mia steht früh auf.“ Im Infinitiv schreibt man sie zusammen („aufstehen“), im Nebensatz ebenfalls („..., weil Mia früh aufsteht“). Im Perfekt steht bei trennbaren Verben meist ge zwischen Partikel und Verbstamm: „aufgestanden“. Bei untrennbaren Verben bleibt das Präfix am Verb; sie bilden das Partizip ohne ge: „übersetzt“. Bei manchen Verben entscheidet die Betonung und Bedeutung: Der Bus fuhr den Poller um (= stieß ihn um; trennbar: umgefahren), aber er umfuhr die Baustelle (= fuhr daran vorbei; untrennbar: umfahren). Substantiv + Verb wie „Rad fahren“ gehört nicht zu dieser Regel.',
+          merksatz: 'Betonte Partikel springt im Hauptsatz ans Satzende und bekommt im Perfekt meist ge; unbetontes Präfix bleibt am Verb und bekommt kein ge.',
+          examples: [
+            { ok: 'Mila macht das Fenster auf. – Sie hat es aufgemacht.', bad: 'Mila aufmacht das Fenster. – Sie hat es geaufmacht.', why: 'Die betonte Partikel steht im Hauptsatz hinten; im Partizip steht ge zwischen Partikel und Stamm.' },
+            { ok: 'Der Bus fuhr den Poller um und hat ihn umgefahren.', bad: 'Der Bus umfuhr den Poller und hat ihn umfahren.', why: 'Hier bedeutet umfahren „umstoßen“: trennbar und mit ge im Partizip.' },
+            { ok: 'Der Bus umfuhr die Baustelle und hat sie umfahren.', bad: 'Der Bus fuhr die Baustelle um und hat sie umgefahren.', why: 'Hier bedeutet umfahren „drumherum fahren“: untrennbar und ohne ge.' },
+            { ok: 'Wir fahren am Wochenende Rad.', bad: 'Wir fahren am Wochenende auf.', why: '„Rad fahren“ ist Substantiv + Verb und gehört nicht zu Partikel + Verb; „auf“ ist dagegen eine Verbpartikel.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Partikel + Verb', prompt: 'Welche Form passt? „Nach der Schule ___ Ben seine Schwester ___ .“ (abholen)', options: ['holt ... ab', 'abholt ...', 'holte ... ab', 'holt ... abholen'], correct: 0, rule: 'Im Hauptsatz steht die trennbare Partikel am Satzende.' },
+          { type: 'gap', topic: 'Partikel + Verb', prompt: 'Ergänze das Partizip II: „Lena hat ihre Freundin vom Bahnhof ___ (abholen).“', answer: 'abgeholt', rule: 'Bei trennbaren Verben steht ge zwischen Partikel und Verbstamm.' },
+          { type: 'words', topic: 'Partikel + Verb', prompt: 'Ordne die Wörter zu einem korrekten Hauptsatz:', words: ['Wir', 'sehen', 'uns', 'den', 'Film', 'später', 'an.'], answer: 'Wir sehen uns den Film später an.', rule: 'Bei „ansehen“ wird die Partikel „an“ im Hauptsatz abgetrennt.' }
+        ]
       }
     ]
   },
@@ -218,6 +238,46 @@ const MODULES = [
         seedQuestions: [
           { type: 'mc', topic: 'Infinitivgruppe', prompt: 'Wo fehlt ein Komma? „Lukas trainiert jeden Tag um beim Turnier eine Medaille zu gewinnen.“', options: ['vor „um“', 'nach „um“', 'vor „eine“', 'Kein Komma nötig'], correct: 0, rule: 'Vor „um ... zu“ steht immer ein Komma.' }
         ]
+      },
+      {
+        id: 'k7-m04-s4',
+        title: 'Appositionen & nachgestellte Erläuterungen',
+        subtitle: 'Zusätze erkennen und mit Kommas abtrennen',
+        theory: {
+          rule: 'Eine Apposition erklärt ein Nomen genauer und steht im selben Fall: „Ich traf meinen Lehrer, einen erfahrenen Pädagogen, im Park.“ Ein eingeschobener Zusatz steht zwischen zwei Kommas; steht er am Satzende, genügt das Komma davor. Nachgestellte Erläuterungen beginnen oft mit „nämlich, also, besonders, insbesondere, vor allem, zum Beispiel / z. B., das heißt / d. h., und zwar, wie“ oder „etwa“. Ein echtes Vergleichs-wie oder -als verbindet dagegen ohne Komma: „schnell wie der Wind“, „größer als ich“.',
+          merksatz: 'Erklärt der Nachtrag ein Nomen näher, trenne ihn mit Komma ab; ein bloßer Vergleich mit „wie“ oder „als“ bekommt kein Komma.',
+          examples: [
+            { ok: 'Ich traf meinen Lehrer, einen erfahrenen Pädagogen, im Park.', bad: 'Ich traf meinen Lehrer einen erfahrenen Pädagogen im Park.', why: 'Die Apposition erklärt „meinen Lehrer“ und wird beidseitig durch Kommas markiert.' },
+            { ok: 'Meine Schwester, eine begeisterte Leserin, leiht mir oft Bücher.', bad: 'Meine Schwester, eine begeisterte Leserin leiht mir oft Bücher.', why: 'Der eingeschobene Zusatz braucht ein öffnendes und ein schließendes Komma.' },
+            { ok: 'Wir brauchen noch Material, nämlich Pappe und Klebstoff.', bad: 'Wir brauchen noch Material nämlich Pappe und Klebstoff.', why: '„Nämlich“ leitet eine nachgestellte Erläuterung ein.' },
+            { ok: 'Der Läufer war schnell wie der Wind.', bad: 'Der Läufer war schnell, wie der Wind.', why: '„Wie der Wind“ ist hier ein Vergleich und kein erläuternder Nachtrag.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Appositionen & Erläuterungen', prompt: 'Welche Zeichensetzung ist richtig?', options: ['Unsere Nachbarin, eine Tierärztin, hilft dem verletzten Igel.', 'Unsere Nachbarin eine Tierärztin, hilft dem verletzten Igel.', 'Unsere Nachbarin, eine Tierärztin hilft dem verletzten Igel.', 'Unsere Nachbarin eine Tierärztin hilft dem verletzten Igel.'], correct: 0, rule: 'Eine eingeschobene Apposition wird durch zwei Kommas eingeschlossen.' },
+          { type: 'gap', topic: 'Appositionen & Erläuterungen', prompt: 'Setze das fehlende Komma: „Im Rucksack liegen nur noch Hefte, ___ ein Matheheft und zwei Mappen.“', answer: 'und zwar', rule: '„Und zwar“ leitet eine nachgestellte Erläuterung ein; davor steht ein Komma.' },
+          { type: 'words', topic: 'Appositionen & Erläuterungen', prompt: 'Ordne den Satz mit Apposition und Kommas:', words: ['Frau', 'Klein,', 'unsere', 'Klassenlehrerin,', 'begleitet', 'uns', 'ins', 'Museum.'], answer: 'Frau Klein, unsere Klassenlehrerin, begleitet uns ins Museum.', rule: 'Die Apposition „unsere Klassenlehrerin“ steht im gleichen Fall und wird beidseitig abgetrennt.' }
+        ]
+      },
+      {
+        id: 'k7-m04-s5',
+        title: 'Apostroph',
+        subtitle: 'Auslassungen, Genitivformen und typische Apostrophfehler',
+        theory: {
+          rule: 'Ein Apostroph kann ausgelassene Buchstaben zeigen: „geht’s“, „wie’s“, „gibt’s“, „hab’“ oder umgangssprachlich „’ne“. Übliche Verschmelzungen aus Präposition und Artikel schreibt man ohne Apostroph: „am, im, ins, ans, vom, zum, zur, beim“. Im Genitiv bekommen Namen auf s, ß, x oder z einen Apostroph: „Max’ Fahrrad“, „Alex’ Heft“, „Lukas’ Zimmer“. Bei anderen Namen und im Plural steht kein Apostroph: „Daniels Buch“, „Marias Tasche“, „die Handys“, „die Fotos“.',
+          merksatz: 'Apostroph nur bei echter Auslassung oder im Genitiv nach s-Laut; kein Apostroph bei normalen Namensendungen und Plural-s.',
+          examples: [
+            { ok: 'Gibt’s heute noch Eis? – Ich hab’ eine Idee.', bad: 'Gibts heute noch Eis? – Ich hab eine Idee.', why: 'Der Apostroph zeigt ausgelassene Buchstaben.' },
+            { ok: 'Wir treffen uns am Eingang und gehen ins Kino.', bad: 'Wir treffen uns am’ Eingang und gehen in’s Kino.', why: 'Verschmelzungen wie „am“ und „ins“ schreibt man ohne Apostroph.' },
+            { ok: 'Max’ Fahrrad steht neben Strauß’ Fahrrad.', bad: 'Max’s Fahrrad steht neben Straußes Fahrrad.', why: 'Bei Namen auf x oder ß markiert der Apostroph den Genitiv.' },
+            { ok: 'Im Laden gibt es neue Handys und Fotos.', bad: 'Im Laden gibt es neue Handy’s und Foto’s.', why: 'Der deutsche Plural erhält keinen Apostroph.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Apostroph', prompt: 'Welche Schreibweise ist korrekt?', options: ['Lukas’ Zimmer ist ordentlich.', 'Lukas’s Zimmer ist ordentlich.', 'Lukas Zimmer’ ist ordentlich.', 'Lukas Zimmer ist ordentlich.'], correct: 0, rule: 'Bei Namen auf s-Laut steht im Genitiv ein Apostroph ohne zusätzliches s.' },
+          { type: 'gap', topic: 'Apostroph', prompt: 'Schreibe die übliche Verschmelzung korrekt: „an + das = ___“', answer: 'ans', rule: '„Ans“ ist eine normale Verschmelzung und wird ohne Apostroph geschrieben.' },
+          { type: 'words', topic: 'Apostroph', prompt: 'Ordne den Satz mit korrektem Genitiv und Plural:', words: ['Alex’', 'Heft', 'liegt', 'neben', 'den', 'Fotos.'], answer: 'Alex’ Heft liegt neben den Fotos.', rule: 'Nach dem Namen auf x steht im Genitiv ein Apostroph; der Plural „Fotos“ hat keinen.' }
+        ]
       }
     ]
   },
@@ -321,6 +381,26 @@ const MODULES = [
         },
         seedQuestions: [
           { type: 'words', topic: 'Irrealer Wunschsatz', prompt: 'Bilde einen korrekten irrealen Wunschsatz:', words: ['Wenn', 'doch', 'schon', 'Wochenende', 'wäre!'], answer: 'Wenn doch schon Wochenende wäre!', rule: 'Nebensatz mit „Wenn“ + Modalpartikel „doch“ + Verb „wäre“ am Ende.' }
+        ]
+      },
+      {
+        id: 'k7-m06-s4',
+        title: 'Modalverben & Modalität',
+        subtitle: 'Können, müssen, dürfen, sollen, wollen und mögen',
+        theory: {
+          rule: 'Modalverben verändern die Aussage des Vollverbs: können bedeutet Fähigkeit oder Möglichkeit, müssen Notwendigkeit, dürfen Erlaubnis, sollen einen Auftrag, Rat oder eine weitergegebene Aussage, wollen Absicht und mögen / möchten Wunsch oder Vorliebe. Im Präsens hat die 3. Person Singular kein -t: „er kann, sie muss, es darf“. Im Präteritum heißen die Formen „konnte, musste, durfte, sollte, wollte, mochte“ – ohne Umlaut. Im Perfekt steht bei zwei Verben der Ersatzinfinitiv: „Sie hat länger bleiben dürfen.“ Wichtig: „nicht müssen“ bedeutet, dass keine Pflicht besteht; „nicht dürfen“ ist ein Verbot. Modalverben können auch Vermutungen ausdrücken: „Er muss krank sein“ (starke Vermutung), „Sie soll gut spielen“ (man erzählt es).',
+          merksatz: 'Nicht müssen = keine Pflicht; nicht dürfen = verboten. In der 3. Person Singular kein -t, im Präteritum kein Umlaut.',
+          examples: [
+            { ok: 'Du musst heute nicht mitkommen. (Es ist freiwillig.)', bad: 'Du darfst heute nicht mitkommen. (Es ist freiwillig.)', why: '„Nicht müssen“ hebt eine Pflicht auf; „nicht dürfen“ verbietet die Handlung.' },
+            { ok: 'Mia kann gut schwimmen; Ben muss jetzt los.', bad: 'Mia kannt gut schwimmen; Ben musst jetzt los.', why: 'Im Präsens steht bei er / sie / es kein -t am Modalverb.' },
+            { ok: 'Früher durfte Tom länger aufbleiben.', bad: 'Früher dürft Tom länger aufbleiben.', why: 'Präteritum von „dürfen“ lautet „durfte“ – ohne Umlaut.' },
+            { ok: 'Er hat gestern länger arbeiten müssen.', bad: 'Er hat gestern länger arbeiten gemusst.', why: 'Bei Modalverb + Vollverb verwendet das Perfekt den Ersatzinfinitiv.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Modalverben', prompt: 'Was bedeutet „Du musst morgen nicht kommen“?', options: ['Du bist nicht verpflichtet zu kommen.', 'Du darfst auf keinen Fall kommen.', 'Du kannst nicht kommen.', 'Du sollst unbedingt kommen.'], correct: 0, rule: '„Nicht müssen“ bedeutet, dass keine Pflicht besteht.' },
+          { type: 'gap', topic: 'Modalverben', prompt: 'Setze das Modalverb im Präteritum ein: „Als Kind ___ (dürfen) ich länger draußen spielen.“', answer: 'durfte', rule: 'Präteritum von „dürfen“ ist „durfte“ und hat keinen Umlaut.' },
+          { type: 'words', topic: 'Modalverben', prompt: 'Ordne den Perfektsatz mit Ersatzinfinitiv:', words: ['Wir', 'haben', 'länger', 'bleiben', 'dürfen.'], answer: 'Wir haben länger bleiben dürfen.', rule: 'Im Perfekt mit Modalverb + Vollverb steht der Ersatzinfinitiv „dürfen“.' }
         ]
       }
     ]
@@ -477,6 +557,26 @@ const MODULES = [
         },
         seedQuestions: [
           { type: 'mc', topic: 'Attributsatz', prompt: '„Die Hoffnung, dass das Wetter besser wird, gaben wir nicht auf.“', options: ['Attributsatz (bezieht sich auf „die Hoffnung“)', 'Subjektsatz', 'Kausalsatz', 'Finalsatz'], correct: 0, rule: 'Beschreibt das Nomen „die Hoffnung“ näher → Attributsatz.' }
+        ]
+      },
+      {
+        id: 'k7-m09-s4',
+        title: 'Attribute & Attributtypen',
+        subtitle: 'Fünf Arten von Ergänzungen zum Nomen unterscheiden',
+        theory: {
+          rule: 'Ein Attribut beschreibt ein Nomen genauer und ist kein eigenes Satzglied. Mit der Umstellprobe kannst du das prüfen: „Der Schüler aus Nürnberg löst die Aufgabe“ → „Die Aufgabe löst der Schüler aus Nürnberg“; „aus Nürnberg“ wandert mit „Schüler“. Es gibt fünf wichtige Typen: Adjektivattribut („der freundliche Schüler“), Genitivattribut („das Heft der Schülerin“), Präpositionalattribut („die Angst vor der Prüfung“), Apposition („Frau Meier, unsere Lehrerin“) und Attributsatz / Relativsatz („der Schüler, der vorne sitzt“). Nicht jede Wortgruppe mit Präposition ist ein Attribut: „Er wartet auf den Bus“ enthält ein vom Verb „warten“ verlangtes Präpositionalobjekt; „Sie liest im Garten“ enthält eine Ortsangabe (Adverbiale Bestimmung).',
+          merksatz: 'Ein Attribut gehört zum Nomen und bewegt sich mit ihm; frage beim Präpositionalattribut „Welches Nomen wird genauer beschrieben?“',
+          examples: [
+            { ok: 'Der Schüler aus Nürnberg löst die Aufgabe. → Aus Nürnberg gehört zu „Schüler“.', bad: 'Aus Nürnberg ist hier ein eigenes Satzglied neben „Schüler“.', why: 'Bei der Umstellprobe bleibt die Präpositionalgruppe direkt beim Nomen.' },
+            { ok: 'Die Angst vor der Prüfung war groß.', bad: 'Sie wartet vor der Prüfung auf den Bus. („vor der Prüfung“ als Attribut)', why: '„Vor der Prüfung“ ergänzt hier das Nomen „Angst“; in einem Satz kann eine Präpositionalgruppe auch eine Zeitangabe sein.' },
+            { ok: 'Er wartet auf den Bus. („auf den Bus“ gehört zu „warten“)', bad: '„Auf den Bus“ beschreibt ein Nomen näher.', why: '„Warten auf“ verlangt die Präposition: Präpositionalobjekt, kein Attribut.' },
+            { ok: 'Sie liest im Garten. („im Garten“ nennt den Ort)', bad: '„Im Garten“ ist ein Präpositionalattribut ohne Bezugsnomen.', why: 'Die Ortsangabe beschreibt die Handlung und ist eine Adverbiale Bestimmung.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Attribute', prompt: 'Welches Attribut liegt in „die Angst vor der Prüfung“ vor?', options: ['Präpositionalattribut', 'Genitivattribut', 'Adjektivattribut', 'Attributsatz'], correct: 0, rule: '„Vor der Prüfung“ beschreibt das Nomen „Angst“ genauer.' },
+          { type: 'gap', topic: 'Attribute', prompt: 'Bestimme den Typ: „das Fahrrad meines Bruders“ enthält ein ___ .', answer: 'Genitivattribut', rule: '„Meines Bruders“ steht im Genitiv und beschreibt das Nomen „Fahrrad“.' },
+          { type: 'words', topic: 'Attribute', prompt: 'Ordne den Satz, dessen Attribut mit dem Nomen verschoben wird:', words: ['Der', 'Schüler', 'aus', 'Nürnberg', 'löst', 'die', 'Aufgabe.'], answer: 'Der Schüler aus Nürnberg löst die Aufgabe.', rule: '„Aus Nürnberg“ gehört zum Nomen „Schüler“ und wird bei der Umstellprobe mit ihm bewegt.' }
         ]
       }
     ]

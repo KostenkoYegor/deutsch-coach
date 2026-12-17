@@ -795,10 +795,14 @@ function updateShellStats() {
 
   const kl7Done = countCompletedModules("kl7");
   const kl6Done = countCompletedModules("kl6");
+  const kl7Total = getModulesByGrade("kl7").length;
+  const kl6Total = getModulesByGrade("kl6").length;
+  const moduleCountLabel = document.getElementById("curriculum-module-count");
   const statKl7 = document.getElementById("stat-kl7");
   const statKl6 = document.getElementById("stat-kl6");
-  if (statKl7) statKl7.textContent = `${kl7Done} / 12`;
-  if (statKl6) statKl6.textContent = `${kl6Done} / 8`;
+  if (moduleCountLabel) moduleCountLabel.textContent = `Inhalt (${kl7Total + kl6Total} Module)`;
+  if (statKl7) statKl7.textContent = `${kl7Done} / ${kl7Total}`;
+  if (statKl6) statKl6.textContent = `${kl6Done} / ${kl6Total}`;
 
   const activeTopics = Object.values(appState.completedTrainings || {}).filter((rounds) =>
     Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
@@ -1151,8 +1155,8 @@ function renderInhalt(container) {
         <p class="page-sub">Jedes Unterthema enthält 30 Trainings à 10 Fragen (${totalDone} / ${totalMax} Trainings in dieser Klassenstufe erledigt).</p>
       </div>
       <div class="grade-switch-row compact">
-        <button type="button" class="grade-pill ${activeInhaltGrade === "kl7" ? "active" : ""}" onclick="activeInhaltGrade='kl7'; renderCurrentTab();">Klasse 7 (12)</button>
-        <button type="button" class="grade-pill ${activeInhaltGrade === "kl6" ? "active" : ""}" onclick="activeInhaltGrade='kl6'; renderCurrentTab();">Klasse 6 (8)</button>
+        <button type="button" class="grade-pill ${activeInhaltGrade === "kl7" ? "active" : ""}" onclick="activeInhaltGrade='kl7'; renderCurrentTab();">Klasse 7 (${getModulesByGrade("kl7").length})</button>
+        <button type="button" class="grade-pill ${activeInhaltGrade === "kl6" ? "active" : ""}" onclick="activeInhaltGrade='kl6'; renderCurrentTab();">Klasse 6 (${getModulesByGrade("kl6").length})</button>
       </div>
     </div>
 

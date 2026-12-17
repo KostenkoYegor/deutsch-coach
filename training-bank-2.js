@@ -1,6 +1,6 @@
 // ============================================================================
 // Daniel DeutschCoach · Trainingsbank 2 (Klasse 7, Module 6–10)
-// 15 Unterthemen × 300 Aufgaben = 4.500 Aufgaben (30 Trainings à 10 Fragen)
+// 17 Unterthemen × 300 Aufgaben = 5.100 Aufgaben (30 Trainings à 10 Fragen)
 // ============================================================================
 
 (function () {
@@ -24,6 +24,54 @@
     }
     return out;
   }
+
+  function buildTiered300(subId, topic, tiers) {
+    const prompts = [
+      "Welche Fassung ist korrekt?",
+      "Prüfe die Regel und trage die passende Lösung ein:",
+      "Stelle die Wörter zu einem fehlerfreien Satz zusammen:",
+      "Wähle den Satz ohne Fehler:",
+      "Ergänze die gesuchte Form:",
+      "Ordne den Beispielsatz richtig:",
+      "Welche Lösung passt zur Situation?",
+      "Nenne die passende Form:",
+      "Baue den vollständigen Satz:",
+      "Entscheide dich für die richtige Variante:"
+    ];
+    const out = [];
+    tiers.forEach((items, level) => {
+      items.forEach((item, index) => {
+        for (let template = 0; template < 10; template++) {
+          const type = template % 3 === 0 ? "mc" : template % 3 === 1 ? "gap" : "words";
+          const q = {
+            id: `${subId}_l${level + 1}_q${template * 10 + index + 1}`,
+            type,
+            topic,
+            level: level + 1,
+            prompt: type === "words"
+              ? `${prompts[template]} ${item.focus}`
+              : `${prompts[template]} ${item.mcPrompt || item.focus}`,
+            rule: item.rule,
+            explanation: item.rule
+          };
+          if (type === "mc") {
+            q.options = item.options;
+            q.correct = 0;
+          } else if (type === "gap") {
+            q.answer = item.answer;
+          } else {
+            q.words = item.sentence.split(" ");
+            q.answer = item.sentence;
+          }
+          out.push(q);
+        }
+      });
+    });
+    return out;
+  }
+
+  const modalItem = (sentence, answer, focus, rule, ...wrongSentences) =>
+    ({ sentence, answer, focus, mcPrompt: `Welche vollständige Satzfassung passt? ${focus}`, rule, options: [sentence, ...wrongSentences] });
 
   // --------------------------------------------------------------------------
   // MODUL 6: Konjunktiv II (k7-m06-s1, s2, s3)
@@ -164,6 +212,45 @@
     (it) => ({ type: "mc", topic: "Irreale Wunsch- & Bedingungssätze", prompt: `Welche Variante zu „${it[1]}“ ist grammatisch richtig?`, options: [it[0].join(" "), "Wenn " + it[1], "Ohne Konjunktiv", "Verb an Position 2"], correct: 0, rule: "Nebensatz mit „Wenn“ schickt das Verb ans Ende." }),
     (it) => ({ type: "gap", topic: "Irreale Wunsch- & Bedingungssätze", prompt: `Umformungsübung: „${it[0].join(" ")}“ →`, answer: it[1], rule: `Lösung: „${it[1]}“.` }),
     (it) => ({ type: "words", topic: "Irreale Wunsch- & Bedingungssätze", prompt: "Abschlussübung Satzbau Irrealis:", words: it[0], answer: it[0].join(" "), rule: "Korrekte Wortstellung im irrealen Satz." })
+  ];
+
+  const M06_S4_TIERS = [
+    [
+      modalItem("Mia kann ohne Hilfe bis zum Beckenrand schwimmen.", "kann", "Welches Modalverb drückt hier eine Fähigkeit aus?", "„Können“ bezeichnet eine Fähigkeit oder Möglichkeit.", "Mia muss ohne Hilfe bis zum Beckenrand schwimmen.", "Mia darf ohne Hilfe bis zum Beckenrand schwimmen.", "Mia soll ohne Hilfe bis zum Beckenrand schwimmen."),
+      modalItem("Vor der Klassenarbeit müssen wir die Regeln wiederholen.", "müssen", "Welches Modalverb zeigt eine notwendige Handlung?", "„Müssen“ drückt Notwendigkeit oder Pflicht aus.", "Vor der Klassenarbeit dürfen wir die Regeln wiederholen.", "Vor der Klassenarbeit mögen wir die Regeln wiederholen.", "Vor der Klassenarbeit können wir die Regeln wiederholen."),
+      modalItem("Im Museum darf man die Ausstellungsstücke nicht berühren.", "darf", "Welches Modalverb steht für Erlaubnis oder Verbot?", "„Dürfen“ zeigt, ob etwas erlaubt ist; mit „nicht“ entsteht ein Verbot.", "Im Museum muss man die Ausstellungsstücke nicht berühren.", "Im Museum soll man die Ausstellungsstücke nicht berühren.", "Im Museum will man die Ausstellungsstücke nicht berühren."),
+      modalItem("Der Trainer sagt, wir sollen heute früher zum Platz kommen.", "sollen", "Welches Modalverb gibt einen Auftrag des Trainers wieder?", "„Sollen“ kann einen Auftrag oder eine weitergegebene Aufforderung ausdrücken.", "Der Trainer sagt, wir können heute früher zum Platz kommen.", "Der Trainer sagt, wir wollen heute früher zum Platz kommen.", "Der Trainer sagt, wir mögen heute früher zum Platz kommen."),
+      modalItem("Nora will in den Ferien ihre Cousine besuchen.", "will", "Welches Modalverb bezeichnet Noras Absicht?", "„Wollen“ drückt einen Wunsch oder eine Absicht aus.", "Nora muss in den Ferien ihre Cousine besuchen.", "Nora darf in den Ferien ihre Cousine besuchen.", "Nora soll in den Ferien ihre Cousine besuchen."),
+      modalItem("Ich möchte nach dem Training eine Apfelschorle trinken.", "möchte", "Welche Form drückt einen höflich formulierten Wunsch aus?", "„Möchten“ wird häufig für einen höflichen Wunsch verwendet.", "Ich muss nach dem Training eine Apfelschorle trinken.", "Ich darf nach dem Training eine Apfelschorle trinken.", "Ich soll nach dem Training eine Apfelschorle trinken."),
+      modalItem("Paul mag spannende Abenteuergeschichten.", "mag", "Welches Modalverb drückt hier eine Vorliebe aus?", "„Mögen“ kann eine Vorliebe oder ein Gefallen ausdrücken.", "Paul muss spannende Abenteuergeschichten.", "Paul darf spannende Abenteuergeschichten.", "Paul soll spannende Abenteuergeschichten."),
+      modalItem("Er kann den Knoten ganz allein lösen.", "kann", "Welche Präsensform passt zu „er“ und „können“?", "In der 3. Person Singular heißt es „er kann“ – ohne Endung -t.", "Er kannst den Knoten ganz allein lösen.", "Er könnet den Knoten ganz allein lösen.", "Er können den Knoten ganz allein lösen."),
+      modalItem("Die Klasse muss heute die Bücher zurückgeben.", "muss", "Welche Form von „müssen“ passt zu „die Klasse“?", "„Die Klasse“ steht im Singular; die 3. Person lautet „muss“ ohne -t.", "Die Klasse müsst heute die Bücher zurückgeben.", "Die Klasse müssen heute die Bücher zurückgeben.", "Die Klasse gemusst heute die Bücher zurückgeben."),
+      modalItem("Der Hausmeister darf den Raum jetzt abschließen.", "darf", "Wie lautet die 3. Person Singular von „dürfen“ im Präsens?", "Die Form lautet „er / sie / es darf“ und hat kein -t.", "Der Hausmeister dürft den Raum jetzt abschließen.", "Der Hausmeister dürfen den Raum jetzt abschließen.", "Der Hausmeister gedarf den Raum jetzt abschließen.")
+    ],
+    [
+      modalItem("Du musst heute nicht mitkommen; es ist freiwillig.", "musst", "Welches Modalverb bedeutet hier „Du bist nicht verpflichtet“?", "„Nicht müssen“ hebt eine Pflicht auf; es ist keine Erlaubnisfrage.", "Du darfst heute nicht mitkommen; es ist freiwillig.", "Du sollst heute nicht mitkommen; es ist freiwillig.", "Du willst heute nicht mitkommen; es ist freiwillig."),
+      modalItem("Du darfst im Labor die Flüssigkeit nicht probieren.", "darfst", "Welches Modalverb macht aus der Verneinung ein Verbot?", "„Nicht dürfen“ bedeutet, dass eine Handlung verboten ist.", "Du musst im Labor die Flüssigkeit nicht probieren.", "Du kannst im Labor die Flüssigkeit nicht probieren.", "Du magst im Labor die Flüssigkeit nicht probieren."),
+      modalItem("Früher konnte Lara schon sehr schnell lesen.", "konnte", "Welche Präteritumform von „können“ ist richtig?", "Im Präteritum lautet „können“: „konnte“ – ohne Umlaut.", "Früher könnTe Lara schon sehr schnell lesen.", "Früher könnte Lara schon sehr schnell lesen.", "Früher gekonnt Lara schon sehr schnell lesen."),
+      modalItem("Als Kind musste Ben früh ins Bett gehen.", "musste", "Ergänze das Präteritum von „müssen“ ohne Umlaut.", "Das Präteritum lautet „musste“, nicht „müßte“.", "Als Kind müßte Ben früh ins Bett gehen.", "Als Kind müsst Ben früh ins Bett gehen.", "Als Kind gemusst Ben früh ins Bett gehen."),
+      modalItem("Gestern durfte die Klasse länger auf dem Pausenhof bleiben.", "durfte", "Welche Form ist das Präteritum von „dürfen“?", "Das Präteritum heißt „durfte“ – ohne Umlaut und ohne -t.", "Gestern dürfte die Klasse länger auf dem Pausenhof bleiben.", "Gestern dürft die Klasse länger auf dem Pausenhof bleiben.", "Gestern gedurft die Klasse länger auf dem Pausenhof bleiben."),
+      modalItem("Die Lehrerin sagte, wir sollten leise arbeiten.", "sollten", "Wie lautet das Präteritum von „sollen“ für „wir“?", "Die Präteritumform lautet „sollten“ und wird ohne Umlaut gebildet.", "Die Lehrerin sagte, wir söllten leise arbeiten.", "Die Lehrerin sagte, wir solltet leise arbeiten.", "Die Lehrerin sagte, wir gesollt leise arbeiten."),
+      modalItem("Er wollte nach dem Unterricht noch mit dem Lehrer sprechen.", "wollte", "Welche Präteritumform gehört zu „wollen“?", "Im Präteritum heißt es „wollte“; der Vokal erhält keinen Umlaut.", "Er wöllte nach dem Unterricht noch mit dem Lehrer sprechen.", "Er wollt nach dem Unterricht noch mit dem Lehrer sprechen.", "Er gewollt nach dem Unterricht noch mit dem Lehrer sprechen."),
+      modalItem("Früher mochte ich keinen Spinat.", "mochte", "Wie heißt das Präteritum von „mögen“?", "Das Präteritum lautet „mochte“ ohne Umlaut.", "Früher möchte ich keinen Spinat.", "Früher mögt ich keinen Spinat.", "Früher gemocht ich keinen Spinat."),
+      modalItem("Sie hat gestern länger bleiben dürfen.", "dürfen", "Welcher Ersatzinfinitiv steht im Perfekt nach „hat“?", "Bei Modalverb + Vollverb steht im Perfekt der Ersatzinfinitiv „dürfen“ statt „gedurft“.", "Sie hat gestern länger bleiben gedurft.", "Sie hat gestern länger bleiben durfte.", "Sie ist gestern länger bleiben dürfen."),
+      modalItem("Wir haben den Weg allein finden können.", "können", "Welche Form verlangt das Perfekt mit Vollverb + Modalverb?", "Im Perfekt mit zwei Verben steht der Ersatzinfinitiv „können“.", "Wir haben den Weg allein finden gekonnt.", "Wir haben den Weg allein finden konnten.", "Wir sind den Weg allein finden können.")
+    ],
+    [
+      modalItem("Er muss krank sein; er liegt mit Fieber im Bett.", "muss", "Welche Bedeutung hat „muss“ in diesem Satz?", "Hier bezeichnet „muss“ eine starke Vermutung, nicht eine Pflicht.", "Er darf krank sein; er liegt mit Fieber im Bett.", "Er soll krank sein; er liegt mit Fieber im Bett.", "Er will krank sein; er liegt mit Fieber im Bett."),
+      modalItem("Sie soll besonders gut Klavier spielen, erzählt man.", "soll", "Welche Bedeutung hat „soll“ in diesem Satz?", "„Soll“ gibt hier eine nicht selbst überprüfte oder weitergesagte Information wieder.", "Sie muss besonders gut Klavier spielen, erzählt man.", "Sie darf besonders gut Klavier spielen, erzählt man.", "Sie kann besonders gut Klavier spielen, erzählt man."),
+      modalItem("Der Schlüssel könnte noch im Klassenraum liegen.", "könnte", "Welches Modalverb drückt eine unsichere Möglichkeit aus?", "„Könnte“ formuliert hier eine Vermutung oder Möglichkeit.", "Der Schlüssel muss noch im Klassenraum liegen.", "Der Schlüssel soll noch im Klassenraum liegen.", "Der Schlüssel will noch im Klassenraum liegen."),
+      modalItem("Du darfst die Schere benutzen, wenn du vorsichtig bist.", "darfst", "Welche Aussage erteilt eine Erlaubnis?", "„Dürfen“ bezeichnet in diesem Satz eine Erlaubnis.", "Du musst die Schere benutzen, wenn du vorsichtig bist.", "Du sollst die Schere benutzen, wenn du vorsichtig bist.", "Du willst die Schere benutzen, wenn du vorsichtig bist."),
+      modalItem("Wir sollen laut Plan um neun Uhr am Bahnhof sein.", "sollen", "Welches Modalverb gibt eine Vorgabe aus dem Plan wieder?", "„Sollen“ gibt hier eine Anweisung oder einen Plan wieder.", "Wir wollen laut Plan um neun Uhr am Bahnhof sein.", "Wir mögen laut Plan um neun Uhr am Bahnhof sein.", "Wir dürfen laut Plan um neun Uhr am Bahnhof sein."),
+      modalItem("Mia hat die schwere Kiste allein tragen können.", "können", "Welche Form ist im Perfekt richtig: „hat tragen ___“?", "Nach dem Vollverb steht im Perfekt der Ersatzinfinitiv „können“.", "Mia hat die schwere Kiste allein tragen gekonnt.", "Mia ist die schwere Kiste allein tragen können.", "Mia hat die schwere Kiste allein getragen gekonnt."),
+      modalItem("Ihr müsst die Aufgabe heute nicht abgeben.", "müsst", "Bedeutet „nicht müsst“ ein Verbot oder fehlende Verpflichtung?", "„Ihr müsst nicht“ bedeutet: Die Abgabe ist nicht verpflichtend.", "Ihr dürft die Aufgabe heute nicht abgeben.", "Ihr sollt die Aufgabe heute nicht abgeben.", "Ihr könnt die Aufgabe heute nicht abgeben."),
+      modalItem("Der Bus dürfte wegen des Schnees später kommen.", "dürfte", "Welche Bedeutung hat „dürfte“ in diesem Zusammenhang?", "„Dürfte“ drückt hier eine Vermutung aus: Wahrscheinlich kommt der Bus später.", "Der Bus muss wegen des Schnees später kommen.", "Der Bus will wegen des Schnees später kommen.", "Der Bus soll wegen des Schnees später kommen."),
+      modalItem("Nach dem Training möchte ich noch etwas essen.", "möchte", "Welches Modalverb passt zu einem höflich ausgedrückten Wunsch?", "„Möchte“ bezeichnet einen Wunsch und klingt höflich.", "Nach dem Training muss ich noch etwas essen.", "Nach dem Training darf ich noch etwas essen.", "Nach dem Training soll ich noch etwas essen."),
+      modalItem("Mia kann den Text flüssig lesen, aber sie muss die Aussprache noch üben.", "kann", "Welche Aussage drückt im ersten Satzteil eine Fähigkeit aus?", "„Kann“ bezeichnet Mias Fähigkeit; „muss“ im zweiten Teil drückt Notwendigkeit aus.", "Mia darf den Text flüssig lesen, aber sie muss die Aussprache noch üben.", "Mia soll den Text flüssig lesen, aber sie muss die Aussprache noch üben.", "Mia will den Text flüssig lesen, aber sie muss die Aussprache noch üben.")
+    ]
   ];
 
   // --------------------------------------------------------------------------
@@ -589,6 +676,48 @@
     (it) => ({ type: "gap", topic: "Attributsätze", prompt: `Abschluss-Check Attributsätze: „${it[0]}“`, answer: "Attributsatz", rule: it[1] })
   ];
 
+  const attributeItem = (sentence, answer, focus, rule, ...wrongTypes) =>
+    ({ sentence, answer, focus, mcPrompt: focus, rule, options: [answer, ...wrongTypes] });
+
+  const M09_S4_TIERS = [
+    [
+      attributeItem("Der freundliche Hausmeister öffnet die Turnhalle.", "Adjektivattribut", "Welcher Attributtyp ist „freundliche“ in „der freundliche Hausmeister“?", "Das Adjektiv „freundliche“ beschreibt das Nomen „Hausmeister“ näher.", "Genitivattribut", "Präpositionalattribut", "Apposition"),
+      attributeItem("Das Heft der Schülerin liegt auf dem Tisch.", "Genitivattribut", "Wie heißt das Attribut „der Schülerin“?", "„Der Schülerin“ steht im Genitiv und beschreibt das Nomen „Heft“.", "Adjektivattribut", "Präpositionalattribut", "Attributsatz"),
+      attributeItem("Die Angst vor der Prüfung ist verständlich.", "Präpositionalattribut", "Welcher Typ ist „vor der Prüfung“ in diesem Satz?", "Die Präpositionalgruppe ergänzt das Nomen „Angst“ und ist deshalb ein Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Genitivattribut"),
+      attributeItem("Frau Meier, unsere neue Lehrerin, begrüßt die Klasse.", "Apposition", "Wie heißt der Zusatz „unsere neue Lehrerin“?", "Der Zusatz erläutert das Nomen „Frau Meier“ näher: eine Apposition.", "Adjektivattribut", "Genitivattribut", "Attributsatz"),
+      attributeItem("Der Junge, der vorne sitzt, liest ein Buch.", "Attributsatz", "Welcher Typ ist der Relativsatz „der vorne sitzt“?", "Der Relativsatz beschreibt das Nomen „Junge“ näher und ist ein Attributsatz.", "Subjektsatz", "Objektsatz", "Adverbialsatz"),
+      attributeItem("Die alte Eiche steht mitten im Park.", "Adjektivattribut", "Welches Attribut steckt in „die alte Eiche“?", "„Alte“ ist ein Adjektiv, das das Nomen „Eiche“ näher bestimmt.", "Genitivattribut", "Apposition", "Präpositionalattribut"),
+      attributeItem("Die Farbe des Fahrrads ist besonders leuchtend.", "Genitivattribut", "Welche Art Attribut ist „des Fahrrads“?", "„Des Fahrrads“ steht im Genitiv und hängt vom Nomen „Farbe“ ab.", "Adjektivattribut", "Präpositionalattribut", "Attributsatz"),
+      attributeItem("Der Weg durch den Wald ist heute gesperrt.", "Präpositionalattribut", "Was ist „durch den Wald“ in „der Weg durch den Wald“?", "Die Präpositionalgruppe beschreibt das Nomen „Weg“ genauer.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Apposition"),
+      attributeItem("Berlin, die Hauptstadt Deutschlands, zieht viele Besucher an.", "Apposition", "Welche Bezeichnung passt zu „die Hauptstadt Deutschlands“?", "Der Nachtrag erläutert „Berlin“ und ist eine Apposition.", "Adjektivattribut", "Genitivattribut", "Attributsatz"),
+      attributeItem("Das Buch, das auf dem Fensterbrett liegt, gehört mir.", "Attributsatz", "Wie heißt der Relativsatz „das auf dem Fensterbrett liegt“?", "Der Relativsatz bezieht sich auf „Buch“ und ist ein Attributsatz.", "Objektsatz", "Subjektsatz", "Kausalsatz")
+    ],
+    [
+      attributeItem("Die Vorfreude auf die Ferien wächst.", "Präpositionalattribut", "Welche Funktion hat „auf die Ferien“ beim Nomen „Vorfreude“?", "Die Präpositionalgruppe beschreibt das Nomen „Vorfreude“ näher: Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Apposition"),
+      attributeItem("Sie wartet auf den Bus.", "Präpositionalobjekt", "Was ist „auf den Bus“ in „Sie wartet auf den Bus“?", "Die Präposition „auf“ wird vom Verb „warten“ verlangt: Präpositionalobjekt.", "Präpositionalattribut", "Adverbiale Bestimmung", "Genitivattribut"),
+      attributeItem("Sie liest im Garten.", "Adverbiale Bestimmung", "Welche Funktion hat „im Garten“ für die Handlung „liest“?", "„Im Garten“ nennt den Ort der Handlung und ist eine lokale Adverbiale Bestimmung.", "Präpositionalattribut", "Präpositionalobjekt", "Apposition"),
+      attributeItem("Die Sorge um den verletzten Vogel ließ sie nicht los.", "Präpositionalattribut", "Welches Nomen wird durch „um den verletzten Vogel“ näher bestimmt?", "Die Wortgruppe ergänzt das Nomen „Sorge“: Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Attributsatz"),
+      attributeItem("Er denkt an den Bus.", "Präpositionalobjekt", "Welche Satzgliedfunktion hat „an den Bus“ nach „denken“?", "Die Verbindung „denken an“ verlangt diese Präposition: Präpositionalobjekt.", "Präpositionalattribut", "Adverbiale Bestimmung", "Adjektivattribut"),
+      attributeItem("Der Bericht über das Schulfest erscheint morgen.", "Präpositionalattribut", "Was ist „über das Schulfest“ beim Nomen „Bericht“?", "Die Präpositionalgruppe bezieht sich auf das Nomen „Bericht“ und ist ein Attribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Attributsatz"),
+      attributeItem("Am Abend spielt die Band auf dem Schulhof.", "Adverbiale Bestimmung", "Welche Funktion hat „am Abend“ im Satz?", "„Am Abend“ nennt den Zeitpunkt der Handlung und ist eine temporale Adverbiale.", "Präpositionalattribut", "Präpositionalobjekt", "Genitivattribut"),
+      attributeItem("Die Hoffnung auf einen Sieg blieb bestehen.", "Präpositionalattribut", "Welches Nomen wird durch „auf einen Sieg“ ergänzt?", "„Auf einen Sieg“ hängt vom Nomen „Hoffnung“ ab: Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Apposition"),
+      attributeItem("Der Schüler aus Nürnberg gewinnt den Vorlesewettbewerb.", "Präpositionalattribut", "Welches Attribut beschreibt „der Schüler“ näher?", "„Aus Nürnberg“ gehört zur Nomengruppe „der Schüler“ und ist ein Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Genitivattribut"),
+      attributeItem("Im Garten wartet sie auf ihren Bruder.", "Adverbiale Bestimmung", "Was ist „Im Garten“ in diesem Satz?", "Die Wortgruppe nennt den Ort des Wartens und ist eine lokale Adverbiale Bestimmung.", "Präpositionalattribut", "Präpositionalobjekt", "Apposition")
+    ],
+    [
+      attributeItem("Der Schüler aus Nürnberg löst die Aufgabe.", "kein eigenes Satzglied", "Was zeigt die Umstellprobe bei „Der Schüler aus Nürnberg“?", "Die ganze Nomengruppe kann gemeinsam ins Vorfeld rücken; „aus Nürnberg“ bleibt beim Nomen und ist kein eigenes Satzglied.", "ein eigenes Satzglied", "Präpositionalobjekt", "Adverbiale Bestimmung"),
+      attributeItem("Die Angst vor dem Gewitter macht dem Hund zu schaffen.", "Präpositionalattribut", "Woran erkennst du „vor dem Gewitter“ als Attribut?", "Die Präpositionalgruppe gehört zum Nomen „Angst“; sie beschreibt nicht die Handlung „macht zu schaffen“.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Attributsatz"),
+      attributeItem("Der Hund fürchtet sich vor dem Gewitter.", "Präpositionalobjekt", "Welche Rolle spielt „vor dem Gewitter“ nach „sich fürchten“?", "Das Verb „sich fürchten“ verlangt „vor“: Präpositionalobjekt, kein Attribut.", "Präpositionalattribut", "Adverbiale Bestimmung", "Apposition"),
+      attributeItem("Der Ordner mit den Arbeitsblättern steht im Regal.", "Präpositionalattribut", "Welches Wort wird durch „mit den Arbeitsblättern“ näher beschrieben?", "Die Präpositionalgruppe gehört zum Nomen „Ordner“ und ist ein Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Attributsatz"),
+      attributeItem("Mia arbeitet mit den Arbeitsblättern am Fenster.", "Adverbiale Bestimmung", "Welche Funktion hat „am Fenster“ bei „arbeitet“?", "„Am Fenster“ gibt den Ort der Handlung an: lokale Adverbiale Bestimmung.", "Präpositionalattribut", "Präpositionalobjekt", "Genitivattribut"),
+      attributeItem("Der Wunsch, die Mannschaft zu unterstützen, ist groß.", "Attributsatz", "Welchen Typ hat „die Mannschaft zu unterstützen“ zum Nomen „Wunsch“?", "Die Infinitivgruppe ergänzt das Nomen „Wunsch“ und funktioniert als Attributsatz.", "Objektsatz", "Präpositionalattribut", "Adverbiale Bestimmung"),
+      attributeItem("Meine Freundin aus der Parallelklasse hilft mir.", "Präpositionalattribut", "Welche Wortgruppe bewegt sich bei der Umstellprobe mit „Freundin“?", "„Aus der Parallelklasse“ gehört zur Nomengruppe „meine Freundin“.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Apposition"),
+      attributeItem("Der Bericht des Reporters über das Finale war spannend.", "Genitivattribut", "Welcher Attributtyp ist „des Reporters“?", "„Des Reporters“ steht im Genitiv und bestimmt „Bericht“ näher.", "Adjektivattribut", "Präpositionalattribut", "Attributsatz"),
+      attributeItem("Der Bericht des Reporters über das Finale war spannend.", "Präpositionalattribut", "Welcher Attributtyp ist „über das Finale“ zum Nomen „Bericht“?", "Die Präpositionalgruppe bezieht sich auf „Bericht“ und ist ein Präpositionalattribut.", "Präpositionalobjekt", "Adverbiale Bestimmung", "Genitivattribut"),
+      attributeItem("Die Schülerin, die den Preis gewonnen hat, bedankt sich.", "Attributsatz", "Worauf bezieht sich der Relativsatz „die den Preis gewonnen hat“?", "Der Relativsatz beschreibt die Nomengruppe „die Schülerin“ genauer.", "Subjektsatz", "Objektsatz", "Temporalsatz")
+    ]
+  ];
+
   // --------------------------------------------------------------------------
   // MODUL 10: Die Inhaltsangabe (k7-m10-s1, s2, s3)
   // --------------------------------------------------------------------------
@@ -668,6 +797,7 @@
   window.TRAINING_BANKS["k7-m06-s1"] = build300("k7-m06-s1", M06_S1_ITEMS, M06_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m06-s2"] = build300("k7-m06-s2", M06_S2_ITEMS, M06_S2_TEMPLATES);
   window.TRAINING_BANKS["k7-m06-s3"] = build300("k7-m06-s3", M06_S3_ITEMS, M06_S3_TEMPLATES);
+  window.TRAINING_BANKS["k7-m06-s4"] = buildTiered300("k7-m06-s4", "Modalverben & Modalität", M06_S4_TIERS);
 
   window.TRAINING_BANKS["k7-m07-s1"] = build300("k7-m07-s1", M07_S1_ITEMS, M07_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m07-s2"] = build300("k7-m07-s2", M07_S2_ITEMS, M07_S2_TEMPLATES);
@@ -680,6 +810,7 @@
   window.TRAINING_BANKS["k7-m09-s1"] = build300("k7-m09-s1", M09_S1_ITEMS, M09_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m09-s2"] = build300("k7-m09-s2", M09_S2_ITEMS, M09_S2_TEMPLATES);
   window.TRAINING_BANKS["k7-m09-s3"] = build300("k7-m09-s3", M09_S3_ITEMS, M09_S3_TEMPLATES);
+  window.TRAINING_BANKS["k7-m09-s4"] = buildTiered300("k7-m09-s4", "Attribute & Attributtypen", M09_S4_TIERS);
 
   window.TRAINING_BANKS["k7-m10-s1"] = build300("k7-m10-s1", M10_S1_ITEMS, M10_S1_TEMPLATES);
   window.TRAINING_BANKS["k7-m10-s2"] = build300("k7-m10-s2", M10_S2_ITEMS, M10_S2_TEMPLATES);
