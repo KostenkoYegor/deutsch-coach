@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <link rel="stylesheet" href="styles.css?v=25" />
 </head>
 <body>
   <div class="app-layout">
@@ -223,9 +223,10 @@
           <h3 class="widget-title"><span class="widget-title-icon" aria-hidden="true">🎯</span>Schwachstellen-Radar</h3>
           <span class="pill-badge pill-gray tabular-nums" id="weakness-count-pill">0 offen</span>
         </div>
-        <p class="widget-desc" id="weakness-radar-text">Alle bisherigen Aufgaben sitzen sicher!</p>
-        <button type="button" class="duo-btn btn-coral-soft w-full" id="weakness-practice-btn" onclick="startWeaknessDrill()">
-          Fehler gezielt üben
+        <p class="widget-desc" id="weakness-radar-text">Alles für heute gesichert!</p>
+        <div class="radar-topic-list" id="weakness-radar-topics"></div>
+        <button type="button" class="duo-btn btn-coral-soft w-full" id="weakness-practice-btn" onclick="startWeaknessDrill(null, true)">
+          3-Minuten-Rettung
         </button>
       </section>
     </aside>
@@ -370,6 +371,6 @@
   <script src="wortschatz-part5.js?v=12"></script>
   <script src="games.js?v=15"></script>
   <script src="vocab-trainers.js?v=10"></script>
-  <script src="engine.js?v=22"></script>
+  <script src="engine.js?v=23"></script>
 </body>
 </html>

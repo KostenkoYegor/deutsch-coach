@@ -93,6 +93,7 @@ let activeTab = "lernpfad";
 let activePathGrade = "kl7";
 let activeTheoryGrade = "kl7";
 let activeInhaltGrade = "kl7";
+let activeInhaltStatus = "all";
 let activeVocabGrade = "all";
 let activeVocabCategory = "all";
 let activeVocabTheme = "all";
@@ -277,28 +278,52 @@ function normalizeMistakeRecord(key, raw) {
   const subId = raw.subId || question.subId || (inferredSubId.startsWith("k") ? inferredSubId : "");
   const classLevel = raw.classLevel || question.classLevel ||
     (String(subId).startsWith("k6-") ? "k6" : String(subId).startsWith("k7-") ? "k7" : String(subId).startsWith("vocab:") ? "vocab" : undefined);
-  const options = Array.isArray(question.options) ? question.options.slice() : undefined;
+  const options = Array.isArray(question.options)
+    ? question.options.slice()
+    : Array.isArray(raw.options)
+      ? raw.options.slice()
+      : undefined;
   const answer = question.answer !== undefined ? question.answer : raw.answer;
-  const type = question.type || (options && options.length ? "mc" : "gap");
+  const type = question.type || raw.type || (options && options.length ? "mc" : "gap");
   const correct = Number.isInteger(question.correct)
     ? question.correct
-    : options && answer !== undefined
-      ? options.findIndex((option) => normalizeAnswer(option) === normalizeAnswer(answer))
-      : undefined;
+    : Number.isInteger(raw.correct)
+      ? raw.correct
+      : options && answer !== undefined
+        ? options.findIndex((option) => normalizeAnswer(option) === normalizeAnswer(answer))
+        : undefined;
+  const stage = [0, 1, 2, 3, "mastered"].includes(raw.stage) ? raw.stage : 0;
+  const firstSeenAt = normalizePracticeTimestamp(raw.firstSeenAt) ||
+    normalizePracticeTimestamp(raw.updatedAt) || new Date().toISOString();
+  const normalizedRuleLabel = raw.ruleLabel || question.ruleLabel || question.rule || question.explanation || question.why || "";
+  const normalizedWhy = question.why || raw.why || question.explanation || raw.explanation || question.rule || raw.rule;
 
   return {
     ...raw,
     ...(subId ? { subId } : {}),
     ...(classLevel ? { classLevel } : {}),
     ...(raw.source || question.source ? { source: raw.source || question.source } : {}),
-    ...(raw.ruleLabel || question.ruleLabel ? { ruleLabel: raw.ruleLabel || question.ruleLabel } : {}),
+    ...(normalizedRuleLabel ? { ruleLabel: normalizedRuleLabel } : {}),
+    stage,
+    wrongCount: Math.max(0, Number(raw.wrongCount) || 1),
+    correctStreak: Math.max(0, Number(raw.correctStreak) || 0),
+    firstSeenAt,
+    lastPracticedAt: normalizePracticeTimestamp(raw.lastPracticedAt),
+    nextReviewAt: stage === "mastered" ? null : normalizeReviewDate(raw.nextReviewAt, getTodayStr()),
+    rootKey: normalizeMistakeRootKey(
+      raw.rootKey,
+      getMistakeRootKey(subId, raw.topic || question.topic, normalizedRuleLabel)
+    ),
     question: {
       ...question,
       id: question.id || String(key),
       type,
       ...(answer !== undefined ? { answer } : {}),
       ...(options ? { options } : {}),
-      ...(correct !== undefined && correct >= 0 ? { correct } : {})
+      ...(correct !== undefined && correct >= 0 ? { correct } : {}),
+      ...(raw.source || question.source ? { source: raw.source || question.source } : {}),
+      ...(subId ? { subId } : {}),
+      ...(normalizedWhy ? { why: normalizedWhy } : {})
     }
   };
 }
@@ -309,6 +334,151 @@ function normalizeMistakes(rawMistakes) {
     key,
     normalizeMistakeRecord(key, value)
   ]));
+}
+
+function getMistakeRootKey(subId, topic, ruleLabel) {
+  const normalizedSubId = String(subId || "").trim().toLowerCase();
+  const safeSubId = normalizedSubId
+    .replace(/[^a-z0-9:_-]+/g, "-")
+    .replace(/^-|-$/g, "");
+  if (safeSubId && !["weakness_drill", "minigame"].includes(safeSubId)) {
+    return `subtopic:${safeSubId}`;
+  }
+  const found = normalizedSubId && findSubtopicById(normalizedSubId);
+  const label = (found && found.sub.title) || ruleLabel || topic || "allgemeine regel";
+  const normalizedLabel = normalizeAnswer(label)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `rule:${normalizedLabel || "allgemein"}`;
+}
+
+function normalizeReviewDate(value, fallback = getTodayStr()) {
+  const text = String(value || "");
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const parsed = new Date(text);
+  return Number.isNaN(parsed.getTime()) ? fallback : getLocalDateString(parsed);
+}
+
+function normalizePracticeTimestamp(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function normalizeMistakeRootKey(value, fallback) {
+  const key = String(value || "").trim().toLowerCase();
+  if (/^(subtopic|rule):[a-z0-9:_-]+$/.test(key)) return key;
+  const safeFallback = String(fallback || "rule:allgemein")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9:_-]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+  return /^(subtopic|rule):[a-z0-9:_-]+$/.test(safeFallback) ? safeFallback : "rule:allgemein";
+}
+
+function addReviewDays(dateKey, days) {
+  const date = new Date(`${dateKey}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return getLocalDateString(date);
+}
+
+function buildWrongSrsState(previous, rootKey, now = new Date()) {
+  const today = getLocalDateString(now);
+  const hadPrevious = Boolean(previous);
+  return {
+    stage: 0,
+    wrongCount: Math.max(0, Number(previous && previous.wrongCount) || 0) + 1,
+    correctStreak: 0,
+    firstSeenAt: (previous && normalizePracticeTimestamp(previous.firstSeenAt)) || now.toISOString(),
+    lastPracticedAt: hadPrevious ? now.toISOString() : null,
+    nextReviewAt: addReviewDays(today, hadPrevious ? 1 : 0),
+    rootKey: (previous && previous.rootKey) || rootKey
+  };
+}
+
+function advanceMistakeAfterCorrect(mistake, now = new Date()) {
+  if (!mistake || mistake.stage === "mastered") return mistake;
+  const today = getLocalDateString(now);
+  const stage = Math.max(0, Math.min(3, Number(mistake.stage) || 0));
+  const lastPracticeDate = mistake.lastPracticedAt
+    ? getLocalDateString(new Date(mistake.lastPracticedAt))
+    : null;
+  const due = normalizeReviewDate(mistake.nextReviewAt, today) <= today;
+  const firstAttempt = stage === 0 && !lastPracticeDate;
+  const eligible = due && (firstAttempt || lastPracticeDate !== today);
+  const updated = {
+    ...mistake,
+    correctStreak: (Number(mistake.correctStreak) || 0) + 1,
+    lastPracticedAt: now.toISOString()
+  };
+  if (!eligible) return updated;
+  if (stage < 3) {
+    const nextStage = stage + 1;
+    return {
+      ...updated,
+      stage: nextStage,
+      nextReviewAt: addReviewDays(today, [0, 1, 3, 7][nextStage])
+    };
+  }
+  // Future reward hook: connect a mastered card to Dino when that game is implemented.
+  return { ...updated, stage: "mastered", nextReviewAt: null };
+}
+
+function selectMistakeRound(items, limit = 5, rootKey = null, dueOnly = false, today = getTodayStr()) {
+  return items
+    .filter((item) => item && item.question && item.stage !== "mastered" &&
+      (!rootKey || item.rootKey === rootKey) &&
+      (!dueOnly || normalizeReviewDate(item.nextReviewAt, today) <= today))
+    .sort((a, b) => {
+      const aDue = normalizeReviewDate(a.nextReviewAt, today) <= today;
+      const bDue = normalizeReviewDate(b.nextReviewAt, today) <= today;
+      if (aDue !== bDue) return aDue ? -1 : 1;
+      const wrongDifference = (Number(b.wrongCount) || 0) - (Number(a.wrongCount) || 0);
+      if (wrongDifference) return wrongDifference;
+      return normalizeReviewDate(a.nextReviewAt, today).localeCompare(normalizeReviewDate(b.nextReviewAt, today));
+    })
+    .slice(0, Math.max(0, limit));
+}
+
+function getMistakeRootLabel(mistake) {
+  const found = mistake.subId && findSubtopicById(mistake.subId);
+  return (found && found.sub.title) || mistake.ruleLabel || mistake.topic || "Allgemeine Regel";
+}
+
+function groupMistakesByRoot(items) {
+  const grouped = new Map();
+  for (const item of items) {
+    const rootKey = item.rootKey || getMistakeRootKey(item.subId, item.topic, item.ruleLabel);
+    if (!grouped.has(rootKey)) {
+      grouped.set(rootKey, { rootKey, label: getMistakeRootLabel(item), items: [] });
+    }
+    grouped.get(rootKey).items.push(item);
+  }
+  return [...grouped.values()].sort((a, b) => {
+    const aNext = a.items.reduce((earliest, item) => item.nextReviewAt < earliest ? item.nextReviewAt : earliest, "9999-12-31");
+    const bNext = b.items.reduce((earliest, item) => item.nextReviewAt < earliest ? item.nextReviewAt : earliest, "9999-12-31");
+    return aNext.localeCompare(bNext) ||
+      b.items.reduce((sum, item) => sum + (Number(item.wrongCount) || 0), 0) -
+        a.items.reduce((sum, item) => sum + (Number(item.wrongCount) || 0), 0);
+  });
+}
+
+function getMistakeStatusLabel(mistake, today = getTodayStr()) {
+  const daysUntilReview = Math.round(
+    (new Date(`${normalizeReviewDate(mistake.nextReviewAt, today)}T12:00:00`) -
+      new Date(`${today}T12:00:00`)) / 86400000
+  );
+  const dueLabel = daysUntilReview <= 0 ? "heute fällig" : daysUntilReview === 1 ? "in 1 Tag" : `in ${daysUntilReview} Tagen`;
+  return mistake.stage === 3 ? `fast geschafft · ${dueLabel}` : dueLabel;
+}
+
+function getActiveMistakes() {
+  return Object.entries(appState.mistakes || {})
+    .map(([key, value]) => ({ key, ...normalizeMistakeRecord(key, value) }))
+    .filter((mistake) => mistake.question && typeof mistake.question.prompt === "string" && mistake.stage !== "mastered");
 }
 
 function hashWeaknessIdentity(value) {
@@ -379,6 +549,8 @@ window.recordWeakness = (record = {}) => {
     ...(userWrongAnswer !== undefined ? { userWrongAnswer } : {})
   };
   const previous = normalizeMistakeRecord(key, appState.mistakes[key]);
+  const rootKey = (previous && previous.rootKey) ||
+    getMistakeRootKey(resolvedSubId, topic || question.topic, ruleLabel || resolvedRule);
   appState.mistakes[key] = {
     ...(previous || {}),
     subId: previous && previous.subId && previous.subId !== "weakness_drill" ? previous.subId : resolvedSubId,
@@ -387,7 +559,7 @@ window.recordWeakness = (record = {}) => {
     topic: (previous && previous.topic) || topic || question.topic || "Lernspiel",
     ruleLabel: (previous && previous.ruleLabel) || ruleLabel || resolvedRule,
     question: { ...((previous && previous.question) || {}), ...normalizedQuestion },
-    wrongCount: ((previous && previous.wrongCount) || 0) + 1,
+    ...buildWrongSrsState(previous, rootKey),
     updatedAt: getTodayStr()
   };
   saveState(false);
@@ -932,33 +1104,64 @@ function updateShellStats() {
   }
   updateActiveTimeIndicator();
 
-  const mistakeKeys = Object.keys(appState.mistakes || {});
+  const activeMistakes = getActiveMistakes();
+  const today = getTodayStr();
+  const dueMistakes = activeMistakes.filter((mistake) => mistake.nextReviewAt <= today);
+  const inProgressMistakes = activeMistakes.filter((mistake) => mistake.nextReviewAt > today);
   const badge = document.getElementById("nav-error-badge");
   const mobileBadge = document.getElementById("mobile-nav-error-badge");
   const wPill = document.getElementById("weakness-count-pill");
   const wText = document.getElementById("weakness-radar-text");
   const wBtn = document.getElementById("weakness-practice-btn");
+  const wTopics = document.getElementById("weakness-radar-topics");
 
   if (badge) {
-    badge.textContent = String(mistakeKeys.length);
-    badge.classList.toggle("hidden", mistakeKeys.length === 0);
+    badge.textContent = String(activeMistakes.length);
+    badge.classList.toggle("hidden", activeMistakes.length === 0);
   }
   if (mobileBadge) {
-    mobileBadge.textContent = String(mistakeKeys.length);
-    mobileBadge.classList.toggle("hidden", mistakeKeys.length === 0);
+    mobileBadge.textContent = String(activeMistakes.length);
+    mobileBadge.classList.toggle("hidden", activeMistakes.length === 0);
   }
   if (wPill) {
-    wPill.textContent = mistakeKeys.length === 0 ? "0 offen" : `${mistakeKeys.length} offen`;
-    wPill.className = `pill-badge ${mistakeKeys.length === 0 ? "pill-gray" : "pill-coral"}`;
+    wPill.textContent = `${dueMistakes.length} heute fällig`;
+    wPill.className = `pill-badge ${dueMistakes.length ? "pill-orange" : "pill-green"}`;
   }
   if (wText) {
-    wText.textContent = mistakeKeys.length === 0
-      ? "Alle bisherigen Aufgaben sitzen sicher!"
-      : `${mistakeKeys.length} Aufgabe(n) aus Trainings warten auf Wiederholung.`;
+    wText.textContent = activeMistakes.length === 0
+      ? "Alles für heute gesichert!"
+      : `${dueMistakes.length} heute fällig · ${inProgressMistakes.length} auf dem Weg.`;
   }
   if (wBtn) {
-    wBtn.disabled = mistakeKeys.length === 0;
-    wBtn.style.opacity = mistakeKeys.length === 0 ? "0.6" : "1";
+    wBtn.textContent = dueMistakes.length
+      ? `3-Minuten-Rettung (${Math.min(dueMistakes.length, 5)}) ▶`
+      : "Alles für heute gesichert!";
+    wBtn.disabled = dueMistakes.length === 0;
+    wBtn.style.opacity = dueMistakes.length === 0 ? "0.6" : "1";
+  }
+  if (wTopics) {
+    const topGroups = groupMistakesByRoot(activeMistakes)
+      .sort((a, b) =>
+        b.items.reduce((sum, item) => sum + item.wrongCount, 0) -
+          a.items.reduce((sum, item) => sum + item.wrongCount, 0) ||
+        b.items.length - a.items.length
+      )
+      .slice(0, 3);
+    wTopics.innerHTML = topGroups.map((group) => {
+      const targetSubId = group.items.find((item) => item.subId && findSubtopicById(item.subId))?.subId;
+      return `
+        <div class="radar-topic-row">
+          <div class="radar-topic-copy">
+            <strong>${escapeHtml(group.label)}</strong>
+            <span>${group.items.length} ${group.items.length === 1 ? "Aufgabe" : "Aufgaben"} · ${group.items.reduce((sum, item) => sum + item.wrongCount, 0)} Fehlversuche</span>
+          </div>
+          <div class="radar-topic-actions">
+            ${targetSubId ? `<button type="button" class="radar-link-btn" onclick="openTheorySubtopic('${escapeHtml(targetSubId)}')" aria-label="Regel zu ${escapeHtml(group.label)} ansehen">📖 Regel</button>` : ""}
+            <button type="button" class="radar-link-btn" onclick="startWeaknessDrill('${escapeHtml(group.rootKey)}', false)" aria-label="Übungsrunde zu ${escapeHtml(group.label)}">▶ Runde</button>
+          </div>
+        </div>
+      `;
+    }).join("");
   }
 
   const syncPill = document.getElementById("sync-status-pill");
@@ -1159,119 +1362,59 @@ function coachSvgIcon(index, kind = "module") {
 }
 
 // --------------------------------------------------------------------------
-// TAB 1: Lernpfad (30 Trainings pro Thema, Pokal nach allen Themen des Moduls)
+// TAB 1: Lernpfad (täglicher Fokus auf genau einen nächsten Schritt)
 // --------------------------------------------------------------------------
 function renderLernpfad(container) {
   const modules = getModulesByGrade(activePathGrade);
-  const doneModules = countCompletedModules(activePathGrade);
-  const totalTrainingsInGrade = modules.reduce((s, m) => s + getModuleCompletedTrainings(m), 0);
-  const maxTrainingsInGrade = modules.reduce((sum, mod) => sum + getModuleMaxTrainings(mod), 0);
-  const gradePct = maxTrainingsInGrade ? Math.round((totalTrainingsInGrade / maxTrainingsInGrade) * 100) : 0;
-  const firstActiveModule = modules.find((mod) => !isModuleMastered(mod)) || modules[0];
-  const firstActiveSubtopic = firstActiveModule?.subtopics.find((sub) =>
-    getSubtopicTrainingCount(sub.id) < TRAININGS_PER_SUBTOPIC
-  );
-  const activeSubtopicId = firstActiveSubtopic?.id || "";
+  const nextStep = modules.flatMap((mod, moduleIndex) =>
+    mod.subtopics.map((sub, subtopicIndex) => ({ mod, moduleIndex, sub, subtopicIndex }))
+  ).find(({ sub }) => getSubtopicTrainingCount(sub.id) < TRAININGS_PER_SUBTOPIC);
+  const dueCount = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= getTodayStr()).length;
+  const gradeLabel = activePathGrade === "kl7" ? "Klasse 7" : "Klasse 6";
 
-  const headerHtml = `
-    <div class="path-compact-header">
-      <div class="path-compact-top">
+  container.innerHTML = `
+    <div class="path-page focus-path-page">
+      <header class="focus-path-header">
         <div>
-          <h1 class="page-heading">Lernpfad · ${activePathGrade === "kl7" ? "Klasse 7" : "Klasse 6"}</h1>
-          <p class="page-sub">Schritt für Schritt zum Ziel · ${doneModules}/${modules.length} Etappen gemeistert</p>
+          <span class="focus-path-kicker">Dein Matchplan</span>
+          <h1 class="page-heading">Lernpfad · ${gradeLabel}</h1>
+          <p class="page-sub">Ein guter nächster Schritt reicht für heute.</p>
         </div>
-        <div class="grade-switch-row compact">
+        <div class="grade-switch-row compact" aria-label="Klassenstufe wählen">
           <button type="button" class="grade-pill ${activePathGrade === "kl7" ? "active" : ""}" onclick="setPathGrade('kl7')">Klasse 7</button>
           <button type="button" class="grade-pill ${activePathGrade === "kl6" ? "active" : ""}" onclick="setPathGrade('kl6')">Klasse 6</button>
         </div>
-      </div>
-      <div class="path-overall-progress">
-        <div class="path-overall-meta">
-          <span>Gesamtfortschritt</span>
-          <strong class="tabular-nums">${totalTrainingsInGrade} / ${maxTrainingsInGrade}</strong>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width: ${Math.max(2, gradePct)}%;"></div>
-        </div>
-      </div>
+      </header>
+      ${dueCount ? `
+        <button type="button" class="rescue-banner" onclick="startWeaknessDrill(null, true)">
+          <span aria-hidden="true">🟨</span>
+          <span><strong>3-Minuten-Rettung (${Math.min(dueCount, 5)})</strong><small>Ein kurzer Wiederholungs-Check ist heute fällig.</small></span>
+          <b aria-hidden="true">▶</b>
+        </button>
+      ` : ""}
+      ${nextStep ? `
+        <section class="today-plan-card">
+          <div class="today-plan-label"><span aria-hidden="true">⚽</span> HEUTE DRAN</div>
+          <div class="today-plan-content">
+            <div class="today-plan-emblem">${coachSvgIcon(nextStep.moduleIndex, "stage")}</div>
+            <div class="today-plan-copy">
+              <span class="today-plan-module">${escapeHtml(nextStep.mod.title)} · Schritt ${nextStep.subtopicIndex + 1}</span>
+              <h2>${escapeHtml(nextStep.sub.title)}</h2>
+              <p>${escapeHtml(nextStep.sub.subtitle || nextStep.sub.focus || "Dein nächstes Grammatikthema wartet.")}</p>
+              <span class="today-plan-round">Nächste Runde ${getNextRecommendedRound(nextStep.sub.id)}</span>
+            </div>
+          </div>
+          <button type="button" class="duo-btn btn-green today-plan-start" onclick="startExerciseSession('${nextStep.sub.id}', ${getNextRecommendedRound(nextStep.sub.id)})">Jetzt üben ▶</button>
+        </section>
+      ` : `
+        <section class="today-plan-card today-plan-complete">
+          <div class="today-plan-label"><span aria-hidden="true">🏆</span> SPIELTAG GESCHAFFT</div>
+          <h2>Stark gespielt, ${gradeLabel} ist abgeschlossen!</h2>
+          <p>Du hast alle Schritte dieses Lernpfads gemeistert.</p>
+        </section>
+      `}
     </div>
   `;
-
-  const quickNavHtml = `
-    <label class="path-quick-nav">
-      <span>Direkt zu Etappe</span>
-      <select class="path-stage-select" aria-label="Zu einer Etappe springen" onchange="focusPathStage(this.value)">
-        ${modules.map((mod, index) => `<option value="${escapeHtml(mod.id)}">Etappe ${index + 1} · ${escapeHtml(mod.title)}</option>`).join("")}
-      </select>
-    </label>
-  `;
-
-  const stageColors = ["#58CC02", "#00CD9C", "#1CB0F6", "#CE82FF", "#FF9600"];
-  const modulesHtml = modules.map((mod, mIdx) => {
-    const modCompleted = getModuleCompletedTrainings(mod);
-    const modTarget = getModuleMaxTrainings(mod);
-    const modPct = Math.min(100, Math.round((modCompleted / modTarget) * 100));
-    const modCup = isModuleMastered(mod);
-    const activeModule = mod.id === firstActiveModule?.id;
-    const nodesHtml = mod.subtopics.map((sub, sIdx) => {
-      const doneRounds = getCompletedRoundsForSubtopic(sub.id);
-      const count = doneRounds.length;
-      const recRound = getNextRecommendedRound(sub.id);
-      const stars = appState.subtopicStars[sub.id] || 0;
-      const isMastered = count >= TRAININGS_PER_SUBTOPIC;
-      const isSelected = selectedPathNodeId === sub.id;
-      const isNext = activeModule && sub.id === activeSubtopicId;
-      const progress = Math.round((count / TRAININGS_PER_SUBTOPIC) * 100);
-
-      return `
-        <div class="path-node-row ${isSelected ? "is-selected" : ""} ${isNext ? "is-next" : ""}">
-          <div class="path-node-item">
-            ${isNext ? `<span class="node-start-label">Starten</span>` : ""}
-            <button type="button" class="node-circle-btn ${isMastered ? "is-done" : count ? "is-started" : ""} ${isNext ? "is-current" : ""}" style="--node-progress:${progress * 3.6}deg" onclick="openPathNode('${sub.id}')" aria-expanded="${isSelected}" aria-label="${escapeHtml(sub.title)} · ${count}/30 Runden" title="${escapeHtml(sub.title)}">
-              <span class="node-inner">${isMastered ? '<span class="node-check" aria-hidden="true">✓</span>' : coachSvgIcon(mIdx * 3 + sIdx, "node")}<span class="node-num tabular-nums">${mIdx + 1}.${sIdx + 1}</span></span>
-            </button>
-            <span class="path-node-caption">${escapeHtml(sub.title)}</span>
-          </div>
-          ${isSelected ? `<aside class="path-detail-card">
-            <button type="button" class="path-detail-close" onclick="openPathNode('${sub.id}')" aria-label="Details schließen">×</button>
-            <span class="path-detail-kicker">Spieltag ${mIdx + 1} · Matchplan · Schritt ${sIdx + 1}</span>
-            <h3>${escapeHtml(sub.title)}</h3>
-            <p>${escapeHtml(sub.subtitle || sub.focus || "")}</p>
-            <div class="path-detail-progress"><span class="tabular-nums">${count}/30 Runden</span><strong class="tabular-nums">${stars} ★</strong><div><i style="width:${progress}%"></i></div></div>
-            <div class="path-detail-actions">
-              <button type="button" class="duo-btn btn-outline" onclick="openTheoryModal('${sub.id}', ${recRound})">📖 Kurzregel</button>
-              <button type="button" class="duo-btn btn-green" onclick="startExerciseSession('${sub.id}', ${recRound})">${count ? "Weiter" : "Starten"} ▶</button>
-            </div>
-          </aside>` : ""}
-        </div>
-      `;
-    }).join("");
-
-    return `
-      <section class="path-stage" id="path-stage-${escapeHtml(mod.id)}" style="--stage-hue:${(mIdx * 31 + (activePathGrade === "kl6" ? 194 : 152)) % 360}">
-        <header class="path-stage-banner">
-          <div class="path-stage-emblem">${coachSvgIcon(mIdx, "stage")}</div>
-          <div class="path-stage-title">
-            <span>Etappe ${mIdx + 1} <i>${escapeHtml(mod.unit || "")}</i></span>
-            <h2>${escapeHtml(mod.title)}</h2>
-            <p>${escapeHtml(mod.subtitle || mod.goal || "")}</p>
-          </div>
-          <div class="path-stage-stats">
-            <strong class="tabular-nums">${modCompleted}/${modTarget}</strong><span>Trainings</span>
-            <button type="button" class="path-stage-theory" onclick="openTheoryModule('${mod.id}')">📖 Regel</button>
-          </div>
-          <div class="path-stage-progress"><i style="width:${modPct}%"></i></div>
-        </header>
-        <div class="path-winding-track">
-          ${mIdx % 2 === 0 ? `<svg class="path-side-illustration owl-illustration" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 20 8 8l15 7a20 20 0 0 1 18 0l15-7-4 12a22 22 0 1 1-40 0Z" fill="#CE82FF"/><circle cx="23" cy="29" r="8" fill="#fff"/><circle cx="41" cy="29" r="8" fill="#fff"/><circle cx="24" cy="30" r="3" fill="#1A2B32"/><circle cx="40" cy="30" r="3" fill="#1A2B32"/><path d="m29 40 3-4 3 4-3 3z" fill="#FF9600"/><path d="M20 53v5m24-5v5" stroke="#FF9600" stroke-width="4" stroke-linecap="round"/></svg>` : `<svg class="path-side-illustration chest-illustration" viewBox="0 0 64 64" aria-hidden="true"><path d="M9 26h46v29H9z" fill="#FF9600"/><path d="M7 25h50v9H7z" fill="#FFC800"/><path d="M17 25a15 15 0 0 1 30 0" fill="#FFC800"/><path d="M29 36h7v10h-7z" fill="#CE82FF"/><circle cx="32.5" cy="40" r="1.5" fill="#fff"/></svg>`}
-          ${nodesHtml}
-          <div class="path-finish-cup ${modCup ? "is-earned" : ""}" aria-label="${modCup ? "Etappe abgeschlossen" : `Pokal nach ${modTarget} Trainings`}">${modCup ? "🏆" : "♜"}</div>
-        </div>
-      </section>
-    `;
-  }).join("");
-
-  container.innerHTML = `<div class="path-page">${headerHtml}${quickNavHtml}<div class="path-stages">${modulesHtml}</div></div>`;
 }
 
 function getSelectedRound(subId) {
@@ -1306,18 +1449,54 @@ function openPathNode(subId) {
 }
 
 // --------------------------------------------------------------------------
-// TAB 2: Inhalt (Module im Überblick, dynamisches Modulziel)
+// TAB 2: Inhalt (vollständiger Katalog mit Statusfiltern)
 // --------------------------------------------------------------------------
+function getSubtopicMistakes(subId) {
+  return getActiveMistakes().filter((mistake) => mistake.subId === subId);
+}
+
+function getInhaltStatusCount(modules, status) {
+  return modules.reduce((sum, mod) => sum + mod.subtopics.filter((sub) => {
+    const practiced = getSubtopicTrainingCount(sub.id) > 0;
+    const hasMistakes = getSubtopicMistakes(sub.id).length > 0;
+    if (status === "open") return !practiced;
+    if (status === "mistakes") return hasMistakes;
+    if (status === "practiced") return practiced;
+    return true;
+  }).length, 0);
+}
+
+function setInhaltStatus(status) {
+  activeInhaltStatus = ["all", "open", "mistakes", "practiced"].includes(status) ? status : "all";
+  renderCurrentTab();
+}
+
 function renderInhalt(container) {
   const modules = getModulesByGrade(activeInhaltGrade);
-  const totalDone = modules.reduce((s, m) => s + getModuleCompletedTrainings(m), 0);
-  const totalMax = modules.reduce((sum, mod) => sum + getModuleMaxTrainings(mod), 0);
+  const topicCount = modules.reduce((sum, mod) => sum + mod.subtopics.length, 0);
+  const statusOptions = [
+    { id: "all", label: "Alle" },
+    { id: "open", label: "Offen" },
+    { id: "mistakes", label: "Mit Fehlern" },
+    { id: "practiced", label: "Geübt" }
+  ];
+  const filteredModules = modules.map((mod) => ({
+    ...mod,
+    subtopics: mod.subtopics.filter((sub) => {
+      const practiced = getSubtopicTrainingCount(sub.id) > 0;
+      const hasMistakes = getSubtopicMistakes(sub.id).length > 0;
+      if (activeInhaltStatus === "open") return !practiced;
+      if (activeInhaltStatus === "mistakes") return hasMistakes;
+      if (activeInhaltStatus === "practiced") return practiced;
+      return true;
+    })
+  })).filter((mod) => mod.subtopics.length);
 
   const html = `
     <div class="section-head-card">
       <div>
-        <h1 class="page-heading">Inhalt (${modules.length} Module)</h1>
-        <p class="page-sub">Jedes Unterthema enthält 30 Trainings à 10 Fragen (${totalDone} / ${totalMax} Trainings in dieser Klassenstufe erledigt).</p>
+        <h1 class="page-heading">Inhalt · ${activeInhaltGrade === "kl7" ? "Klasse 7" : "Klasse 6"}</h1>
+        <p class="page-sub">Gesamtkatalog: 22 Module · 71 Unterthemen. Diese Klassenstufe: ${modules.length} Module · ${topicCount} Unterthemen.</p>
       </div>
       <div class="grade-switch-row compact">
         <button type="button" class="grade-pill ${activeInhaltGrade === "kl7" ? "active" : ""}" onclick="activeInhaltGrade='kl7'; renderCurrentTab();">Klasse 7 (${getModulesByGrade("kl7").length})</button>
@@ -1325,11 +1504,21 @@ function renderInhalt(container) {
       </div>
     </div>
 
+    <div class="inhalt-filter-row" aria-label="Unterthemen filtern">
+      ${statusOptions.map((option) => `
+        <button type="button" class="inhalt-filter-chip ${activeInhaltStatus === option.id ? "is-active" : ""}" onclick="setInhaltStatus('${option.id}')">
+          ${option.label}<span>${getInhaltStatusCount(modules, option.id)}</span>
+        </button>
+      `).join("")}
+    </div>
+
     <div class="curriculum-grid">
-      ${modules.map((mod, idx) => {
-        const modDone = getModuleCompletedTrainings(mod);
-        const modMax = getModuleMaxTrainings(mod);
-        const cup = isModuleMastered(mod);
+      ${filteredModules.map((mod) => {
+        const idx = modules.findIndex((item) => item.id === mod.id);
+        const completeModule = modules[idx];
+        const modDone = getModuleCompletedTrainings(completeModule);
+        const modMax = getModuleMaxTrainings(completeModule);
+        const cup = isModuleMastered(completeModule);
         return `
           <article class="curriculum-card">
             <div class="curr-card-top">
@@ -1343,16 +1532,19 @@ function renderInhalt(container) {
                 const c = getSubtopicTrainingCount(s.id);
                 const pct = Math.min(100, Math.round((c / TRAININGS_PER_SUBTOPIC) * 100));
                 const rec = getNextRecommendedRound(s.id);
+                const mistakes = getSubtopicMistakes(s.id);
+                const rootKey = mistakes[0] && mistakes[0].rootKey;
                 return `
-                  <li class="curr-sub-row" onclick="startExerciseSession('${s.id}', ${rec})" role="button" tabindex="0">
+                  <li class="curr-sub-row catalog-subtopic-row">
                     <span class="curr-sub-name">${escapeHtml(s.title)}</span>
-                    <span class="curr-sub-actions">
+                    <span class="curr-sub-actions catalog-subtopic-actions">
                       <span class="curr-mini-progress" title="${c}/30 Trainings">
                         <span class="curr-mini-bar"><i style="width:${pct}%"></i></span>
                         <small class="curr-count-tag tabular-nums">${c}/30</small>
                       </span>
                       <button type="button" class="curr-regel-icon-btn" onclick="event.stopPropagation(); openTheoryModal('${s.id}', ${rec})" title="Regel ansehen" aria-label="Regel zu ${escapeHtml(s.title)}">📖</button>
                       <button type="button" class="link-btn strong" onclick="event.stopPropagation(); startExerciseSession('${s.id}', ${rec})">Üben ▶</button>
+                      <button type="button" class="link-btn catalog-error-link" onclick="startWeaknessDrill('${escapeHtml(rootKey || getMistakeRootKey(s.id, s.title, s.rule))}', false)" ${mistakes.length ? "" : "disabled"} title="${mistakes.length ? `Fehler aus diesem Thema (${mistakes.length})` : "Keine offenen Fehler in diesem Thema"}">Fehler${mistakes.length ? ` (${mistakes.length})` : ""}</button>
                     </span>
                   </li>
                 `;
@@ -1362,6 +1554,7 @@ function renderInhalt(container) {
         `;
       }).join("")}
     </div>
+    ${filteredModules.length ? "" : `<div class="empty-card catalog-empty"><div class="empty-icon">⚽</div><h3>Hier ist gerade alles im grünen Bereich.</h3><p>Für diesen Filter gibt es in ${activeInhaltGrade === "kl7" ? "Klasse 7" : "Klasse 6"} noch keine passenden Unterthemen.</p><button type="button" class="duo-btn btn-outline" onclick="setInhaltStatus('all')">Alle Themen anzeigen</button></div>`}
   `;
   container.innerHTML = html;
 }
@@ -2140,6 +2333,7 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
     subId,
     roundNumber: roundNum,
     isMistakeDrill: Array.isArray(customQuestions),
+    isMicroRound: Boolean(Array.isArray(customQuestions) && customLabel && String(customLabel).includes("3-Minuten-Rettung")),
     title,
     badge,
     customQuestions,
@@ -2555,6 +2749,7 @@ function launchExerciseSession(mode) {
     subId: pending.subId,
     roundNumber: pending.roundNumber,
     isMistakeDrill: pending.isMistakeDrill,
+    isMicroRound: pending.isMicroRound,
     isRoundMistakeDrill: pending.isRoundMistakeDrill,
     title: pending.title,
     badge: pending.badge,
@@ -2594,21 +2789,19 @@ function getMistakeDrillQuestion(mistake, key) {
   return question;
 }
 
-function startWeaknessDrill() {
-  const keys = Object.keys(appState.mistakes || {});
-  if (!keys.length) {
-    showToast("Keine offenen Fehler zum Üben vorhanden!", "info");
+function startWeaknessDrill(rootKey = null, dueOnly = true) {
+  const activeMistakes = getActiveMistakes();
+  const selected = selectMistakeRound(activeMistakes, 5, rootKey, dueOnly);
+  if (!selected.length) {
+    showToast(dueOnly ? "Heute ist keine Wiederholung fällig." : "Zu diesem Thema gibt es keine offenen Fehler.", "info");
     return;
   }
-  const drillQuestions = [];
-  for (const k of keys) {
-    const m = normalizeMistakeRecord(k, appState.mistakes[k]);
-    if (m && m.question) {
-      drillQuestions.push(getMistakeDrillQuestion(m, k));
-    }
-    if (drillQuestions.length >= 10) break;
-  }
-  startExerciseSession("weakness_drill", 1, drillQuestions, "Schwachstellen-Training");
+  const drillQuestions = selected.map((mistake) => getMistakeDrillQuestion(mistake, mistake.key));
+  const groupLabel = rootKey
+    ? (groupMistakesByRoot(selected).find((group) => group.rootKey === rootKey)?.label || "Thema")
+    : "";
+  const roundTitle = `3-Minuten-Rettung${groupLabel ? ` · ${groupLabel}` : ""}`;
+  startExerciseSession("weakness_drill", 1, drillQuestions, roundTitle);
 }
 
 function startRoundMistakeDrill() {
@@ -3015,12 +3208,20 @@ function handleExercisePrimaryAction() {
         const selectedWord = document.querySelectorAll(".detective-word")[sessionState.selectedErrorIndex];
         if (selectedWord) selectedWord.classList.add("is-correct");
       }
-      if (q._mistakeKey && appState.mistakes[q._mistakeKey]) {
-        delete appState.mistakes[q._mistakeKey];
+      const matchedMistakeKey = q._mistakeKey || `${sessionState.subId}__${q.id}`;
+      if (appState.mistakes[matchedMistakeKey]) {
+        const previousMistake = normalizeMistakeRecord(matchedMistakeKey, appState.mistakes[matchedMistakeKey]);
+        appState.mistakes[matchedMistakeKey] = advanceMistakeAfterCorrect(previousMistake);
       }
       if (fb) {
+        const resolvedMistake = appState.mistakes[matchedMistakeKey];
+        const reviewFeedback = resolvedMistake
+          ? resolvedMistake.stage === "mastered"
+            ? " · Fehlerkarte gemeistert!"
+            : ` · ${getMistakeStatusLabel(resolvedMistake)}`
+          : "";
         fb.className = "exercise-feedback is-correct";
-        fb.innerHTML = `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>`;
+        fb.innerHTML = `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}${reviewFeedback}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>`;
       }
       if (sessionState.mode === "schnell") {
         const counter = document.getElementById("exercise-counter");
@@ -3066,7 +3267,11 @@ function handleExercisePrimaryAction() {
         topic: (previousMistake && previousMistake.topic) || q.topic || sessionState.title,
         ruleLabel: (previousMistake && previousMistake.ruleLabel) || q.ruleLabel || q.explanation || q.why || q.rule || "",
         question: { ...((previousMistake && previousMistake.question) || {}), ...q },
-        wrongCount: ((previousMistake && previousMistake.wrongCount) || 0) + 1,
+        ...buildWrongSrsState(
+          previousMistake,
+          (previousMistake && previousMistake.rootKey) ||
+            getMistakeRootKey(savedSubId, q.topic || sessionState.title, q.ruleLabel || q.rule || q.why)
+        ),
         updatedAt: getTodayStr()
       };
       saveState(false);
@@ -3101,7 +3306,9 @@ function finishExerciseSession() {
   const total = sessionState.questions.length;
   const correct = sessionState.correctCount;
   const accuracy = Math.round((correct / total) * 100);
-  const earnedXp = Math.max(10, correct * 5 + (accuracy === 100 ? 10 : 0));
+  const baseXp = Math.max(10, correct * 5 + (accuracy === 100 ? 10 : 0));
+  const rescueBonusXp = sessionState.isMicroRound ? 5 : 0;
+  const earnedXp = baseXp + rescueBonusXp;
   if (accuracy === 100) appState.perfectRounds = (appState.perfectRounds || 0) + 1;
 
   appState.xp = (appState.xp || 0) + earnedXp;
@@ -3168,9 +3375,10 @@ function finishExerciseSession() {
     body.innerHTML = `
       <div class="session-summary-card">
         <div class="summary-trophy">${modCupEarned ? "🏆" : accuracy >= 80 ? "⚽" : "💪"}</div>
-        <h2 class="summary-title">${roundDrillCleared ? "Nachspielzeit gewonnen!" : `${escapeHtml(sessionState.title)} (${sessionState.isMistakeDrill ? "Fehler-Check" : `Training ${sessionState.roundNumber}/${TRAININGS_PER_SUBTOPIC}`})`}</h2>
+        <h2 class="summary-title">${sessionState.isMicroRound ? "3-Minuten-Rettung geschafft!" : roundDrillCleared ? "Nachspielzeit gewonnen!" : `${escapeHtml(sessionState.title)} (${sessionState.isMistakeDrill ? "Fehler-Check" : `Training ${sessionState.roundNumber}/${TRAININGS_PER_SUBTOPIC}`})`}</h2>
         <p class="summary-sub">Du hast <strong>${correct} von ${total}</strong> Aufgaben richtig gelöst (${accuracy}%).</p>
-        <div class="summary-xp-pill">+${earnedXp} XP verdient!</div>
+        ${sessionState.isMicroRound ? `<p class="summary-sub rescue-summary-note">${missedCount ? "Guter Einsatz – jede Wiederholung bringt dich weiter." : "Alle Karten dieser Runde sind sicherer geworden!"}</p>` : ""}
+        <div class="summary-xp-pill">+${earnedXp} XP verdient!${rescueBonusXp ? ` (inkl. ${rescueBonusXp} Rettungsbonus)` : ""}</div>
         ${progressSummaryHtml}
         ${missedCount ? `<button type="button" class="duo-btn btn-coral round-mistake-cta" onclick="startRoundMistakeDrill()">⚽ Fehler der Runde sofort üben (${missedCount})</button>` : ""}
       </div>
@@ -3208,48 +3416,63 @@ function closeExerciseModal() {
 // TAB 6: Fehlertraining
 // --------------------------------------------------------------------------
 function renderFehlertraining(container) {
-  const keys = Object.keys(appState.mistakes || {});
-  const items = keys.map((key) => ({ key, ...normalizeMistakeRecord(key, appState.mistakes[key]) })).filter((m) => m.question);
+  const items = getActiveMistakes();
+  const dueItems = items.filter((mistake) => mistake.nextReviewAt <= getTodayStr());
+  const groups = groupMistakesByRoot(items);
 
   container.innerHTML = `
     <div class="section-head-card">
       <div>
-        <h1 class="page-heading">Fehlertraining & Schwachstellen</h1>
-        <p class="page-sub">${items.length === 0 ? "Aktuell keine offenen Fehler – weiter so!" : `${items.length} Aufgaben gezielt wiederholen und sicher beherrschen.`}</p>
+        <h1 class="page-heading">Fehlertraining</h1>
+        <p class="page-sub">${items.length === 0 ? "Dein Wiederholungsplan ist frei." : `${dueItems.length} heute fällig · ${items.length - dueItems.length} auf dem Weg.`}</p>
       </div>
-      ${items.length > 0 ? `
-        <button type="button" class="duo-btn btn-green" onclick="startWeaknessDrill()">Alle Fehler trainieren ▶</button>
+      ${dueItems.length > 0 ? `
+        <button type="button" class="duo-btn btn-green" onclick="startWeaknessDrill(null, true)">⚽ 3-Minuten-Rettung (${Math.min(dueItems.length, 5)}) ▶</button>
       ` : ""}
     </div>
 
-    ${items.length === 0 ? `
+    ${dueItems.length === 0 ? `
       <div class="empty-card">
-        <div class="empty-icon">🎯</div>
-        <h3>Keine offenen Fehler</h3>
-        <p>Wenn in einem der 30 Trainings pro Thema einmal eine Antwort daneben geht, landet sie automatisch hier.</p>
-        <button type="button" class="duo-btn btn-blue" onclick="switchTab('lernpfad')">Zum Lernpfad</button>
+        <div class="empty-icon">⚽</div>
+        <h3>Alles für heute gesichert!</h3>
+        <p>${items.length ? `Deine ${items.length} ${items.length === 1 ? "Karte wartet" : "Karten warten"} nach dem Lernplan auf den nächsten Termin.` : "Deine Fehlerkarten erscheinen hier und helfen dir, Regeln dauerhaft zu festigen."}</p>
+        <button type="button" class="duo-btn btn-blue" onclick="switchTab('lernpfad')">Zum Matchplan</button>
       </div>
-    ` : `
-      <div class="mistakes-list">
-        ${items.map((m) => `
-          <div class="mistake-card">
-            <div class="mistake-top">
-              <span class="pill-badge ${m.classLevel === "vocab" || String(m.subId || "").startsWith("vocab:") ? "pill-blue" : "pill-coral"}">${escapeHtml(getMistakeSourceLabel(m))}</span>
-              <span class="mistake-count">${m.wrongCount || 1}× falsch</span>
+    ` : ""}
+    ${groups.length ? `
+      <div class="mistake-groups">
+        ${groups.map((group) => `
+          <section class="mistake-group">
+            <header class="mistake-group-heading">
+              <div><h2>${escapeHtml(group.label)}</h2><span>${group.items.length} ${group.items.length === 1 ? "Aufgabe" : "Aufgaben"}</span></div>
+              <button type="button" class="duo-btn btn-outline btn-sm" onclick="startWeaknessDrill('${escapeHtml(group.rootKey)}', false)">Themenrunde ▶</button>
+            </header>
+            <div class="mistakes-list">
+              ${group.items.map((m) => `
+                <article class="mistake-card">
+                  <div class="mistake-top">
+                    <span class="pill-badge ${m.classLevel === "vocab" || String(m.subId || "").startsWith("vocab:") ? "pill-blue" : "pill-green"}">${escapeHtml(getMistakeSourceLabel(m))}</span>
+                    <div class="mistake-badges">
+                      <span class="mistake-review-badge ${m.stage === 3 ? "is-near-mastered" : ""}">${escapeHtml(getMistakeStatusLabel(m))}</span>
+                      <span class="mistake-count">${m.wrongCount || 1}× falsch</span>
+                    </div>
+                  </div>
+                  <p class="mistake-prompt">${escapeHtml(m.question.prompt)}</p>
+                  <div class="mistake-solution">Lösung: <strong>${escapeHtml(getExpectedAnswerText(m.question))}</strong></div>
+                  ${m.question.userWrongAnswer !== undefined ? `<div class="mistake-user-answer">Deine Antwort: <span>${escapeHtml(m.question.userWrongAnswer)}</span></div>` : ""}
+                  ${(m.question.why || m.question.explanation || m.ruleLabel || m.question.rule) ? `<p class="mistake-explanation">${escapeHtml(m.question.why || m.question.explanation || m.ruleLabel || m.question.rule)}</p>` : ""}
+                  <div class="mistake-actions">
+                    <button type="button" class="duo-btn btn-outline btn-sm" data-speak="${escapeHtml(m.question.prompt || m.question.answer || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Aufgabe anhören" aria-label="Aufgabe anhören">🔊</button>
+                    ${m.subId && !String(m.subId).startsWith("vocab:") && findSubtopicById(m.subId) ? `<button type="button" class="duo-btn btn-outline btn-sm" onclick="openTheorySubtopic('${escapeHtml(m.subId)}')">📖 Regel</button>` : ""}
+                    <button type="button" class="duo-btn btn-blue btn-sm" onclick="retryMistake('${escapeHtml(m.key)}')">Nochmal üben</button>
+                  </div>
+                </article>
+              `).join("")}
             </div>
-            <p class="mistake-prompt">${escapeHtml(m.question.prompt)}</p>
-            <div class="mistake-solution">Lösung: <strong>${escapeHtml(getExpectedAnswerText(m.question))}</strong></div>
-            ${m.question.userWrongAnswer !== undefined ? `<div class="mistake-user-answer">Deine Antwort: <span>${escapeHtml(m.question.userWrongAnswer)}</span></div>` : ""}
-            ${(m.question.why || m.question.explanation || m.ruleLabel || m.question.rule) ? `<p class="mistake-explanation">${escapeHtml(m.question.why || m.question.explanation || m.ruleLabel || m.question.rule)}</p>` : ""}
-            <div class="mistake-actions">
-              <button type="button" class="duo-btn btn-outline btn-sm" data-speak="${escapeHtml(m.question.prompt || m.question.answer || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Aufgabe anhören" aria-label="Aufgabe anhören">🔊</button>
-              ${m.subId && !String(m.subId).startsWith("vocab:") && findSubtopicById(m.subId) ? `<button type="button" class="duo-btn btn-outline btn-sm" onclick="openTheorySubtopic('${escapeHtml(m.subId)}')">📖 Regel</button>` : ""}
-              <button type="button" class="duo-btn btn-blue btn-sm" onclick="retryMistake('${escapeHtml(m.key)}')">Nochmal üben</button>
-            </div>
-          </div>
+          </section>
         `).join("")}
       </div>
-    `}
+    ` : ""}
   `;
 }
 
@@ -3936,13 +4159,14 @@ function validateProgressBackup(value) {
     if (!subId || !Array.isArray(rounds) || rounds.some((round) => !Number.isInteger(round) || round < 1 || round > TRAININGS_PER_SUBTOPIC)) {
       return "Die Trainingsstände in der Sicherungsdatei sind fehlerhaft.";
     }
-    for (const stars of Object.values(state.subtopicStars)) {
-      if (!Number.isInteger(stars) || stars < 0 || stars > 3) return "Die Sterne-Werte in der Sicherungsdatei sind fehlerhaft.";
-    }
-    for (const mistake of Object.values(state.mistakes)) {
-      if (!isRecord(mistake) || !isRecord(mistake.question) || typeof mistake.question.prompt !== "string") {
-        return "Die Fehlerliste in der Sicherungsdatei ist fehlerhaft.";
-      }
+  }
+  for (const stars of Object.values(state.subtopicStars)) {
+    if (!Number.isInteger(stars) || stars < 0 || stars > 3) return "Die Sterne-Werte in der Sicherungsdatei sind fehlerhaft.";
+  }
+  for (const [key, mistake] of Object.entries(state.mistakes)) {
+    const normalized = normalizeMistakeRecord(key, mistake);
+    if (!isRecord(normalized) || !isRecord(normalized.question) || typeof normalized.question.prompt !== "string") {
+      return "Die Fehlerliste in der Sicherungsdatei ist fehlerhaft.";
     }
   }
   for (const [date, daily] of Object.entries(state.dailyStats)) {
