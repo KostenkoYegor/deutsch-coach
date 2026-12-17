@@ -13,6 +13,11 @@
     for (let t = 0; t < templates.length; t++) {
       for (let i = 0; i < items.length; i++) {
         const q = templates[t](items[i], i, t);
+        if (q.type === "mc" && Array.isArray(q.options)) {
+          const correctOption = q.options[q.correct];
+          q.options = Array.from(new Set(q.options));
+          q.correct = q.options.indexOf(correctOption);
+        }
         q.id = `${subId}_r${t * 3 + Math.floor(i / 10) + 1}_q${(i % 10) + 1}`;
         out.push(q);
       }
@@ -28,23 +33,23 @@
     ["fahren", "fährt", "fuhr", "ist gefahren", "war gefahren", "wird fahren", "Mia ___ mit dem Rad zur Schule."],
     ["schreiben", "schreibt", "schrieb", "hat geschrieben", "hatte geschrieben", "wird schreiben", "Daniel ___ einen langen Aufsatz."],
     ["lesen", "liest", "las", "hat gelesen", "hatte gelesen", "wird lesen", "Sie ___ abends noch zwanzig Seiten."],
-    ["sehen", "sieht", "sah", "hat gesehen", "hatte gesehen", "wird sehen", "Wir ___ den hohen Turm schon von weitem."],
+    ["sehen", "sehen", "sahen", "haben gesehen", "hatten gesehen", "werden sehen", "Wir ___ den hohen Turm schon von weitem.", "3. Pers. Pl."],
     ["geben", "gibt", "gab", "hat gegeben", "hatte gegeben", "wird geben", "Der Kapitän ___ das Startsignal."],
     ["nehmen", "nimmt", "nahm", "hat genommen", "hatte genommen", "wird nehmen", "Tim ___ den nächsten Zug."],
     ["helfen", "hilft", "half", "hat geholfen", "hatte geholfen", "wird helfen", "Lena ___ ihrem kleinen Bruder."],
     ["sprechen", "spricht", "sprach", "hat gesprochen", "hatte gesprochen", "wird sprechen", "Der Redner ___ sehr deutlich."],
     ["tragen", "trägt", "trug", "hat getragen", "hatte getragen", "wird tragen", "Er ___ den schweren Rucksack."],
-    ["fallen", "fällt", "fiel", "ist gefallen", "war gefallen", "wird fallen", "Im Herbst ___ die bunten Blätter."],
-    ["halten", "hält", "hielt", "hat gehalten", "hatte gehalten", "wird halten", "Der Torwart ___ den Ball sicher fest."],
-    ["lassen", "lässt", "ließ", "hat gelassen", "hatte gelassen", "wird lassen", "Sie ___ das Fahrrad im Hof stehen."],
+    ["fallen", "fallen", "fielen", "sind gefallen", "waren gefallen", "werden fallen", "Die bunten Blätter ___ im Herbst von den Bäumen.", "3. Pers. Pl."],
+    ["halten", "hält", "hielt", "hat gehalten", "hatte gehalten", "wird halten", "Der Torwart ___ den Ball sicher."],
+    ["lassen", "lässt", "ließ", "hat gelassen", "hatte gelassen", "wird lassen", "Sie ___ das Fahrrad im Hof."],
     ["schlafen", "schläft", "schlief", "hat geschlafen", "hatte geschlafen", "wird schlafen", "Der Hund ___ ruhig auf der Decke."],
     ["wachsen", "wächst", "wuchs", "ist gewachsen", "war gewachsen", "wird wachsen", "Der Baum ___ jedes Jahr ein Stück."],
     ["waschen", "wäscht", "wusch", "hat gewaschen", "hatte gewaschen", "wird waschen", "Er ___ sich vor dem Essen die Hände."],
     ["rufen", "ruft", "rief", "hat gerufen", "hatte gerufen", "wird rufen", "Die Trainerin ___ alle zusammen."],
-    ["ziehen", "zieht", "zog", "hat gezogen", "hatte gezogen", "wird ziehen", "Sie ___ die schwere Tür auf."],
+    ["ziehen", "zieht", "zog", "hat gezogen", "hatte gezogen", "wird ziehen", "Sie ___ den Schlitten über den Schnee."],
     ["fliegen", "fliegt", "flog", "ist geflogen", "war geflogen", "wird fliegen", "Das Flugzeug ___ über die Wolken."],
-    ["steigen", "steigt", "stieg", "ist gestiegen", "war gestiegen", "wird steigen", "Der Wanderer ___ langsam den Berg hinauf."],
-    ["bleiben", "bleibt", "blieb", "ist geblieben", "war geblieben", "wird bleiben", "Wir ___ heute noch eine Stunde hier."],
+    ["steigen", "steigt", "stieg", "ist gestiegen", "war gestiegen", "wird steigen", "Der Wanderer ___ langsam auf den Berg."],
+    ["bleiben", "bleiben", "blieben", "sind geblieben", "waren geblieben", "werden bleiben", "Wir ___ heute noch eine Stunde hier.", "3. Pers. Pl."],
     ["scheinen", "scheint", "schien", "hat geschienen", "hatte geschienen", "wird scheinen", "Die Sonne ___ hell auf den See."],
     ["treffen", "trifft", "traf", "hat getroffen", "hatte getroffen", "wird treffen", "Jonas ___ seine Freunde am Marktplatz."],
     ["gewinnen", "gewinnt", "gewann", "hat gewonnen", "hatte gewonnen", "wird gewinnen", "Unser Team ___ heute das Freundschaftsspiel."],
@@ -53,13 +58,13 @@
     ["singen", "singt", "sang", "hat gesungen", "hatte gesungen", "wird singen", "Der Chor ___ ein fröhliches Lied."],
     ["springen", "springt", "sprang", "ist gesprungen", "war gesprungen", "wird springen", "Der Sportler ___ weit über die Grube."],
     ["trinken", "trinkt", "trank", "hat getrunken", "hatte getrunken", "wird trinken", "Nach dem Lauf ___ er ein großes Glas Wasser."],
-    ["essen", "isst", "aß", "hat gegessen", "hatte gegessen", "wird essen", "Zum Frühstück ___ wir frisches Obst."]
+    ["essen", "essen", "aßen", "haben gegessen", "hatten gegessen", "werden essen", "Wir ___ zum Frühstück frisches Obst.", "3. Pers. Pl."]
   ];
 
   const K6_M04_S1_TEMPLATES = [
-    (it) => ({ type: "mc", topic: "Präsens & Präteritum", prompt: `Ergänze im Präteritum (${it[0]}): „${it[6]}“`, options: [it[2], it[1], it[3], it[5]], correct: 0, rule: `Präteritum (3. Pers. Sg.) von „${it[0]}“ lautet „${it[2]}“.` }),
+    (it) => ({ type: "mc", topic: "Präsens & Präteritum", prompt: `Ergänze im Präteritum (${it[0]}): „${it[6]}“`, options: [it[2], it[1], it[3], it[5]], correct: 0, rule: `Präteritum (${it[7] || "3. Pers. Sg."}) von „${it[0]}“ lautet „${it[2]}“.` }),
     (it) => ({ type: "gap", topic: "Präsens & Präteritum", prompt: `Schreibe das Präteritum von „${it[0]}“: „${it[6]}“`, answer: it[2], rule: `Präteritum: „${it[2]}“.` }),
-    (it) => ({ type: "mc", topic: "Präsens & Präteritum", prompt: `Ergänze im Präsens (${it[0]}): „${it[6]}“`, options: [it[1], it[2], it[3], it[4]], correct: 0, rule: `Präsens (3. Pers. Sg.) von „${it[0]}“ lautet „${it[1]}“.` }),
+    (it) => ({ type: "mc", topic: "Präsens & Präteritum", prompt: `Ergänze im Präsens (${it[0]}): „${it[6]}“`, options: [it[1], it[2], it[3], it[4]], correct: 0, rule: `Präsens (${it[7] || "3. Pers. Sg."}) von „${it[0]}“ lautet „${it[1]}“.` }),
     (it) => ({ type: "gap", topic: "Präsens & Präteritum", prompt: `Setze das Präsens von „${it[0]}“ ein: „${it[6]}“`, answer: it[1], rule: `Präsens: „${it[1]}“.` }),
     (it) => ({ type: "mc", topic: "Präsens & Präteritum", prompt: `Welche Form gehört ins Präteritum (Erzählzeit)? (${it[0]})`, options: [it[2], it[1], it[5], it[0] + "te"], correct: 0, rule: `Starke Präteritumform von „${it[0]}“ = „${it[2]}“.` }),
     (it) => ({ type: "mc", topic: "Präsens & Präteritum", prompt: `Prüfe die Stammform im Präteritum (${it[0]}):`, options: [it[2], it[1], it[3], it[0]], correct: 0, rule: `Präteritum: „${it[2]}“.` }),
@@ -84,17 +89,21 @@
   ];
 
   const K6_M04_S3_ITEMS = K6_M04_S1_ITEMS;
+  const futurIIForm = (it) => {
+    const [auxiliary, participle] = it[3].split(" ");
+    return `wird ${participle} ${auxiliary === "ist" ? "sein" : "haben"}`;
+  };
   const K6_M04_S3_TEMPLATES = [
-    (it) => ({ type: "mc", topic: "Futur I & Zeitwechsel", prompt: `Bilde das Futur I (${it[0]}): „${it[6]}“`, options: [it[5], it[1], it[2], it[3]], correct: 0, rule: `Futur I = wird + Infinitiv → „${it[5]}“.` }),
-    (it) => ({ type: "gap", topic: "Futur I & Zeitwechsel", prompt: `Schreibe das Futur I (${it[0]}): „${it[6]}“`, answer: it[5], rule: `Futur I: „${it[5]}“.` }),
-    (it) => ({ type: "mc", topic: "Futur I & Zeitwechsel", prompt: `Welche Zeitform drückt Zukunft aus? (${it[0]})`, options: [it[5], it[2], it[3], it[4]], correct: 0, rule: `Futur I mit „wird“ + Infinitiv: „${it[5]}“.` }),
-    (it) => ({ type: "mc", topic: "Futur I & Zeitwechsel", prompt: `Welche Zeitform liegt in „${it[3]}“ vor?`, options: ["Perfekt", "Präteritum", "Futur I", "Plusquamperfekt"], correct: 0, rule: `hat/ist + Partizip II = Perfekt.` }),
-    (it) => ({ type: "gap", topic: "Futur I & Zeitwechsel", prompt: `Setze ins Futur I: „${it[6]}“`, answer: it[5], rule: `Futur I: „${it[5]}“.` }),
+    (it) => ({ type: "mc", topic: "Futur I & Futur II", prompt: `Welche Futur-I-Form (${it[7] || "3. Pers. Sg."}) hat „${it[0]}“?`, options: [it[5], it[1], it[2], it[3]], correct: 0, rule: `Futur I = werden + Infinitiv → „${it[5]}“.` }),
+    (it) => ({ type: "gap", topic: "Futur I & Futur II", prompt: `Schreibe Futur I (${it[7] || "3. Pers. Sg."}) von „${it[0]}“:`, answer: it[5], rule: `Futur I: werden + Infinitiv → „${it[5]}“.` }),
+    (it) => ({ type: "mc", topic: "Futur I & Futur II", prompt: `Welche Zeitform liegt in der Verbform „${futurIIForm(it)}“ vor?`, options: ["Futur II", "Perfekt", "Futur I", "Plusquamperfekt"], correct: 0, rule: `„werden“ + Partizip II + „haben/sein“ = Futur II: „${futurIIForm(it)}“.` }),
+    (it) => ({ type: "mc", topic: "Futur I & Futur II", prompt: `Welche Futur-II-Form (3. Pers. Sg.) gehört zu „${it[0]}“?`, options: [futurIIForm(it), it[3], it[4], `wird ${it[0]}`], correct: 0, rule: `Futur II = werden + Partizip II + haben/sein: „${futurIIForm(it)}“.` }),
+    (it) => ({ type: "gap", topic: "Futur I & Futur II", prompt: `Bilde Futur II (3. Pers. Sg.) von „${it[0]}“: „wird ___“`, answer: futurIIForm(it).replace(/^wird /, ""), rule: `Futur II: werden + Partizip II + haben/sein; „${futurIIForm(it)}“ kann eine Vermutung über Vergangenes ausdrücken.` }),
     (it) => ({ type: "mc", topic: "Futur I & Zeitwechsel", prompt: `Welche Zeitform liegt in „${it[4]}“ vor?`, options: ["Plusquamperfekt", "Perfekt", "Präteritum", "Futur I"], correct: 0, rule: `hatte/war + Partizip II = Plusquamperfekt.` }),
-    (it) => ({ type: "mc", topic: "Futur I & Zeitwechsel", prompt: `Welche Zeitform liegt in „${it[5]}“ vor?`, options: ["Futur I", "Präsens", "Präteritum", "Perfekt"], correct: 0, rule: `wird + Infinitiv = Futur I.` }),
-    (it) => ({ type: "gap", topic: "Futur I & Zeitwechsel", prompt: `Futur-I-Check (${it[0]}): „${it[6]}“`, answer: it[5], rule: `Futur I: „${it[5]}“.` }),
-    (it) => ({ type: "mc", topic: "Futur I & Zeitwechsel", prompt: "In einem Erzähltext im Präteritum wird eine frühere Handlung markiert durch:", options: ["Plusquamperfekt", "Futur I", "Präsens", "Imperativ"], correct: 0, rule: "Vorzeitigkeit zur Vergangenheit steht im Plusquamperfekt." }),
-    (it) => ({ type: "gap", topic: "Futur I & Zeitwechsel", prompt: `Abschlusstest Futur I (${it[0]}): „${it[6]}“`, answer: it[5], rule: `Futur I: „${it[5]}“.` })
+    (it) => ({ type: "mc", topic: "Futur I & Futur II", prompt: `Welche Zeitform liegt in der Verbform „${it[5]}“ vor?`, options: ["Futur I", "Präsens", "Präteritum", "Perfekt"], correct: 0, rule: `werden + Infinitiv = Futur I: „${it[5]}“.` }),
+    (it) => ({ type: "gap", topic: "Futur I & Futur II", prompt: `Futur-I-Form (${it[7] || "3. Pers. Sg."}) von „${it[0]}“:`, answer: it[5], rule: `Futur I: werden + Infinitiv → „${it[5]}“.` }),
+    (it) => ({ type: "mc", topic: "Futur I & Futur II", prompt: "„Lena wird den Zug wohl verpasst haben.“ Was drückt Futur II hier aus?", options: ["Eine Vermutung über ein vergangenes Ereignis", "Eine Handlung, die gerade stattfindet", "Eine sichere Zukunftsplanung", "Eine Vorzeitigkeit zum Präteritum"], correct: 0, rule: "Futur II kann eine Vermutung über ein vergangenes Ereignis ausdrücken." }),
+    (it) => ({ type: "mc", topic: "Futur I & Futur II", prompt: "„Bis morgen wird Mia den Brief geschrieben haben.“ Was drückt Futur II hier aus?", options: ["Eine bis zu einem zukünftigen Zeitpunkt abgeschlossene Handlung", "Eine Vermutung über ein vergangenes Ereignis", "Eine gerade laufende Handlung", "Eine Vorzeitigkeit zum Präteritum"], correct: 0, rule: "Futur II kann eine bis zu einem zukünftigen Zeitpunkt abgeschlossene Handlung ausdrücken." })
   ];
 
   // --------------------------------------------------------------------------
@@ -416,8 +425,8 @@
   }));
 
   const K6_M07_S3_ITEMS = [
-    ["Wortfamilie", "Wörter mit demselben Wortstamm (z. B. fahren, Fahrer, Abfahrt, Fahrplan)", "Wörter mit demselben Anfangsbuchstaben", "Wörter mit derselben Endung", "Was bezeichnet eine Wortfamilie im Deutschunterricht?"],
-    ["Wortfeld", "Bedeutungsverwandte Wörter zu einem Thema (z. B. gehen, laufen, sprinten, schleichen)", "Wörter mit demselben Stamm", "Nur Fremdwörter", "Was bezeichnet ein Wortfeld?"],
+    ["Wörter mit demselben Wortstamm (z. B. fahren, Fahrer, Abfahrt, Fahrplan)", "Wörter mit demselben Anfangsbuchstaben", "Wörter mit derselben Endung", "Was bezeichnet eine Wortfamilie im Deutschunterricht?"],
+    ["Bedeutungsverwandte Wörter zu einem Thema (z. B. gehen, laufen, sprinten, schleichen)", "Wörter mit demselben Stamm", "Nur Fremdwörter", "Was bezeichnet ein Wortfeld?"],
     ["Präziser und abwechslungsreicher schreiben statt „gehen“ oder „sagen“ immer zu wiederholen", "Um längere Sätze mit mehr Kommas zu bauen", "Um Fremdwörter zu vermeiden", "Wozu nutzt man ein Wortfeld beim Schreiben eines Aufsatzes?"],
     ["Sprinten, joggen, schlendern, marschieren", "Rennen, Renntag, Rennrad, ausrennen", "Laufen, lief, gelaufen, Läufer", "Welche Gruppe gehört zum Wortfeld „schnell/langsam gehen“?"],
     ["Fahrer, Abfahrt, umfahren, Einfahrt", "Gehen, gehen wir, gegangen", "Schwimmen, baden, tauchen", "Welche Gruppe gehört zur Wortfamilie „fahren“?"],
@@ -432,12 +441,12 @@
     type: r % 4 === 3 ? "gap" : "mc",
     topic: "Wortfamilien & Wortfelder",
     prompt: r % 4 === 3
-      ? `Wie heißt die Gruppe bedeutungsgleicher Wörter zu einem Thema (Wortfeld / Wortfamilie)?`
-      : `${it[4]} (Runde ${r + 1})`,
-    options: [it[1], it[2], it[3], "Reimfamilie"],
+      ? `Wie heißt die Gruppe bedeutungsverwandter Wörter zu einem Thema (Wortfeld / Wortfamilie)?`
+      : `${it[3]} (Runde ${r + 1})`,
+    options: [it[0], it[1], it[2], "Reimfamilie"],
     correct: 0,
-    answer: r % 4 === 3 ? "Wortfeld" : it[1],
-    rule: "Wortfamilie = gleicher Wortstamm; Wortfeld = bedeutungsgleiche Wörter zu einem Thema."
+    answer: r % 4 === 3 ? "Wortfeld" : it[0],
+    rule: "Wortfamilie = gleicher Wortstamm; Wortfeld = bedeutungsverwandte Wörter zu einem Thema."
   }));
 
   // --------------------------------------------------------------------------
@@ -471,7 +480,7 @@
   const K6_M08_S2_ITEMS = [
     ["Präteritum und Plusquamperfekt (Erzählzeit)", "Ausschließlich Futur II", "Nur Tabellen ohne Sätze", "Welche Zeitformen dominieren beim Erzählen einer eigenen Geschichte?"],
     ["Einleitung → Spannungsaufbau / Höhepunkt → Lösung / Schluss", "Schluss → Quellenverzeichnis → Einleitung", "Nur eine Aufzählung von Namen", "Wie ist eine spannende Erzählung sinnvoll aufgebaut?"],
-    ["Treffende Verben und Adjektive statt „gehen“, „machen“ oder „gut“", "Überall das Wort „dann und dann und dann“", "Womit macht man eine Erzählung lebendig?"],
+    ["Treffende Verben und Adjektive statt „gehen“, „machen“ oder „gut“", "Überall das Wort „dann und dann und dann“", "Um möglichst viele Ausrufezeichen einzubauen", "Womit macht man eine Erzählung lebendig?"],
     ["Wörtliche Rede mit passendem Begleitverb (flüstern, rufen, entgegnen)", "Gar keine wörtliche Rede", "Nur Ausrufezeichen ohne Wörter", "Wie bereichert direkte Rede eine Erzählung?"],
     ["Die Figuren handeln nachvollziehbar auf ein Ziel oder Problem hin", "Nichts passiert und niemand hat ein Ziel", "Jede Figur heißt gleich", "Was sorgt für Spannungsaufbau in einer Erzählung?"],
     ["Der Höhepunkt zeigt die entscheidende Wende oder Zuspitzung der Handlung", "Der Höhepunkt steht im Impressum", "Der Höhepunkt ist immer ein langweiliger Spaziergang", "Was geschieht auf dem Höhepunkt einer Geschichte?"],

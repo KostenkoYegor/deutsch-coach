@@ -13,6 +13,11 @@
     for (let t = 0; t < templates.length; t++) {
       for (let i = 0; i < items.length; i++) {
         const q = templates[t](items[i], i, t);
+        if (q.type === "mc" && Array.isArray(q.options)) {
+          const correctOption = q.options[q.correct];
+          q.options = Array.from(new Set(q.options));
+          q.correct = q.options.indexOf(correctOption);
+        }
         q.id = `${subId}_r${t * 3 + Math.floor(i / 10) + 1}_q${(i % 10) + 1}`;
         out.push(q);
       }
@@ -86,18 +91,23 @@
     [["Gesundes", "Pausenbrot", "gibt", "Energie,", "sodass", "man", "bis", "mittags", "wach", "bleibt."], "Klare Gliederung macht jede Stellungnahme überzeugend"]
   ];
 
-  const M11_S3_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
-    type: r % 2 === 0 ? "words" : "mc",
-    topic: "Aufbau der Stellungnahme",
-    prompt: r % 2 === 0
-      ? "Setze den Argumentationssatz korrekt zusammen:"
-      : `Welche Aufbau-Regel gilt für die schriftliche Stellungnahme? (Check ${r + 1})`,
-    words: it[0],
-    answer: it[0].join(" "),
-    options: [it[1], "Das stärkste Argument steht ganz am Anfang und wird danach vergessen", "Im Schluss werden drei neue Themen eröffnet", "Es gibt keine Einleitung"],
-    correct: 0,
-    rule: it[1]
-  }));
+  const M11_S3_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => {
+    const isWordsQuestion = r % 2 === 0;
+    return {
+      type: isWordsQuestion ? "words" : "mc",
+      topic: "Aufbau der Stellungnahme",
+      prompt: isWordsQuestion
+        ? "Setze den Argumentationssatz korrekt zusammen:"
+        : `Welche Aufbau-Regel gilt für die schriftliche Stellungnahme? (Check ${r + 1})`,
+      ...(isWordsQuestion
+        ? { words: it[0], answer: it[0].join(" ") }
+        : {
+            options: [it[1], "Das stärkste Argument steht ganz am Anfang und wird danach vergessen", "Im Schluss werden drei neue Themen eröffnet", "Es gibt keine Einleitung"],
+            correct: 0
+          }),
+      rule: it[1]
+    };
+  });
 
   // --------------------------------------------------------------------------
   // KLASSE 7 · MODUL 12: Fremdwörter & Stilmittel (k7-m12-s1, s2, s3)

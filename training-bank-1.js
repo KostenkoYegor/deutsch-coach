@@ -13,6 +13,11 @@
     for (let t = 0; t < templates.length; t++) {
       for (let i = 0; i < items.length; i++) {
         const q = templates[t](items[i], i, t);
+        if (q.type === "mc" && Array.isArray(q.options)) {
+          const correctOption = q.options[q.correct];
+          q.options = Array.from(new Set(q.options));
+          q.correct = q.options.indexOf(correctOption);
+        }
         q.id = `${subId}_r${t * 3 + Math.floor(i / 10) + 1}_q${(i % 10) + 1}`;
         out.push(q);
       }

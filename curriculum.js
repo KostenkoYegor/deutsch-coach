@@ -835,14 +835,18 @@ const MODULES = [
         title: 'Futur I und Futur II',
         subtitle: 'Zukunft, Absichten und Vermutungen ausdrücken',
         theory: {
-          rule: 'Futur I = werden + Infinitiv. Futur II = werden + Partizip II + haben/sein.',
-          merksatz: 'Futur I = werden + Infinitiv!',
+          rule: 'Futur I = werden + Infinitiv. Futur II = werden + Partizip II + haben/sein. Futur II bezeichnet eine bis zu einem zukünftigen Zeitpunkt abgeschlossene Handlung oder eine Vermutung über die Vergangenheit.',
+          merksatz: 'Futur I = werden + Infinitiv; Futur II = werden + Partizip II + haben/sein.',
           examples: [
-            { ok: 'Morgen werden wir einen Vokabeltest schreiben.', bad: 'Morgen wurden wir einen Vokabeltest schreiben.', why: 'Präsens von „werden“ + Infinitiv.' }
+            { ok: 'Morgen werden wir einen Vokabeltest schreiben.', bad: 'Morgen wurden wir einen Vokabeltest schreiben.', why: 'Futur I: Präsens von „werden“ + Infinitiv.' },
+            { ok: 'Bis morgen wird Mia den Brief geschrieben haben.', bad: 'Bis morgen wird Mia den Brief schreiben haben.', why: 'Futur II: werden + Partizip II + haben; die Handlung ist bis morgen abgeschlossen.' },
+            { ok: 'Lena wird den Zug wohl verpasst haben.', bad: 'Lena wird den Zug wohl verpassen haben.', why: 'Futur II kann eine Vermutung über ein vergangenes Ereignis ausdrücken.' }
           ]
         },
         seedQuestions: [
-          { type: 'gap', topic: 'Futur I', prompt: 'Bilde das Futur I: „Morgen ___ (wir / schreiben) einen Vokabeltest.“', answer: 'werden wir schreiben', altAnswers: ['werden wir einen Vokabeltest schreiben'], rule: 'Futur I = „werden“ + Infinitiv.' }
+          { type: 'gap', topic: 'Futur I', prompt: 'Bilde das Futur I: „Morgen ___ (wir / schreiben) einen Vokabeltest.“', answer: 'werden wir schreiben', altAnswers: ['werden wir einen Vokabeltest schreiben'], rule: 'Futur I = „werden“ + Infinitiv.' },
+          { type: 'gap', topic: 'Futur II', prompt: 'Ergänze das Futur II: „Bis morgen wird Mia den Brief ___ (schreiben).“', answer: 'geschrieben haben', rule: 'Futur II = werden + Partizip II + haben/sein; der Brief ist bis morgen fertig.' },
+          { type: 'mc', topic: 'Futur II', prompt: 'Was bedeutet Futur II in „Lena wird den Zug wohl verpasst haben.“?', options: ['Vermutung über ein vergangenes Ereignis', 'Eine gerade stattfindende Handlung', 'Eine sichere Absicht für die Zukunft', 'Vorzeitigkeit zum Präteritum'], correct: 0, rule: 'Futur II kann eine Vermutung über die Vergangenheit ausdrücken.' }
         ]
       }
     ]
