@@ -279,7 +279,7 @@
   let currentIndex = 0;
   let correctCount = 0;
   let answered = false;
-  let lastFocusedInput = null;
+  let selectedTrainerAnswers = {};
   let tetrisQuestions = [];
   let tetrisIndex = 0;
   let tetrisCorrectCount = 0;
@@ -346,6 +346,7 @@
     currentIndex = 0;
     correctCount = 0;
     answered = false;
+    selectedTrainerAnswers = {};
     render();
   }
 
@@ -445,34 +446,58 @@
         </div>
       </section>
     `;
-    container.querySelectorAll(".trainer-input").forEach((input) => {
-      input.addEventListener("focus", () => { lastFocusedInput = input; });
-      input.addEventListener("input", () => { lastFocusedInput = input; });
+  }
+
+  function renderTrainerChoiceGroup(label, field, options) {
+    return `
+      <div class="trainer-choice-group">
+        <p class="trainer-choice-label">${esc(label)}</p>
+        <div class="trainer-options-grid">
+          ${options.map((option) => `
+            <button type="button" class="trainer-option ${selectedTrainerAnswers[field] === option ? "is-selected" : ""}"
+              data-field="${esc(field)}" data-answer="${esc(option)}" onclick="chooseVocabTrainerField(this)" ${answered ? "disabled" : ""}>
+              ${esc(option)}
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function getPrepositionPairOptions(question) {
+    const answer = `${question.preposition} + ${question.kasus}`;
+    const alternatives = PREPOSITION_VERBS
+      .filter((item) => item.id !== question.id)
+      .sort((left, right) => Number(right.verb === question.verb) - Number(left.verb === question.verb))
+      .map((item) => `${item.preposition} + ${item.kasus}`);
+    return shuffle([...new Set([answer, ...alternatives])].slice(0, 4));
+  }
+
+  function getIrregularFormOptions(verb, field) {
+    const acceptable = field === "praeteritum"
+      ? [verb.praeteritum, ...verb.praeteritumAlternativen]
+      : [verb.partizip2];
+    const distractors = field === "praeteritum"
+      ? [verb.partizip2, verb.infinitiv, verb.praesens3]
+      : [
+        verb.praeteritum,
+        verb.infinitiv,
+        `ge${verb.infinitiv.replace(/en$/, "t")}`
+      ];
+    const options = [];
+    [...acceptable, ...distractors].forEach((option) => {
+      if (option && !options.some((existing) => normalized(existing) === normalized(option))) options.push(option);
     });
+    return shuffle(options.slice(0, 4));
   }
 
   function renderPrepositionQuestion(question) {
     if (trainerMode === "prep-context") {
-      const prepChoices = ["an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"];
-      const cases = ["Akkusativ", "Dativ"];
+      const options = getPrepositionPairOptions(question);
       return `
         <div class="trainer-prompt">${esc(question.sentence.replace("___", "_____"))}</div>
         <p class="trainer-hint-label">Verb: <strong>${esc(question.verb)}</strong></p>
-        <div class="trainer-answer-row">
-          <label>Präposition
-            <select id="trainer-preposition" class="training-filter-select" ${answered ? "disabled" : ""}>
-              <option value="">Bitte wählen</option>
-              ${prepChoices.map((choice) => `<option value="${choice}">${choice}</option>`).join("")}
-            </select>
-          </label>
-          <label>Kasus
-            <select id="trainer-kasus" class="training-filter-select" ${answered ? "disabled" : ""}>
-              <option value="">Bitte wählen</option>
-              ${cases.map((choice) => `<option value="${choice}">${choice}</option>`).join("")}
-            </select>
-          </label>
-          <button type="button" class="audio-mini-btn" data-speak="${esc(question.sentence.replace("___", question.preposition))}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Beispielsatz anhören">🔊</button>
-        </div>
+        ${renderTrainerChoiceGroup("Präposition + Kasus", "prep-context", options)}
       `;
     }
     const isQuestionWord = currentIndex % 2 === 0;
@@ -498,26 +523,28 @@
   function renderIrregularQuestion(verb) {
     const speakText = `${verb.infinitiv}, ${verb.praeteritum}, ${verb.partizip2}`;
     if (trainerMode === "irregular-drill") {
+      const auxiliaryOptions = shuffle(["hat", "ist"]);
       return `
         <div class="trainer-verb-heading">
           <div><span class="trainer-infinitive">${esc(verb.infinitiv)}</span><p>${esc(verb.meaning)}</p></div>
           <button type="button" class="audio-mini-btn" data-speak="${esc(speakText)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Alle Stammformen anhören">🔊</button>
         </div>
         <div class="trainer-form-grid">
-          <label>Präteritum<input id="trainer-praeteritum" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" ${answered ? "disabled" : ""}></label>
-          <label>Partizip II<input id="trainer-partizip" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" ${answered ? "disabled" : ""}></label>
-          <label>Hilfsverb
-            <select id="trainer-auxiliary" class="training-filter-select" ${answered ? "disabled" : ""}>
-              <option value="">Bitte wählen</option><option value="hat">hat</option><option value="ist">ist</option>
-            </select>
-          </label>
-        </div>
-        <div class="german-character-panel" aria-label="Deutsche Sonderzeichen">
-          ${["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"].map((char) => `<button type="button" class="german-char-btn" onclick="insertGermanCharacter('${char}')">${char}</button>`).join("")}
+          ${renderTrainerChoiceGroup("Präteritum", "irregular-praeteritum", getIrregularFormOptions(verb, "praeteritum"))}
+          ${renderTrainerChoiceGroup("Partizip II", "irregular-partizip", getIrregularFormOptions(verb, "partizip2"))}
+          ${renderTrainerChoiceGroup("Hilfsverb", "irregular-auxiliary", auxiliaryOptions)}
         </div>
       `;
     }
     const forms = getTempusSentences(verb);
+    const preteriteOptions = shuffle([forms.praeteritum, ...verb.praeteritumAlternativen.map((form) =>
+      forms.praeteritum.replace(verb.praeteritum, form)
+    ), forms.present, forms.perfekt].filter((value, index, list) =>
+      value && list.findIndex((candidate) => normalized(candidate) === normalized(value)) === index
+    ).slice(0, 4));
+    const perfectOptions = shuffle([forms.perfekt, forms.present, forms.praeteritum].filter((value, index, list) =>
+      value && list.findIndex((candidate) => normalized(candidate) === normalized(value)) === index
+    ));
     return `
       <div class="trainer-verb-heading">
         <div><span class="trainer-infinitive">${esc(verb.infinitiv)}</span><p>${esc(verb.meaning)}</p></div>
@@ -525,11 +552,8 @@
       </div>
       <p class="trainer-present-example">Präsens: ${esc(forms.present)}</p>
       <div class="trainer-form-grid">
-        <label>Präteritum<input id="trainer-tempus-praeteritum" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" placeholder="Satz im Präteritum" ${answered ? "disabled" : ""}></label>
-        <label>Perfekt<input id="trainer-tempus-perfekt" class="trainer-input" type="text" autocapitalize="none" autocomplete="off" placeholder="Satz im Perfekt" ${answered ? "disabled" : ""}></label>
-      </div>
-      <div class="german-character-panel" aria-label="Deutsche Sonderzeichen">
-        ${["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"].map((char) => `<button type="button" class="german-char-btn" onclick="insertGermanCharacter('${char}')">${char}</button>`).join("")}
+        ${renderTrainerChoiceGroup("Präteritum", "tempus-praeteritum", preteriteOptions)}
+        ${renderTrainerChoiceGroup("Perfekt", "tempus-perfekt", perfectOptions)}
       </div>
     `;
   }
@@ -870,11 +894,9 @@
     let supplied = "";
     let explanation = "";
     if (activeTrainer === "prepositions" && trainerMode === "prep-context") {
-      const prep = document.getElementById("trainer-preposition");
-      const kasus = document.getElementById("trainer-kasus");
-      supplied = `${prep.value} + ${kasus.value}`;
+      supplied = selectedTrainerAnswers["prep-context"] || "";
       expected = `${question.preposition} + ${question.kasus}`;
-      correct = prep.value === question.preposition && kasus.value === question.kasus;
+      correct = normalized(supplied) === normalized(expected);
       explanation = question.hint;
     } else if (activeTrainer === "prepositions") {
       const answer = document.getElementById("trainer-pronominal-answer");
@@ -884,20 +906,20 @@
       correct = normalized(supplied) === normalized(expected);
       explanation = `Mit „${question.preposition}“ lautet die passende Pronominalform ${expected}.`;
     } else if (trainerMode === "irregular-drill") {
-      const praeteritum = document.getElementById("trainer-praeteritum");
-      const partizip = document.getElementById("trainer-partizip");
-      const auxiliary = document.getElementById("trainer-auxiliary");
-      supplied = `${praeteritum.value} | ${partizip.value} | ${auxiliary.value}`;
+      const selectedPraeteritum = selectedTrainerAnswers["irregular-praeteritum"] || "";
+      const selectedPartizip = selectedTrainerAnswers["irregular-partizip"] || "";
+      const selectedAuxiliary = selectedTrainerAnswers["irregular-auxiliary"] || "";
+      supplied = `${selectedPraeteritum} | ${selectedPartizip} | ${selectedAuxiliary}`;
       expected = `${question.praeteritum} | ${question.partizip2} | ${question.hilfsverb}`;
       correct = [question.praeteritum, ...question.praeteritumAlternativen]
-        .some((form) => normalized(praeteritum.value) === normalized(form)) &&
-        normalized(partizip.value) === normalized(question.partizip2) &&
-        auxiliary.value === question.hilfsverb;
+        .some((form) => normalized(selectedPraeteritum) === normalized(form)) &&
+        normalized(selectedPartizip) === normalized(question.partizip2) &&
+        selectedAuxiliary === question.hilfsverb;
       explanation = `${question.infinitiv} – ${question.praesens3} – ${question.praeteritum} – ${question.partizip2} (${question.hilfsverb}).`;
     } else {
-      const praeteritum = document.getElementById("trainer-tempus-praeteritum");
-      const perfekt = document.getElementById("trainer-tempus-perfekt");
-      supplied = `${praeteritum.value} | ${perfekt.value}`;
+      const selectedPraeteritum = selectedTrainerAnswers["tempus-praeteritum"] || "";
+      const selectedPerfekt = selectedTrainerAnswers["tempus-perfekt"] || "";
+      supplied = `${selectedPraeteritum} | ${selectedPerfekt}`;
       const forms = getTempusSentences(question);
       const expectedPreterite = forms.praeteritum;
       const expectedPerfect = forms.perfekt;
@@ -905,8 +927,8 @@
       const acceptedPreteriteSentences = [expectedPreterite, ...question.praeteritumAlternativen.map((form) =>
         expectedPreterite.replace(question.praeteritum, form)
       )];
-      correct = acceptedPreteriteSentences.some((form) => normalized(praeteritum.value) === normalized(form)) &&
-        normalized(perfekt.value) === normalized(expectedPerfect);
+      correct = acceptedPreteriteSentences.some((form) => normalized(selectedPraeteritum) === normalized(form)) &&
+        normalized(selectedPerfekt) === normalized(expectedPerfect);
       explanation = `Präteritum: ${expectedPreterite}. Perfekt: ${expectedPerfect}.`;
     }
     answered = true;
@@ -916,18 +938,15 @@
     } else {
       if (activeTrainer === "prepositions" && trainerMode === "prep-context") {
         const expectedOption = `${question.preposition} + ${question.kasus}`;
-        const availablePrepositions = ["an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"];
-        const options = [expectedOption, ...availablePrepositions
-          .filter((preposition) => preposition !== question.preposition)
-          .slice(0, 3)
-          .map((preposition) => `${preposition} + ${question.kasus}`)];
+        const options = Array.from(document.querySelectorAll('.trainer-option[data-field="prep-context"]'))
+          .map((button) => button.dataset.answer);
         recordError(
           {
             id: `${question.id}-prep-context`,
             type: "mc",
             prompt: `${question.verb}: ${question.sentence.replace("___", "_____")} (Präposition + Kasus)`,
             options,
-            correct: 0,
+            correct: options.indexOf(expectedOption),
             answer: expectedOption,
             why: explanation
           },
@@ -958,19 +977,49 @@
         );
       } else {
         const isIrregularDrill = trainerMode === "irregular-drill";
-        const alternatives = isIrregularDrill
-          ? question.praeteritumAlternativen.map((form) => `${form} | ${question.partizip2} | ${question.hilfsverb}`)
-          : question.praeteritumAlternativen.map((form) => {
-            const forms = getTempusSentences(question);
-            return `${forms.praeteritum.replace(question.praeteritum, form)} | ${forms.perfekt}`;
+        const selectedFields = isIrregularDrill
+          ? ["irregular-praeteritum", "irregular-partizip", "irregular-auxiliary"]
+          : ["tempus-praeteritum", "tempus-perfekt"];
+        let acceptedFieldAnswers;
+        if (isIrregularDrill) {
+          acceptedFieldAnswers = [
+            [question.praeteritum, ...question.praeteritumAlternativen],
+            [question.partizip2],
+            [question.hilfsverb]
+          ];
+        } else {
+          const forms = getTempusSentences(question);
+          acceptedFieldAnswers = [
+            [forms.praeteritum, ...question.praeteritumAlternativen.map((form) =>
+              forms.praeteritum.replace(question.praeteritum, form)
+            )],
+            [forms.perfekt]
+          ];
+        }
+        const options = [expected];
+        selectedFields.forEach((field) => {
+          const fieldOptions = Array.from(document.querySelectorAll(`.trainer-option[data-field="${field}"]`))
+            .map((button) => button.dataset.answer)
+            .filter(Boolean);
+          fieldOptions.forEach((option) => {
+            const partIndex = selectedFields.indexOf(field);
+            if (acceptedFieldAnswers[partIndex].some((accepted) => normalized(accepted) === normalized(option))) return;
+            const parts = expected.split(" | ");
+            parts[partIndex] = option;
+            const candidate = parts.join(" | ");
+            if (!options.includes(candidate)) options.push(candidate);
           });
+        });
+        const uniqueOptions = options.slice(0, 4);
+        const prompt = `${question.infinitiv}: ${question.meaning}`;
         recordError(
           {
             id: `${question.id}-${trainerMode}`,
-            type: "gap",
-            prompt: `${question.infinitiv}: ${question.meaning}`,
+            type: "mc",
+            prompt,
+            options: uniqueOptions,
+            correct: uniqueOptions.indexOf(expected),
             answer: expected,
-            altAnswers: alternatives,
             why: explanation
           },
           expected,
@@ -978,8 +1027,8 @@
           "Unregelmäßige Verben",
           {
             subId: "vocab:unregelm-verben",
-            type: "gap",
-            altAnswers: alternatives,
+            type: "mc",
+            options: uniqueOptions,
             userWrongAnswer: supplied
           }
         );
@@ -1093,20 +1142,27 @@
   window.nextVocabTrainerQuestion = () => {
     currentIndex += 1;
     answered = false;
+    selectedTrainerAnswers = {};
     render();
   };
   window.chooseVocabTrainerOption = (button) => {
     if (answered) return;
     document.getElementById("trainer-pronominal-answer").value = button.dataset.answer;
     document.querySelectorAll(".trainer-option").forEach((option) => option.classList.toggle("is-selected", option === button));
+    submitAnswer();
   };
-  window.insertGermanCharacter = (character) => {
-    if (!lastFocusedInput || lastFocusedInput.disabled) return;
-    const startAt = lastFocusedInput.selectionStart;
-    const endAt = lastFocusedInput.selectionEnd;
-    const value = lastFocusedInput.value;
-    lastFocusedInput.value = `${value.slice(0, startAt)}${character}${value.slice(endAt)}`;
-    lastFocusedInput.focus();
-    lastFocusedInput.setSelectionRange(startAt + character.length, startAt + character.length);
+  window.chooseVocabTrainerField = (button) => {
+    if (answered) return;
+    const field = button.dataset.field;
+    if (!field) return;
+    selectedTrainerAnswers[field] = button.dataset.answer;
+    document.querySelectorAll(`.trainer-option[data-field="${field}"]`)
+      .forEach((option) => option.classList.toggle("is-selected", option === button));
+    const requiredFields = trainerMode === "prep-context"
+      ? ["prep-context"]
+      : trainerMode === "irregular-drill"
+        ? ["irregular-praeteritum", "irregular-partizip", "irregular-auxiliary"]
+        : ["tempus-praeteritum", "tempus-perfekt"];
+    if (requiredFields.every((requiredField) => selectedTrainerAnswers[requiredField])) submitAnswer();
   };
 })();

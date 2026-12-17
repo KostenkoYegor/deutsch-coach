@@ -1028,7 +1028,16 @@
       rounds = shuffleArr(SPECIAL_BANKS.konjunktiv).slice(0, 6);
     }
 
-    gameState.rounds = rounds;
+    if (rounds.some((question) =>
+      !Array.isArray(question.options) ||
+      question.options.length < 2 ||
+      !question.options.some((option) => String(option) === String(question.answer))
+    )) {
+      showToast("Für diese Runde fehlen gültige Auswahlmöglichkeiten.", "error");
+      gameState.activeGame = null;
+      return;
+    }
+    gameState.rounds = rounds.map((question) => ({ ...question, type: "mc" }));
     window.renderTrainingView();
   };
 

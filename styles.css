@@ -6986,6 +6986,39 @@ h1, h2, h3, .brand-title, .hero-title, .modal-title, .module-title, .page-headin
   font-weight: 800;
 }
 
+.mc-options-grid,
+.game-options-grid,
+.trainer-options-grid {
+  gap: 10px;
+}
+
+.mc-option-btn,
+.game-option-btn,
+.trainer-option {
+  min-width: 0;
+  min-height: 48px;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.game-options-grid {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.trainer-choice-group {
+  min-width: 0;
+}
+
+.trainer-choice-label {
+  margin: 0 0 8px;
+  font-weight: 800;
+}
+
+.trainer-option {
+  text-align: left;
+}
+
 .mc-option-btn.selected,
 .game-option-btn.selected,
 .theory-check-option.is-selected {

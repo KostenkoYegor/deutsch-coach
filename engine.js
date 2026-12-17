@@ -2323,8 +2323,12 @@ function buildQuickCheckQuestion(q, bank, index) {
     return { ...q };
   }
   const answer = getQuestionCorrectText(q);
-  const candidates = [];
-  (bank || []).forEach((item) => {
+  const acceptedAnswers = [answer, ...(Array.isArray(q.altAnswers) ? q.altAnswers : [])].map(normalizeAnswer);
+  const candidates = (Array.isArray(q.options) ? q.options : [])
+    .filter((option) => !acceptedAnswers.includes(normalizeAnswer(option)));
+  const mistakeSubId = String(q._mistakeKey || "").split("__")[0];
+  const sourceBank = window.TRAINING_BANKS && window.TRAINING_BANKS[q.subId || mistakeSubId];
+  (sourceBank || bank || []).forEach((item) => {
     if (item.type === "mc" && Array.isArray(item.options)) {
       item.options.forEach((option, optionIndex) => {
         if (optionIndex !== item.correct) candidates.push(option);
@@ -2334,15 +2338,29 @@ function buildQuickCheckQuestion(q, bank, index) {
       if (Array.isArray(item.altAnswers)) candidates.push(...item.altAnswers);
     }
   });
-  ["der", "die", "das", "den", "dem", "ein", "eine", "einen", "im", "in", "am", "an"].forEach((candidate) => {
-    if (candidate !== answer && !candidates.includes(candidate)) candidates.push(candidate);
-  });
+  if (!candidates.length && !String(answer).includes("|")) {
+    ["der", "die", "das", "den", "dem", "ein", "eine", "einen", "im", "in", "am", "an"].forEach((candidate) => {
+      if (candidate !== answer && !candidates.includes(candidate)) candidates.push(candidate);
+    });
+  }
   const options = [answer];
   for (const candidate of candidates) {
-    if (candidate && !options.includes(candidate)) options.push(candidate);
+    if (candidate && !acceptedAnswers.includes(normalizeAnswer(candidate)) &&
+      !options.some((option) => normalizeAnswer(option) === normalizeAnswer(candidate))) options.push(candidate);
     if (options.length === 4) break;
   }
-  if (options.length < 2 && answer) options.push(`${answer} (falsch)`);
+  if (options.length < 2) {
+    const components = String(answer).split(/\s+\|\s+/);
+    if (components.length > 1) {
+      for (let componentIndex = 0; componentIndex < components.length && options.length < 4; componentIndex += 1) {
+        const distractor = components.slice();
+        distractor[componentIndex] = components[(componentIndex + 1) % components.length];
+        const candidate = distractor.join(" | ");
+        if (!options.some((option) => normalizeAnswer(option) === normalizeAnswer(candidate))) options.push(candidate);
+      }
+    }
+  }
+  if (options.length < 2) throw new Error(`Keine passenden Auswahlmöglichkeiten für Aufgabe "${q.id || q.prompt}".`);
   const rotated = options.length > 1
     ? options.slice(index % options.length).concat(options.slice(0, index % options.length))
     : options;
@@ -2351,7 +2369,8 @@ function buildQuickCheckQuestion(q, bank, index) {
     type: "mc",
     options: rotated,
     correct: rotated.indexOf(answer),
-    answer
+    answer,
+    tapSelect: true
   };
 }
 
@@ -2433,10 +2452,11 @@ function buildDetectiveQuestion(q, subId, index) {
 function adaptQuestionsForMode(questions, mode, subId) {
   const bank = (window.TRAINING_BANKS && window.TRAINING_BANKS[subId]) || [];
   return questions.map((q, index) => {
-    if (mode === "satzbau") return buildSentenceQuestion(q, subId, index);
-    if (mode === "schnell") return buildQuickCheckQuestion(q, bank, index);
-    if (mode === "detektiv") return buildDetectiveQuestion(q, subId, index);
-    return q;
+    const selectableQuestion = q.type === "gap" ? buildQuickCheckQuestion(q, bank, index) : q;
+    if (mode === "satzbau") return buildSentenceQuestion(selectableQuestion, subId, index);
+    if (mode === "schnell") return buildQuickCheckQuestion(selectableQuestion, bank, index);
+    if (mode === "detektiv") return buildDetectiveQuestion(selectableQuestion, subId, index);
+    return selectableQuestion;
   });
 }
 
@@ -2457,7 +2477,13 @@ function launchExerciseSession(mode) {
     showToast("Für dieses Thema sind gerade keine Aufgaben verfügbar.", "error");
     return;
   }
-  if (!pending.isMistakeDrill) questions = adaptQuestionsForMode(questions, mode, pending.subId);
+  if (!pending.isMistakeDrill) {
+    questions = adaptQuestionsForMode(questions, mode, pending.subId);
+  } else {
+    questions = questions.map((question, index) => question.type === "gap"
+      ? buildQuickCheckQuestion(question, window.TRAINING_BANKS && window.TRAINING_BANKS[question.subId || pending.subId], index)
+      : question);
+  }
   if (pending.isRoundMistakeDrill) questions = shuffleQuestions(questions);
 
   sessionState = {
@@ -2494,6 +2520,15 @@ function launchExerciseSession(mode) {
   renderExerciseQuestion();
 }
 
+function getMistakeDrillQuestion(mistake, key) {
+  const question = { ...mistake.question, _mistakeKey: key };
+  if (!question.subId && mistake.subId) question.subId = mistake.subId;
+  if (!question.source && mistake.source) question.source = mistake.source;
+  if (!Array.isArray(question.options) && Array.isArray(mistake.options)) question.options = mistake.options.slice();
+  if (!question.why && mistake.why) question.why = mistake.why;
+  return question;
+}
+
 function startWeaknessDrill() {
   const keys = Object.keys(appState.mistakes || {});
   if (!keys.length) {
@@ -2504,7 +2539,7 @@ function startWeaknessDrill() {
   for (const k of keys) {
     const m = normalizeMistakeRecord(k, appState.mistakes[k]);
     if (m && m.question) {
-      drillQuestions.push({ ...m.question, _mistakeKey: k });
+      drillQuestions.push(getMistakeDrillQuestion(m, k));
     }
     if (drillQuestions.length >= 10) break;
   }
@@ -2629,7 +2664,11 @@ function formatExercisePromptHtml(q) {
 function renderExerciseQuestion() {
   const total = sessionState.questions.length;
   const idx = sessionState.index;
-  const q = sessionState.questions[idx];
+  let q = sessionState.questions[idx];
+  if (q.type === "gap") {
+    q = buildQuickCheckQuestion(q, window.TRAINING_BANKS && window.TRAINING_BANKS[q.subId || sessionState.subId], idx);
+    sessionState.questions[idx] = q;
+  }
 
   const bar = document.getElementById("exercise-progress-bar");
   const counter = document.getElementById("exercise-counter");
@@ -2677,12 +2716,6 @@ function renderExerciseQuestion() {
         `).join("")}
       </div>
     `;
-  } else if (q.type === "gap") {
-    interactionHtml = `
-      <div class="gap-input-wrap">
-        <input type="text" id="gap-answer-input" class="gap-text-input" placeholder="Antwort eingeben..." autocomplete="off" />
-      </div>
-    `;
   } else if (q.type === "words") {
     const bankWords = q.scrambled || q.words || [];
     const chosenIndices = sessionState.wordOrder;
@@ -2712,7 +2745,7 @@ function renderExerciseQuestion() {
           <button type="button" class="detective-word ${sessionState.selectedErrorIndex === wordIndex ? "is-selected" : ""}" onclick="selectDetectiveWord(${wordIndex})">${escapeHtml(word)}</button>
         `).join(" ")}
       </div>
-      <p class="detective-step">${sessionState.selectedErrorIndex === null ? "1. Tippe auf das falsche Wort." : "2. Wähle oder tippe die richtige Form."}</p>
+      <p class="detective-step">${sessionState.selectedErrorIndex === null ? "1. Tippe auf das falsche Wort." : "2. Wähle die richtige Form."}</p>
       <div class="mc-options-grid detective-options">
         ${(q.options || []).map((opt, i) => `
           <button type="button" class="mc-option-btn ${sessionState.selectedOption === i ? "selected" : ""}" ${sessionState.selectedErrorIndex === null ? "disabled" : ""} onclick="selectDetectiveCorrection(${i})">
@@ -2720,9 +2753,6 @@ function renderExerciseQuestion() {
             <span>${escapeHtml(opt)}</span>
           </button>
         `).join("")}
-      </div>
-      <div class="gap-input-wrap">
-        <input type="text" id="detective-answer-input" class="gap-text-input" placeholder="Oder richtige Form eintippen..." autocomplete="off" ${sessionState.selectedErrorIndex === null ? "disabled" : ""} />
       </div>
     `;
   }
@@ -2743,12 +2773,6 @@ function renderExerciseQuestion() {
     `;
   }
 
-  if (q.type === "gap") {
-    setTimeout(() => {
-      const inp = document.getElementById("gap-answer-input");
-      if (inp) inp.focus();
-    }, 40);
-  }
 }
 
 function selectMcOption(i) {
@@ -2758,7 +2782,9 @@ function selectMcOption(i) {
   document.querySelectorAll(".mc-option-btn").forEach((btn, idx) => {
     btn.classList.toggle("selected", idx === i);
   });
-  if (sessionState.mode === "schnell") handleExercisePrimaryAction();
+  if (sessionState.mode === "schnell" || sessionState.questions[sessionState.index].tapSelect) {
+    handleExercisePrimaryAction();
+  }
 }
 
 function selectDetectiveWord(index) {
@@ -2771,8 +2797,6 @@ function selectDetectiveWord(index) {
   document.querySelectorAll(".detective-options .mc-option-btn").forEach((button) => {
     button.disabled = false;
   });
-  const input = document.getElementById("detective-answer-input");
-  if (input) input.disabled = false;
 }
 
 function selectDetectiveCorrection(index) {
@@ -2870,15 +2894,6 @@ function isAnswerCorrect(q) {
   if (q.type === "mc") {
     return sessionState.selectedOption === q.correct;
   }
-  if (q.type === "gap") {
-    const inp = document.getElementById("gap-answer-input");
-    const userVal = normalizeAnswer(inp ? inp.value : "");
-    if (!userVal) return null;
-    const validList = [q.answer, ...(Array.isArray(q.altAnswers) ? q.altAnswers : [])]
-      .filter(Boolean)
-      .map(normalizeAnswer);
-    return validList.includes(userVal);
-  }
   if (q.type === "words") {
     const bankWords = q.scrambled || q.words || [];
     if (!sessionState.wordOrder.length) return null;
@@ -2887,9 +2902,6 @@ function isAnswerCorrect(q) {
   }
   if (q.type === "detective") {
     if (sessionState.selectedErrorIndex === null) return null;
-    const inp = document.getElementById("detective-answer-input");
-    const userVal = normalizeAnswer(inp ? inp.value : "");
-    if (userVal) return userVal === normalizeAnswer(q.answer);
     if (sessionState.selectedOption !== null) return sessionState.selectedOption === q.correct;
     return null;
   }
@@ -3194,7 +3206,7 @@ function retryMistake(key) {
   const mistake = normalizeMistakeRecord(key, appState.mistakes[key]);
   if (!mistake || !mistake.question) return;
   startExerciseSession(mistake.subId || "weakness_drill", 1, [
-    { ...mistake.question, _mistakeKey: key }
+    getMistakeDrillQuestion(mistake, key)
   ], mistake.topic || "Fehlertraining");
 }
 

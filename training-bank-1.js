@@ -8,16 +8,82 @@
 
   window.TRAINING_BANKS = window.TRAINING_BANKS || {};
 
+  function answerText(question) {
+    if (question.answer !== undefined && question.answer !== null) return String(question.answer);
+    if (Array.isArray(question.options)) return String(question.options[question.correct || 0] || "");
+    return "";
+  }
+
+  function normalizeBankQuestion(question, peers) {
+    const shouldBeMultipleChoice = question.type === "mc" || question.type === "gap";
+    if (!shouldBeMultipleChoice) return question;
+
+    const wasGap = question.type === "gap";
+    const answer = answerText(question);
+    const values = [answer, ...(Array.isArray(question.options) ? question.options : [])];
+    peers.forEach((peer) => {
+      const peerAnswer = answerText(peer);
+      if (peerAnswer) values.push(peerAnswer);
+      if (Array.isArray(peer.options)) values.push(...peer.options);
+    });
+
+    const seen = new Set();
+    let options = values.filter((value) => {
+      if (value === undefined || value === null) return false;
+      const text = String(value).trim();
+      const key = text.toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+      if (!text || !key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 4);
+
+    const promptChoiceMatch = String(question.prompt || "").match(/\b[„“"]?([A-Za-zÄÖÜäöüß-]+)[“”"]?\s+oder\s+[„“"]?([A-Za-zÄÖÜäöüß-]+)[“”"]?(?=[?!:,\s])/i);
+    if (promptChoiceMatch && [promptChoiceMatch[1], promptChoiceMatch[2]].some((option) =>
+      option.toLocaleLowerCase("de-DE") === answer.toLocaleLowerCase("de-DE")
+    )) {
+      options = [promptChoiceMatch[1], promptChoiceMatch[2]];
+    }
+
+    if (answer && !options.some((option) => option.toLocaleLowerCase("de-DE") === answer.toLocaleLowerCase("de-DE"))) {
+      options.unshift(answer);
+      options.length = Math.min(options.length, 4);
+    }
+
+    question.type = "mc";
+    if (wasGap) question.tapSelect = true;
+    question.answer = answer || options[0] || "";
+    question.options = options;
+    question.correct = options.findIndex((option) =>
+      option.toLocaleLowerCase("de-DE").replace(/\s+/g, " ") === question.answer.toLocaleLowerCase("de-DE").replace(/\s+/g, " ")
+    );
+    question.prompt = String(question.prompt || "").replace(/\s*\([^()]*\/[^()]*\)\s*/g, " ");
+    const escapedAnswer = question.answer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (escapedAnswer && !/_{2,}/.test(question.prompt)) {
+      const wordPattern = new RegExp(`(^|[^A-Za-zÄÖÜäöüß0-9])${escapedAnswer}(?=$|[^A-Za-zÄÖÜäöüß0-9])`, "i");
+      question.prompt = question.prompt.replace(/[„“"]([^„“”"]+)[“”"]/g, (quoted) =>
+        quoted.replace(wordPattern, "$1___")
+      );
+    }
+    question.prompt = question.prompt.replace(/\s{2,}/g, " ").trim();
+    return question;
+  }
+
   function build300(subId, items, templates) {
     const out = [];
+    const generated = templates.map((template, templateIndex) =>
+      items.map((item, itemIndex) => template(item, itemIndex, templateIndex))
+    );
     for (let t = 0; t < templates.length; t++) {
       for (let i = 0; i < items.length; i++) {
-        const q = templates[t](items[i], i, t);
-        if (q.type === "mc" && Array.isArray(q.options)) {
-          const correctOption = q.options[q.correct];
-          q.options = Array.from(new Set(q.options));
-          q.correct = q.options.indexOf(correctOption);
-        }
+        const sourceQuestion = generated[t][i];
+        const itemPeers = generated.map((row) => row[i]).filter((candidate) => candidate !== sourceQuestion);
+        const itemPeerSet = new Set(itemPeers);
+        const localPeers = generated[t].filter((_, index) => index !== i && !itemPeerSet.has(generated[t][index]));
+        const prioritizedPeers = new Set([...itemPeers, ...localPeers]);
+        const bankPeers = generated.flat().filter((candidate) =>
+          candidate !== sourceQuestion && !prioritizedPeers.has(candidate)
+        );
+        const q = normalizeBankQuestion(sourceQuestion, itemPeers.concat(localPeers, bankPeers));
         q.id = `${subId}_r${t * 3 + Math.floor(i / 10) + 1}_q${(i % 10) + 1}`;
         out.push(q);
       }
@@ -42,27 +108,35 @@
     tiers.forEach((items, level) => {
       items.forEach((item, index) => {
         for (let template = 0; template < 10; template++) {
-          const type = template % 3 === 0 ? "mc" : template % 3 === 1 ? "gap" : "words";
+          const sourceType = template % 3 === 0 ? "mc" : template % 3 === 1 ? "gap" : "words";
+          const type = sourceType === "gap" ? "mc" : sourceType;
           const q = {
             id: `${subId}_l${level + 1}_q${template * 10 + index + 1}`,
             type,
             topic,
             level: level + 1,
-            prompt: type === "words"
+            ...(sourceType === "gap" ? { tapSelect: true } : {}),
+            prompt: sourceType === "gap"
+              ? `Welche vollständige Satzfassung passt? ${item.mcPrompt || item.focus}`
+              : type === "words"
               ? `${prompts[template]} ${item.focus}`
               : `${prompts[template]} ${item.mcPrompt || item.focus}`,
             rule: item.rule,
             explanation: item.rule
           };
-          if (type === "mc") {
+          if (sourceType === "gap") {
+            q.answer = item.sentence;
             q.options = item.options;
             q.correct = 0;
-          } else if (type === "gap") {
-            q.answer = item.answer;
+          } else if (type === "mc") {
+            q.answer = item.sentence;
+            q.options = item.options;
+            q.correct = 0;
           } else {
             q.words = item.sentence.split(" ");
             q.answer = item.sentence;
           }
+          normalizeBankQuestion(q, []);
           out.push(q);
         }
       });
