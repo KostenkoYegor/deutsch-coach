@@ -594,9 +594,25 @@
     return String(value || "").trim().toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
   }
 
-  function recordError(question, answer, explanation, topic) {
+  function recordError(question, answer, explanation, topic, metadata = {}) {
     if (typeof window.recordWeakness === "function") {
-      window.recordWeakness({ topic, question, answer, explanation });
+      const questionData = question && typeof question === "object"
+        ? question
+        : { prompt: String(question || "") };
+      window.recordWeakness({
+        topic,
+        question: questionData,
+        answer,
+        explanation,
+        why: metadata.why || explanation,
+        source: "vocab-trainer",
+        subId: metadata.subId || "vocab:unregelm-verben",
+        classLevel: "vocab",
+        type: metadata.type || questionData.type,
+        options: metadata.options || questionData.options,
+        altAnswers: metadata.altAnswers,
+        userWrongAnswer: metadata.userWrongAnswer
+      });
     }
   }
 
@@ -777,11 +793,28 @@
         tetrisStacks[Math.max(0, Math.min(3, landedColumn))] += 1;
         tetrisCombo = 0;
         tetrisFeedback = { correct: false, correctForm: question.correct, column: landedColumn };
+        const explanation = `${question.verb.infinitiv} – ${question.verb.praesens3} – ${question.verb.praeteritum} – ${question.verb.partizip2} (${question.verb.hilfsverb}).`;
+        const selectedAnswer = question.options[landedColumn] || "";
         recordError(
-          `${question.verb.infinitiv} → ${question.targetLabel}`,
-          question.options[landedColumn] || "Keine Antwort",
-          `${question.verb.infinitiv} – ${question.verb.praesens3} – ${question.verb.praeteritum} – ${question.verb.partizip2} (${question.verb.hilfsverb}).`,
-          "Unregelmäßige Verben · Verben-Tetris"
+          {
+            id: `${question.verb.id}-${question.targetLabel}`,
+            type: "mc",
+            prompt: `${question.verb.infinitiv} → ${question.targetLabel}`,
+            topic: "Unregelmäßige Verben · Verben-Tetris",
+            options: question.options,
+            correct: correctColumn,
+            answer: question.correct,
+            why: explanation
+          },
+          question.correct,
+          explanation,
+          "Unregelmäßige Verben · Verben-Tetris",
+          {
+            subId: "vocab:unregelm-verben",
+            type: "mc",
+            options: question.options,
+            userWrongAnswer: normalized(selectedAnswer) === normalized(question.correct) ? "Keine Antwort" : selectedAnswer || "Keine Antwort"
+          }
         );
         if (typeof window.playSoundEffect === "function") window.playSoundEffect("wrong");
       }
@@ -881,12 +914,76 @@
       correctCount += 1;
       if (typeof window.awardXP === "function") window.awardXP(10);
     } else {
-      recordError(
-        `${activeTrainer === "prepositions" ? question.verb : question.infinitiv}: ${activeTrainer === "prepositions" ? question.sentence : question.example}`,
-        expected,
-        explanation,
-        activeTrainer === "prepositions" ? "Verben mit Präpositionen" : "Unregelmäßige Verben"
-      );
+      if (activeTrainer === "prepositions" && trainerMode === "prep-context") {
+        const expectedOption = `${question.preposition} + ${question.kasus}`;
+        const availablePrepositions = ["an", "auf", "aus", "bei", "für", "gegen", "in", "mit", "nach", "über", "um", "unter", "von", "vor", "zu"];
+        const options = [expectedOption, ...availablePrepositions
+          .filter((preposition) => preposition !== question.preposition)
+          .slice(0, 3)
+          .map((preposition) => `${preposition} + ${question.kasus}`)];
+        recordError(
+          {
+            id: `${question.id}-prep-context`,
+            type: "mc",
+            prompt: `${question.verb}: ${question.sentence.replace("___", "_____")} (Präposition + Kasus)`,
+            options,
+            correct: 0,
+            answer: expectedOption,
+            why: explanation
+          },
+          expectedOption,
+          explanation,
+          "Verben mit Präpositionen",
+          { subId: "vocab:verben-praep", type: "mc", options, userWrongAnswer: supplied }
+        );
+      } else if (activeTrainer === "prepositions") {
+        const options = Array.from(document.querySelectorAll(".trainer-option"))
+          .map((button) => button.dataset.answer)
+          .filter(Boolean);
+        const prompt = `${question.verb}: ${question.sentence}`;
+        recordError(
+          {
+            id: `${question.id}-${trainerMode}-${currentIndex}`,
+            type: "mc",
+            prompt,
+            options,
+            correct: Math.max(0, options.indexOf(expected)),
+            answer: expected,
+            why: explanation
+          },
+          expected,
+          explanation,
+          "Verben mit Präpositionen",
+          { subId: "vocab:verben-praep", type: "mc", options, userWrongAnswer: supplied }
+        );
+      } else {
+        const isIrregularDrill = trainerMode === "irregular-drill";
+        const alternatives = isIrregularDrill
+          ? question.praeteritumAlternativen.map((form) => `${form} | ${question.partizip2} | ${question.hilfsverb}`)
+          : question.praeteritumAlternativen.map((form) => {
+            const forms = getTempusSentences(question);
+            return `${forms.praeteritum.replace(question.praeteritum, form)} | ${forms.perfekt}`;
+          });
+        recordError(
+          {
+            id: `${question.id}-${trainerMode}`,
+            type: "gap",
+            prompt: `${question.infinitiv}: ${question.meaning}`,
+            answer: expected,
+            altAnswers: alternatives,
+            why: explanation
+          },
+          expected,
+          explanation,
+          "Unregelmäßige Verben",
+          {
+            subId: "vocab:unregelm-verben",
+            type: "gap",
+            altAnswers: alternatives,
+            userWrongAnswer: supplied
+          }
+        );
+      }
     }
     render();
     const feedback = document.getElementById("vocab-trainer-feedback");

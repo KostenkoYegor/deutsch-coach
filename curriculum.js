@@ -71,6 +71,8 @@ const MODULES = [
             { ok: 'Mila macht das Fenster auf. – Sie hat es aufgemacht.', bad: 'Mila aufmacht das Fenster. – Sie hat es geaufmacht.', why: 'Die betonte Partikel steht im Hauptsatz hinten; im Partizip steht ge zwischen Partikel und Stamm.' },
             { ok: 'Der Bus fuhr den Poller um und hat ihn umgefahren.', bad: 'Der Bus umfuhr den Poller und hat ihn umfahren.', why: 'Hier bedeutet umfahren „umstoßen“: trennbar und mit ge im Partizip.' },
             { ok: 'Der Bus umfuhr die Baustelle und hat sie umfahren.', bad: 'Der Bus fuhr die Baustelle um und hat sie umgefahren.', why: 'Hier bedeutet umfahren „drumherum fahren“: untrennbar und ohne ge.' },
+            { ok: 'Der Fährmann setzte uns über und hat uns übergesetzt.', bad: 'Der Fährmann übersetzte uns und hat uns übersetzt.', why: '„Übersetzen“ im Sinn von ans andere Ufer bringen ist trennbar: „setzte ... über“, „übergesetzt“.' },
+            { ok: 'Sie wiederholte die Aufgabe und hat sie wiederholt.', bad: 'Sie holte die Aufgabe wieder und hat sie wiedergeholt.', why: '„Wiederholen“ im Sinn von noch einmal sagen oder tun ist untrennbar und bildet das Partizip ohne ge.' },
             { ok: 'Wir fahren am Wochenende Rad.', bad: 'Wir fahren am Wochenende auf.', why: '„Rad fahren“ ist Substantiv + Verb und gehört nicht zu Partikel + Verb; „auf“ ist dagegen eine Verbpartikel.' }
           ]
         },
@@ -1202,7 +1204,7 @@ const MODULES = [
           rule: 'Eine Wortfamilie verbindet Wörter mit demselben Wortstamm (fahren, Fahrer, Abfahrt). Ein Wortfeld sammelt bedeutungsverwandte Wörter zu einem Thema (gehen, laufen, wandern, schreiten).',
           merksatz: 'Wortstamm = Wortfamilie. Bedeutung/Thema = Wortfeld.',
           examples: [
-            { ok: 'fahren, Fahrer, Abfahrt, Einfahrt', bad: 'gehen, laufen, fahren, fliegen', why: 'Die erste Gruppe gehört zur Wortfamilie fahren; die zweite umfasst verschiedene Wortfelder.' }
+            { ok: 'fahren, Fahrer, Abfahrt, Einfahrt', bad: 'Buch, laufen, freundlich, Fenster', why: 'Die erste Gruppe gehört zur Wortfamilie fahren; die zweite mischt Nomen, Verb und Adjektiv ohne gemeinsames Thema.' }
           ]
         },
         seedQuestions: [
@@ -1221,7 +1223,7 @@ const MODULES = [
         title: 'Fabeln und Kurzgeschichten',
         subtitle: 'Merkmale und Lehre erkennen',
         theory: {
-          rule: 'Eine Fabel ist eine kurze, meist tierische Geschichte mit einer allgemeinen Lehre. Eine Kurzgeschichte erzählt einen kurzen Alltagseinsatz verdichtet, oft mit Wendepunkt oder offenem Ende.',
+          rule: 'Eine Fabel ist eine kurze, meist tierische Geschichte mit einer allgemeinen Lehre. Eine Kurzgeschichte erzählt eine Alltagssituation verdichtet, oft mit Wendepunkt oder offenem Ende.',
           merksatz: 'Fabel = Tiere + Lehre. Kurzgeschichte = verdichtete Handlung + Wendepunkt.',
           examples: [
             { ok: 'Fuchs und Rabe liefern eine Lebensweisheit.', bad: 'Eine Fabel ist eine mathematische Tabelle.', why: 'Fabeln setzen Figuren und Handlungen in den Dienst einer Lehre.' }

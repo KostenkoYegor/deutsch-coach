@@ -78,7 +78,12 @@
       }));
     }
 
-    const ordered = shuffleWithSeed(bank, seededHash(`${subId}_round_${safeRound}`));
+    const roundLevel = safeRound <= 10 ? 1 : safeRound <= 20 ? 2 : 3;
+    const hasLevels = bank.some((item) => [1, 2, 3].includes(Number(item.level)));
+    const ordered = hasLevels
+      ? shuffleWithSeed(bank.filter((item) => Number(item.level) === roundLevel), seededHash(`${subId}_round_${safeRound}_level_${roundLevel}`))
+        .concat(shuffleWithSeed(bank.filter((item) => Number(item.level) !== roundLevel), seededHash(`${subId}_round_${safeRound}_fallback_${roundLevel}`)))
+      : shuffleWithSeed(bank, seededHash(`${subId}_round_${safeRound}`));
     const usedPrompts = new Set();
     const chosen = [];
 

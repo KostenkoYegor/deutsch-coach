@@ -2286,6 +2286,27 @@ html.dark .theory-block-merksatz, body.dark-mode .theory-block-merksatz {
   color: var(--duo-green);
 }
 
+.mistake-user-answer,
+.mistake-explanation {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mistake-user-answer span {
+  color: var(--duo-red-dark);
+  font-weight: 800;
+}
+
+.mistake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+
 /* =========================================================
    TAB 7: KI-COACH
    ========================================================= */
@@ -3305,6 +3326,64 @@ body.dark-mode .target-word-highlight {
   gap: 8px;
 }
 
+.theory-example-list {
+  display: grid;
+  gap: 9px;
+}
+
+.theory-example-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: var(--bg-subtle);
+}
+
+.theory-example-copy {
+  min-width: 0;
+}
+
+.theory-example-copy p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.theory-example-correct {
+  color: var(--text-main);
+  font-weight: 750;
+}
+
+.theory-example-correct b {
+  color: var(--duo-green-dark);
+}
+
+.theory-example-wrong {
+  margin-top: 5px !important;
+  color: var(--duo-red-dark);
+}
+
+.theory-example-why {
+  margin-top: 7px !important;
+  color: var(--text-muted);
+  font-size: 12.5px !important;
+}
+
+.theory-example-audio {
+  flex: 0 0 auto;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 5px 9px;
+}
+
+.theory-example-fallback {
+  margin: 0;
+  color: var(--text-muted);
+}
+
 .theory-signal-chip {
   padding: 10px 12px;
   border-radius: 12px;
@@ -3414,6 +3493,20 @@ body.dark-mode .target-word-highlight {
 .theory-check-feedback {
   margin-top: 10px;
   font-weight: 900;
+}
+
+.theory-check-feedback span {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.theory-check-retry,
+.theory-check-next {
+  margin-top: 10px;
 }
 
 .theory-check-feedback.is-correct { color: var(--duo-green-dark); }

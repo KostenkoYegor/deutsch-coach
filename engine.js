@@ -262,6 +262,65 @@ function findSubtopicById(subId) {
   return null;
 }
 
+function normalizeMistakeRecord(key, raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+  const rawQuestion = raw.question;
+  const question = typeof rawQuestion === "string"
+    ? { prompt: rawQuestion }
+    : rawQuestion && typeof rawQuestion === "object" && !Array.isArray(rawQuestion)
+      ? { ...rawQuestion }
+      : null;
+  if (!question || typeof question.prompt !== "string") return raw;
+
+  const inferredSubId = String(key).split("__")[0];
+  const subId = raw.subId || question.subId || (inferredSubId.startsWith("k") ? inferredSubId : "");
+  const classLevel = raw.classLevel || question.classLevel ||
+    (String(subId).startsWith("k6-") ? "k6" : String(subId).startsWith("k7-") ? "k7" : String(subId).startsWith("vocab:") ? "vocab" : undefined);
+  const options = Array.isArray(question.options) ? question.options.slice() : undefined;
+  const answer = question.answer !== undefined ? question.answer : raw.answer;
+  const type = question.type || (options && options.length ? "mc" : "gap");
+  const correct = Number.isInteger(question.correct)
+    ? question.correct
+    : options && answer !== undefined
+      ? options.findIndex((option) => normalizeAnswer(option) === normalizeAnswer(answer))
+      : undefined;
+
+  return {
+    ...raw,
+    ...(subId ? { subId } : {}),
+    ...(classLevel ? { classLevel } : {}),
+    ...(raw.source || question.source ? { source: raw.source || question.source } : {}),
+    ...(raw.ruleLabel || question.ruleLabel ? { ruleLabel: raw.ruleLabel || question.ruleLabel } : {}),
+    question: {
+      ...question,
+      id: question.id || String(key),
+      type,
+      ...(answer !== undefined ? { answer } : {}),
+      ...(options ? { options } : {}),
+      ...(correct !== undefined && correct >= 0 ? { correct } : {})
+    }
+  };
+}
+
+function normalizeMistakes(rawMistakes) {
+  if (!rawMistakes || typeof rawMistakes !== "object" || Array.isArray(rawMistakes)) return {};
+  return Object.fromEntries(Object.entries(rawMistakes).map(([key, value]) => [
+    key,
+    normalizeMistakeRecord(key, value)
+  ]));
+}
+
+function hashWeaknessIdentity(value) {
+  let first = 2166136261;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    first = Math.imul(first ^ code, 16777619);
+    second = Math.imul(second ^ (code + index), 2246822519);
+  }
+  return `${(first >>> 0).toString(36)}_${(second >>> 0).toString(36)}`;
+}
+
 window.playSoundEffect = (kind) => playUiSound(kind);
 
 window.awardXP = (amount) => {
@@ -273,20 +332,61 @@ window.awardXP = (amount) => {
   saveState(true);
 };
 
-window.recordWeakness = ({ topic, question, answer, explanation }) => {
-  const key = `game__${String(question || "").slice(0, 60)}`;
+window.recordWeakness = (record = {}) => {
+  const {
+    topic, answer, explanation, why, ruleLabel, source, subId, classLevel,
+    userWrongAnswer, options, altAnswers, type
+  } = record;
+  const rawQuestion = record.question;
+  const question = rawQuestion && typeof rawQuestion === "object" && !Array.isArray(rawQuestion)
+    ? { ...rawQuestion }
+    : { prompt: String(rawQuestion || "") };
+  const prompt = String(question.prompt || "");
+  const resolvedSource = source || question.source || "minigame";
+  const resolvedSubId = subId || question.subId ||
+    (String(topic || "").toLocaleLowerCase("de-DE").includes("artikel") ? "vocab:artikel" :
+      String(topic || "").toLocaleLowerCase("de-DE").includes("unregelmäßige") ? "vocab:unregelm-verben" :
+        String(topic || "").toLocaleLowerCase("de-DE").includes("präposition") ? "vocab:verben-praep" :
+          String(topic || "").toLocaleLowerCase("de-DE").includes("tetris") ? "vocab:unregelm-verben" : "minigame");
+  if (resolvedSource === "wort-memory" || resolvedSubId === "vocab:wort-memory") return;
+  const resolvedClass = classLevel || question.classLevel ||
+    (String(resolvedSubId).startsWith("k6-") ? "k6" : String(resolvedSubId).startsWith("k7-") ? "k7" : String(resolvedSubId).startsWith("vocab:") ? "vocab" : undefined);
+  const questionOptions = Array.isArray(options) ? options.slice() : Array.isArray(question.options) ? question.options.slice() : undefined;
+  const expectedAnswer = answer !== undefined ? answer : question.answer;
+  const questionType = type || question.type || (questionOptions && questionOptions.length ? "mc" : "gap");
+  const resolvedRule = ruleLabel || explanation || why || question.rule || question.explanation || question.why || "";
+  const identity = question.id
+    ? `${resolvedSource}|${resolvedSubId}|${question.id}`
+    : `${resolvedSource}|${resolvedSubId}|${prompt.trim().toLocaleLowerCase("de-DE")}|${String(expectedAnswer ?? "").trim().toLocaleLowerCase("de-DE")}`;
+  const key = `weak_${hashWeaknessIdentity(identity)}`;
+  const correct = Number.isInteger(question.correct)
+    ? question.correct
+    : questionOptions && expectedAnswer !== undefined
+      ? questionOptions.findIndex((option) => normalizeAnswer(option) === normalizeAnswer(expectedAnswer))
+      : undefined;
+  const normalizedQuestion = {
+    ...question,
+    id: question.id || key,
+    type: questionType,
+    topic: question.topic || topic || "Lernspiel",
+    prompt,
+    ...(expectedAnswer !== undefined ? { answer: expectedAnswer } : {}),
+    ...(questionOptions ? { options: questionOptions } : {}),
+    ...(correct !== undefined && correct >= 0 ? { correct } : {}),
+    ...(resolvedRule ? { rule: question.rule || resolvedRule, explanation: question.explanation || resolvedRule, why: question.why || why || resolvedRule } : {}),
+    ...(Array.isArray(altAnswers || question.altAnswers) ? { altAnswers: (altAnswers || question.altAnswers).slice() } : {}),
+    ...(userWrongAnswer !== undefined ? { userWrongAnswer } : {})
+  };
+  const previous = normalizeMistakeRecord(key, appState.mistakes[key]);
   appState.mistakes[key] = {
-    subId: "minigame",
-    topic: topic || "Lernspiel",
-    question: {
-      id: key,
-      type: "gap",
-      topic: topic || "Lernspiel",
-      prompt: question,
-      answer,
-      rule: explanation || ""
-    },
-    wrongCount: ((appState.mistakes[key] && appState.mistakes[key].wrongCount) || 0) + 1,
+    ...(previous || {}),
+    subId: previous && previous.subId && previous.subId !== "weakness_drill" ? previous.subId : resolvedSubId,
+    ...(resolvedClass ? { classLevel: (previous && previous.classLevel) || resolvedClass } : {}),
+    source: (previous && previous.source) || resolvedSource,
+    topic: (previous && previous.topic) || topic || question.topic || "Lernspiel",
+    ruleLabel: (previous && previous.ruleLabel) || ruleLabel || resolvedRule,
+    question: { ...((previous && previous.question) || {}), ...normalizedQuestion },
+    wrongCount: ((previous && previous.wrongCount) || 0) + 1,
     updatedAt: getTodayStr()
   };
   saveState(false);
@@ -630,7 +730,7 @@ function loadStateForProfile(code) {
         profileCode: safeCode,
         syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
         subtopicStars: parsed.subtopicStars || {},
-        mistakes: parsed.mistakes || {},
+        mistakes: normalizeMistakes(parsed.mistakes),
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {},
         perfectRounds: Number.isFinite(parsed.perfectRounds) ? parsed.perfectRounds : 0,
@@ -1547,7 +1647,13 @@ function renderTheorie(container) {
         sub.rule,
         sub.merksatz,
         sub.theory?.rule,
-        sub.theory?.merksatz
+        sub.theory?.merksatz,
+        ...(Array.isArray(sub.theory?.examples) ? sub.theory.examples.flatMap((item) => [item.ok, item.bad, item.why]) : []),
+        ...(Array.isArray(sub.examples) ? sub.examples.flatMap((item) => [item.ok, item.bad, item.why]) : []),
+        ...(Array.isArray(sub.seedQuestions) ? sub.seedQuestions.flatMap((item) => [
+          item.prompt, item.q, item.question, item.rule, item.explanation, item.why,
+          ...(Array.isArray(item.options) ? item.options : [])
+        ]) : [])
       ])
     ].join(" ").toLocaleLowerCase("de-DE").replace(/[^a-z0-9äöüß]+/g, " ");
     return searchTerms.every((term) => searchable.includes(term));
@@ -1616,6 +1722,45 @@ function setTheoryGrade(grade) {
   renderCurrentTab();
 }
 
+function getTheoryCheckQuestions(sub) {
+  const seeds = (Array.isArray(sub.seedQuestions) ? sub.seedQuestions : [])
+    .filter((question) => question && (question.prompt || question.q || question.question));
+  const seedAnswers = seeds.map((question) => {
+    if (Array.isArray(question.options) && question.options.length > 1) {
+      return Number.isInteger(question.correct)
+        ? question.options[question.correct]
+        : question.answer;
+    }
+    return question.answer;
+  }).filter((answer) => answer !== undefined && answer !== null && String(answer).trim());
+  return seeds.map((question, index) => {
+    const prompt = question.prompt || question.q || question.question || "Welche Antwort passt?";
+    const answer = Number.isInteger(question.correct) && Array.isArray(question.options)
+      ? question.options[question.correct]
+      : question.answer;
+    let options = Array.isArray(question.options) && question.options.length > 1
+      ? question.options.map(String)
+      : [String(answer ?? "")];
+    if (options.length < 2) {
+      const distractors = seedAnswers
+        .filter((candidate) => normalizeAnswer(candidate) !== normalizeAnswer(answer))
+        .map(String);
+      options = [...options, ...distractors, "Die Regel wird hier nicht angewendet."];
+      options = [...new Set(options)].slice(0, 4);
+    }
+    const answerIndex = Array.isArray(question.options) && Number.isInteger(question.correct)
+      ? question.correct
+      : options.findIndex((option) => normalizeAnswer(option) === normalizeAnswer(answer));
+    return {
+      prompt,
+      options,
+      correct: Math.max(0, answerIndex),
+      why: question.why || question.explanation || question.rule || "",
+      seedIndex: index
+    };
+  });
+}
+
 function selectTheoryModule(moduleId) {
   activeTheoryModuleId = moduleId;
   activeTheorySubtopicIndex = 0;
@@ -1626,6 +1771,18 @@ function openTheoryModule(moduleId) {
   activeTheoryGrade = String(moduleId).startsWith("k6-") ? "kl6" : "kl7";
   activeTheoryModuleId = moduleId;
   activeTheorySubtopicIndex = 0;
+  switchTab("theorie");
+}
+
+function openTheorySubtopic(subId) {
+  const found = findSubtopicById(subId);
+  if (!found) {
+    showToast("Die passende Regel wurde nicht gefunden.", "error");
+    return;
+  }
+  activeTheoryGrade = String(found.mod.id).startsWith("k6-") ? "kl6" : "kl7";
+  activeTheoryModuleId = found.mod.id;
+  activeTheorySubtopicIndex = found.mod.subtopics.findIndex((topic) => topic.id === subId);
   switchTab("theorie");
 }
 
@@ -1642,17 +1799,27 @@ function renderTheoryStudio(container, mod) {
   const { rule, merksatz, examples } = getSubtopicTheoryData(sub, mod);
   const rec = getNextRecommendedRound(sub.id);
   const count = getSubtopicTrainingCount(sub.id);
+  const checkQuestions = getTheoryCheckQuestions(sub);
   const example = examples.find((item) => item && item.ok) || null;
-  const quizFromExample = example && example.bad;
-  const seed = (sub.seedQuestions || []).find((question) => Array.isArray(question.options) && question.options.length > 1);
-  const quiz = quizFromExample
-    ? { prompt: "Welcher Satz ist korrekt?", options: [example.ok, example.bad], correct: 0 }
-    : seed
-      ? { prompt: seed.prompt, options: seed.options, correct: seed.correct }
-      : { prompt: "Welche Aussage passt zur Regel?", options: [merksatz || rule, "Die Regel wird in diesem Fall nicht angewendet."], correct: 0 };
-  const selectedAnswer = theoryCheckResults[sub.id];
-  const checkDone = selectedAnswer !== undefined;
-  const checkCorrect = checkDone && Number(selectedAnswer) === Number(quiz.correct);
+  if (!checkQuestions.length && example && example.bad) {
+    checkQuestions.push({ prompt: "Welcher Satz ist korrekt?", options: [example.ok, example.bad], correct: 0, why: example.why || rule });
+  }
+  if (!checkQuestions.length) {
+    checkQuestions.push({
+      prompt: "Welche Aussage passt zur Regel?",
+      options: [merksatz || rule, "Die Regel wird in diesem Fall nicht angewendet."],
+      correct: 0,
+      why: rule
+    });
+  }
+  const checkState = theoryCheckResults[sub.id] && typeof theoryCheckResults[sub.id] === "object"
+    ? theoryCheckResults[sub.id]
+    : { questionIndex: 0, answer: null };
+  const questionIndex = Math.max(0, Math.min(Number(checkState.questionIndex) || 0, checkQuestions.length - 1));
+  const quiz = checkQuestions[questionIndex];
+  const selectedAnswer = checkState.answer;
+  const checkDone = selectedAnswer !== null && selectedAnswer !== undefined;
+  const checkCorrect = checkDone && Number(selectedAnswer) === Math.max(0, quiz.correct);
   const shortRule = merksatz || rule;
 
   container.innerHTML = `
@@ -1674,20 +1841,28 @@ function renderTheoryStudio(container, mod) {
         ${shortRule ? `<section class="theory-merksatz"><span>Merksatz</span><p>${formatGrammarText(shortRule)}</p></section>` : ""}
         ${rule && merksatz ? `<section class="theory-rule-copy"><h3>So funktioniert's</h3><p>${formatGrammarText(rule)}</p></section>` : ""}
         <section class="theory-signals">
-          <h3>Signalwörter &amp; Stolperfallen</h3>
-          <div class="theory-signal-chips">
-            ${examples.map((item) => `<span class="theory-signal-chip is-right"><b>✓ Richtig</b> ${formatGrammarText(item.ok || "")}</span>${item.bad ? `<span class="theory-signal-chip is-wrong"><b>× Typischer Fehler</b> ${formatGrammarText(item.bad)}</span>` : ""}`).join("")}
-            ${!examples.length ? `<span class="theory-signal-chip is-right">${escapeHtml(sub.subtitle || sub.focus || "Achte auf die Regel im Satz.")}</span>` : ""}
+          <h3>Beispiele &amp; Stolperfallen</h3>
+          <div class="theory-example-list">
+            ${examples.map((item) => `<article class="theory-example-card">
+              <div class="theory-example-copy">
+                <p class="theory-example-correct"><b>✓</b> ${formatGrammarText(item.ok || "")}</p>
+                ${item.bad ? `<p class="theory-example-wrong"><b>×</b> ${formatGrammarText(item.bad)}</p>` : ""}
+                ${item.why ? `<p class="theory-example-why">${formatGrammarText(item.why)}</p>` : ""}
+              </div>
+              <button type="button" class="audio-mini-btn theory-example-audio" data-speak="${escapeHtml(item.ok || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
+            </article>`).join("")}
+            ${!examples.length ? `<p class="theory-example-fallback">${formatGrammarText(sub.subtitle || sub.focus || "Achte auf die Regel im Satz.")}</p>` : ""}
           </div>
         </section>
-        ${example ? `<section class="theory-audio-example"><div><span>Beispiel</span><p>${formatGrammarText(example.ok)}</p></div><button type="button" class="duo-btn btn-outline" data-speak="${escapeHtml(example.ok)}" onclick="speakGermanWord(this.dataset.speak,this)">🔊 Anhören</button></section>` : ""}
         <section class="theory-quick-check">
-          <div class="theory-check-title"><span>Sofort-Check</span><strong>Zeig, was du verstanden hast</strong></div>
+          <div class="theory-check-title"><span>Sofort-Check · ${questionIndex + 1}/${checkQuestions.length}</span><strong>Zeig, was du verstanden hast</strong></div>
           <p>${formatGrammarText(quiz.prompt || "Welche Antwort passt?")}</p>
           <div class="theory-check-options">
-            ${quiz.options.map((option, optionIndex) => `<button type="button" class="theory-check-option ${checkDone && optionIndex === Number(quiz.correct) ? "is-correct" : ""} ${checkDone && optionIndex === Number(selectedAnswer) && !checkCorrect ? "is-wrong" : ""}" onclick="answerTheoryCheck('${sub.id}', ${optionIndex})" ${checkDone ? "disabled" : ""}>${formatGrammarText(option)}</button>`).join("")}
+            ${quiz.options.map((option, optionIndex) => `<button type="button" class="theory-check-option ${checkDone && optionIndex === Math.max(0, quiz.correct) ? "is-correct" : ""} ${checkDone && optionIndex === Number(selectedAnswer) && !checkCorrect ? "is-wrong" : ""}" onclick="answerTheoryCheck('${sub.id}', ${optionIndex})" ${checkCorrect ? "disabled" : ""}>${formatGrammarText(option)}</button>`).join("")}
           </div>
-          ${checkDone ? `<div class="theory-check-feedback ${checkCorrect ? "is-correct" : "is-wrong"}">${checkCorrect ? "Genau! Die Regel sitzt. ✨" : "Noch nicht ganz – schau dir den Merksatz noch einmal an."}</div>` : ""}
+          ${checkDone ? `<div class="theory-check-feedback ${checkCorrect ? "is-correct" : "is-wrong"}"><strong>${checkCorrect ? "Genau! Die Regel sitzt. ✨" : "Noch nicht ganz."}</strong>${quiz.why ? `<span>${formatGrammarText(quiz.why)}</span>` : ""}</div>` : ""}
+          ${checkDone && !checkCorrect ? `<button type="button" class="duo-btn btn-outline btn-sm theory-check-retry" onclick="retryTheoryCheck('${sub.id}')">Nochmal versuchen</button>` : ""}
+          ${checkDone && checkCorrect && checkQuestions.length > 1 ? `<button type="button" class="duo-btn btn-blue btn-sm theory-check-next" onclick="nextTheoryCheck('${sub.id}')">Nächste Frage →</button>` : ""}
         </section>
         <button type="button" class="duo-btn btn-green theory-start-training" onclick="startExerciseSession('${sub.id}', ${rec})">Training ${rec}/30 starten ▶</button>
       </article>
@@ -1706,11 +1881,37 @@ function backToTheoryHub() {
 }
 
 function answerTheoryCheck(subId, answerIndex) {
-  if (theoryCheckResults[subId] !== undefined) return;
-  theoryCheckResults[subId] = Number(answerIndex);
+  const found = findSubtopicById(subId);
+  if (!found) return;
+  const questions = getTheoryCheckQuestions(found.sub);
+  const examples = getSubtopicTheoryData(found.sub, found.mod).examples;
+  const questionCount = questions.length || (examples.some((item) => item && item.bad) ? 1 : 1);
+  const previous = theoryCheckResults[subId] && typeof theoryCheckResults[subId] === "object"
+    ? theoryCheckResults[subId]
+    : { questionIndex: 0, answer: null };
+  const questionIndex = Math.max(0, Math.min(Number(previous.questionIndex) || 0, questionCount - 1));
+  const correct = questions[questionIndex] ? questions[questionIndex].correct : 0;
+  if (previous.answer !== null && previous.answer !== undefined && Number(previous.answer) === Math.max(0, correct)) return;
+  theoryCheckResults[subId] = { questionIndex, answer: Number(answerIndex) };
   renderTheorie(document.getElementById("main-view"));
 }
 
+function retryTheoryCheck(subId) {
+  const previous = theoryCheckResults[subId];
+  if (!previous || typeof previous !== "object") return;
+  theoryCheckResults[subId] = { ...previous, answer: null };
+  renderTheorie(document.getElementById("main-view"));
+}
+
+function nextTheoryCheck(subId) {
+  const found = findSubtopicById(subId);
+  if (!found) return;
+  const questions = getTheoryCheckQuestions(found.sub);
+  if (questions.length < 2) return;
+  const previous = theoryCheckResults[subId] || { questionIndex: 0, answer: null };
+  theoryCheckResults[subId] = { questionIndex: (Number(previous.questionIndex || 0) + 1) % questions.length, answer: null };
+  renderTheorie(document.getElementById("main-view"));
+}
 // --------------------------------------------------------------------------
 // Theorie-Modal öffnen & schließen
 // --------------------------------------------------------------------------
@@ -1861,11 +2062,13 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
 
   if (Array.isArray(customQuestions) && customQuestions.length > 0) {
     title = customLabel || "Fehlertraining";
-    badge = "Wiederholung";
+    badge = String(subId).startsWith("k6-") ? "Klasse 6 · Wiederholung"
+      : String(subId).startsWith("k7-") ? "Klasse 7 · Wiederholung"
+        : "Wiederholung";
   } else {
     const found = findSubtopicById(subId);
     title = found ? found.sub.title : subId;
-    badge = found ? `${found.mod.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · Training ${roundNum}/30` : `Training ${roundNum}/30`;
+    badge = found ? `${String(found.mod.grade) === "6" || String(found.mod.id).startsWith("k6-") ? "Klasse 6" : "Klasse 7"} · Training ${roundNum}/30` : `Training ${roundNum}/30`;
   }
 
   pendingTrainingSession = {
@@ -2299,7 +2502,7 @@ function startWeaknessDrill() {
   }
   const drillQuestions = [];
   for (const k of keys) {
-    const m = appState.mistakes[k];
+    const m = normalizeMistakeRecord(k, appState.mistakes[k]);
     if (m && m.question) {
       drillQuestions.push({ ...m.question, _mistakeKey: k });
     }
@@ -2371,7 +2574,7 @@ function formatInlinePromptSegment(rawText) {
       const inner = token.slice(1, -1);
       out += `‚<span class="target-word-highlight">${escapeHtml(inner)}</span>‘`;
     } else if (token.startsWith("„") && token.endsWith("“")) {
-      const inner = token.slice(1, -1);
+      const inner = token.slice(1, -1).trim();
       if (isShortQuotedTarget(inner)) {
         out += `„<span class="target-word-highlight">${escapeHtml(inner)}</span>“`;
       } else {
@@ -2774,13 +2977,22 @@ function handleExercisePrimaryAction() {
       if (!sessionState.roundMistakes.some((item) => item.id === q.id)) {
         sessionState.roundMistakes.push({ ...q, _mistakeKey: mKey });
       }
+      const previousMistake = normalizeMistakeRecord(mKey, appState.mistakes[mKey]);
+      const savedSubId = (previousMistake && previousMistake.subId) || q.subId || sessionState.subId;
+      const savedClassLevel = (previousMistake && previousMistake.classLevel) || q.classLevel ||
+        (String(savedSubId).startsWith("k6-") ? "k6" : String(savedSubId).startsWith("k7-") ? "k7" : String(savedSubId).startsWith("vocab:") ? "vocab" : undefined);
       appState.mistakes[mKey] = {
-        subId: sessionState.subId,
-        topic: q.topic || sessionState.title,
-        question: q,
-        wrongCount: ((appState.mistakes[mKey] && appState.mistakes[mKey].wrongCount) || 0) + 1,
+        ...(previousMistake || {}),
+        subId: savedSubId,
+        ...(savedClassLevel ? { classLevel: savedClassLevel } : {}),
+        source: (previousMistake && previousMistake.source) || q.source || "training",
+        topic: (previousMistake && previousMistake.topic) || q.topic || sessionState.title,
+        ruleLabel: (previousMistake && previousMistake.ruleLabel) || q.ruleLabel || q.explanation || q.why || q.rule || "",
+        question: { ...((previousMistake && previousMistake.question) || {}), ...q },
+        wrongCount: ((previousMistake && previousMistake.wrongCount) || 0) + 1,
         updatedAt: getTodayStr()
       };
+      saveState(false);
       const expected = getExpectedAnswerText(q);
       if (fb) {
         fb.className = "exercise-feedback is-wrong";
@@ -2920,7 +3132,7 @@ function closeExerciseModal() {
 // --------------------------------------------------------------------------
 function renderFehlertraining(container) {
   const keys = Object.keys(appState.mistakes || {});
-  const items = keys.map((k) => ({ key: k, ...appState.mistakes[k] })).filter((m) => m.question);
+  const items = keys.map((key) => ({ key, ...normalizeMistakeRecord(key, appState.mistakes[key]) })).filter((m) => m.question);
 
   container.innerHTML = `
     <div class="section-head-card">
@@ -2945,16 +3157,45 @@ function renderFehlertraining(container) {
         ${items.map((m) => `
           <div class="mistake-card">
             <div class="mistake-top">
-              <span class="pill-badge pill-coral">${escapeHtml(m.topic || m.subId)}</span>
+              <span class="pill-badge ${m.classLevel === "vocab" || String(m.subId || "").startsWith("vocab:") ? "pill-blue" : "pill-coral"}">${escapeHtml(getMistakeSourceLabel(m))}</span>
               <span class="mistake-count">${m.wrongCount || 1}× falsch</span>
             </div>
             <p class="mistake-prompt">${escapeHtml(m.question.prompt)}</p>
             <div class="mistake-solution">Lösung: <strong>${escapeHtml(getExpectedAnswerText(m.question))}</strong></div>
+            ${m.question.userWrongAnswer !== undefined ? `<div class="mistake-user-answer">Deine Antwort: <span>${escapeHtml(m.question.userWrongAnswer)}</span></div>` : ""}
+            ${(m.question.why || m.question.explanation || m.ruleLabel || m.question.rule) ? `<p class="mistake-explanation">${escapeHtml(m.question.why || m.question.explanation || m.ruleLabel || m.question.rule)}</p>` : ""}
+            <div class="mistake-actions">
+              <button type="button" class="duo-btn btn-outline btn-sm" data-speak="${escapeHtml(m.question.prompt || m.question.answer || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Aufgabe anhören" aria-label="Aufgabe anhören">🔊</button>
+              ${m.subId && !String(m.subId).startsWith("vocab:") && findSubtopicById(m.subId) ? `<button type="button" class="duo-btn btn-outline btn-sm" onclick="openTheorySubtopic('${escapeHtml(m.subId)}')">📖 Regel</button>` : ""}
+              <button type="button" class="duo-btn btn-blue btn-sm" onclick="retryMistake('${escapeHtml(m.key)}')">Nochmal üben</button>
+            </div>
           </div>
         `).join("")}
       </div>
     `}
   `;
+}
+
+function getMistakeSourceLabel(mistake) {
+  const subId = String(mistake.subId || "");
+  if (subId.startsWith("k6-")) return "Klasse 6";
+  if (subId.startsWith("k7-")) return "Klasse 7";
+  if (mistake.classLevel === "vocab" || subId.startsWith("vocab:")) {
+    return mistake.topic || ({
+      "vocab:verben-praep": "Verben mit Präpositionen",
+      "vocab:unregelm-verben": "Unregelmäßige Verben",
+      "vocab:artikel": "Artikel-Training"
+    }[subId] || "Wortschatz-Training");
+  }
+  return mistake.topic || "Lernspiel";
+}
+
+function retryMistake(key) {
+  const mistake = normalizeMistakeRecord(key, appState.mistakes[key]);
+  if (!mistake || !mistake.question) return;
+  startExerciseSession(mistake.subId || "weakness_drill", 1, [
+    { ...mistake.question, _mistakeKey: key }
+  ], mistake.topic || "Fehlertraining");
 }
 
 function getDateOffset(offset) {
@@ -3599,6 +3840,7 @@ function importProgressJson(file) {
       syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(backup.state.syncConfig || {}) },
       dailyStats: backup.state.dailyStats,
       achievementDates: backup.state.achievementDates || {},
+      mistakes: normalizeMistakes(backup.state.mistakes),
       completedTrainings: migrateCompletedTrainings(backup.state.completedTrainings, backup.state.subtopicStars)
     };
     try {

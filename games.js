@@ -106,10 +106,16 @@
                 ? String(q.options[q.correct])
                 : String(q.answer || q.correct || q.options[0]);
             pool.push({
+              id: q.id || `${st.id || m.id}-seed-${pool.length + 1}`,
+              subId: st.id || "",
+              classLevel: String(m.grade || "").includes("6") ? "k6" : "k7",
+              source: "curriculum-minigame",
               topic: st.title || m.title || "Grammatik",
               prompt: q.q || q.question || q.prompt,
               options: q.options.map(String),
               answer: ans,
+              correct: q.options.findIndex((option) => String(option) === ans),
+              type: "mc",
               explanation: q.explanation || q.rule || ""
             });
           }
@@ -1190,11 +1196,39 @@
     } else {
       playSfx("wrong");
       if (typeof window.recordWeakness === "function") {
+        const title = gameState.activeGame?.title || "Lernspiel";
+        const subId = q.subId || (title.toLocaleLowerCase("de-DE").includes("artikel")
+          ? "vocab:artikel"
+          : title.toLocaleLowerCase("de-DE").includes("unregelmäßige") || title.toLocaleLowerCase("de-DE").includes("tetris")
+            ? "vocab:unregelm-verben"
+            : title.toLocaleLowerCase("de-DE").includes("präposition")
+              ? "vocab:verben-praep"
+              : title === "Grammatik-Sprint"
+                ? "minigame"
+                : `vocab:${title.toLocaleLowerCase("de-DE").replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "")}`);
+        const options = Array.isArray(q.options) ? q.options.map(String) : undefined;
+        const expected = q.answer;
+        const correct = options ? options.findIndex((option) => String(option) === String(expected)) : undefined;
         window.recordWeakness({
-          topic: gameState.activeGame?.title || "Lernspiel",
-          question: q.prompt,
-          answer: q.answer,
-          explanation: q.explanation || ""
+          topic: q.topic || title,
+          subId,
+          classLevel: q.classLevel || (subId.startsWith("k6-") ? "k6" : subId.startsWith("k7-") ? "k7" : subId.startsWith("vocab:") ? "vocab" : undefined),
+          source: q.source || "minigame",
+          question: {
+            id: q.id,
+            type: q.type || (options && options.length ? "mc" : "gap"),
+            topic: q.topic || title,
+            prompt: q.prompt,
+            options,
+            correct: correct >= 0 ? correct : undefined,
+            answer: expected,
+            why: q.why || q.explanation || "",
+            explanation: q.explanation || ""
+          },
+          answer: expected,
+          userWrongAnswer: chosen,
+          explanation: q.explanation || "",
+          why: q.why || q.explanation || ""
         });
       }
     }
