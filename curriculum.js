@@ -1058,5 +1058,109 @@ const MODULES = [
         ]
       }
     ]
+  },
+  {
+    id: 'k6-m09', grade: '6', unit: 'Basiswissen Klasse 6 · Wortbildung', icon: '🧩',
+    title: 'Wortbildung & Wortfelder',
+    subtitle: 'Nachsilben, Wortfamilien und bedeutungsverwandte Wörter',
+    subtopics: [
+      {
+        id: 'k6-m09-s1',
+        title: 'Nomen durch Nachsilben bilden',
+        subtitle: '-ung, -heit, -keit, -schaft',
+        theory: {
+          rule: 'Nachsilben wie -ung, -heit, -keit und -schaft bilden häufig Nomen. Die Nachsilbe bestimmt oft das grammatische Geschlecht: -ung, -heit, -keit und -schaft bilden meist feminine Nomen.',
+          merksatz: 'Nachsilbe erkennen → Wortart und Artikel bestimmen!',
+          examples: [
+            { ok: 'die Freundschaft, die Hoffnung, die Möglichkeit', bad: 'der Freundschaft, der Hoffnung, der Möglichkeit', why: 'Diese Nachsilben bilden meist feminine Nomen.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Nomen-Nachsilben', prompt: 'Mit welcher Nachsilbe ist „Freundschaft“ gebildet?', options: ['-schaft', '-ung', '-heit', '-keit'], correct: 0, rule: 'Freundschaft wird mit der Nachsilbe -schaft gebildet.' }
+        ]
+      },
+      {
+        id: 'k6-m09-s2',
+        title: 'Adjektive durch Nachsilben bilden',
+        subtitle: '-lich, -ig, -bar, -los',
+        theory: {
+          rule: 'Nachsilben wie -lich, -ig, -bar und -los bilden Adjektive und geben dem Wort eine neue Bedeutung.',
+          merksatz: 'Endung -lich, -ig, -bar oder -los → meist ein Adjektiv!',
+          examples: [
+            { ok: 'freundlich, mutig, sichtbar, schmerzlos', bad: 'Freundlichheit, Mutheit, Sichtheit, Schmerzigkeit', why: 'Die Beispiele sind korrekt gebildete Adjektive.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Adjektiv-Nachsilben', prompt: 'Mit welcher Nachsilbe ist „freundlich“ gebildet?', options: ['-lich', '-ig', '-bar', '-los'], correct: 0, rule: 'freundlich wird mit -lich gebildet.' }
+        ]
+      },
+      {
+        id: 'k6-m09-s3',
+        title: 'Wortfamilien und Wortfelder',
+        subtitle: 'Gemeinsamer Wortstamm vs. gemeinsame Bedeutung',
+        theory: {
+          rule: 'Eine Wortfamilie verbindet Wörter mit demselben Wortstamm (fahren, Fahrer, Abfahrt). Ein Wortfeld sammelt bedeutungsverwandte Wörter zu einem Thema (gehen, laufen, wandern, schreiten).',
+          merksatz: 'Wortstamm = Wortfamilie. Bedeutung/Thema = Wortfeld.',
+          examples: [
+            { ok: 'fahren, Fahrer, Abfahrt, Einfahrt', bad: 'gehen, laufen, fahren, fliegen', why: 'Die erste Gruppe gehört zur Wortfamilie fahren; die zweite umfasst verschiedene Wortfelder.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Wortfamilien & Wortfelder', prompt: 'Welche Gruppe ist eine Wortfamilie zu „fahren“?', options: ['Fahrer, Abfahrt, Einfahrt', 'gehen, laufen, marschieren', 'Buch, Heft, Stift', 'rennen, sprinten, rennen'], correct: 0, rule: 'Alle Wörter der Wortfamilie fahren enthalten denselben Wortstamm.' }
+        ]
+      }
+    ]
+  },
+  {
+    id: 'k6-m10', grade: '6', unit: 'Basiswissen Klasse 6 · Textsorten', icon: '📚',
+    title: 'Fabeln, Kurzgeschichten & Berichte',
+    subtitle: 'Textsorte bestimmen und sachlich berichten',
+    subtopics: [
+      {
+        id: 'k6-m10-s1',
+        title: 'Fabeln und Kurzgeschichten',
+        subtitle: 'Merkmale und Lehre erkennen',
+        theory: {
+          rule: 'Eine Fabel ist eine kurze, meist tierische Geschichte mit einer allgemeinen Lehre. Eine Kurzgeschichte erzählt einen kurzen Alltagseinsatz verdichtet, oft mit Wendepunkt oder offenem Ende.',
+          merksatz: 'Fabel = Tiere + Lehre. Kurzgeschichte = verdichtete Handlung + Wendepunkt.',
+          examples: [
+            { ok: 'Fuchs und Rabe liefern eine Lebensweisheit.', bad: 'Eine Fabel ist eine mathematische Tabelle.', why: 'Fabeln setzen Figuren und Handlungen in den Dienst einer Lehre.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Fabeln & Kurzgeschichten', prompt: 'Welches Merkmal kennzeichnet eine Fabel?', options: ['Tiere und eine klare Lehre', 'Eine lange wissenschaftliche Statistik', 'Nur Zahlen und Diagramme', 'Ein persönlicher Brief'], correct: 0, rule: 'Fabeln nutzen meist vermenschlichte Tiere für eine Lehre.' }
+        ]
+      },
+      {
+        id: 'k6-m10-s2',
+        title: 'Eine Erzählung verfassen',
+        subtitle: 'Spannungsbogen, Präteritum und wörtliche Rede',
+        theory: {
+          rule: 'Eine Erzählung ist chronologisch aufgebaut: Einleitung, Spannungsaufbau, Höhepunkt, Lösung und Schluss. Die Erzählzeit ist meist das Präteritum.',
+          merksatz: 'Einleitung → Höhepunkt → Lösung mit treffenden Verben.',
+          examples: [
+            { ok: 'Am Morgen erreichte Mia den Bahnhof. Plötzlich klingelte ihr Handy.', bad: 'Am Morgen wird Mia den Bahnhof erreichen. Dann klingelt ihr Handy.', why: 'Erzählende Texte stehen überwiegend im Präteritum.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Erzählungen verfassen', prompt: 'Welche Zeitform ist in einer Erzählung die typische Erzählzeit?', options: ['Präteritum', 'Futur I', 'Futur II', 'Imperativ'], correct: 0, rule: 'Die Erzählzeit ist meist das Präteritum.' }
+        ]
+      },
+      {
+        id: 'k6-m10-s3',
+        title: 'Sachlich berichten',
+        subtitle: 'W-Fragen, Neutralität und klarer Ablauf',
+        theory: {
+          rule: 'Ein Bericht informiert sachlich, neutral und chronologisch über ein reales Ereignis. Die W-Fragen Wer, Was, Wann, Wo, Warum und Wie strukturieren Einleitung und Hauptteil.',
+          merksatz: 'Sachlich – neutral – chronologisch – W-Fragen!',
+          examples: [
+            { ok: 'Am Freitag fand auf dem Schulhof ein Sportturnier statt.', bad: 'Das Turnier war total langweilig und die Lehrer waren schlecht.', why: 'Ein Bericht enthält überprüfbare Fakten ohne persönliche Wertung.' }
+          ]
+        },
+        seedQuestions: [
+          { type: 'mc', topic: 'Sachlich berichten', prompt: 'Welche Textsorte beantwortet die W-Fragen sachlich und neutral?', options: ['Bericht', 'Fabel', 'Sprichwort', 'Kurzgeschichte'], correct: 0, rule: 'Ein Bericht informiert sachlich und chronologisch.' }
+        ]
+      }
+    ]
   }
 ];

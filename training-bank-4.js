@@ -26,6 +26,144 @@
   }
 
   // --------------------------------------------------------------------------
+  // KLASSE 6 · MODUL 6: s-Laute, s/ss/ß (k6-m06-s1, s2, s3)
+  // --------------------------------------------------------------------------
+  const K6_SLAUTE_S1_ITEMS = [
+    ["Hase", "Hase", "Hasse", "Stimmhaftes s in „Hase“ bleibt einfach."],
+    ["Rose", "Rose", "Rosse", "Stimmhaftes s bleibt einfach."],
+    ["lesen", "lesen", "lessen", "Stimmhaftes s bleibt einfach."],
+    ["Häuser", "Häuser", "Häusser", "Stimmhaftes s bleibt einfach."],
+    ["Wiese", "Wiese", "Wisse", "Der lange ie-Laut folgt dem einfachen s."],
+    ["reisen", "reisen", "reissen", "Stimmhaftes s: einfach schreiben."],
+    ["Musik", "Musik", "Mussik", "Das s ist hier stimmhaft und einfach."],
+    ["Wiese", "Wiese", "Wiße", "Langer ie-Laut ist kein scharfes s."],
+    ["Sonne", "Sonne", "Zone", "Nach kurzem Vokal kein stimmhaftes s."],
+    ["Sandra", "Sandra", "Ssandra", "Anlautendes s ist einfach."]
+  ];
+  const K6_SLAUTE_S1_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
+    type: r % 4 === 3 ? "gap" : "mc",
+    topic: "Stimmhaftes s",
+    prompt: r % 4 === 3 ? `Schreibe das Wort mit stimmhaftem s korrekt: (${it[0]})` : `Welche Schreibweise ist richtig?`,
+    options: [it[1], it[2], it[1].replace("H", "Hh"), it[1].replace("s", "ß")].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4),
+    correct: 0,
+    answer: it[1],
+    rule: it[3]
+  }));
+
+  const K6_SLAUTE_S2_ITEMS = [
+    ["Messer", "Messer", "Meser", "Kurzer e-Laut → ss."],
+    ["Fluss", "Fluss", "Fluß", "Kurzer u-Laut → ss."],
+    ["Kuss", "Kuss", "Kuß", "Kurzer u-Laut → ss."],
+    ["Schloss", "Schloss", "Schloß", "Kurzer o-Laut → ss."],
+    ["flossen", "flossen", "floßen", "Kurzes o → ss."],
+    ["muss", "muss", "muß", "Kurzes u → ss."],
+    ["nass", "nass", "naß", "Kurzes a → ss."],
+    ["biss", "biss", "biß", "Kurzes i → ss."],
+    ["dass", "dass", "das", "Die Konjunktion dass schreibt man mit ss."],
+    ["Fass", "Fass", "Faß", "Kurzes a → ss."]
+  ];
+  const K6_SLAUTE_S2_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
+    type: r % 4 === 3 ? "gap" : "mc",
+    topic: "Kurzer Vokal ss",
+    prompt: r % 4 === 3 ? `Ergänze die korrekte Schreibung: „${it[0]}“` : `Welche Schreibung ist nach kurzem Vokal richtig?`,
+    options: [it[1], it[2], it[1].replace("ss", "ß"), it[1].replace("ss", "s")].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4),
+    correct: 0,
+    answer: it[1],
+    rule: it[3]
+  }));
+
+  const K6_SLAUTE_S3_ITEMS = [
+    ["Straße", "Straße", "Strasse", "Langer a-Laut → ß."],
+    ["Fuß", "Fuß", "Fuss", "Langer u-Laut → ß."],
+    ["süß", "süß", "süss", "Langer ü-Laut → ß."],
+    ["heißen", "heißen", "heissen", "Diphthong ei → ß."],
+    ["draußen", "draußen", "draussen", "Diphthong au → ß."],
+    ["heute", "heute", "heüsse", "Nach kurzem Selbstlaut kommt kein ß."],
+    ["groß", "groß", "gross", "Langer o-Laut → ß."],
+    ["weiß", "weiß", "weiss", "Diphthong ei → ß."],
+    ["das", "das", "dass", "Artikel, Pronomen oder Demonstrativ steht mit einem s."],
+    ["dass", "dass", "das", "Die Konjunktion dass steht mit Doppel-s."]
+  ];
+  const K6_SLAUTE_S3_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
+    type: r % 4 === 3 ? "gap" : "mc",
+    topic: "Langer Vokal ß / das-dass",
+    prompt: r % 4 === 3 ? `Setze die korrekte Schreibung ein: „${it[0]}“` : `Welche Schreibung ist richtig?`,
+    options: [it[1], it[2], "das", "dass"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4),
+    correct: 0,
+    answer: it[1],
+    rule: it[3]
+  }));
+
+  // --------------------------------------------------------------------------
+  // KLASSE 6 · MODUL 8: Relativpronomen (k6-m08-s1, s2, s3)
+  // --------------------------------------------------------------------------
+  const K6_RELATIV_S1_ITEMS = [
+    ["Der Junge, der das Tor schoss, jubelte.", "der", "Maskulinum Nominativ"],
+    ["Die Lehrerin, die das Gedicht vortrug, lächelte.", "die", "Femininum Nominativ"],
+    ["Das Buch, das auf dem Tisch liegt, gehört Mia.", "das", "Neutrum Nominativ"],
+    ["Den Hund, den ich sehe, kenne ich.", "den", "Maskulinum Akkusativ"],
+    ["Die Katze, die ich sehe, gehört uns.", "die", "Femininum Akkusativ"],
+    ["Das Fahrrad, das Tim repariert, ist schnell.", "das", "Neutrum Akkusativ"],
+    ["Die Kinder, die spielen, lachen.", "die", "Plural Nominativ"],
+    ["Die Häuser, die alt sind, stehen noch.", "die", "Plural Nominativ"],
+    ["Die Bilder, die wir betrachten, sind bunt.", "die", "Plural Akkusativ"],
+    ["Das Konzert, das gestern stattfand, war ausverkauft.", "das", "Neutrum Nominativ"]
+  ];
+  const K6_RELATIV_S1_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
+    type: r % 4 === 3 ? "gap" : "mc",
+    topic: "Relativpronomen Nom./Akk.",
+    prompt: r % 4 === 3 ? `Ergänze das Relativpronomen: „${it[0]}“` : `Welches Relativpronomen passt?`,
+    options: [it[1], "dem", "den", "deren"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4),
+    correct: 0,
+    answer: it[1],
+    rule: `${it[2]}: „${it[1]}“ ist das passende Relativpronomen.`
+  }));
+
+  const K6_RELATIV_S2_ITEMS = [
+    ["Der Mann, dem ich helfe, dankt mir.", "dem", "Maskulinum Dativ"],
+    ["Die Frau, der ich danke, lächelt.", "der", "Femininum Dativ"],
+    ["Das Kind, dem wir folgen, läuft schnell.", "dem", "Neutrum Dativ"],
+    ["Die Schüler, denen das Projekt gefällt, arbeiten weiter.", "denen", "Plural Dativ"],
+    ["Die Freunde, denen wir vertrauen, helfen uns.", "denen", "Plural Dativ"],
+    ["Der Lehrer, dem die Klasse vertraut, erklärt die Aufgabe.", "dem", "Maskulinum Dativ"],
+    ["Die Lehrerin, der wir zuhören, spricht deutlich.", "der", "Femininum Dativ"],
+    ["Das Tier, dem ich füttere, ist hungrig.", "dem", "Neutrum Dativ"],
+    ["Die Leute, denen wir begegnen, sind freundlich.", "denen", "Plural Dativ"],
+    ["Der Mitschüler, dem das Heft gehört, sucht es.", "dem", "Maskulinum Dativ"]
+  ];
+  const K6_RELATIV_S2_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
+    type: r % 4 === 3 ? "gap" : "mc",
+    topic: "Relativpronomen Dativ",
+    prompt: r % 4 === 3 ? `Ergänze das Dativpronomen: „${it[0]}“` : `Welches Pronomen ist im Dativ richtig?`,
+    options: [it[1], "der", "den", "dessen"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4),
+    correct: 0,
+    answer: it[1],
+    rule: `${it[2]} → „${it[1]}“.`
+  }));
+
+  const K6_RELATIV_S3_ITEMS = [
+    ["Der Autor, dessen Buch wir lesen, besucht uns.", "dessen", "Maskulinum Genitiv"],
+    ["Das Kind, dessen Ball rollt, rennt hinterher.", "dessen", "Neutrum Genitiv"],
+    ["Die Autorin, deren Roman wir besprechen, liest vor.", "deren", "Femininum Genitiv"],
+    ["Die Schüler, deren Arbeiten wir prüfen, warten.", "deren", "Plural Genitiv"],
+    ["Der Sportler, dessen Rekord bleibt, wird gefeiert.", "dessen", "Maskulinum Genitiv"],
+    ["Das Haus, dessen Dach repariert wird, steht am Park.", "dessen", "Neutrum Genitiv"],
+    ["Die Familie, deren Garten blüht, lädt uns ein.", "deren", "Femininum Genitiv"],
+    ["Die Teams, deren Ergebnisse zählen, treten an.", "deren", "Plural Genitiv"],
+    ["Der Lehrer, dessen Aufgabe schwierig ist, erklärt sie.", "dessen", "Maskulinum Genitiv"],
+    ["Die Kinder, deren Pausenhof neu ist, spielen dort.", "deren", "Plural Genitiv"]
+  ];
+  const K6_RELATIV_S3_TEMPLATES = Array.from({ length: 30 }, (_, r) => (it) => ({
+    type: r % 4 === 3 ? "gap" : "mc",
+    topic: "Relativpronomen Genitiv",
+    prompt: r % 4 === 3 ? `Ergänze das Genitivpronomen: „${it[0]}“` : `Welches Relativpronomen zeigt den Genitiv?`,
+    options: [it[1], "der", "dem", "denen"].filter((v, i, a) => a.indexOf(v) === i).slice(0, 4),
+    correct: 0,
+    answer: it[1],
+    rule: `${it[2]} → „${it[1]}“.`
+  }));
+
+  // --------------------------------------------------------------------------
   // MODUL 4: Zeitformen / Tempora im Aktiv (k6-m04-s1, s2, s3)
   // --------------------------------------------------------------------------
   const K6_M04_S1_ITEMS = [
@@ -531,19 +669,27 @@
   window.TRAINING_BANKS["k6-m04-s2"] = build300("k6-m04-s2", K6_M04_S2_ITEMS, K6_M04_S2_TEMPLATES);
   window.TRAINING_BANKS["k6-m04-s3"] = build300("k6-m04-s3", K6_M04_S3_ITEMS, K6_M04_S3_TEMPLATES);
 
-  window.TRAINING_BANKS["k6-m05-s1"] = build300("k6-m05-s1", K6_M05_S1_ITEMS, K6_M05_S1_TEMPLATES);
-  window.TRAINING_BANKS["k6-m05-s2"] = build300("k6-m05-s2", K6_M05_S2_ITEMS, K6_M05_S2_TEMPLATES);
-  window.TRAINING_BANKS["k6-m05-s3"] = build300("k6-m05-s3", K6_M05_S3_ITEMS, K6_M05_S3_TEMPLATES);
+  window.TRAINING_BANKS["k6-m05-s1"] = build300("k6-m05-s1", K6_M06_S1_ITEMS, K6_M06_S1_TEMPLATES);
+  window.TRAINING_BANKS["k6-m05-s2"] = build300("k6-m05-s2", K6_M06_S2_ITEMS, K6_M06_S2_TEMPLATES);
+  window.TRAINING_BANKS["k6-m05-s3"] = build300("k6-m05-s3", K6_M06_S3_ITEMS, K6_M06_S3_TEMPLATES);
 
-  window.TRAINING_BANKS["k6-m06-s1"] = build300("k6-m06-s1", K6_M06_S1_ITEMS, K6_M06_S1_TEMPLATES);
-  window.TRAINING_BANKS["k6-m06-s2"] = build300("k6-m06-s2", K6_M06_S2_ITEMS, K6_M06_S2_TEMPLATES);
-  window.TRAINING_BANKS["k6-m06-s3"] = build300("k6-m06-s3", K6_M06_S3_ITEMS, K6_M06_S3_TEMPLATES);
+  window.TRAINING_BANKS["k6-m06-s1"] = build300("k6-m06-s1", K6_SLAUTE_S1_ITEMS, K6_SLAUTE_S1_TEMPLATES);
+  window.TRAINING_BANKS["k6-m06-s2"] = build300("k6-m06-s2", K6_SLAUTE_S2_ITEMS, K6_SLAUTE_S2_TEMPLATES);
+  window.TRAINING_BANKS["k6-m06-s3"] = build300("k6-m06-s3", K6_SLAUTE_S3_ITEMS, K6_SLAUTE_S3_TEMPLATES);
 
-  window.TRAINING_BANKS["k6-m07-s1"] = build300("k6-m07-s1", K6_M07_S1_ITEMS, K6_M07_S1_TEMPLATES);
-  window.TRAINING_BANKS["k6-m07-s2"] = build300("k6-m07-s2", K6_M07_S2_ITEMS, K6_M07_S2_TEMPLATES);
-  window.TRAINING_BANKS["k6-m07-s3"] = build300("k6-m07-s3", K6_M07_S3_ITEMS, K6_M07_S3_TEMPLATES);
+  window.TRAINING_BANKS["k6-m07-s1"] = build300("k6-m07-s1", K6_M05_S1_ITEMS, K6_M05_S1_TEMPLATES);
+  window.TRAINING_BANKS["k6-m07-s2"] = build300("k6-m07-s2", K6_M05_S2_ITEMS, K6_M05_S2_TEMPLATES);
+  window.TRAINING_BANKS["k6-m07-s3"] = build300("k6-m07-s3", K6_M05_S3_ITEMS, K6_M05_S3_TEMPLATES);
 
-  window.TRAINING_BANKS["k6-m08-s1"] = build300("k6-m08-s1", K6_M08_S1_ITEMS, K6_M08_S1_TEMPLATES);
-  window.TRAINING_BANKS["k6-m08-s2"] = build300("k6-m08-s2", K6_M08_S2_ITEMS, K6_M08_S2_TEMPLATES);
-  window.TRAINING_BANKS["k6-m08-s3"] = build300("k6-m08-s3", K6_M08_S3_ITEMS, K6_M08_S3_TEMPLATES);
+  window.TRAINING_BANKS["k6-m08-s1"] = build300("k6-m08-s1", K6_RELATIV_S1_ITEMS, K6_RELATIV_S1_TEMPLATES);
+  window.TRAINING_BANKS["k6-m08-s2"] = build300("k6-m08-s2", K6_RELATIV_S2_ITEMS, K6_RELATIV_S2_TEMPLATES);
+  window.TRAINING_BANKS["k6-m08-s3"] = build300("k6-m08-s3", K6_RELATIV_S3_ITEMS, K6_RELATIV_S3_TEMPLATES);
+
+  window.TRAINING_BANKS["k6-m09-s1"] = build300("k6-m09-s1", K6_M07_S1_ITEMS, K6_M07_S1_TEMPLATES);
+  window.TRAINING_BANKS["k6-m09-s2"] = build300("k6-m09-s2", K6_M07_S2_ITEMS, K6_M07_S2_TEMPLATES);
+  window.TRAINING_BANKS["k6-m09-s3"] = build300("k6-m09-s3", K6_M07_S3_ITEMS, K6_M07_S3_TEMPLATES);
+
+  window.TRAINING_BANKS["k6-m10-s1"] = build300("k6-m10-s1", K6_M08_S1_ITEMS, K6_M08_S1_TEMPLATES);
+  window.TRAINING_BANKS["k6-m10-s2"] = build300("k6-m10-s2", K6_M08_S2_ITEMS, K6_M08_S2_TEMPLATES);
+  window.TRAINING_BANKS["k6-m10-s3"] = build300("k6-m10-s3", K6_M08_S3_ITEMS, K6_M08_S3_TEMPLATES);
 })();

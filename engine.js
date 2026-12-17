@@ -56,7 +56,6 @@ const FOOTBALL_LEAGUES = [
   { name: "Champions League", xp: 3500, topics: 60 }
 ];
 const TRAININGS_PER_SUBTOPIC = 30;
-const MODULE_TRAINING_TARGET = 90;
 
 const DEFAULT_SYNC_CONFIG = {
   provider: "supabase",
@@ -525,7 +524,7 @@ function kickBrandBall() {
 }
 
 // --------------------------------------------------------------------------
-// Fortschrittskennzahlen (30 Trainings pro Thema / 90 pro Modul)
+// Fortschrittskennzahlen (30 Trainings pro Thema / Modulziel = 30 × Unterthemenzahl)
 // --------------------------------------------------------------------------
 function getCompletedRoundsForSubtopic(subId) {
   const arr = appState.completedTrainings && appState.completedTrainings[subId];
@@ -551,7 +550,8 @@ function getModuleCompletedTrainings(mod) {
 }
 
 function getModuleMaxTrainings(mod) {
-  return MODULE_TRAINING_TARGET;
+  if (!mod || !Array.isArray(mod.subtopics)) return 0;
+  return mod.subtopics.length * TRAININGS_PER_SUBTOPIC;
 }
 
 function isModuleMastered(mod) {
@@ -990,13 +990,13 @@ function coachSvgIcon(index, kind = "module") {
 }
 
 // --------------------------------------------------------------------------
-// TAB 1: Lernpfad (30 Trainings pro Thema, 90 pro Modul, Pokal erst bei 90/90)
+// TAB 1: Lernpfad (30 Trainings pro Thema, Pokal nach allen Themen des Moduls)
 // --------------------------------------------------------------------------
 function renderLernpfad(container) {
   const modules = getModulesByGrade(activePathGrade);
   const doneModules = countCompletedModules(activePathGrade);
   const totalTrainingsInGrade = modules.reduce((s, m) => s + getModuleCompletedTrainings(m), 0);
-  const maxTrainingsInGrade = modules.length * MODULE_TRAINING_TARGET;
+  const maxTrainingsInGrade = modules.reduce((sum, mod) => sum + getModuleMaxTrainings(mod), 0);
   const gradePct = maxTrainingsInGrade ? Math.round((totalTrainingsInGrade / maxTrainingsInGrade) * 100) : 0;
   const firstActiveModule = modules.find((mod) => !isModuleMastered(mod)) || modules[0];
   const firstActiveSubtopic = firstActiveModule?.subtopics.find((sub) =>
@@ -1096,7 +1096,7 @@ function renderLernpfad(container) {
         <div class="path-winding-track">
           ${mIdx % 2 === 0 ? `<svg class="path-side-illustration owl-illustration" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 20 8 8l15 7a20 20 0 0 1 18 0l15-7-4 12a22 22 0 1 1-40 0Z" fill="#CE82FF"/><circle cx="23" cy="29" r="8" fill="#fff"/><circle cx="41" cy="29" r="8" fill="#fff"/><circle cx="24" cy="30" r="3" fill="#1A2B32"/><circle cx="40" cy="30" r="3" fill="#1A2B32"/><path d="m29 40 3-4 3 4-3 3z" fill="#FF9600"/><path d="M20 53v5m24-5v5" stroke="#FF9600" stroke-width="4" stroke-linecap="round"/></svg>` : `<svg class="path-side-illustration chest-illustration" viewBox="0 0 64 64" aria-hidden="true"><path d="M9 26h46v29H9z" fill="#FF9600"/><path d="M7 25h50v9H7z" fill="#FFC800"/><path d="M17 25a15 15 0 0 1 30 0" fill="#FFC800"/><path d="M29 36h7v10h-7z" fill="#CE82FF"/><circle cx="32.5" cy="40" r="1.5" fill="#fff"/></svg>`}
           ${nodesHtml}
-          <div class="path-finish-cup ${modCup ? "is-earned" : ""}" aria-label="${modCup ? "Etappe abgeschlossen" : "Pokal nach 90 Trainings"}">${modCup ? "🏆" : "♜"}</div>
+          <div class="path-finish-cup ${modCup ? "is-earned" : ""}" aria-label="${modCup ? "Etappe abgeschlossen" : `Pokal nach ${modTarget} Trainings`}">${modCup ? "🏆" : "♜"}</div>
         </div>
       </section>
     `;
@@ -1137,17 +1137,17 @@ function openPathNode(subId) {
 }
 
 // --------------------------------------------------------------------------
-// TAB 2: Inhalt (20 Module im Überblick, je 90 Trainings)
+// TAB 2: Inhalt (Module im Überblick, dynamisches Modulziel)
 // --------------------------------------------------------------------------
 function renderInhalt(container) {
   const modules = getModulesByGrade(activeInhaltGrade);
   const totalDone = modules.reduce((s, m) => s + getModuleCompletedTrainings(m), 0);
-  const totalMax = modules.length * MODULE_TRAINING_TARGET;
+  const totalMax = modules.reduce((sum, mod) => sum + getModuleMaxTrainings(mod), 0);
 
   const html = `
     <div class="section-head-card">
       <div>
-        <h1 class="page-heading">Inhalt (20 Module)</h1>
+        <h1 class="page-heading">Inhalt (${modules.length} Module)</h1>
         <p class="page-sub">Jedes Unterthema enthält 30 Trainings à 10 Fragen (${totalDone} / ${totalMax} Trainings in dieser Klassenstufe erledigt).</p>
       </div>
       <div class="grade-switch-row compact">
@@ -1801,7 +1801,7 @@ function openTheoryModal(subId, roundNumber = null) {
         </div>
         <div class="round-chips-grid" id="modal-round-chips">${roundPills}</div>
       </div>
-      <p class="theory-tip">Jedes Training umfasst 10 Fragen. Nach allen 30 Trainings im Thema (90 im Modul) winkt der Pokal 🏆.</p>
+      <p class="theory-tip">Jedes Training umfasst 10 Fragen. Nach allen 30 Trainings in jedem Thema eines Moduls winkt der Pokal 🏆.</p>
     `;
   }
 
@@ -2818,6 +2818,7 @@ function finishExerciseSession() {
   let subCompletedCount = 0;
   let nextRound = sessionState.roundNumber;
   let modDoneCount = 0;
+  let modMaxCount = 0;
   let modCupEarned = false;
 
   if (!sessionState.isMistakeDrill && sessionState.subId) {
@@ -2839,6 +2840,7 @@ function finishExerciseSession() {
     const found = findSubtopicById(subId);
     if (found && found.mod) {
       modDoneCount = getModuleCompletedTrainings(found.mod);
+      modMaxCount = getModuleMaxTrainings(found.mod);
       modCupEarned = isModuleMastered(found.mod);
     }
   }
@@ -2863,7 +2865,7 @@ function finishExerciseSession() {
     : `
       <div class="session-progress-banner">
         <div><strong>Thema-Fortschritt:</strong> ${subCompletedCount} / ${TRAININGS_PER_SUBTOPIC} Trainings erledigt</div>
-        <div><strong>Modul-Fortschritt:</strong> ${modDoneCount} / ${MODULE_TRAINING_TARGET} ${modCupEarned ? "· 🏆 Pokal freigeschaltet!" : ""}</div>
+        <div><strong>Modul-Fortschritt:</strong> ${modDoneCount} / ${modMaxCount} ${modCupEarned ? "· 🏆 Pokal freigeschaltet!" : ""}</div>
       </div>
     `;
 
@@ -3108,7 +3110,7 @@ function generateCoachReply(userText) {
     return "<b>Aktiv und Passiv:</b><br>Beim <b>Vorgangspassiv</b> wird das Akkusativobjekt zum Subjekt und das Prädikat besteht aus <b>werden + Partizip II</b> (Präsens: <i>wird repariert</i>, Präteritum: <i>wurde repariert</i>, Perfekt: <i>ist repariert worden</i>).";
   }
   if (t.includes("30") || t.includes("pokal") || t.includes("training")) {
-    return "<b>30 Trainings & Pokale:</b><br>Jedes der 60 Unterthemen besitzt <b>30 Trainings à 10 Fragen</b>. Ein Modul (3 Unterthemen = <b>90 Trainings</b>) erhält den Pokal <b>🏆</b>, sobald alle 90 Trainings abgeschlossen sind.";
+    return "<b>30 Trainings & Pokale:</b><br>Jedes Unterthema besitzt <b>30 Trainings à 10 Fragen</b>. Ein Modul erhält den Pokal <b>🏆</b>, sobald alle Trainings seiner Unterthemen abgeschlossen sind.";
   }
   return `<b>Grammatik-Tipp zu „${escapeHtml(userText)}“:</b><br>Bestimme zuerst die Wortart oder Satzgliedfunktion (Subjekt, Prädikat, Objekt, Adverbiale, Nebensatz). Wenn du magst, nenne ein konkretes Thema wie <i>das/dass, Konjunktiv I, Konjunktiv II, Passiv, Satzglieder</i> oder <i>Kommasetzung</i> – ich erkläre es Schritt für Schritt!`;
 }
