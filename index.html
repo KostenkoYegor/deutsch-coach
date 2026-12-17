@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=21" />
+  <link rel="stylesheet" href="styles.css?v=22" />
 </head>
 <body>
   <div class="app-layout">
@@ -141,6 +141,14 @@
           <button type="button" class="stat-chip" onclick="switchTab('profil')" title="Profil & Einstellungen">👤</button>
           <div class="stat-chip chip-streak">🔥 <span class="streak-display">1</span></div>
           <div class="stat-chip chip-xp">💎 <span class="xp-display">0</span></div>
+          <div class="stat-chip active-time-chip active-time-indicator tabular-nums" title="Aktive Lernzeit">Ⅱ ⏱ 0 Min. aktiv</div>
+          <div class="stat-chip league-chip" id="league-indicator-mobile" title="Aktuelle Liga">🛡️ Kreisliga</div>
+          <button type="button" class="stat-chip chip-sync-icon" id="mobile-top-sync-btn" onclick="switchTab('profil')" title="Cloud-Synchronisation & Profil" aria-label="Cloud-Synchronisation & Profil">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+              <path d="m9 15 2 2 4-4"/>
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -340,6 +348,6 @@
   <script src="wortschatz-part5.js?v=12"></script>
   <script src="games.js?v=14"></script>
   <script src="vocab-trainers.js?v=10"></script>
-  <script src="engine.js?v=19"></script>
+  <script src="engine.js?v=20"></script>
 </body>
 </html>

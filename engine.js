@@ -102,6 +102,7 @@ let activeCoachGrammarSearch = "";
 let activeCoachVocabSearch = "";
 let activeCoachVocabCategory = "all";
 let activeStatisticsPeriod = "7-days";
+let activeStatisticsSelection = null;
 
 let sessionState = null;
 let pendingTrainingSession = null;
@@ -912,11 +913,11 @@ function updateShellStats() {
   );
   const league = FOOTBALL_LEAGUES[leagueIndex];
   const nextLeague = FOOTBALL_LEAGUES[leagueIndex + 1];
-  const leagueEl = document.getElementById("league-indicator");
-  if (leagueEl) {
-    const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3Z" fill="currentColor"/><text x="11.5" y="15" text-anchor="middle" font-size="9" font-weight="900" fill="var(--bg-card)">D</text><circle cx="17.5" cy="17.5" r="3" fill="var(--bg-card)"/><polygon points="17.5,15.9 18.8,16.9 18.3,18.3 16.7,18.3 16.2,16.9" fill="currentColor"/></svg>';
-    leagueEl.innerHTML = `${shield}<span>${escapeHtml(league.name)}</span>`;
-  }
+  const leagueElements = document.querySelectorAll(".league-chip");
+  const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3Z" fill="currentColor"/><text x="11.5" y="15" text-anchor="middle" font-size="9" font-weight="900" fill="var(--bg-card)">D</text><circle cx="17.5" cy="17.5" r="3" fill="var(--bg-card)"/><polygon points="17.5,15.9 18.8,16.9 18.3,18.3 16.7,18.3 16.2,16.9" fill="currentColor"/></svg>';
+  leagueElements.forEach((element) => {
+    element.innerHTML = `${shield}<span>${escapeHtml(league.name)}</span>`;
+  });
   const leagueProgress = document.getElementById("league-progress-indicator");
   if (leagueProgress) {
     if (nextLeague) {
@@ -3231,6 +3232,7 @@ const STATISTICS_PERIODS = [
 function setStatisticsPeriod(periodId) {
   if (!STATISTICS_PERIODS.some((period) => period.id === periodId)) return;
   activeStatisticsPeriod = periodId;
+  activeStatisticsSelection = null;
   renderCurrentTab();
 }
 
@@ -3238,6 +3240,11 @@ function formatStatisticsDuration(seconds) {
   const minutes = Math.floor(seconds / 60);
   const hours = (minutes / 60).toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   return `${minutes} Min. · ${hours} Std.`;
+}
+
+function selectStatisticsDay(index) {
+  activeStatisticsSelection = index;
+  renderCurrentTab();
 }
 
 function renderStatistics(container) {
@@ -3257,61 +3264,145 @@ function renderStatistics(container) {
     };
   });
   const days = allPeriodDays.slice(-period.days);
-  const totalsForDays = (rangeDays) => allPeriodDays.slice(-rangeDays).reduce((totals, day) => ({
+  const sumDays = (range) => range.reduce((totals, day) => ({
     activeSeconds: totals.activeSeconds + day.activeSeconds,
     tasksTotal: totals.tasksTotal + day.tasksTotal,
     tasksCorrect: totals.tasksCorrect + day.tasksCorrect,
     trainingsCompleted: totals.trainingsCompleted + day.trainingsCompleted
   }), { activeSeconds: 0, tasksTotal: 0, tasksCorrect: 0, trainingsCompleted: 0 });
-  const totals = totalsForDays(period.days);
+  const totalsForDays = (rangeDays) => sumDays(allPeriodDays.slice(-rangeDays));
+  const totals = sumDays(days);
   const unifiedPeriodSwitch = STATISTICS_PERIODS.map((item) => {
     const range = totalsForDays(item.days);
     return `<button type="button" class="statistics-period-tab ${item.id === period.id ? "is-selected" : ""}" aria-pressed="${item.id === period.id}" onclick="setStatisticsPeriod('${item.id}')">
       <span class="period-tab-label">${item.label}</span>
-      <strong class="period-tab-val tabular-nums">${formatStatisticsDuration(range.activeSeconds)}</strong>
+      <strong class="period-tab-val tabular-nums">${Math.floor(range.activeSeconds / 60)} Min.</strong>
     </button>`;
   }).join("");
-  const useWeeklyChart = period.days > 30;
-  const chartDays = useWeeklyChart
-    ? days.reduce((weeks, day, index) => {
-      const weekIndex = Math.floor(index / 7);
-      if (!weeks[weekIndex]) weeks[weekIndex] = { date: day.date, endDate: day.date, activeSeconds: 0 };
-      weeks[weekIndex].endDate = day.date;
-      weeks[weekIndex].activeSeconds += day.activeSeconds;
-      return weeks;
-    }, [])
-    : days;
-  const rawMaxMin = Math.max(30, ...chartDays.map((day) => Math.ceil(day.activeSeconds / 60)));
+  const aggregateDays = (ranges) => ranges.map((range) => ({
+    ...sumDays(range),
+    date: range[0].date,
+    endDate: range[range.length - 1].date
+  }));
+  let chartDays = days;
+  let chartGrouping = "days";
+  if (period.id === "90-days") {
+    chartGrouping = "weeks";
+    chartDays = aggregateDays(Array.from({ length: Math.ceil(days.length / 7) }, (_, index) =>
+      days.slice(index * 7, (index + 1) * 7)));
+  } else if (period.id === "180-days") {
+    chartGrouping = "months";
+    const monthRanges = [];
+    days.forEach((day) => {
+      const month = day.date.slice(0, 7);
+      const currentRange = monthRanges[monthRanges.length - 1];
+      if (!currentRange || currentRange[0].date.slice(0, 7) !== month) monthRanges.push([day]);
+      else currentRange.push(day);
+    });
+    chartDays = aggregateDays(monthRanges);
+  }
+  const chartDayMinutes = chartDays.map((day) => Math.floor(day.activeSeconds / 60));
+  const rawMaxMin = Math.max(30, ...chartDayMinutes);
   const maxMinutes = Math.max(30, Math.ceil(rawMaxMin / 15) * 15);
-  const goal15Pct = Math.round((15 / maxMinutes) * 100);
-  const goal30Pct = Math.round((30 / maxMinutes) * 100);
-  const chart = chartDays.map((day) => {
-    const minutes = Math.floor(day.activeSeconds / 60);
-    const height = minutes > 0 ? Math.max(6, Math.round((minutes / maxMinutes) * 100)) : 2;
-    const dateLabel = day.date.slice(5);
-    const tooltipText = day.endDate
-      ? `${day.date}–${day.endDate}: ${minutes} Min.`
-      : `${day.date}: ${minutes} Min.`;
-    return `<div class="activity-bar-column ${minutes > 0 ? "has-data" : ""}" tabindex="0" aria-label="${escapeHtml(tooltipText)}">
-      <div class="activity-tooltip tabular-nums">${escapeHtml(tooltipText)}</div>
-      <span class="activity-bar-value tabular-nums">${minutes || ""}</span>
-      <span class="activity-bar" style="height:${height}%"></span>
-      <span class="activity-bar-label tabular-nums">${escapeHtml(dateLabel)}</span>
-    </div>`;
+  const selectedIndex = Math.min(
+    Math.max(activeStatisticsSelection ?? chartDays.length - 1, 0),
+    chartDays.length - 1
+  );
+  const selectedDay = chartDays[selectedIndex];
+  const selectedMinutes = chartDayMinutes[selectedIndex] || 0;
+  const selectedAccuracy = selectedDay.tasksTotal
+    ? Math.round((selectedDay.tasksCorrect / selectedDay.tasksTotal) * 100)
+    : 0;
+  const formatShortDate = (date) => new Date(`${date}T12:00:00`).toLocaleDateString("de-DE", {
+    weekday: "short", day: "2-digit", month: "2-digit"
+  });
+  const selectedDateLabel = selectedDay.endDate && selectedDay.endDate !== selectedDay.date
+    ? `${formatShortDate(selectedDay.date)} – ${formatShortDate(selectedDay.endDate)}`
+    : formatShortDate(selectedDay.date);
+  const selectedSummary = `${selectedDay.tasksTotal} Aufgaben · ${selectedAccuracy}% Genauigkeit · ${selectedDay.trainingsCompleted} Trainings`;
+  const yTicks = [...new Set([0, 15, 30, ...(maxMinutes > 30 ? [maxMinutes] : [])])].sort((a, b) => a - b);
+  const gridLines = yTicks.map((tick) => {
+    const bottom = 38 + Math.round((tick / maxMinutes) * 182);
+    return `<div class="activity-grid-line ${tick === 15 || tick === 30 ? "is-goal" : ""}" style="bottom:${bottom}px"><span>${tick}<small> Min.</small></span></div>`;
   }).join("");
-  const timeline = days.filter((day) => day.activeSeconds || day.tasksTotal || day.trainingsCompleted).reverse().map((day) => {
+  const labelIndexes = new Set();
+  if (period.id === "30-days") {
+    chartDays.forEach((_, index) => {
+      if (index % 5 === 0 || index === chartDays.length - 1) labelIndexes.add(index);
+    });
+  } else if (period.id === "90-days") {
+    chartDays.forEach((_, index) => {
+      if (index % 2 === 0 || index === chartDays.length - 1) labelIndexes.add(index);
+    });
+  } else {
+    chartDays.forEach((_, index) => labelIndexes.add(index));
+  }
+  const getChartLabel = (day, index) => {
+    if (period.id === "today") return "";
+    if (period.id === "7-days") {
+      const date = new Date(`${day.date}T12:00:00`);
+      return `<span>${date.toLocaleDateString("de-DE", { weekday: "short" })}</span><strong>${date.getDate()}</strong>`;
+    }
+    if (period.id === "180-days") {
+      return new Date(`${day.date}T12:00:00`).toLocaleDateString("de-DE", { month: "short" });
+    }
+    if (period.id === "90-days") return new Date(`${day.endDate}T12:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" });
+    return labelIndexes.has(index) ? new Date(`${day.date}T12:00:00`).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) : "";
+  };
+  const chart = period.id === "today"
+    ? `<button type="button" class="today-meter-control" aria-label="Heute: ${selectedMinutes} Minuten, ${selectedSummary}" aria-pressed="true" onclick="selectStatisticsDay(0)">
+        <span class="today-meter-scale"><span>0 Min.</span><span>15 Min.</span><span>30 Min.</span>${maxMinutes > 30 ? `<span>${maxMinutes} Min.</span>` : ""}</span>
+        <span class="today-meter-track">
+          <span class="today-meter-progress" style="width:${Math.min(100, (selectedMinutes / maxMinutes) * 100)}%"></span>
+          <span class="today-meter-goal" style="left:${Math.min(100, (15 / maxMinutes) * 100)}%"></span>
+          <span class="today-meter-goal is-high" style="left:${Math.min(100, (30 / maxMinutes) * 100)}%"></span>
+        </span>
+        <span class="today-meter-caption">Tagesziel · 15 Min. <span>30 Min.</span></span>
+      </button>`
+    : `<div class="activity-chart" style="--activity-columns:${chartDays.length}" aria-label="Lernminuten im Zeitraum ${period.label}">
+        ${gridLines}
+        <div class="activity-bars">
+          ${chartDays.map((day, index) => {
+            const minutes = chartDayMinutes[index];
+            const height = minutes > 0 ? Math.max(4, Math.round((minutes / maxMinutes) * 100)) : 1;
+            const rangeLabel = day.endDate && day.endDate !== day.date
+              ? `${formatShortDate(day.date)} bis ${formatShortDate(day.endDate)}`
+              : formatShortDate(day.date);
+            return `<button type="button" class="activity-bar-column ${index === selectedIndex ? "is-selected" : ""} ${minutes > 0 ? "has-data" : ""}" aria-label="${escapeHtml(`${rangeLabel}: ${minutes} Minuten, ${day.tasksTotal} Aufgaben, ${day.trainingsCompleted} Trainings`)}" aria-pressed="${index === selectedIndex}" onclick="selectStatisticsDay(${index})">
+              <span class="activity-bar-value tabular-nums">${minutes || ""}</span>
+              <span class="activity-bar" style="height:${height}%"></span>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="activity-x-axis" style="--activity-columns:${chartDays.length}">
+          ${chartDays.map((day, index) => `<span class="activity-axis-label ${labelIndexes.has(index) ? "" : "is-empty"}">${getChartLabel(day, index)}</span>`).join("")}
+        </div>
+      </div>`;
+  const timelineDays = days.filter((day) => day.activeSeconds || day.tasksTotal || day.trainingsCompleted);
+  const timeline = timelineDays.reverse().map((day) => {
     const accuracy = day.tasksTotal ? Math.round((day.tasksCorrect / day.tasksTotal) * 100) : 0;
     const topics = Object.keys(day.topics || {});
     const modeNames = { standard: "Standard-Mix", satzbau: "Satzbau-Trainer", schnell: "Schnell-Check", detektiv: "Fehler-Detektiv" };
     const modes = Object.keys(day.modes || {}).map((mode) => modeNames[mode] || mode);
     const chips = [...topics.map((item) => `<span class="stat-tag">${escapeHtml(item)}</span>`),
       ...modes.map((item) => `<span class="stat-tag mode-tag">${escapeHtml(item)}</span>`)];
+    const minutes = Math.floor(day.activeSeconds / 60);
+    const activityLabel = minutes > 0 && day.tasksTotal === 0
+      ? "Kurze Lernsitzung (ohne Aufgaben)"
+      : minutes === 0 && day.tasksTotal === 0 && day.trainingsCompleted === 0
+        ? "Keine Lernaktivität"
+        : `${day.tasksTotal} Aufgaben · ${accuracy}% Genauigkeit · ${day.trainingsCompleted} Trainings`;
     return `<article class="statistics-day">
-      <div class="statistics-day-head">
-        <strong>${escapeHtml(new Date(`${day.date}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }))}</strong>
-        <span class="tabular-nums">${Math.floor(day.activeSeconds / 60)} Min. · ${day.tasksTotal} Aufgaben · ${accuracy}% · ${day.trainingsCompleted} Trainings</span>
+      <span class="statistics-day-icon" aria-hidden="true">📘</span>
+      <div class="statistics-day-content">
+        <strong>${escapeHtml(formatShortDate(day.date))}</strong>
+        <span>${escapeHtml(activityLabel)}</span>
       </div>
-      <div class="statistics-tags">${chips.length ? chips.join("") : '<span class="text-muted">Keine Lernaktivität</span>'}</div>
+      <div class="statistics-day-result">
+        <strong class="tabular-nums">${minutes} Min.</strong>
+        <span class="tabular-nums">${day.tasksTotal} Aufgaben</span>
+      </div>
+      ${chips.length ? `<div class="statistics-tags">${chips.join("")}</div>` : ""}
     </article>`;
   }).join("");
 
@@ -3322,26 +3413,27 @@ function renderStatistics(container) {
     <div class="statistics-period-bar" role="group" aria-label="Statistikzeitraum und Vergleich">
       ${unifiedPeriodSwitch}
     </div>
-    <div class="statistics-metrics">
-      <article class="statistics-metric"><span><i class="metric-icon" aria-hidden="true">⏱️</i> Aktiv · ${period.label}</span><strong class="tabular-nums">${formatStatisticsDuration(totals.activeSeconds)}</strong></article>
-      <article class="statistics-metric"><span><i class="metric-icon" aria-hidden="true">📝</i> Aufgaben gelöst</span><strong class="tabular-nums">${totals.tasksTotal}</strong></article>
-      <article class="statistics-metric"><span><i class="metric-icon" aria-hidden="true">🎯</i> Genauigkeit</span><strong class="tabular-nums">${totals.tasksTotal ? Math.round((totals.tasksCorrect / totals.tasksTotal) * 100) : 0}%</strong></article>
-      <article class="statistics-metric"><span><i class="metric-icon" aria-hidden="true">🏆</i> Trainings</span><strong class="tabular-nums">${totals.trainingsCompleted}</strong></article>
-    </div>
     <section class="widget-card statistics-chart-card">
       <div class="statistics-chart-head">
-        <h2>Aktivität · ${period.label}${useWeeklyChart ? " (Wochen)" : " (Tage)"}</h2>
+        <h2>Aktivität · ${period.label}${chartGrouping === "weeks" ? " · Wochen" : chartGrouping === "months" ? " · Monate" : ""}</h2>
         <span class="chart-goal-legend tabular-nums">Ziele: 15 Min. / 30 Min.</span>
       </div>
-      <div class="activity-chart-wrap">
-        <div class="activity-goal-line" style="bottom: calc(${goal15Pct}% + 22px);"><span>15 Min.</span></div>
-        <div class="activity-goal-line is-high" style="bottom: calc(${goal30Pct}% + 22px);"><span>30 Min.</span></div>
-        <div class="activity-chart ${useWeeklyChart ? "is-weekly" : ""}" style="--activity-columns:${chartDays.length}" role="img" aria-label="Balkendiagramm der Lernminuten im Zeitraum ${period.label}">${chart}</div>
+      <div class="statistics-selected-day" aria-live="polite">
+        <strong class="tabular-nums">${selectedMinutes} Min.</strong>
+        <span>${escapeHtml(selectedDateLabel)}</span>
+        <small>${escapeHtml(selectedSummary)}</small>
       </div>
+      ${chart}
     </section>
+    <div class="statistics-metrics" aria-label="Zusammenfassung ${period.label}">
+      <article class="statistics-metric"><span>Aktiv · ${period.label}</span><strong class="tabular-nums">${formatStatisticsDuration(totals.activeSeconds)}</strong></article>
+      <article class="statistics-metric"><span>Aufgaben gelöst</span><strong class="tabular-nums">${totals.tasksTotal}</strong></article>
+      <article class="statistics-metric"><span>Genauigkeit</span><strong class="tabular-nums">${totals.tasksTotal ? Math.round((totals.tasksCorrect / totals.tasksTotal) * 100) : 0}%</strong></article>
+      <article class="statistics-metric"><span>Trainings</span><strong class="tabular-nums">${totals.trainingsCompleted}</strong></article>
+    </div>
     <section class="widget-card statistics-timeline">
       <h2>Lernverlauf</h2>
-      ${timeline || '<p class="text-muted">In diesem Zeitraum gibt es noch keine Lernaktivität.</p>'}
+      ${timeline || '<p class="statistics-empty">In diesem Zeitraum gibt es noch keine Lernaktivität.</p>'}
     </section>
   `;
 }
