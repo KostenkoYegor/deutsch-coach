@@ -7940,6 +7940,351 @@ body.dark-mode .activity-bar-column.is-selected .activity-bar {
   background: #0a84ff;
 }
 
+/* Football identity and clearer theory learning blocks */
+:root {
+  --pitch-green: #07875d;
+  --pitch-blue: #2874c8;
+  --card-yellow: #c98208;
+  --error-coral: #df5364;
+  --trophy-gold: #b77908;
+}
+
+.brand-logo {
+  padding: 3px;
+  overflow: visible;
+  background: linear-gradient(145deg, rgba(16, 185, 129, .18), rgba(56, 189, 248, .16));
+  border-color: rgba(5, 150, 105, .35);
+}
+
+.brand-football-group {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.brand-logo-sm {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  place-items: center;
+  border: 1px solid rgba(5, 150, 105, .35);
+  border-radius: 50%;
+  background: linear-gradient(145deg, rgba(16, 185, 129, .18), rgba(56, 189, 248, .16));
+}
+
+.side-nav-item[data-tab="wortschatz"],
+.mobile-nav-item[data-tab="wortschatz"] { --nav-icon-color: #168a70; }
+
+.side-nav-item[data-training-section="grammar"] { --nav-icon-color: #168a70; }
+.side-nav-item[data-training-section="vocabulary"] { --nav-icon-color: #2874c8; }
+.side-nav-item[data-training-section] .nav-label {
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.side-nav-item[data-training-section] {
+  min-height: 48px;
+}
+
+.section-head-card {
+  background-image:
+    radial-gradient(circle at 97% 50%, transparent 0 21px, rgba(5, 150, 105, .075) 22px 23px, transparent 24px),
+    linear-gradient(90deg, transparent 0 91%, rgba(5, 150, 105, .035) 91% 91.4%, transparent 91.4%);
+}
+
+.hero-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.hero-banner::after {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: -34px;
+  width: 150px;
+  height: 118px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(5, 150, 105, .13);
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 49.5%, rgba(5, 150, 105, .1) 49.5% 50.5%, transparent 50.5%),
+    radial-gradient(circle at 50% 50%, transparent 0 25px, rgba(5, 150, 105, .1) 26px 27px, transparent 28px);
+  content: "";
+  pointer-events: none;
+}
+
+.path-compact-header {
+  background-image:
+    radial-gradient(circle at 97% 15%, transparent 0 20px, rgba(5, 150, 105, .075) 21px 22px, transparent 23px);
+}
+
+.empty-card {
+  background-image:
+    radial-gradient(circle at 94% 8%, transparent 0 24px, rgba(5, 150, 105, .08) 25px 26px, transparent 27px);
+}
+
+.path-stage-banner {
+  background-image:
+    radial-gradient(circle at 92% 50%, transparent 0 23px, rgba(255, 255, 255, .16) 24px 25px, transparent 26px),
+    linear-gradient(90deg, transparent 0 89%, rgba(255, 255, 255, .12) 89% 89.4%, transparent 89.4%);
+}
+
+.theory-hub-card {
+  position: relative;
+  isolation: isolate;
+  border-top: 3px solid var(--theory-accent, var(--duo-blue));
+  background:
+    radial-gradient(circle at 100% 0, var(--theory-soft, var(--duo-blue-soft)), transparent 47%),
+    var(--bg-card);
+}
+
+.theory-hub-card::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  width: 72px;
+  height: 72px;
+  border-bottom-left-radius: 72px;
+  background: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 8%, transparent);
+  content: "";
+}
+
+.theory-hub-card.theme-sky,
+.theory-studio.theme-sky { --theory-accent: #1689c2; --theory-soft: rgba(56, 189, 248, .14); }
+.theory-hub-card.theme-violet,
+.theory-studio.theme-violet { --theory-accent: #7354c8; --theory-soft: rgba(139, 92, 246, .14); }
+.theory-hub-card.theme-green,
+.theory-studio.theme-green { --theory-accent: #13835e; --theory-soft: rgba(16, 185, 129, .14); }
+.theory-hub-card.theme-amber,
+.theory-studio.theme-amber { --theory-accent: #bd790b; --theory-soft: rgba(245, 158, 11, .16); }
+.theory-hub-card.theme-teal,
+.theory-studio.theme-teal { --theory-accent: #07877e; --theory-soft: rgba(20, 184, 166, .14); }
+.theory-hub-card.theme-coral,
+.theory-studio.theme-coral { --theory-accent: #d65b69; --theory-soft: rgba(244, 63, 94, .13); }
+
+.theory-hub-card .theory-hub-icon,
+.theory-studio .theory-studio-icon {
+  background: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 14%, var(--bg-card));
+  color: var(--theory-accent, var(--duo-blue));
+}
+
+.theory-hub-card .module-pill,
+.theory-studio .module-pill {
+  border-color: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 26%, transparent);
+  background: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 12%, var(--bg-card));
+  color: var(--theory-accent, var(--duo-blue));
+}
+
+.theory-hub-card .theory-subtopic-pill {
+  border: 1px solid color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 20%, var(--border-color));
+  background: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 9%, var(--bg-card));
+  color: var(--text-main);
+}
+
+.theory-hub-card .theory-hub-open {
+  color: var(--theory-accent, var(--duo-blue));
+}
+
+.theory-studio-header {
+  border-color: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 25%, var(--border-color));
+  background:
+    radial-gradient(circle at 96% 50%, transparent 0 24px, color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 13%, transparent) 25px 26px, transparent 27px),
+    linear-gradient(115deg, var(--bg-card), color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 12%, var(--bg-card)));
+}
+
+.theory-studio .theory-merksatz {
+  border: 1px solid color-mix(in srgb, var(--card-yellow) 35%, var(--border-color));
+  border-left: 6px solid var(--card-yellow);
+  background: color-mix(in srgb, #f3b739 13%, var(--bg-card));
+}
+
+.theory-studio .theory-merksatz > span {
+  color: var(--card-yellow);
+  font-size: 13px;
+  letter-spacing: .02em;
+}
+
+.theory-studio .theory-merksatz p,
+.theory-studio .theory-rule-copy p,
+.theory-formula-copy {
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.theory-rule-copy {
+  padding: 15px 16px;
+  border: 1px solid color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 24%, var(--border-color));
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 5%, var(--bg-card));
+}
+
+.theory-rule-copy h3 {
+  color: var(--theory-accent, var(--duo-blue));
+}
+
+.theory-formula {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.theory-formula-chip {
+  min-width: 0;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 26%, var(--border-color));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--theory-accent, var(--duo-blue)) 10%, var(--bg-card));
+  color: var(--text-main);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.theory-formula-operator {
+  color: var(--theory-accent, var(--duo-blue));
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.theory-formula-copy {
+  margin-top: 8px;
+  color: var(--text-main);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.theory-example-card {
+  align-items: stretch;
+}
+
+.theory-example-copy {
+  display: grid;
+  flex: 1;
+  gap: 8px;
+}
+
+.theory-example-choice {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.theory-example-choice strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.theory-example-choice p {
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.theory-example-choice.is-right {
+  border-color: rgba(5, 150, 105, .28);
+  background: rgba(16, 185, 129, .10);
+}
+
+.theory-example-choice.is-right strong {
+  color: var(--pitch-green);
+}
+
+.theory-example-choice.is-wrong {
+  border-color: rgba(217, 119, 6, .35);
+  background: linear-gradient(100deg, rgba(245, 158, 11, .12), rgba(244, 63, 94, .08));
+}
+
+.theory-example-choice.is-wrong strong {
+  color: #a64c16;
+}
+
+.theory-example-why {
+  padding: 9px 11px;
+  border-left: 3px solid var(--theory-accent, var(--duo-blue));
+  border-radius: 0 10px 10px 0;
+  background: var(--bg-card);
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+
+.theory-example-why b {
+  color: var(--theory-accent, var(--duo-blue));
+}
+
+.theory-quick-check {
+  border-color: color-mix(in srgb, var(--pitch-blue) 30%, var(--border-color));
+  background: color-mix(in srgb, var(--pitch-blue) 8%, var(--bg-card));
+}
+
+.theory-check-title > span {
+  color: var(--pitch-blue);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.theory-check-option {
+  min-height: 56px;
+  font-size: 15px;
+}
+
+.theory-modal-content .theory-formula-copy {
+  padding: 2px 0;
+}
+
+.theory-modal-content .theory-formula {
+  margin-top: 0;
+}
+
+html.dark .theory-example-choice.is-right,
+body.dark-mode .theory-example-choice.is-right {
+  border-color: rgba(52, 211, 153, .38);
+  background: rgba(16, 185, 129, .14);
+}
+
+html.dark .theory-example-choice.is-right strong,
+body.dark-mode .theory-example-choice.is-right strong {
+  color: #6ee7b7;
+}
+
+html.dark .theory-example-choice.is-wrong,
+body.dark-mode .theory-example-choice.is-wrong {
+  border-color: rgba(251, 191, 36, .38);
+  background: linear-gradient(100deg, rgba(245, 158, 11, .16), rgba(244, 63, 94, .12));
+}
+
+html.dark .theory-example-choice.is-wrong strong,
+body.dark-mode .theory-example-choice.is-wrong strong {
+  color: #fbbf24;
+}
+
+html.dark .theory-studio .theory-merksatz,
+body.dark-mode .theory-studio .theory-merksatz {
+  background: rgba(245, 158, 11, .12);
+}
+
+@media (max-width: 767px) {
+  .side-nav-item[data-training-section] .nav-label { font-size: 11.5px; }
+  .mobile-nav-item[data-tab="wortschatz"] small {
+    font-size: clamp(7.5px, 2.05vw, 8.5px);
+    letter-spacing: -.045em;
+    white-space: nowrap;
+  }
+
+  .theory-example-card { gap: 7px; padding: 10px; }
+  .theory-example-choice { padding: 9px; }
+  .theory-rule-copy { padding: 13px; }
+  .theory-formula { gap: 6px; font-size: 15px; }
+  .theory-formula-chip { padding: 6px 8px; }
+}
+
 @media (max-width: 900px) {
   .statistics-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -890,8 +890,8 @@ function updateShellStats() {
   if (goalBar) goalBar.style.width = `${pct}%`;
   if (goalCap) {
     goalCap.textContent = appState.todayXp >= goalXp
-      ? "Tagesziel erreicht! Starke Leistung!"
-      : `Noch ${goalXp - appState.todayXp} XP bis zum Tagesziel`;
+      ? "Matchziel erreicht! Starke Leistung!"
+      : `Noch ${goalXp - appState.todayXp} XP bis zum Matchziel`;
   }
 
   const kl7Done = countCompletedModules("kl7");
@@ -975,20 +975,51 @@ function updateShellStats() {
 // --------------------------------------------------------------------------
 // Navigation zwischen den 8 Tabs
 // --------------------------------------------------------------------------
-function switchTab(tabName) {
+let activeTrainingNavSection = "vocabulary";
+
+function syncTrainingNavigation() {
+  const activeSectionButton = document.querySelector(".training-section-tab.active");
+  if (activeSectionButton) {
+    activeTrainingNavSection = activeSectionButton.textContent.includes("Grammatik")
+      ? "grammar"
+      : "vocabulary";
+  }
+  document.querySelectorAll(".side-nav-item[data-tab='training']").forEach((btn) => {
+    btn.classList.toggle("active", activeTab === "training" &&
+      btn.dataset.trainingSection === activeTrainingNavSection);
+  });
+  document.querySelectorAll(".mobile-nav-item[data-tab='training']").forEach((btn) => {
+    btn.classList.toggle("active", activeTab === "training");
+  });
+}
+
+function switchTab(tabName, requestedTrainingSection = null) {
   playUiSound("click");
   if (activeTab === "training" && tabName !== "training" &&
       window.VocabTrainers && typeof window.VocabTrainers.suspend === "function") {
     window.VocabTrainers.suspend();
   }
+  if (tabName === "training" &&
+      (requestedTrainingSection === "grammar" || requestedTrainingSection === "vocabulary")) {
+    activeTrainingNavSection = requestedTrainingSection;
+  }
   activeTab = tabName;
   document.querySelectorAll(".side-nav-item").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
+    const section = btn.dataset.trainingSection;
+    btn.classList.toggle("active", btn.dataset.tab === tabName &&
+      (!section || section === activeTrainingNavSection));
   });
   document.querySelectorAll(".mobile-nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.tab === tabName);
   });
-  renderCurrentTab();
+  if (tabName === "training" &&
+      (requestedTrainingSection === "grammar" || requestedTrainingSection === "vocabulary") &&
+      typeof window.setTrainingSection === "function") {
+    updateShellStats();
+    window.setTrainingSection(requestedTrainingSection);
+  } else {
+    renderCurrentTab();
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1078,6 +1109,33 @@ function getSubtopicTheoryData(sub, mod) {
   return { rule, merksatz, examples };
 }
 
+function getTheoryTheme(mod) {
+  const text = [mod.title, mod.subtitle, mod.unit, ...mod.subtopics.map((sub) => sub.title)]
+    .join(" ").toLocaleLowerCase("de-DE");
+  if (/rechtschreib|orthograf|silb|dehn|doppelkonsonant|groß.{0,8}klein|das.{0,8}dass/.test(text)) return "sky";
+  if (/komma|zeichensetz|satzzeichen|interpunk/.test(text)) return "violet";
+  if (/konjunktiv|indirekte rede/.test(text)) return "amber";
+  if (/verb|zeitform|tempus|präteritum|perfekt|passiv/.test(text)) return "green";
+  if (/satzglied|syntax|satzbau|hauptsatz|nebensatz/.test(text)) return "teal";
+  if (/text|stil|inhalt|erzähl|bericht|beschreibung/.test(text)) return "coral";
+  return ["sky", "violet", "green", "amber", "teal", "coral"][
+    Math.abs(Number(mod.id.match(/m(\d+)/)?.[1] || 1) - 1) % 6
+  ];
+}
+
+function renderTheoryRule(rule) {
+  const source = String(rule || "");
+  const parts = source.split(/(\s*(?:→|=|\+|\/|vs\.?)\s*)/giu);
+  const hasOperators = parts.some((part) => /^(?:→|=|\+|\/|vs\.?)$/iu.test(part.trim()));
+  if (!hasOperators) return `<div class="theory-formula-copy">${formatGrammarText(source)}</div>`;
+  return `<div class="theory-formula" aria-label="Formel: ${escapeHtml(source)}">${parts.filter(Boolean).map((part) => {
+    const operator = part.trim();
+    return /^(?:→|=|\+|\/|vs\.?)$/iu.test(operator)
+      ? `<span class="theory-formula-operator">${escapeHtml(operator)}</span>`
+      : `<span class="theory-formula-chip">${formatGrammarText(part.trim())}</span>`;
+  }).join("")}</div>`;
+}
+
 function coachSvgIcon(index, kind = "module") {
   const paths = [
     '<path d="M7 5.5h8l4 4V20H7z"/><path d="M15 5.5v4h4M10 13h6M10 16h6"/>',
@@ -1096,7 +1154,8 @@ function coachSvgIcon(index, kind = "module") {
   ];
   const icon = paths[Math.abs(index) % paths.length];
   const color = kind === "hero" || kind === "stage" ? "#ffffff" : `hsl(${(Math.abs(index) * 37 + 195) % 360} 72% 46%)`;
-  return `<svg class="coach-svg-icon coach-svg-icon-${kind}" style="color:${color}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
+  const colorStyle = kind === "hub" || kind === "studio" ? "" : ` style="color:${color}"`;
+  return `<svg class="coach-svg-icon coach-svg-icon-${kind}"${colorStyle} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
 }
 
 // --------------------------------------------------------------------------
@@ -1175,7 +1234,7 @@ function renderLernpfad(container) {
           </div>
           ${isSelected ? `<aside class="path-detail-card">
             <button type="button" class="path-detail-close" onclick="openPathNode('${sub.id}')" aria-label="Details schließen">×</button>
-            <span class="path-detail-kicker">Etappe ${mIdx + 1} · Schritt ${sIdx + 1}</span>
+            <span class="path-detail-kicker">Spieltag ${mIdx + 1} · Matchplan · Schritt ${sIdx + 1}</span>
             <h3>${escapeHtml(sub.title)}</h3>
             <p>${escapeHtml(sub.subtitle || sub.focus || "")}</p>
             <div class="path-detail-progress"><span class="tabular-nums">${count}/30 Runden</span><strong class="tabular-nums">${stars} ★</strong><div><i style="width:${progress}%"></i></div></div>
@@ -1567,7 +1626,7 @@ function renderWortschatz(container) {
   container.innerHTML = `
     <div class="section-head-card">
       <div>
-        <h1 class="page-heading">Wortschatz & Grammatik-Lexikon</h1>
+        <h1 class="page-heading">Wörterbuch & Lexikon</h1>
         <p class="page-sub" id="vocab-count-sub">${filtered.length} von ${all.length} Fachbegriffen und Wendungen für Klasse 6 & 7.</p>
       </div>
       <div class="grade-switch-row compact">
@@ -1687,7 +1746,7 @@ function renderTheorie(container) {
         ${visibleModules.map((mod) => {
           const idx = modules.findIndex((item) => item.id === mod.id);
           const ruleCount = mod.subtopics.length;
-          return `<button type="button" class="theory-hub-card" onclick="selectTheoryModule('${mod.id}')">
+          return `<button type="button" class="theory-hub-card theme-${getTheoryTheme(mod)}" onclick="selectTheoryModule('${mod.id}')">
             <div class="theory-hub-top">
               <span class="theory-hub-icon">${coachSvgIcon(idx, "hub")}</span>
               <span class="module-pill">Modul ${String(idx + 1).padStart(2, "0")}</span>
@@ -1829,11 +1888,11 @@ function renderTheoryStudio(container, mod) {
   const shortRule = merksatz || rule;
 
   container.innerHTML = `
-    <div class="theory-studio">
+    <div class="theory-studio theme-${getTheoryTheme(mod)}">
       <button type="button" class="theory-back-btn" onclick="backToTheoryHub()">← Alle Module</button>
       <header class="theory-studio-header">
         <span class="theory-studio-icon">${coachSvgIcon(Number(mod.id.match(/m(\d+)/)?.[1] || 1) - 1, "studio")}</span>
-        <div><span class="module-pill">Modul ${getModulesByGrade(activeTheoryGrade).findIndex((item) => item.id === mod.id) + 1}</span>
+        <div><span class="module-pill">Modul ${String(getModulesByGrade(activeTheoryGrade).findIndex((item) => item.id === mod.id) + 1).padStart(2, "0")}</span>
           <h1>${escapeHtml(mod.title)}</h1><p>${escapeHtml(mod.subtitle || mod.goal || "")}</p></div>
       </header>
       <nav class="theory-step-tabs" aria-label="Regeln dieses Moduls">
@@ -1844,16 +1903,16 @@ function renderTheoryStudio(container, mod) {
       <article class="theory-rule-studio">
         <div class="theory-rule-heading"><span>Regel ${index + 1} von ${mod.subtopics.length}</span><span>${count}/30 Trainings</span></div>
         <h2>${escapeHtml(sub.title)}</h2>
-        ${shortRule ? `<section class="theory-merksatz"><span>Merksatz</span><p>${formatGrammarText(shortRule)}</p></section>` : ""}
-        ${rule && merksatz ? `<section class="theory-rule-copy"><h3>So funktioniert's</h3><p>${formatGrammarText(rule)}</p></section>` : ""}
+        ${shortRule ? `<section class="theory-merksatz"><span>💡 Merksatz</span><p>${formatGrammarText(shortRule)}</p></section>` : ""}
+        ${rule && merksatz ? `<section class="theory-rule-copy"><h3>Regel &amp; Formel</h3>${renderTheoryRule(rule)}</section>` : ""}
         <section class="theory-signals">
           <h3>Beispiele &amp; Stolperfallen</h3>
           <div class="theory-example-list">
             ${examples.map((item) => `<article class="theory-example-card">
               <div class="theory-example-copy">
-                <p class="theory-example-correct"><b>✓</b> ${formatGrammarText(item.ok || "")}</p>
-                ${item.bad ? `<p class="theory-example-wrong"><b>×</b> ${formatGrammarText(item.bad)}</p>` : ""}
-                ${item.why ? `<p class="theory-example-why">${formatGrammarText(item.why)}</p>` : ""}
+                <div class="theory-example-choice is-right"><strong>✓ Richtig</strong><p>${formatGrammarText(item.ok || "")}</p></div>
+                ${item.bad ? `<div class="theory-example-choice is-wrong"><strong>✗ Gelbe Karte!</strong><p>${formatGrammarText(item.bad)}</p></div>` : ""}
+                ${item.why ? `<p class="theory-example-why"><b>Warum?</b> ${formatGrammarText(item.why)}</p>` : ""}
               </div>
               <button type="button" class="audio-mini-btn theory-example-audio" data-speak="${escapeHtml(item.ok || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
             </article>`).join("")}
@@ -1861,7 +1920,7 @@ function renderTheoryStudio(container, mod) {
           </div>
         </section>
         <section class="theory-quick-check">
-          <div class="theory-check-title"><span>Sofort-Check · ${questionIndex + 1}/${checkQuestions.length}</span><strong>Zeig, was du verstanden hast</strong></div>
+          <div class="theory-check-title"><span>⚽ Elfmeter · Schnell-Check ${questionIndex + 1}/${checkQuestions.length}</span><strong>Zeig, was du verstanden hast</strong></div>
           <p>${formatGrammarText(quiz.prompt || "Welche Antwort passt?")}</p>
           <div class="theory-check-options">
             ${quiz.options.map((option, optionIndex) => `<button type="button" class="theory-check-option ${checkDone && optionIndex === Math.max(0, quiz.correct) ? "is-correct" : ""} ${checkDone && optionIndex === Number(selectedAnswer) && !checkCorrect ? "is-wrong" : ""}" onclick="answerTheoryCheck('${sub.id}', ${optionIndex})" ${checkCorrect ? "disabled" : ""}>${formatGrammarText(option)}</button>`).join("")}
@@ -1959,7 +2018,7 @@ function openTheoryModal(subId, roundNumber = null) {
             <span class="theory-block-icon">📜</span>
             <span class="theory-block-title">Regel & Formel</span>
           </div>
-          <div class="theory-block-body rule-text">${formatGrammarText(rule)}</div>
+          ${renderTheoryRule(rule)}
         </div>
       ` : ""}
 
@@ -1979,7 +2038,7 @@ function openTheoryModal(subId, roundNumber = null) {
                 </div>
                 ${ex.bad ? `
                   <div class="ex-row ex-bad">
-                    <span class="ex-pill pill-bad">❌ Falsch</span>
+                    <span class="ex-pill pill-bad">✗ Gelbe Karte!</span>
                     <span class="ex-de-text bad-text">${formatGrammarText(ex.bad)}</span>
                   </div>
                 ` : ""}
@@ -1999,7 +2058,7 @@ function openTheoryModal(subId, roundNumber = null) {
         <div class="theory-card-block theory-block-merksatz">
           <div class="theory-block-header">
             <span class="theory-block-icon">💡</span>
-            <span class="theory-block-title">Wichtige Merkhilfe (Merke!)</span>
+            <span class="theory-block-title">Merksatz · Teamtipp</span>
           </div>
           <div class="theory-block-body merksatz-text">${formatGrammarText(merksatz)}</div>
         </div>
@@ -4091,6 +4150,13 @@ function initActiveStudyTimer() {
 // Initialisierung
 // --------------------------------------------------------------------------
 document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".training-section-tab") || activeTab !== "training") return;
+    const selected = document.querySelector(".training-section-tab.active");
+    if (!selected) return;
+    activeTrainingNavSection = selected.textContent.includes("Grammatik") ? "grammar" : "vocabulary";
+    syncTrainingNavigation();
+  });
   loadPreferences();
   initModalKeyboardNavigation();
   initActiveStudyTimer();
