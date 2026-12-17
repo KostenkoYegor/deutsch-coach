@@ -934,6 +934,7 @@ function updateShellStats() {
 
   const mistakeKeys = Object.keys(appState.mistakes || {});
   const badge = document.getElementById("nav-error-badge");
+  const mobileBadge = document.getElementById("mobile-nav-error-badge");
   const wPill = document.getElementById("weakness-count-pill");
   const wText = document.getElementById("weakness-radar-text");
   const wBtn = document.getElementById("weakness-practice-btn");
@@ -941,6 +942,10 @@ function updateShellStats() {
   if (badge) {
     badge.textContent = String(mistakeKeys.length);
     badge.classList.toggle("hidden", mistakeKeys.length === 0);
+  }
+  if (mobileBadge) {
+    mobileBadge.textContent = String(mistakeKeys.length);
+    mobileBadge.classList.toggle("hidden", mistakeKeys.length === 0);
   }
   if (wPill) {
     wPill.textContent = mistakeKeys.length === 0 ? "0 offen" : `${mistakeKeys.length} offen`;

@@ -531,12 +531,12 @@
     },
     {
       id: "grammatik-sprint",
-      tag: "20 MODULE",
+      tag: "",
       tagBg: "rgba(255, 75, 75, 0.16)",
       tagColor: "#FF4B4B",
       accentColor: "#FF4B4B",
       title: "Grammatik-Sprint",
-      desc: "Gemischte Prüfungsfragen aus allen 20 Modulen der 6. und 7. Klasse.",
+      desc: "Gemischte Prüfungsfragen aus allen Modulen der 6. und 7. Klasse.",
       art: `<svg viewBox="0 0 84 84" width="76" height="76">
         <circle cx="46" cy="46" r="24" fill="#FF4B4B"/>
         <circle cx="46" cy="46" r="15" fill="#fff"/>
@@ -750,9 +750,15 @@
 
   function renderGameLauncherCard(g) {
     const duration = GAME_DURATIONS[g.id] || "~2 Min.";
-    const tagText = g.tag
+    const moduleCount = getGrammarModuleCount();
+    const tagText = g.id === "grammatik-sprint"
+      ? `${moduleCount} Module`
+      : g.tag
       ? g.tag.toLocaleLowerCase("de-DE").replace(/(^|[\s-])([a-zäöüß])/g, (_, separator, letter) => separator + letter.toLocaleUpperCase("de-DE"))
       : "";
+    const description = g.id === "grammatik-sprint"
+      ? `Gemischte Prüfungsfragen aus allen ${moduleCount} Modulen der 6. und 7. Klasse.`
+      : g.desc;
     return `
       <article class="game-card game-launcher-card" style="--card-accent: ${g.accentColor};" onclick="startMiniGame('${g.id}')">
         <div class="game-card-top-row">
@@ -762,13 +768,56 @@
         <div class="game-card-main">
           <div class="game-card-content">
             <h3 class="game-card-title">${esc(g.title)}</h3>
-            <p class="game-card-desc">${esc(g.desc)}</p>
+            <p class="game-card-desc">${esc(description)}</p>
           </div>
           <div class="game-card-art" aria-hidden="true">${g.art}</div>
         </div>
         <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); startMiniGame('${g.id}')">Spielen ▶</button>
       </article>
     `;
+  }
+
+  function getGrammarModuleCount() {
+    if (typeof MODULES !== "undefined" && Array.isArray(MODULES)) return MODULES.length;
+    if (typeof window.getModulesByGrade === "function") {
+      return window.getModulesByGrade("kl6").length + window.getModulesByGrade("kl7").length;
+    }
+    return 0;
+  }
+
+  const GRAMMAR_MODULE_ART = {
+    "k7-m01": { accent: "#F97316", svg: '<rect x="10" y="18" width="17" height="20" rx="8" fill="#FDBA74"/><rect x="29" y="18" width="17" height="20" rx="8" fill="#FB7185"/><path d="M23 28h10M28 23l5 5-5 5" fill="none" stroke="#C2410C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' },
+    "k7-m02": { accent: "#F59E0B", svg: '<path d="M12 17V12a7 7 0 0 1 14 0v5M27 17v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/><circle cx="19" cy="38" r="3" fill="#FCD34D"/><circle cx="34" cy="38" r="3" fill="#FB923C"/>' },
+    "k7-m03": { accent: "#8B5CF6", svg: '<path d="M13 18h13a7 7 0 0 1 0 14H13z" fill="#C4B5FD"/><path d="M43 18H30a7 7 0 0 0 0 14h13z" fill="#A78BFA"/><path d="M27 25h3M27 31h3" stroke="#6D28D9" stroke-width="3" stroke-linecap="round"/><path d="M18 37h20" stroke="#7C3AED" stroke-width="3" stroke-linecap="round"/>' },
+    "k7-m04": { accent: "#38BDF8", svg: '<path d="M15 14h25v23H15z" fill="#BAE6FD"/><path d="M20 21h15M20 27h10" stroke="#0284C7" stroke-width="3" stroke-linecap="round"/><path d="M34 33c0-3 5-3 5 0 0 2-2 2-2 4" fill="none" stroke="#0369A1" stroke-width="3" stroke-linecap="round"/><circle cx="37" cy="41" r="1.8" fill="#0369A1"/>' },
+    "k7-m05": { accent: "#14B8A6", svg: '<path d="M20 13v12M36 13v12" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/><rect x="14" y="23" width="28" height="19" rx="9" fill="#5EEAD4"/><circle cx="22" cy="31" r="2" fill="#0F766E"/><circle cx="34" cy="31" r="2" fill="#0F766E"/><path d="M22 36h12" stroke="#0F766E" stroke-width="2.5" stroke-linecap="round"/>' },
+    "k7-m06": { accent: "#A855F7", svg: '<path d="M29 12l-12 17h9l-3 15 14-20h-9l1-12z" fill="#C084FC" stroke="#7E22CE" stroke-width="2.5" stroke-linejoin="round"/><path d="M39 13v6M36 16h6" stroke="#F0ABFC" stroke-width="2" stroke-linecap="round"/>' },
+    "k7-m07": { accent: "#3B82F6", svg: '<path d="M12 22h25l-5-5M44 34H19l5 5" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="13" cy="22" r="4" fill="#93C5FD"/><circle cx="43" cy="34" r="4" fill="#60A5FA"/>' },
+    "k7-m08": { accent: "#06B6D4", svg: '<circle cx="28" cy="28" r="16" fill="#A5F3FC"/><circle cx="28" cy="28" r="11" fill="none" stroke="#0891B2" stroke-width="2"/><path d="M28 14l4 14-4 4-4-4z" fill="#0E7490"/><circle cx="28" cy="28" r="2" fill="#fff"/>' },
+    "k7-m09": { accent: "#6366F1", svg: '<rect x="14" y="13" width="28" height="12" rx="5" fill="#A5B4FC"/><rect x="11" y="26" width="28" height="12" rx="5" fill="#818CF8"/><rect x="17" y="39" width="23" height="6" rx="3" fill="#4F46E5"/><path d="M22 18h12M19 31h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' },
+    "k7-m10": { accent: "#0EA5E9", svg: '<path d="M14 13h20l8 8v22H14z" fill="#BAE6FD"/><path d="M34 13v9h8M20 28h15M20 34h12" stroke="#0284C7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="37" cy="37" r="7" fill="#38BDF8" stroke="#fff" stroke-width="2"/><path d="m42 42 4 4" stroke="#0369A1" stroke-width="3" stroke-linecap="round"/>' },
+    "k7-m11": { accent: "#F97316", svg: '<path d="M28 17v20M17 21h22M13 22l-6 12h12l-6-12zM41 22l-6 12h12l-6-12z" fill="#FDBA74" stroke="#C2410C" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 41h18" stroke="#C2410C" stroke-width="3" stroke-linecap="round"/><circle cx="28" cy="16" r="3" fill="#FB923C"/>' },
+    "k7-m12": { accent: "#EC4899", svg: '<circle cx="28" cy="28" r="16" fill="#FBCFE8"/><path d="M18 35l18-18 4 4-18 18-7 3z" fill="#EC4899"/><path d="M18 35l7 4M34 19l4 4" stroke="#9D174D" stroke-width="2.5" stroke-linecap="round"/><circle cx="37" cy="19" r="2" fill="#fff"/>' },
+    "k6-m01": { accent: "#8B5CF6", svg: '<rect x="10" y="14" width="15" height="13" rx="4" fill="#C4B5FD"/><rect x="29" y="12" width="16" height="13" rx="4" fill="#A78BFA"/><rect x="19" y="31" width="19" height="13" rx="4" fill="#8B5CF6"/><path d="M15 20h5M34 18h6M24 37h9" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' },
+    "k6-m02": { accent: "#14B8A6", svg: '<path d="M10 40h36M14 32h28M18 24h20M22 16h12" stroke="#0F766E" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="14" r="5" fill="#5EEAD4"/><circle cx="42" cy="14" r="5" fill="#2DD4BF"/><circle cx="14" cy="42" r="5" fill="#99F6E4"/><circle cx="42" cy="42" r="5" fill="#14B8A6"/>' },
+    "k6-m03": { accent: "#F59E0B", svg: '<path d="M17 14h13a5 5 0 0 1 5 5v4h-8a5 5 0 0 0-5 5v7h-5z" fill="#FCD34D"/><path d="M39 42H26a5 5 0 0 1-5-5v-4h8a5 5 0 0 0 5-5v-7h5z" fill="#FB923C"/><path d="M19 20h8M31 36h7" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/>' },
+    "k6-m04": { accent: "#3B82F6", svg: '<circle cx="28" cy="28" r="17" fill="#BFDBFE"/><circle cx="28" cy="28" r="12" fill="#fff"/><path d="M28 19v10l7 4" fill="none" stroke="#2563EB" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 11v3M45 28h-3M28 45v-3M11 28h3" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round"/>' },
+    "k6-m05": { accent: "#06B6D4", svg: '<path d="M10 29h5l4-9 7 18 7-22 6 13h7" fill="none" stroke="#0891B2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="20" r="3" fill="#67E8F9"/><circle cx="33" cy="16" r="3" fill="#22D3EE"/>' },
+    "k6-m06": { accent: "#F97316", svg: '<text x="28" y="40" text-anchor="middle" font-family="Nunito, sans-serif" font-size="32" font-weight="900" fill="#EA580C">ß</text>' },
+    "k6-m07": { accent: "#EC4899", svg: '<path d="M12 14h29v21H25l-8 7v-7h-5z" fill="#FBCFE8"/><path d="M19 22h15M19 28h9" stroke="#BE185D" stroke-width="2.5" stroke-linecap="round"/><path d="M34 15l4 4-4 4" fill="none" stroke="#DB2777" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+    "k6-m08": { accent: "#8B5CF6", svg: '<path d="M17 15c-5 0-5 8 0 8h17c5 0 5 8 0 8H19" fill="none" stroke="#8B5CF6" stroke-width="5" stroke-linecap="round"/><circle cx="17" cy="15" r="5" fill="#C4B5FD"/><circle cx="19" cy="31" r="5" fill="#A78BFA"/><path d="M37 18v12" stroke="#6D28D9" stroke-width="2.5" stroke-linecap="round"/>' },
+    "k6-m09": { accent: "#22C55E", svg: '<rect x="12" y="17" width="17" height="12" rx="4" fill="#86EFAC"/><rect x="27" y="13" width="17" height="12" rx="4" fill="#4ADE80"/><rect x="20" y="30" width="22" height="12" rx="4" fill="#22C55E"/><path d="M18 22h5M32 19h6M25 36h12" stroke="#15803D" stroke-width="2" stroke-linecap="round"/>' },
+    "k6-m10": { accent: "#F59E0B", svg: '<path d="M10 17c7-3 13-1 18 3v23c-5-4-11-6-18-3z" fill="#FDE68A"/><path d="M46 17c-7-3-13-1-18 3v23c5-4 11-6 18-3z" fill="#FCD34D"/><path d="M28 20v23" stroke="#D97706" stroke-width="2.5"/><path d="M15 24h8M34 24h8" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>' }
+  };
+
+  function isGrammarGradeSix(module) {
+    return String(module.grade) === "6" || String(module.grade) === "kl6" || String(module.id).startsWith("k6-");
+  }
+
+  function renderGrammarModuleArt(module) {
+    const art = GRAMMAR_MODULE_ART[module.id];
+    if (!art) return "";
+    return `<svg class="grammar-module-art" viewBox="0 0 56 56" width="52" height="52" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="${art.accent}" opacity=".13"/><circle cx="28" cy="28" r="21" fill="${art.accent}" opacity=".08"/>${art.svg}</svg>`;
   }
 
   function renderVocabularyTrainingContent(totalWords) {
@@ -802,7 +851,7 @@
             ${(selected.subtopics || []).map((subtopic) => `
               <article class="game-card game-launcher-card" style="--card-accent: #38BDF8;" onclick="startExerciseSession('${esc(subtopic.id)}')">
                 <div class="game-card-top-row">
-                  <span class="game-card-tag">${selected.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · Grammatik</span>
+                  <span class="game-card-tag">${isGrammarGradeSix(selected) ? "Klasse 6" : "Klasse 7"} · Grammatik</span>
                   <span class="game-duration-badge tabular-nums">10 Fragen</span>
                 </div>
                 <div class="game-card-content">
@@ -821,13 +870,16 @@
       <h2 class="training-subheading">Grammatik-Module · Klassen 6 & 7</h2>
       <div class="games-grid">
         ${modules.map((module) => `
-          <article class="game-card game-launcher-card" style="--card-accent: #6366F1;" onclick="selectTrainingModule('${esc(module.id)}')">
+          <article class="game-card game-launcher-card grammar-module-card ${isGrammarGradeSix(module) ? "grade-kl6" : "grade-kl7"}" style="--card-accent: ${GRAMMAR_MODULE_ART[module.id] ? GRAMMAR_MODULE_ART[module.id].accent : "#6366F1"};" onclick="selectTrainingModule('${esc(module.id)}')">
             <div class="game-card-top-row">
-              <span class="game-card-tag">${module.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · ${esc(module.subtopics.length)} Themen</span>
+              <span class="game-card-tag grade-tag">${isGrammarGradeSix(module) ? "Klasse 6" : "Klasse 7"} · ${esc(module.subtopics.length)} Themen</span>
             </div>
-            <div class="game-card-content">
-              <h3 class="game-card-title">${esc(module.title)}</h3>
-              <p class="game-card-desc">${esc(module.goal || module.theorySummary || "")}</p>
+            <div class="grammar-module-main">
+              <div class="game-card-content grammar-module-copy">
+                <h3 class="game-card-title">${esc(module.title)}</h3>
+                <p class="game-card-desc">${esc(module.goal || module.theorySummary || "")}</p>
+              </div>
+              ${renderGrammarModuleArt(module)}
             </div>
             <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); selectTrainingModule('${esc(module.id)}')">Themen ansehen →</button>
           </article>

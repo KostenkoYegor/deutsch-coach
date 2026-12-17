@@ -4660,9 +4660,9 @@ body.dark-mode .tetris-feedback.is-correct {
 
 @media (max-width: 767px) {
   .training-section-switch {
-    position: sticky;
-    top: 72px;
-    z-index: 20;
+    position: relative;
+    top: auto;
+    z-index: 1;
   }
 
   .training-section-tab {
@@ -7232,6 +7232,226 @@ h1, h2, h3, .brand-title, .hero-title, .modal-title, .module-title, .page-headin
   .statistics-metric strong { font-size: 15px; white-space: normal; }
   .widget-action-row { flex-wrap: wrap; }
   .widget-action-row > .duo-btn { flex: 1 1 130px; min-width: 0; }
+}
+
+/* Rounded, color-coded navigation icons and grammar module cards */
+.side-nav-item[data-tab="lernpfad"],
+.mobile-nav-item[data-tab="lernpfad"] { --nav-icon-color: #58CC02; }
+.side-nav-item[data-tab="inhalt"],
+.mobile-nav-item[data-tab="inhalt"] { --nav-icon-color: #F59E0B; }
+.side-nav-item[data-tab="wortschatz"],
+.mobile-nav-item[data-tab="wortschatz"] { --nav-icon-color: #A855F7; }
+.side-nav-item[data-tab="training"],
+.mobile-nav-item[data-tab="training"] { --nav-icon-color: #1CB0F6; }
+.side-nav-item[data-tab="theorie"],
+.mobile-nav-item[data-tab="theorie"] { --nav-icon-color: #F97316; }
+.side-nav-item[data-tab="fehlertraining"],
+.mobile-nav-item[data-tab="fehlertraining"] { --nav-icon-color: #F45B69; }
+.side-nav-item[data-tab="kicoach"],
+.mobile-nav-item[data-tab="kicoach"] { --nav-icon-color: #00A98F; }
+.side-nav-item[data-tab="statistik"],
+.mobile-nav-item[data-tab="statistik"] { --nav-icon-color: #3B82F6; }
+.side-nav-item[data-tab="profil"],
+.mobile-nav-item[data-tab="profil"] { --nav-icon-color: #64748B; }
+
+.side-nav-item .nav-svg-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--nav-icon-color) 16%, transparent);
+  color: var(--nav-icon-color);
+  transition: transform 160ms ease, filter 160ms ease, background 160ms ease;
+}
+
+.side-nav-item .nav-svg-icon svg {
+  width: 23px;
+  height: 23px;
+  overflow: visible;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--nav-icon-color) 25%, transparent));
+}
+
+.side-nav-item:hover .nav-svg-icon {
+  transform: scale(1.09) rotate(-3deg);
+  background: color-mix(in srgb, var(--nav-icon-color) 23%, transparent);
+  filter: brightness(1.08);
+}
+
+.side-nav-item.active {
+  border-color: color-mix(in srgb, var(--nav-icon-color) 62%, transparent);
+  background: color-mix(in srgb, var(--nav-icon-color) 12%, var(--bg-card));
+  color: var(--nav-icon-color);
+}
+
+.side-nav-item.active .nav-svg-icon {
+  color: var(--nav-icon-color);
+  background: color-mix(in srgb, var(--nav-icon-color) 24%, transparent);
+}
+
+.mobile-nav-item {
+  position: relative;
+  color: var(--text-muted);
+  transition: color 150ms ease, transform 150ms ease;
+}
+
+.mobile-nav-icon {
+  box-sizing: content-box;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--nav-icon-color) 16%, transparent);
+  color: var(--nav-icon-color);
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--nav-icon-color) 20%, transparent));
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.mobile-nav-item:hover .mobile-nav-icon,
+.mobile-nav-item.active .mobile-nav-icon {
+  background: color-mix(in srgb, var(--nav-icon-color) 25%, transparent);
+  transform: translateY(-1px) scale(1.05);
+}
+
+.mobile-nav-item.active { color: var(--nav-icon-color); }
+
+.mobile-nav-badge {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  place-items: center;
+  border: 2px solid var(--bg-page);
+  border-radius: 999px;
+  background: #F45B69;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.mobile-bottom-nav {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+
+.grammar-module-card {
+  height: 280px;
+  min-height: 280px;
+  border-color: color-mix(in srgb, var(--card-accent) 28%, var(--border-color));
+  background:
+    radial-gradient(circle at 92% 20%, color-mix(in srgb, var(--card-accent) 19%, transparent), transparent 49%),
+    var(--bg-card);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.grammar-module-card:hover {
+  border-color: color-mix(in srgb, var(--card-accent) 72%, var(--border-color));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--card-accent) 35%, var(--border-color));
+}
+
+.grammar-module-card .grade-tag {
+  border-color: transparent;
+  font-weight: 900;
+}
+
+.grammar-module-card.grade-kl6 .grade-tag {
+  background: rgba(20, 184, 166, 0.14);
+  color: #0F9F93;
+}
+
+.grammar-module-card.grade-kl7 .grade-tag {
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563EB;
+}
+
+html.dark .grammar-module-card.grade-kl6 .grade-tag,
+body.dark-mode .grammar-module-card.grade-kl6 .grade-tag { color: #5EEAD4; }
+
+html.dark .grammar-module-card.grade-kl7 .grade-tag,
+body.dark-mode .grammar-module-card.grade-kl7 .grade-tag { color: #93C5FD; }
+
+.grammar-module-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+}
+
+.grammar-module-card .grammar-module-copy {
+  max-width: none;
+  min-width: 0;
+  flex: 1;
+}
+
+.grammar-module-card .game-card-title {
+  overflow-wrap: anywhere;
+}
+
+.grammar-module-art {
+  display: block;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--card-accent) 20%, transparent));
+  transition: transform 160ms ease;
+}
+
+.grammar-module-card:hover .grammar-module-art { transform: translateY(-2px) rotate(3deg); }
+
+.grammar-module-card .game-glass-cta {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  border: 2px solid #49A000;
+  border-bottom: 4px solid #368500;
+  background: #58CC02;
+  color: #173806;
+  font-weight: 900;
+}
+
+body:not(.dark-mode) .grammar-module-card .game-glass-cta {
+  border: 2px solid #49A000;
+  border-bottom: 4px solid #368500;
+  background: #58CC02;
+  color: #173806;
+}
+
+.grammar-module-card:hover .game-glass-cta,
+body:not(.dark-mode) .grammar-module-card:hover .game-glass-cta {
+  background: #4FBB00;
+  color: #173806;
+}
+
+@media (max-width: 767px) {
+  .mobile-bottom-nav .mobile-nav-item {
+    gap: 1px;
+    padding: 4px 0;
+    font-size: 14px;
+  }
+
+  .mobile-nav-item small {
+    font-size: 9px;
+    letter-spacing: -0.02em;
+  }
+
+  .mobile-nav-icon {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 3px;
+  }
+
+  .mobile-nav-badge { right: 0; }
+
+  .grammar-module-card { height: 230px; min-height: 230px; padding: 16px; }
+  .grammar-module-card .game-card-title { font-size: 16px; }
+  .grammar-module-card .game-card-desc { font-size: 12.5px; }
 }
 
 /* iOS-inspired activity statistics */

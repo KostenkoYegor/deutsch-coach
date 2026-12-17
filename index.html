@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=22" />
+  <link rel="stylesheet" href="styles.css?v=23" />
 </head>
 <body>
   <div class="app-layout">
@@ -239,6 +239,7 @@
     <button type="button" class="mobile-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
       <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
       <small>Fehler</small>
+      <span class="mobile-nav-badge hidden" id="mobile-nav-error-badge">0</span>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
       <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/></svg>
@@ -247,6 +248,10 @@
     <button type="button" class="mobile-nav-item" data-tab="statistik" onclick="switchTab('statistik')">
       <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12h4v8M10 20V4h4v16M16 20V8h4v12"/><path d="M2 20h20"/></svg>
       <small>Statistik</small>
+    </button>
+    <button type="button" class="mobile-nav-item" data-tab="profil" onclick="switchTab('profil')">
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor" fill-opacity=".22"/><path d="M4 21a8 8 0 0 1 16 0" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="8" r="3.5"/></svg>
+      <small>Profil</small>
     </button>
   </nav>
 
@@ -346,8 +351,8 @@
   <script src="wortschatz-part3.js?v=12"></script>
   <script src="wortschatz-part4.js?v=12"></script>
   <script src="wortschatz-part5.js?v=12"></script>
-  <script src="games.js?v=14"></script>
+  <script src="games.js?v=15"></script>
   <script src="vocab-trainers.js?v=10"></script>
-  <script src="engine.js?v=20"></script>
+  <script src="engine.js?v=21"></script>
 </body>
 </html>
