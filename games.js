@@ -1304,7 +1304,7 @@
 
     if (gameState.step >= gameState.rounds.length) {
       playSfx("complete");
-      if (typeof window.awardXP === "function") window.awardXP(20);
+      if (typeof window.awardXP === "function") window.awardXP(20, true);
     }
 
     window.renderTrainingView();
@@ -1333,6 +1333,7 @@
         if (typeof window.awardXP === "function") window.awardXP(10);
 
         if (gameState.memoryMatchedCount >= gameState.memoryPairCount) {
+          if (typeof window.awardXP === "function") window.awardXP(0, true);
           setTimeout(() => playSfx("complete"), 250);
         }
         window.renderTrainingView();

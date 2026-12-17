@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daniel DeutschCoach · Gymnasium Kl. 6 & 7</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23f8fafc' stroke='%23059669' stroke-width='4'/%3E%3Cpath d='m32 18 9 6.5-3.5 10.5h-11L23 24.5zM32 18V7M23 24.5l-10-3M26.5 35 20 45M37.5 35 44 45M41 24.5l10-3M20 45l12 11 12-11' fill='none' stroke='%23131f24' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/png" href="assets/ball-classic.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <div class="app-layout">
@@ -16,10 +16,7 @@
     <aside class="left-sidebar" aria-label="Hauptnavigation">
       <div class="brand-header" onclick="kickBrandBall()" role="button" tabindex="0" title="DeutschCoach">
         <div class="brand-logo" id="brand-d-logo" aria-hidden="true">
-          <svg class="brand-football-group" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <circle cx="32" cy="32" r="28" fill="#F8FAFC" stroke="#059669" stroke-width="4"/>
-            <path d="m32 18 9 6.5-3.5 10.5h-11L23 24.5zM32 18V7M23 24.5l-10-3M26.5 35 20 45M37.5 35 44 45M41 24.5l10-3M20 45l12 11 12-11" stroke="#131F24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+          <img src="assets/ball-classic.png" class="brand-ball-img brand-football-group" alt="" />
         </div>
         <div class="brand-text">
           <div class="brand-title">DeutschCoach</div>
@@ -110,13 +107,24 @@
           <span class="nav-label">Statistik</span>
         </button>
 
+        <button class="side-nav-item" data-tab="arena" onclick="openDinoArena('kabine')">
+          <span class="nav-dino-avatar"><img src="assets/dino-welcome.webp" alt="" /><i>⚽</i></span>
+          <span class="nav-label">Dino-Arena</span>
+          <span class="nav-notification-dot hidden" id="dino-nav-dot"></span>
+        </button>
+
         <button class="side-nav-item" data-tab="profil" onclick="switchTab('profil')">
           <span class="nav-svg-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
             </svg>
           </span>
-          <span class="nav-label">Profil & Admin</span>
+          <span class="nav-label">Profil</span>
+        </button>
+
+        <button class="side-nav-item side-nav-admin" data-tab="admin" onclick="switchTab('admin')">
+          <span class="nav-svg-icon" aria-hidden="true">⚙</span>
+          <span class="nav-label">Admin</span>
         </button>
       </nav>
 
@@ -141,10 +149,7 @@
       <div class="mobile-top-bar">
         <div class="mobile-brand" onclick="kickBrandBall()">
           <span class="brand-logo-sm" aria-hidden="true">
-            <svg class="brand-football-group" viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="28" fill="#F8FAFC" stroke="#059669" stroke-width="4"/>
-              <path d="m32 18 9 6.5-3.5 10.5h-11L23 24.5zM32 18V7M23 24.5l-10-3M26.5 35 20 45M37.5 35 44 45M41 24.5l10-3M20 45l12 11 12-11" stroke="#131F24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+            <img src="assets/ball-classic.png" class="brand-ball-img" alt="" />
           </span>
           <span class="mobile-brand-name">DeutschCoach</span>
         </div>
@@ -156,16 +161,17 @@
             <span class="mobile-theme-icon">🌙</span>
           </button>
           <button type="button" class="stat-chip" onclick="switchTab('profil')" title="Profil & Einstellungen">👤</button>
-          <div class="stat-chip chip-streak">🔥 <span class="streak-display">1</span></div>
-          <div class="stat-chip chip-xp">💎 <span class="xp-display">0</span></div>
-          <div class="stat-chip active-time-chip active-time-indicator tabular-nums" title="Aktive Lernzeit">Ⅱ ⏱ 0 Min. aktiv</div>
-          <div class="stat-chip league-chip" id="league-indicator-mobile" title="Aktuelle Liga">🛡️ Kreisliga</div>
-          <button type="button" class="stat-chip chip-sync-icon" id="mobile-top-sync-btn" onclick="switchTab('profil')" title="Cloud-Synchronisation & Profil" aria-label="Cloud-Synchronisation & Profil">
+          <button type="button" class="stat-chip chip-streak" onclick="showStatisticsFocus('streak')" title="Statistik: Streak" aria-label="Statistik und aktuelle Lernserie">🔥 <span class="streak-display">1</span></button>
+          <button type="button" class="stat-chip chip-xp" onclick="openDinoArena('kabine')" title="Dino-Kabine und Transferbudget" aria-label="Dino-Kabine mit Transferbudget öffnen">💎 <span class="xp-display">0</span></button>
+          <button type="button" class="stat-chip active-time-chip active-time-indicator tabular-nums" onclick="showStatisticsFocus('today')" title="Statistik: Aktiv-Zeit">Ⅱ ⏱ 0 Min. aktiv</button>
+          <button type="button" class="stat-chip league-chip" id="league-indicator-mobile" onclick="openDinoArena('leagues')" title="Ligen und Pokale">🛡️ Kreisliga</button>
+          <button type="button" class="stat-chip chip-sync-icon" id="mobile-top-sync-btn" onclick="switchTab('admin')" title="Cloud-Synchronisation in Admin" aria-label="Cloud-Synchronisation in Admin öffnen">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
               <path d="m9 15 2 2 4-4"/>
             </svg>
           </button>
+          <button type="button" class="stat-chip chip-dino" onclick="openDinoArena('kabine')" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" /><i>⚽</i><span class="nav-notification-dot hidden"></span></button>
         </div>
       </div>
 
@@ -177,30 +183,31 @@
     <aside class="right-sidebar" aria-label="Fortschritt und Synchronisation">
       <!-- Obere Status-Pills (eine kompakte Zeile) -->
       <div class="top-stats-bar">
-        <div class="stat-chip chip-streak" title="Aktuelle Lernserie">
+        <button type="button" class="stat-chip chip-streak" onclick="showStatisticsFocus('streak')" title="Statistik: Streak" aria-label="Statistik und aktuelle Lernserie">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
           </svg>
           <span class="streak-display tabular-nums">1</span>
-        </div>
+        </button>
 
-        <div class="stat-chip chip-xp" title="Gesammelte Erfahrungspunkte">
+        <button type="button" class="stat-chip chip-xp" onclick="openDinoArena('kabine')" title="Dino-Kabine und Transferbudget" aria-label="Dino-Kabine mit Transferbudget öffnen">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 19 8.5 12 22 5 8.5 12 2"/>
           </svg>
           <span class="tabular-nums"><span class="xp-display">0</span> XP</span>
-        </div>
+        </button>
 
-        <div class="stat-chip active-time-chip active-time-indicator tabular-nums" title="Aktive Lernzeit">Ⅱ ⏱ 0 Min. aktiv</div>
-        <div class="stat-chip league-chip" id="league-indicator" title="Aktuelle Liga">🛡️ Kreisliga</div>
+        <button type="button" class="stat-chip active-time-chip active-time-indicator tabular-nums" onclick="showStatisticsFocus('today')" title="Statistik: Aktiv-Zeit">Ⅱ ⏱ 0 Min. aktiv</button>
+        <button type="button" class="stat-chip league-chip" id="league-indicator" onclick="openDinoArena('leagues')" title="Ligen und Pokale">🛡️ Kreisliga</button>
         <span class="league-progress hidden" id="league-progress-indicator" title="Fortschritt zum Aufstieg"></span>
 
-        <button type="button" class="stat-chip chip-sync-icon" id="top-sync-btn" onclick="switchTab('profil')" title="Cloud-Synchronisation & Profil">
+        <button type="button" class="stat-chip chip-sync-icon" id="top-sync-btn" onclick="switchTab('admin')" title="Cloud-Synchronisation in Admin">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
             <path d="m9 15 2 2 4-4"/>
           </svg>
         </button>
+        <button type="button" class="stat-chip chip-dino" onclick="openDinoArena('kabine')" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" /><i>⚽</i><span class="nav-notification-dot hidden"></span></button>
       </div>
 
       <!-- Widget 1: Tagesmission -->
@@ -355,6 +362,7 @@
 
   <!-- Toast-Benachrichtigungen -->
   <div id="toast-container" class="toast-container"></div>
+  <div id="daily-greeting-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="daily-greeting-title"></div>
   <input type="file" id="progress-import-file" accept=".json,application/json" class="hidden" />
 
   <!-- Skripte in fester Abhängigkeitsreihenfolge -->
@@ -369,8 +377,10 @@
   <script src="wortschatz-part3.js?v=12"></script>
   <script src="wortschatz-part4.js?v=12"></script>
   <script src="wortschatz-part5.js?v=12"></script>
-  <script src="games.js?v=15"></script>
-  <script src="vocab-trainers.js?v=10"></script>
-  <script src="engine.js?v=23"></script>
+  <script src="games.js?v=16"></script>
+  <script src="vocab-trainers.js?v=11"></script>
+  <script src="dino-core.js?v=1"></script>
+  <script src="dino-arena.js?v=1"></script>
+  <script src="engine.js?v=24"></script>
 </body>
 </html>

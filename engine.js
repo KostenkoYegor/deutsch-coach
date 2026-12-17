@@ -45,16 +45,7 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
   "Eigenschaften & Gefühle": "Gefühle & Charakter",
   "Medien & Technik": "Technik, Medien & Digitales"
 };
-const FOOTBALL_LEAGUES = [
-  { name: "Kreisliga", xp: 0, topics: 0 },
-  { name: "Bezirksliga", xp: 100, topics: 2 },
-  { name: "Landesliga", xp: 250, topics: 5 },
-  { name: "Regionalliga", xp: 500, topics: 10 },
-  { name: "3. Liga", xp: 900, topics: 20 },
-  { name: "2. Bundesliga", xp: 1400, topics: 30 },
-  { name: "Bundesliga", xp: 2200, topics: 45 },
-  { name: "Champions League", xp: 3500, topics: 60 }
-];
+const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const TRAININGS_PER_SUBTOPIC = 30;
 
 const DEFAULT_SYNC_CONFIG = {
@@ -82,7 +73,9 @@ let appState = {
   chatHistory: [],
   syncConfig: { ...DEFAULT_SYNC_CONFIG },
   lastSyncAt: null,
-  lastSyncStatus: "local"
+  lastSyncStatus: "local",
+  resetAt: 0,
+  dino: DinoCore.defaultDino()
 };
 
 let soundEnabled = true;
@@ -172,11 +165,33 @@ function recordTaskResult(isCorrect, topicTitle, mode) {
 }
 
 function getYesterdayStr() {
-  const d = new Date(Date.now() - 86400000);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${y}-${m}-${day}`;
+  return DinoCore.shiftLocalDate(getTodayStr(), -1);
+}
+
+function touchDino() {
+  appState.dino.updatedAt = Date.now();
+}
+
+function showFreezeSavedBanner(date) {
+  if (!date) return;
+  const key = `daniel_dino_freeze_saved_${appState.profileCode}_${date}`;
+  try {
+    if (localStorage.getItem(key)) return;
+    localStorage.setItem(key, "1");
+  } catch (_) {}
+  showToast("Dein Spielfrei-Joker hat deinen Streak gestern gerettet!", "success");
+}
+
+function reconcileStreak(lessonCompleted = false) {
+  appState.dino = DinoCore.migrateDino(appState.xp, appState.dino);
+  const result = DinoCore.calculateStreak(appState, { today: getTodayStr(), lessonCompleted });
+  if (!result.changed && !result.savedByFreeze) return false;
+  appState.streak = result.streak;
+  appState.dino.streakFreeze = result.streakFreeze;
+  if (result.lastActiveDate) appState.lastActiveDate = result.lastActiveDate;
+  if (result.freezeConsumed || result.streakChanged) touchDino();
+  if (result.savedByFreeze) showFreezeSavedBanner(result.streakFreeze.lastConsumedDate);
+  return true;
 }
 
 function escapeHtml(str) {
@@ -494,11 +509,33 @@ function hashWeaknessIdentity(value) {
 
 window.playSoundEffect = (kind) => playUiSound(kind);
 
-window.awardXP = (amount) => {
+function processLeaguePromotion() {
+  const reached = DinoCore.currentLeagueTier(appState.xp);
+  if (reached <= appState.dino.claimedLeagueTier) return false;
+  for (let tier = appState.dino.claimedLeagueTier + 1; tier <= reached; tier += 1) {
+    const trophy = FOOTBALL_LEAGUES[tier].trophy;
+    if (trophy && !appState.dino.unlocked.trophies.includes(trophy)) appState.dino.unlocked.trophies.push(trophy);
+    appState.dino.unseenRewards.push(`league:${tier}`);
+    appState.dino.bonusPenalties += 2;
+  }
+  appState.dino.claimedLeagueTier = reached;
+  touchDino();
+  if (typeof window.showDinoPromotion === "function") window.showDinoPromotion(FOOTBALL_LEAGUES[reached]);
+  else showToast(`AUFSTIEG! ${FOOTBALL_LEAGUES[reached].name}`, "success");
+  return true;
+}
+
+window.awardXP = (amount, completedTraining = false) => {
   const pts = Number(amount) || 0;
+  if (completedTraining) reconcileStreak(true);
   appState.xp = (appState.xp || 0) + pts;
   appState.todayXp = (appState.todayXp || 0) + pts;
-  appState.lastActiveDate = getTodayStr();
+  if (completedTraining) {
+    appState.lastActiveDate = getTodayStr();
+    appState.dino.bonusPenalties += 1;
+    touchDino();
+  }
+  processLeaguePromotion();
   getAchievementStatuses();
   saveState(true);
 };
@@ -890,7 +927,9 @@ function loadStateForProfile(code) {
     chatHistory: [],
     syncConfig: { ...DEFAULT_SYNC_CONFIG },
     lastSyncAt: null,
-    lastSyncStatus: "local"
+    lastSyncStatus: "local",
+    resetAt: 0,
+    dino: DinoCore.defaultDino()
   };
 
   try {
@@ -917,16 +956,11 @@ function loadStateForProfile(code) {
     appState = fresh;
   }
 
+  appState.resetAt = Math.max(0, Number(appState.resetAt) || 0);
+  appState.dino = DinoCore.migrateDino(appState.xp, appState.dino);
   const today = getTodayStr();
-  if (appState.lastActiveDate !== today) {
-    if (appState.lastActiveDate === getYesterdayStr() && appState.todayXp > 0) {
-      appState.streak = (appState.streak || 1) + 1;
-    } else if (appState.lastActiveDate && appState.todayXp === 0) {
-      appState.streak = 1;
-    }
-    appState.todayXp = 0;
-    appState.lastActiveDate = today;
-  }
+  if (reconcileStreak(false)) saveState(false);
+  if (appState.lastActiveDate !== today) appState.todayXp = 0;
 
   try {
     localStorage.setItem(`${STORAGE_PREFIX}active_profile`, safeCode);
@@ -938,6 +972,7 @@ function saveState(triggerCloud = true) {
     localStorage.setItem(storageKeyFor(appState.profileCode), JSON.stringify(appState));
   } catch (_) {}
   updateShellStats();
+  document.dispatchEvent(new CustomEvent("DinoStateChanged"));
   if (triggerCloud && appState.syncConfig && appState.syncConfig.autoSync && appState.syncConfig.endpoint) {
     syncNow(true);
   }
@@ -972,7 +1007,7 @@ function listKnownProfiles() {
 // --------------------------------------------------------------------------
 // Cloud-Synchronisation (Supabase REST / Custom Webhook)
 // --------------------------------------------------------------------------
-async function syncNow(silent = false) {
+async function syncNow(silent = false, directOverwrite = false) {
   const cfg = appState.syncConfig || DEFAULT_SYNC_CONFIG;
   const pill = document.getElementById("sync-status-pill");
   const sideLabel = document.getElementById("sidebar-sync-label");
@@ -984,7 +1019,7 @@ async function syncNow(silent = false) {
       pill.className = "pill-badge pill-gray";
     }
     if (sideLabel) sideLabel.textContent = "• Lokal aktiv";
-    if (!silent) showToast("Lokaler Speicher aktiv. Für Cloud-Sync URL in Profil & Admin eintragen.", "info");
+    if (!silent) showToast("Lokaler Speicher aktiv. Für Cloud-Sync URL in Admin eintragen.", "info");
     return;
   }
 
@@ -1005,7 +1040,10 @@ async function syncNow(silent = false) {
       student_name: appState.studentName,
       xp: appState.xp,
       streak: appState.streak,
+      reset_at: appState.resetAt,
+      dino: appState.dino,
       updated_at: new Date().toISOString(),
+      direct_overwrite: directOverwrite,
       state_json: appState
     };
 
@@ -1016,6 +1054,34 @@ async function syncNow(silent = false) {
     });
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    let responseBody = null;
+    try {
+      responseBody = await res.clone().json();
+    } catch (_) {}
+    const remoteCandidate = responseBody && (
+      responseBody.state_json ||
+      responseBody.state ||
+      (Array.isArray(responseBody) && responseBody[0] && responseBody[0].state_json)
+    );
+    if (!directOverwrite && remoteCandidate && typeof remoteCandidate === "object") {
+      const localConfig = appState.syncConfig;
+      const merged = DinoCore.mergeResetAware(appState, remoteCandidate);
+      merged.profileCode = appState.profileCode;
+      merged.syncConfig = localConfig;
+      merged.dino = DinoCore.migrateDino(merged.xp, merged.dino);
+      appState = merged;
+      if (Number(remoteCandidate.resetAt || 0) <= appState.resetAt) {
+        try {
+          await fetch(cfg.endpoint, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ ...payload, xp: appState.xp, streak: appState.streak, reset_at: appState.resetAt, dino: appState.dino, state_json: appState })
+          });
+        } catch (_) {}
+      }
+      updateShellStats();
+      renderCurrentTab();
+    }
     appState.lastSyncAt = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     appState.lastSyncStatus = "synced";
     try {
@@ -1080,9 +1146,7 @@ function updateShellStats() {
   const activeTopics = Object.values(appState.completedTrainings || {}).filter((rounds) =>
     Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
   ).length;
-  const leagueIndex = FOOTBALL_LEAGUES.reduce((best, league, index) =>
-    appState.xp >= league.xp && activeTopics >= league.topics ? index : best, 0
-  );
+  const leagueIndex = DinoCore.currentLeagueTier(appState.xp);
   const league = FOOTBALL_LEAGUES[leagueIndex];
   const nextLeague = FOOTBALL_LEAGUES[leagueIndex + 1];
   const leagueElements = document.querySelectorAll(".league-chip");
@@ -1094,9 +1158,8 @@ function updateShellStats() {
   if (leagueProgress) {
     if (nextLeague) {
       const xpProgress = nextLeague.xp <= league.xp ? 1 : (appState.xp - league.xp) / (nextLeague.xp - league.xp);
-      const topicProgress = nextLeague.topics <= league.topics ? 1 : (activeTopics - league.topics) / (nextLeague.topics - league.topics);
-      leagueProgress.title = `Aufstieg: ${Math.max(0, nextLeague.xp - appState.xp)} XP und ${Math.max(0, nextLeague.topics - activeTopics)} Themen`;
-      leagueProgress.style.setProperty("--league-progress", `${Math.max(0, Math.min(100, Math.round(Math.min(xpProgress, topicProgress) * 100)))}%`);
+      leagueProgress.title = `Aufstieg: ${Math.max(0, nextLeague.xp - appState.xp)} XP`;
+      leagueProgress.style.setProperty("--league-progress", `${Math.max(0, Math.min(100, Math.round(xpProgress * 100)))}%`);
     } else {
       leagueProgress.title = "Höchste Liga erreicht";
       leagueProgress.style.setProperty("--league-progress", "100%");
@@ -1264,6 +1327,12 @@ function renderCurrentTab() {
       break;
     case "profil":
       renderProfil(container);
+      break;
+    case "admin":
+      renderAdmin(container);
+      break;
+    case "arena":
+      openDinoArena("kabine");
       break;
     default:
       renderLernpfad(container);
@@ -3311,9 +3380,13 @@ function finishExerciseSession() {
   const earnedXp = baseXp + rescueBonusXp;
   if (accuracy === 100) appState.perfectRounds = (appState.perfectRounds || 0) + 1;
 
+  reconcileStreak(true);
   appState.xp = (appState.xp || 0) + earnedXp;
   appState.todayXp = (appState.todayXp || 0) + earnedXp;
   appState.lastActiveDate = getTodayStr();
+  appState.dino.bonusPenalties += 1;
+  touchDino();
+  processLeaguePromotion();
 
   let subCompletedCount = 0;
   let nextRound = sessionState.roundNumber;
@@ -3927,12 +4000,18 @@ function sendCoachMessage(text) {
 }
 
 // --------------------------------------------------------------------------
-// TAB 8: Profil & Admin (Code-Wechsel, Cloud-Sync, Export/Import)
+// Profil und Admin (Code-Wechsel, Cloud-Sync, Export/Import)
 // --------------------------------------------------------------------------
 function getMasteredTopicCount() {
   return Object.values(appState.completedTrainings || {}).filter((rounds) =>
     Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
   ).length;
+}
+
+function getCurriculumSubtopicCount() {
+  return (typeof MODULES !== "undefined" && Array.isArray(MODULES))
+    ? MODULES.reduce((sum, module) => sum + (Array.isArray(module.subtopics) ? module.subtopics.length : 0), 0)
+    : 71;
 }
 
 function getTotalActiveSeconds() {
@@ -3944,9 +4023,8 @@ function getAchievementStatuses() {
     sum + (Array.isArray(rounds) ? rounds.length : 0), 0
   );
   const topics = getMasteredTopicCount();
-  const xpLeague = FOOTBALL_LEAGUES.reduce((best, league, index) =>
-    appState.xp >= league.xp && topics >= league.topics ? index : best, 0
-  );
+  const xpLeague = DinoCore.currentLeagueTier(appState.xp);
+  const curriculumTopics = getCurriculumSubtopicCount();
   const definitions = [
     { id: "first-training", title: "Erste Trainingseinheit", condition: completedRounds >= 1, requirement: "Schließe dein erstes Training ab." },
     { id: "perfect-round", title: "Fehlerfreie Runde", condition: appState.perfectRounds > 0, requirement: "Löse eine ganze Runde ohne Fehler." },
@@ -3955,9 +4033,9 @@ function getAchievementStatuses() {
     { id: "streak-14", title: "14 Tage Serie", condition: appState.streak >= 14, requirement: "Lerne an 14 Tagen hintereinander." },
     { id: "topics-10", title: "10 Themen gemeistert", condition: topics >= 10, requirement: "Meistere 10 Grammatik-Unterthemen." },
     { id: "topics-30", title: "30 Themen gemeistert", condition: topics >= 30, requirement: "Meistere 30 Grammatik-Unterthemen." },
-    { id: "topics-60", title: "60 Themen gemeistert", condition: topics >= 60, requirement: "Meistere alle 60 Grammatik-Unterthemen." },
-    { id: "bundesliga", title: "Bundesliga", condition: xpLeague >= 6, requirement: "Erreiche die Bundesliga." },
-    { id: "champions-league", title: "Champions League", condition: xpLeague >= 7, requirement: "Erreiche die Champions League." },
+    { id: "topics-all", title: `${curriculumTopics} Themen gemeistert`, condition: topics >= curriculumTopics, requirement: `Meistere alle ${curriculumTopics} Unterthemen.` },
+    { id: "bundesliga", title: "1. Bundesliga", condition: xpLeague >= 6, requirement: "Erreiche 8 000 XP." },
+    { id: "champions-league", title: "Champions League", condition: xpLeague >= 7, requirement: "Erreiche 12 000 XP." },
     { id: "active-60", title: "60 Minuten aktiv", condition: getTotalActiveSeconds() >= 3600, requirement: "Sammle 60 Minuten aktive Lernzeit." },
     { id: "active-300", title: "300 Minuten aktiv", condition: getTotalActiveSeconds() >= 18000, requirement: "Sammle 300 Minuten aktive Lernzeit." }
   ];
@@ -3989,12 +4067,7 @@ function renderTrophyGallery() {
         <path d="M15 7h18v9c0 8-4 13-9 13s-9-5-9-13V7Zm9 22v8m-8 3h16m-18-28H8v5c0 6 4 9 10 9m12-14h10v5c0 6-4 9-10 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M18 11h12v5c0 5-3 9-6 9s-6-4-6-9v-5Z" fill="currentColor" opacity=".25"/>
       </svg>
-      <svg viewBox="0 0 32 32" class="trophy-edition-mark" aria-hidden="true">
-        <circle cx="16" cy="16" r="14" fill="var(--duo-green)"/>
-        <path d="M8 7h7c6 0 9 3 9 9s-3 9-9 9H8V7Zm5 4v10h2c3 0 4-2 4-5s-1-5-4-5h-2Z" fill="#fff"/>
-        <circle cx="24" cy="23" r="6" fill="#fff" stroke="var(--text-main)" stroke-width="1"/>
-        <polygon points="24,19.5 26.5,21.3 25.5,24.2 22.5,24.2 21.5,21.3" fill="var(--text-main)"/>
-      </svg>
+      <span class="trophy-status">${achievement.date ? "✓" : "🔒"}</span>
       <strong>${escapeHtml(achievement.title)}</strong>
       <span>${achievement.date ? `Erreicht am ${escapeHtml(achievement.date)}` : escapeHtml(achievement.requirement)}</span>
     </article>
@@ -4002,31 +4075,49 @@ function renderTrophyGallery() {
 }
 
 function renderProfil(container) {
-  const known = listKnownProfiles();
-  const cfg = appState.syncConfig || DEFAULT_SYNC_CONFIG;
   const goalOptions = [
     { xp: 30, label: "Locker" },
     { xp: 60, label: "Standard" },
     { xp: 90, label: "Gymnasium-Pro" },
     { xp: 120, label: "Champions-Modus" }
   ];
+  const tier = DinoCore.currentLeagueTier(appState.xp);
+  const league = FOOTBALL_LEAGUES[tier];
+  const next = FOOTBALL_LEAGUES[tier + 1];
+  const rating = DinoCore.ovr(appState.dino);
+  const rarity = DinoCore.rarityForOvr(rating);
+  const joker = appState.dino.streakFreeze.count;
 
   container.innerHTML = `
     <div class="section-head-card">
       <div>
-        <h1 class="page-heading">Profil & Synchronisation</h1>
-        <p class="page-sub">Aktiver Code: <strong>${escapeHtml(appState.profileCode)}</strong> · ${appState.xp} XP · ${appState.streak} Tage Serie</p>
+        <h1 class="page-heading">Profil</h1>
+        <p class="page-sub">Hallo, Daniel! ${appState.xp} XP · ${appState.streak} Tage Serie</p>
       </div>
+      <button type="button" class="duo-btn btn-outline" onclick="switchTab('admin')">⚙ Admin</button>
     </div>
+
+    <section class="player-profile-card rarity-${rarity.toLowerCase()}">
+      <div class="player-card-portrait"><img src="assets/dino-welcome.webp" alt="Dino" /></div>
+      <div class="player-card-copy">
+        <span class="player-rarity">${rarity}</span>
+        <h2>Dino <small>#8</small></h2>
+        <div class="player-rating"><span>GES</span><strong>${rating}</strong><span>OVR</span></div>
+        <p class="player-near-miss">${next ? `Noch ${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} Champions-Sterne`}</p>
+        <p>${DinoCore.availableXP(appState.xp, appState.dino.spentXP).toLocaleString("de-DE")} XP Transferbudget</p>
+        <button type="button" class="duo-btn btn-blue" onclick="openDinoArena('kabine')">Dino-Arena öffnen</button>
+      </div>
+    </section>
 
     <section class="widget-card profile-goal-card">
       <h2>Tagesziel & Fußball-Liga</h2>
       <div class="goal-choice-row">${goalOptions.map((option) => `
         <button type="button" class="cat-chip ${appState.dailyGoalXp === option.xp ? "active" : ""}" onclick="setDailyGoal(${option.xp})">${option.xp} XP · ${option.label}</button>
       `).join("")}</div>
-      <div class="profile-league-row"><strong id="profile-league-name"></strong>
-        <span class="league-progress large" id="league-progress-indicator-profile" title="Aufstieg"></span>
-        <span>${appState.todayXp} / ${appState.dailyGoalXp} XP heute · ${getMasteredTopicCount()} Themen gemeistert</span>
+      <div class="profile-league-row"><strong>${tier === 7 ? "🏆" : "🛡️"} ${escapeHtml(league.name)}</strong>
+        <span class="league-progress large" title="Aufstieg" style="--league-progress:${next ? Math.max(0, Math.min(100, Math.round(((appState.xp - league.xp) / (next.xp - league.xp)) * 100))) : 100}%"></span>
+        <span>${next ? `${Math.max(0, next.xp - appState.xp)} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} ★`}</span>
+        <span>${appState.todayXp} / ${appState.dailyGoalXp} XP heute · ${getMasteredTopicCount()} / ${getCurriculumSubtopicCount()} Themen gemeistert</span>
       </div>
     </section>
 
@@ -4035,69 +4126,50 @@ function renderProfil(container) {
       <div class="trophy-gallery">${renderTrophyGallery()}</div>
     </section>
 
-    <div class="profile-grid">
+    <section class="widget-card profile-extras">
+      <div><h3>Spielfrei-Joker</h3><p>${joker ? "Aktiv (1/1) · schützt deinen Streak bei einem freien Tag." : "Nicht aktiv · in der Dino-Arena erhältlich."}</p></div>
+      <button type="button" class="duo-btn btn-outline" onclick="showDailyGreeting(true)">Anstoß wieder zeigen</button>
+    </section>
+  `;
+}
+
+function renderAdmin(container) {
+  const known = listKnownProfiles();
+  const cfg = appState.syncConfig || DEFAULT_SYNC_CONFIG;
+  container.innerHTML = `
+    <div class="section-head-card">
+      <div><h1 class="page-heading">Admin</h1><p class="page-sub">Systemeinstellungen · aktiver Code ${escapeHtml(appState.profileCode)}</p></div>
+    </div>
+    <div class="profile-grid admin-grid">
       <section class="widget-card">
         <h3>Schüler-Code wechseln oder anlegen</h3>
-        <p class="widget-desc">Über den Code werden XP, Serie und alle 30 Trainings pro Thema getrennt gespeichert.</p>
         <div class="profile-switch-row">
-          <input type="text" id="profile-code-input" class="gap-text-input" value="${escapeHtml(appState.profileCode)}" placeholder="z. B. SCHUELER-7G" />
+          <input type="text" id="profile-code-input" class="gap-text-input" value="${escapeHtml(appState.profileCode)}" />
           <button type="button" class="duo-btn btn-green" onclick="switchProfileCode(document.getElementById('profile-code-input').value)">Laden / Wechseln</button>
         </div>
-        <div class="known-profiles-row">
-          ${known.map((c) => `
-            <button type="button" class="cat-chip ${c === appState.profileCode ? "active" : ""}" onclick="switchProfileCode('${escapeHtml(c)}')">${escapeHtml(c)}</button>
-          `).join("")}
-        </div>
+        <div class="known-profiles-row">${known.map((c) => `<button type="button" class="cat-chip ${c === appState.profileCode ? "active" : ""}" onclick="switchProfileCode('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join("")}</div>
       </section>
-
-      <section class="widget-card">
-        <div class="widget-header">
-          <h3>Cloud-Synchronisation</h3>
-          <span class="pill-badge pill-gray" id="sync-status-pill">${appState.lastSyncStatus === "synced" && appState.lastSyncAt ? `✓ Sync ${escapeHtml(appState.lastSyncAt)}` : "• Lokal aktiv"}</span>
-        </div>
-        <p class="widget-desc">Verbinde optional einen REST-/Webhook-Endpunkt für geräteübergreifenden Abgleich unter <strong>${escapeHtml(appState.profileCode)}</strong>.</p>
+      <section class="widget-card" id="admin-cloud-card">
+        <div class="widget-header"><h3>Cloud-Synchronisation</h3><span class="pill-badge pill-gray" id="sync-status-pill">• Lokal aktiv</span></div>
+        <p class="widget-desc">REST-/Webhook-Endpunkt und sicherer Abgleich für ${escapeHtml(appState.profileCode)}.</p>
         <div class="form-stack">
-          <label class="form-label">Endpoint-URL</label>
-          <input type="url" id="sync-endpoint-input" class="gap-text-input" value="${escapeHtml(cfg.endpoint || "")}" placeholder="https://.../rest/v1/progress" />
-          <label class="form-label">API-Key (optional)</label>
-          <input type="password" id="sync-apikey-input" class="gap-text-input" value="${escapeHtml(cfg.apiKey || "")}" placeholder="Bearer / anon key" />
-          <label class="checkbox-row">
-            <input type="checkbox" id="sync-auto-input" ${cfg.autoSync ? "checked" : ""} />
-            <span>Nach jedem Training automatisch synchronisieren</span>
-          </label>
-          <div class="widget-action-row">
-            <button type="button" class="duo-btn btn-blue flex-1" onclick="saveSyncSettings()">Speichern</button>
-            <button type="button" class="duo-btn btn-outline" id="btn-sync-now" onclick="syncNow(false)">Jetzt abgleichen</button>
-          </div>
+          <label class="form-label" for="sync-endpoint-input">Endpoint-URL</label>
+          <input type="url" id="sync-endpoint-input" class="gap-text-input" value="${escapeHtml(cfg.endpoint || "")}" />
+          <label class="form-label" for="sync-apikey-input">API-Key (optional)</label>
+          <input type="password" id="sync-apikey-input" class="gap-text-input" value="${escapeHtml(cfg.apiKey || "")}" />
+          <label class="checkbox-row"><input type="checkbox" id="sync-auto-input" ${cfg.autoSync ? "checked" : ""} /><span>Nach jedem Training automatisch synchronisieren</span></label>
+          <div class="widget-action-row"><button type="button" class="duo-btn btn-blue flex-1" onclick="saveSyncSettings()">Speichern</button><button type="button" class="duo-btn btn-outline" onclick="syncNow(false)">Jetzt abgleichen</button></div>
         </div>
       </section>
-
       <section class="widget-card">
-        <h3>Backup & Zurücksetzen</h3>
-        <p class="widget-desc">Sichere deinen Fortschritt als JSON oder setze das aktuelle Profil zurück.</p>
+        <h3>Backup & Daten</h3>
         <div class="widget-action-row">
           <button type="button" class="duo-btn btn-outline flex-1" onclick="exportProgressJson()">JSON exportieren</button>
-          <button type="button" class="duo-btn btn-blue flex-1" onclick="document.getElementById('progress-import-file').click()">📥 Fortschritt importieren (.json)</button>
+          <button type="button" class="duo-btn btn-blue flex-1" onclick="document.getElementById('progress-import-file').click()">Fortschritt importieren (.json)</button>
           <button type="button" class="duo-btn btn-coral-soft" onclick="resetCurrentProfile()">Profil zurücksetzen</button>
         </div>
       </section>
-    </div>
-  `;
-  const leagueIndex = FOOTBALL_LEAGUES.reduce((best, league, index) =>
-    appState.xp >= league.xp && getMasteredTopicCount() >= league.topics ? index : best, 0
-  );
-  const profileLeague = document.getElementById("profile-league-name");
-  if (profileLeague) profileLeague.textContent = `${leagueIndex === 7 ? "🏆" : "🛡️"} ${FOOTBALL_LEAGUES[leagueIndex].name}`;
-  const profileProgress = document.getElementById("league-progress-indicator-profile");
-  if (profileProgress) {
-    const next = FOOTBALL_LEAGUES[leagueIndex + 1];
-    if (!next) profileProgress.style.setProperty("--league-progress", "100%");
-    else {
-      const xpProgress = (appState.xp - FOOTBALL_LEAGUES[leagueIndex].xp) / Math.max(1, next.xp - FOOTBALL_LEAGUES[leagueIndex].xp);
-      const topicProgress = (getMasteredTopicCount() - FOOTBALL_LEAGUES[leagueIndex].topics) / Math.max(1, next.topics - FOOTBALL_LEAGUES[leagueIndex].topics);
-      profileProgress.style.setProperty("--league-progress", `${Math.max(0, Math.min(100, Math.round(Math.min(xpProgress, topicProgress) * 100)))}%`);
-    }
-  }
+    </div>`;
 }
 
 function saveSyncSettings() {
@@ -4146,6 +4218,8 @@ function validateProgressBackup(value) {
       !Number.isFinite(state.xp) || state.xp < 0 ||
       !Number.isFinite(state.streak) || state.streak < 0 ||
       !Number.isFinite(state.todayXp) || state.todayXp < 0 ||
+      (state.resetAt !== undefined && (!Number.isFinite(state.resetAt) || state.resetAt < 0)) ||
+      (state.dino !== undefined && !isRecord(state.dino)) ||
       ![30, 60, 90, 120].includes(state.dailyGoalXp) ||
       (state.gradeFocus !== undefined && !["kl6", "kl7"].includes(state.gradeFocus)) ||
       (state.studentName !== undefined && typeof state.studentName !== "string") ||
@@ -4235,6 +4309,8 @@ function importProgressJson(file) {
       mistakes: normalizeMistakes(backup.state.mistakes),
       completedTrainings: migrateCompletedTrainings(backup.state.completedTrainings, backup.state.subtopicStars)
     };
+    imported.resetAt = DinoCore.prepareImportState(appState, imported, Date.now()).resetAt;
+    imported.dino = DinoCore.migrateDino(imported.xp, imported.dino);
     try {
       localStorage.setItem(storageKeyFor(imported.profileCode), JSON.stringify(imported));
     } catch (error) {
@@ -4247,6 +4323,7 @@ function importProgressJson(file) {
     activeInhaltGrade = appState.gradeFocus || "kl7";
     updateShellStats();
     renderCurrentTab();
+    syncNow(true, true);
     showToast("Fortschritt wurde sicher importiert.", "success");
   };
   reader.readAsText(file);
@@ -4254,13 +4331,16 @@ function importProgressJson(file) {
 
 function resetCurrentProfile() {
   if (!confirm(`Möchtest du den gesamten Fortschritt für „${appState.profileCode}“ wirklich zurücksetzen?`)) return;
+  if (!confirm("Letzte Sicherheitsabfrage: Wirklich löschen und den leeren Stand in die Cloud überschreiben?")) return;
   const code = appState.profileCode;
   try {
     localStorage.removeItem(storageKeyFor(code));
   } catch (_) {}
   loadStateForProfile(code);
+  appState.resetAt = Date.now();
   saveState(false);
   renderCurrentTab();
+  syncNow(true, true);
   showToast(`Profil „${code}“ wurde zurückgesetzt.`, "info");
 }
 
@@ -4401,4 +4481,5 @@ document.addEventListener("DOMContentLoaded", () => {
   activeInhaltGrade = appState.gradeFocus || "kl7";
   saveState(false);
   renderCurrentTab();
+  setTimeout(() => showDailyGreeting(false), 350);
 });
