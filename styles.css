@@ -9621,6 +9621,107 @@ button.stat-chip {
   position: relative;
 }
 
+.award-notification-root {
+  position: fixed;
+  z-index: 1200;
+  top: 24px;
+  right: 24px;
+  width: min(390px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.award-toast {
+  --rarity-color: #B87333;
+  position: relative;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 14px;
+  overflow: hidden;
+  padding: 18px;
+  border: 2px solid color-mix(in srgb, var(--rarity-color) 72%, var(--border-color));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--bg-card) 94%, var(--rarity-color));
+  color: var(--text-main);
+  box-shadow: 0 18px 45px rgba(15, 23, 42, .25);
+  pointer-events: auto;
+  animation: award-toast-in 220ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.award-toast.rarity-silver { --rarity-color: #94A3B8; }
+.award-toast.rarity-gold { --rarity-color: #F5B700; }
+.award-toast.rarity-platinum { --rarity-color: #8B5CF6; }
+.award-toast.is-leaving { opacity: 0; transform: translate3d(18px, 0, 0); transition: opacity 180ms ease, transform 180ms ease; }
+.award-toast-art { align-self: center; color: var(--rarity-color); }
+.award-toast-trophy { display: block; width: 70px; height: 70px; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .12)); }
+.award-toast-copy { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 5px; }
+.award-toast-copy > strong { padding-right: 20px; font-size: 20px; line-height: 1.12; }
+.award-toast-copy p { margin: 2px 0; color: var(--text-muted); font-size: 13px; font-weight: 700; line-height: 1.45; }
+.award-toast-badge { color: var(--rarity-color); font-size: 10px; font-weight: 900; letter-spacing: .1em; }
+.award-toast-bonus { padding: 4px 8px; border-radius: 999px; background: var(--bg-subtle); color: var(--rarity-color); font-size: 11px; font-weight: 900; }
+.award-toast-shelf { padding: 0; border: 0; background: transparent; color: var(--duo-blue); cursor: pointer; font-size: 12px; font-weight: 900; }
+.award-toast-close { position: absolute; z-index: 2; top: 8px; right: 10px; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted); cursor: pointer; font-size: 24px; line-height: 1; }
+.award-toast-sparks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.award-toast-sparks i { --angle: calc(var(--spark) * 45deg); position: absolute; top: 28px; left: 48px; width: 5px; height: 5px; border-radius: 2px; background: var(--rarity-color); animation: award-spark 720ms ease-out both; transform: rotate(var(--angle)) translate3d(24px, 0, 0); }
+
+@keyframes award-toast-in {
+  from { opacity: 0; transform: translate3d(24px, -8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes award-spark {
+  from { opacity: 1; transform: rotate(var(--angle)) translate3d(12px, 0, 0) scale(.4); }
+  to { opacity: 0; transform: rotate(var(--angle)) translate3d(52px, 0, 0) scale(1); }
+}
+
+.pokalschrank-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; }
+.pokalschrank-head h3 { margin: 0 0 3px; }
+.pokalschrank-head span { color: var(--text-muted); font-size: 13px; font-weight: 800; }
+.pokalschrank-progress { width: min(260px, 35%); height: 10px; overflow: hidden; border-radius: 999px; background: var(--bg-subtle); }
+.pokalschrank-progress i { display: block; width: var(--pokalschrank-progress); height: 100%; border-radius: inherit; background: linear-gradient(90deg, #58CC02, #F5B700); }
+.trophy-filter-row { display: flex; gap: 8px; margin: 14px 0; overflow-x: auto; padding: 2px 1px 6px; scrollbar-width: thin; }
+.trophy-filter-row .cat-chip { flex: 0 0 auto; }
+.achievement-trophy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.achievement-trophy-card { --achievement-rarity: #B87333; position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; padding: 14px 10px 12px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-subtle); text-align: center; }
+.achievement-trophy-card.rarity-silver { --achievement-rarity: #94A3B8; }
+.achievement-trophy-card.rarity-gold { --achievement-rarity: #D99A00; }
+.achievement-trophy-card.rarity-platinum { --achievement-rarity: #8B5CF6; }
+.achievement-trophy-card.is-earned { border-color: color-mix(in srgb, var(--achievement-rarity) 65%, var(--border-color)); background: color-mix(in srgb, var(--bg-card) 92%, var(--achievement-rarity)); cursor: pointer; }
+.achievement-trophy-card.is-locked { color: var(--text-muted); }
+.achievement-trophy-card.is-wide { grid-column: 1 / -1; }
+.achievement-trophy-icon { width: 58px; color: var(--achievement-rarity); }
+.achievement-trophy-icon .award-toast-trophy { width: 58px; height: 58px; }
+.achievement-trophy-card.is-locked .achievement-trophy-icon { opacity: .32; filter: grayscale(1); }
+.achievement-rarity { color: var(--achievement-rarity); font-size: 9px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
+.achievement-trophy-card > strong { overflow-wrap: anywhere; font-size: 13px; line-height: 1.2; }
+.achievement-reward, .achievement-collected { padding: 3px 7px; border-radius: 999px; background: var(--bg-card); color: var(--achievement-rarity); font-size: 10px; font-weight: 900; }
+.achievement-condition { color: var(--text-muted); font-size: 10px; line-height: 1.3; }
+.achievement-progress-copy { width: 100%; color: var(--text-muted); font-size: 9px; font-weight: 800; }
+.achievement-progress-copy i { display: block; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: var(--border-color); }
+.achievement-progress-copy b { display: block; width: var(--achievement-progress); height: 100%; border-radius: inherit; background: var(--achievement-rarity); }
+.achievement-audio { position: absolute; right: 7px; top: 7px; }
+.vocab-lookup-btn { align-self: flex-start; margin-top: 8px; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); color: var(--duo-blue); cursor: pointer; font-size: 11px; font-weight: 900; }
+
+@media (max-width: 900px) {
+  .achievement-trophy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .award-notification-root { top: auto; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); }
+  .award-toast { grid-template-columns: 60px minmax(0, 1fr); padding: 14px; border-radius: 18px; }
+  .award-toast-trophy { width: 56px; height: 56px; }
+  .award-toast-copy > strong { font-size: 17px; }
+  .award-toast-copy p { font-size: 12px; }
+  .has-award-toast .lp-floating-controls { opacity: 0; pointer-events: none; }
+  .achievement-trophy-card { padding-inline: 8px; }
+  .pokalschrank-head { align-items: stretch; flex-direction: column; gap: 8px; }
+  .pokalschrank-progress { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .award-toast, .award-toast.is-leaving, .award-toast-sparks i { animation: none; transition: none; }
+  .award-toast-sparks { display: none; }
+}
+
 @media (max-width: 767px) {
   .player-profile-card {
     grid-template-columns: 120px minmax(0, 1fr);

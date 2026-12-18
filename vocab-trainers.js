@@ -806,6 +806,7 @@
       const landedColumn = Number.isInteger(column) ? column : correctColumn;
       if (isCorrect) {
         tetrisCorrectCount += 1;
+        if (typeof window.recordVocabMastery === "function") window.recordVocabMastery(question.verb.infinitiv);
         tetrisCombo += 1;
         tetrisLevel = Math.floor(tetrisCorrectCount / 5) + 1;
         const points = 10 * tetrisLevel * Math.min(tetrisCombo, 5);
@@ -850,6 +851,14 @@
       removeTetrisKeyboardControls();
       if (!tetrisAwarded) {
         const bonus = 20 + tetrisCorrectCount * 2;
+        if (typeof window.recordCompletedRound === "function") {
+          window.recordCompletedRound({
+            total: tetrisQuestions.length,
+            wrong: tetrisQuestions.length - tetrisCorrectCount,
+            grammar: false,
+            perfectEligible: true
+          });
+        }
         if (typeof window.awardXP === "function") window.awardXP(bonus);
         tetrisAwarded = true;
       }
@@ -934,6 +943,8 @@
     answered = true;
     if (correct) {
       correctCount += 1;
+      const learnedWord = question.word || question.wordId || question.verb || question.infinitiv || "";
+      if (learnedWord && typeof window.recordVocabMastery === "function") window.recordVocabMastery(learnedWord);
       if (typeof window.awardXP === "function") window.awardXP(10);
     } else {
       if (activeTrainer === "prepositions" && trainerMode === "prep-context") {
@@ -1046,6 +1057,14 @@
 
   function renderComplete(container, toolbar, title) {
     const bonus = 20;
+    if (typeof window.recordCompletedRound === "function") {
+      window.recordCompletedRound({
+        total: questions.length,
+        wrong: questions.length - correctCount,
+        grammar: false,
+        perfectEligible: true
+      });
+    }
     if (typeof window.awardXP === "function") window.awardXP(bonus);
     trainerMode = "menu";
     container.innerHTML = `

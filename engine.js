@@ -556,35 +556,119 @@ window.playSoundEffect = (kind) => playUiSound(kind);
 
 function showDinoPromotion(league) {
   if (!league) return;
-  const modal = document.createElement("div");
-  modal.className = "modal-backdrop promotion-overlay";
-  modal.setAttribute("role", "dialog");
-  modal.setAttribute("aria-modal", "true");
-  modal.setAttribute("aria-label", "Aufstieg");
-  modal.innerHTML = `<div class="modal-card promotion-card">
-    <span aria-hidden="true">🏆</span>
-    <h2>AUFSTIEG!</h2>
-    <h3>${escapeHtml(league.name)}</h3>
-    <p>${escapeHtml(league.trophy || "")}</p>
-    <p>+2 Bonus-Schüsse</p>
-    <button type="button" class="duo-btn btn-green" onclick="this.closest('.modal-backdrop').remove()">Weiter</button>
-  </div>`;
-  document.body.appendChild(modal);
+  enqueueAwardNotification({
+    id: `league:${league.tier}`,
+    kind: "league",
+    title: league.name,
+    message: `Stark, ${appState.studentName || "Daniel"}! Aufstieg in die ${league.name}!`,
+    rarity: league.tier === 7 ? "gold" : league.tier >= 5 ? "silver" : "bronze",
+    bonusXP: 0
+  });
 }
 
-function processLeaguePromotion() {
+function processLeaguePromotion(grantPromotionBonus = true) {
   const reached = DinoCore.currentLeagueTier(appState.xp);
   if (reached <= appState.dino.claimedLeagueTier) return false;
   for (let tier = appState.dino.claimedLeagueTier + 1; tier <= reached; tier += 1) {
     const trophy = FOOTBALL_LEAGUES[tier].trophy;
     if (trophy && !appState.dino.unlocked.trophies.includes(trophy)) appState.dino.unlocked.trophies.push(trophy);
     appState.dino.unseenRewards.push(`league:${tier}`);
-    appState.dino.bonusPenalties += 2;
+    if (grantPromotionBonus) appState.dino.bonusPenalties += 2;
+    showDinoPromotion(FOOTBALL_LEAGUES[tier]);
   }
   appState.dino.claimedLeagueTier = reached;
   touchDino();
-  showDinoPromotion(FOOTBALL_LEAGUES[reached]);
   return true;
+}
+
+let awardNotificationQueue = [];
+let activeAwardNotification = null;
+let awardNotificationTimer = null;
+let awardNotificationStartedAt = 0;
+let awardNotificationRemaining = 6000;
+
+function trophySvg(color = "currentColor") {
+  return `<svg viewBox="0 0 64 64" class="award-toast-trophy" aria-hidden="true"><path d="M18 8h28v12c0 12-6 20-14 20s-14-8-14-20V8Z" fill="none" stroke="${color}" stroke-width="5" stroke-linejoin="round"/><path d="M18 14H8v4c0 12 6 17 15 18M46 14h10v4c0 12-6 17-15 18M32 40v12M21 57h22" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 14h18v7c0 8-4 14-9 14s-9-6-9-14v-7Z" fill="${color}" opacity=".25"/></svg>`;
+}
+
+function enqueueAwardNotification(notification) {
+  if (!notification) return;
+  awardNotificationQueue.push(notification);
+  if (!activeAwardNotification) showNextAwardNotification();
+}
+
+function pauseAwardNotification() {
+  if (!awardNotificationTimer) return;
+  clearTimeout(awardNotificationTimer);
+  awardNotificationRemaining = Math.max(0, awardNotificationRemaining - (Date.now() - awardNotificationStartedAt));
+  awardNotificationTimer = null;
+}
+
+function resumeAwardNotification() {
+  if (!activeAwardNotification || awardNotificationTimer) return;
+  awardNotificationStartedAt = Date.now();
+  awardNotificationTimer = setTimeout(closeAwardNotification, awardNotificationRemaining);
+}
+
+function showNextAwardNotification() {
+  if (activeAwardNotification || !awardNotificationQueue.length) return;
+  activeAwardNotification = awardNotificationQueue.shift();
+  const item = activeAwardNotification;
+  const root = document.getElementById("award-notification-root") || (() => {
+    const element = document.createElement("div");
+    element.id = "award-notification-root";
+    element.className = "award-notification-root";
+    document.body.appendChild(element);
+    return element;
+  })();
+  const league = item.kind === "league";
+  root.innerHTML = `<article class="award-toast rarity-${item.rarity || "bronze"} ${league ? "is-league" : ""}" role="status" aria-live="polite" tabindex="-1">
+    <button type="button" class="award-toast-close" onclick="closeAwardNotification()" aria-label="Benachrichtigung schließen">×</button>
+    <div class="award-toast-art">${trophySvg()}</div>
+    <div class="award-toast-copy">
+      <span class="award-toast-badge">${league ? "AUFSTIEG!" : `NEUER POKAL · ${(item.rarity || "bronze").toUpperCase()}`}</span>
+      <strong>${escapeHtml(item.title)}</strong>
+      <p>${escapeHtml(item.message)}</p>
+      ${item.bonusXP > 0 ? `<span class="award-toast-bonus">+${item.bonusXP} XP Bonus</span>` : ""}
+      <button type="button" class="award-toast-shelf" onclick="openProfileLeagues()">Pokalschrank</button>
+    </div>
+    ${(item.rarity === "gold" || item.rarity === "platinum")
+      ? `<div class="award-toast-sparks" aria-hidden="true">${Array.from({ length: 8 }, (_, index) => `<i style="--spark:${index}"></i>`).join("")}</div>`
+      : ""}
+  </article>`;
+  document.body.classList.add("has-award-toast");
+  const toast = root.querySelector(".award-toast");
+  toast.addEventListener("mouseenter", pauseAwardNotification);
+  toast.addEventListener("mouseleave", resumeAwardNotification);
+  toast.addEventListener("focusin", pauseAwardNotification);
+  toast.addEventListener("focusout", (event) => {
+    if (!toast.contains(event.relatedTarget)) resumeAwardNotification();
+  });
+  root.querySelectorAll(".award-toast-sparks i").forEach((spark) =>
+    spark.addEventListener("animationend", () => spark.remove(), { once: true })
+  );
+  awardNotificationRemaining = 6000;
+  awardNotificationStartedAt = Date.now();
+  awardNotificationTimer = setTimeout(closeAwardNotification, awardNotificationRemaining);
+}
+
+function closeAwardNotification() {
+  const root = document.getElementById("award-notification-root");
+  const toast = root?.querySelector(".award-toast");
+  if (awardNotificationTimer) clearTimeout(awardNotificationTimer);
+  awardNotificationTimer = null;
+  activeAwardNotification = null;
+  if (!toast) {
+    document.body.classList.remove("has-award-toast");
+    if (awardNotificationQueue.length) setTimeout(showNextAwardNotification, 0);
+    return;
+  }
+  toast.classList.add("is-leaving");
+  setTimeout(() => {
+    if (root) root.innerHTML = "";
+    document.body.classList.remove("has-award-toast");
+    if (awardNotificationQueue.length) setTimeout(showNextAwardNotification, 120);
+  }, 180);
 }
 
 function renderDinoArena(container) {
@@ -593,7 +677,11 @@ function renderDinoArena(container) {
   const league = FOOTBALL_LEAGUES[tier];
   const next = FOOTBALL_LEAGUES[tier + 1];
   const stars = DinoCore.championStars(appState.xp);
-  const trophies = appState.dino.unlocked.trophies.length;
+  const allTrophyIds = new Set([
+    ...FOOTBALL_LEAGUES.slice(1).map((entry) => entry.trophy),
+    ...DinoCore.ACHIEVEMENT_TROPHIES.map((entry) => entry.id)
+  ]);
+  const trophies = new Set(appState.dino.unlocked.trophies.filter((id) => allTrophyIds.has(id))).size;
   const progress = next
     ? Math.max(0, Math.min(100, Math.round(((appState.xp - league.xp) / (next.xp - league.xp)) * 100)))
     : 100;
@@ -691,18 +779,25 @@ function showDailyGreeting(force = false) {
   modal.classList.remove("hidden");
 }
 
-window.awardXP = (amount, completedTraining = false) => {
+window.awardXP = (amount, completedTraining = false, options = {}) => {
   const pts = Number(amount) || 0;
-  if (completedTraining) reconcileStreak(true);
+  const countsForDailyGoal = options.countsForDailyGoal !== false;
+  const skipAchievementCheck = options.skipAchievementCheck === true;
+  if (completedTraining && countsForDailyGoal) reconcileStreak(true);
   appState.xp = (appState.xp || 0) + pts;
-  appState.todayXp = (appState.todayXp || 0) + pts;
-  if (completedTraining) {
+  if (countsForDailyGoal) {
+    appState.todayXp = (appState.todayXp || 0) + pts;
+    if (appState.todayXp >= (appState.dailyGoalXp || 60)) {
+      appState.dino.stats.dailyGoalDates = [...new Set([...(appState.dino.stats.dailyGoalDates || []), getTodayStr()])];
+    }
+  }
+  if (completedTraining && countsForDailyGoal) {
     appState.lastActiveDate = getTodayStr();
     appState.dino.bonusPenalties += 1;
     touchDino();
   }
-  processLeaguePromotion();
-  getAchievementStatuses();
+  if (skipAchievementCheck) processLeaguePromotion(countsForDailyGoal);
+  else checkAchievements();
   saveState(true);
 };
 
@@ -1099,10 +1194,14 @@ function loadStateForProfile(code) {
     dino: DinoCore.defaultDino()
   };
 
+  let hadStoredState = false;
+  let storedDino = null;
   try {
     const raw = localStorage.getItem(storageKeyFor(safeCode));
     if (raw) {
       const parsed = JSON.parse(raw);
+      hadStoredState = true;
+      storedDino = parsed.dino || null;
       appState = {
         ...fresh,
         ...parsed,
@@ -1127,10 +1226,15 @@ function loadStateForProfile(code) {
   }
 
   appState.resetAt = Math.max(0, Number(appState.resetAt) || 0);
-  appState.dino = DinoCore.migrateDino(appState.xp, appState.dino);
+  const quietAchievementMigration = hadStoredState && storedDino?.achievementsMigrated !== true;
+  appState.dino = DinoCore.migrateDino(appState.xp, hadStoredState ? storedDino || {} : undefined, getAchievementMetricValues());
   const today = getTodayStr();
   if (reconcileStreak(false)) saveState(false);
   if (appState.lastActiveDate !== today) appState.todayXp = 0;
+  if (quietAchievementMigration) {
+    appState.dino.updatedAt = 0;
+    saveState(false);
+  }
 
   try {
     localStorage.setItem(`${STORAGE_PREFIX}active_profile`, safeCode);
@@ -1808,7 +1912,8 @@ function claimLernpfadChest(event, moduleId) {
   if (!stage || !stage.complete || stage.chestClaimed) return;
   appState.claimedPathChests = [...new Set([...(Array.isArray(appState.claimedPathChests) ? appState.claimedPathChests : []), stage.chestId])];
   saveState(false);
-  window.awardXP(15, false);
+  window.awardXP(15, false, { countsForDailyGoal: false, skipAchievementCheck: true });
+  checkAchievements();
   const chest = event?.currentTarget;
   if (!chest) return;
   chest.classList.remove("is-ready", "is-locked");
@@ -2197,6 +2302,7 @@ function renderVocabCardsHtml(items) {
             </div>
           ` : ""}
           ${item.theme ? `<span class="vocab-theme-tag">${escapeHtml(item.theme)}</span>` : ""}
+          <button type="button" class="vocab-lookup-btn" data-term="${escapeHtml(item.term)}" onclick="recordDictionaryLookup(this.dataset.term)">Wort nachschlagen</button>
         </article>
       `).join("")}
     </div>
@@ -2438,6 +2544,7 @@ function getTheoryCheckQuestions(sub) {
 function selectTheoryModule(moduleId) {
   activeTheoryModuleId = moduleId;
   activeTheorySubtopicIndex = 0;
+  recordTheoryRead(getModulesByGrade(activeTheoryGrade).find((item) => item.id === moduleId)?.subtopics?.[0]?.id);
   renderTheorie(document.getElementById("main-view"));
 }
 
@@ -2445,6 +2552,7 @@ function openTheoryModule(moduleId) {
   activeTheoryGrade = String(moduleId).startsWith("k6-") ? "kl6" : "kl7";
   activeTheoryModuleId = moduleId;
   activeTheorySubtopicIndex = 0;
+  recordTheoryRead(getModulesByGrade(activeTheoryGrade).find((item) => item.id === moduleId)?.subtopics?.[0]?.id);
   switchTab("theorie");
 }
 
@@ -2457,6 +2565,7 @@ function openTheorySubtopic(subId) {
   activeTheoryGrade = String(found.mod.id).startsWith("k6-") ? "kl6" : "kl7";
   activeTheoryModuleId = found.mod.id;
   activeTheorySubtopicIndex = found.mod.subtopics.findIndex((topic) => topic.id === subId);
+  recordTheoryRead(subId);
   switchTab("theorie");
 }
 
@@ -2546,6 +2655,8 @@ function renderTheoryStudio(container, mod) {
 
 function selectTheoryStep(index) {
   activeTheorySubtopicIndex = Number(index) || 0;
+  const mod = getModulesByGrade(activeTheoryGrade).find((item) => item.id === activeTheoryModuleId);
+  recordTheoryRead(mod?.subtopics?.[activeTheorySubtopicIndex]?.id);
   renderTheorie(document.getElementById("main-view"));
 }
 
@@ -2593,6 +2704,7 @@ function openTheoryModal(subId, roundNumber = null) {
   playUiSound("click");
   const found = findSubtopicById(subId);
   if (!found) return;
+  recordTheoryRead(subId);
   const { mod, sub } = found;
   const chosenRound = roundNumber || getNextRecommendedRound(subId);
   const doneRounds = getCompletedRoundsForSubtopic(subId);
@@ -3627,7 +3739,12 @@ function handleExercisePrimaryAction() {
       const matchedMistakeKey = q._mistakeKey || `${sessionState.subId}__${q.id}`;
       if (appState.mistakes[matchedMistakeKey]) {
         const previousMistake = normalizeMistakeRecord(matchedMistakeKey, appState.mistakes[matchedMistakeKey]);
+        const wasMastered = previousMistake.stage === "mastered";
         appState.mistakes[matchedMistakeKey] = advanceMistakeAfterCorrect(previousMistake);
+        if (!wasMastered && appState.mistakes[matchedMistakeKey].stage === "mastered") {
+          appState.dino.stats.errorsFixed += 1;
+          touchDino();
+        }
       }
       if (fb) {
         const resolvedMistake = appState.mistakes[matchedMistakeKey];
@@ -3727,14 +3844,6 @@ function finishExerciseSession() {
   const earnedXp = baseXp + rescueBonusXp;
   if (accuracy === 100) appState.perfectRounds = (appState.perfectRounds || 0) + 1;
 
-  reconcileStreak(true);
-  appState.xp = (appState.xp || 0) + earnedXp;
-  appState.todayXp = (appState.todayXp || 0) + earnedXp;
-  appState.lastActiveDate = getTodayStr();
-  appState.dino.bonusPenalties += 1;
-  touchDino();
-  processLeaguePromotion();
-
   let subCompletedCount = 0;
   let nextRound = sessionState.roundNumber;
   let modDoneCount = 0;
@@ -3765,7 +3874,14 @@ function finishExerciseSession() {
     }
   }
 
-  getAchievementStatuses();
+  recordCompletedRound({
+    total,
+    wrong: total - correct,
+    grammar: !sessionState.isMistakeDrill,
+    rescue: sessionState.isMicroRound,
+    perfectEligible: true
+  });
+  window.awardXP(earnedXp, true);
   saveState(true);
 
   const bar = document.getElementById("exercise-progress-bar");
@@ -4246,6 +4362,7 @@ function updateCoachVocabSearch(query) {
       <p>${escapeHtml(item.translation || item.definition)}</p>
       ${item.example ? `<small>„${escapeHtml(item.example)}“</small>` : ""}
       <span class="vocab-category-badge">${escapeHtml(item.themeCategory)}</span>
+      <button type="button" class="vocab-lookup-btn" data-term="${escapeHtml(item.term)}" onclick="recordDictionaryLookup(this.dataset.term)">Wort nachschlagen</button>
     </article>`;
   }).join("") : '<div class="navigator-empty">Keine passenden Wörter gefunden.</div>';
 }
@@ -4342,6 +4459,8 @@ function sendCoachMessage(text) {
   playUiSound("click");
   appState.chatHistory.push({ role: "user", text: clean });
   appState.chatHistory.push({ role: "assistant", html: generateCoachReply(clean) });
+  appState.dino.stats.kiQuestions += 1;
+  checkAchievements();
   saveState(false);
   renderKiCoach(document.getElementById("main-view"));
 }
@@ -4355,6 +4474,52 @@ function getMasteredTopicCount() {
   ).length;
 }
 
+function recordTheoryRead(id) {
+  if (!id) return;
+  const before = appState.dino.stats.openedTheoryIds.length;
+  appState.dino.stats.openedTheoryIds = [...new Set([...appState.dino.stats.openedTheoryIds, String(id)])];
+  if (appState.dino.stats.openedTheoryIds.length !== before) {
+    touchDino();
+    checkAchievements();
+    saveState(false);
+  }
+}
+
+function recordDictionaryLookup(id) {
+  const key = String(id || "").trim().toLocaleLowerCase("de-DE");
+  if (!key) return;
+  const before = appState.dino.stats.dictLookupIds.length;
+  appState.dino.stats.dictLookupIds = [...new Set([...appState.dino.stats.dictLookupIds, key])];
+  appState.dino.stats.dictLookups = appState.dino.stats.dictLookupIds.length;
+  if (appState.dino.stats.dictLookupIds.length !== before) {
+    touchDino();
+    checkAchievements();
+    saveState(false);
+  }
+}
+
+function recordVocabMastery(id) {
+  const key = String(id || "").trim().toLocaleLowerCase("de-DE").replace(/^(der|die|das)\s+/i, "");
+  if (!key) return;
+  const before = appState.dino.stats.learnedWordIds.length;
+  appState.dino.stats.learnedWordIds = [...new Set([...appState.dino.stats.learnedWordIds, key])];
+  if (appState.dino.stats.learnedWordIds.length !== before) {
+    touchDino();
+    checkAchievements();
+  }
+}
+
+function recordCompletedRound({ total, wrong, grammar = false, rescue = false, perfectEligible = true } = {}) {
+  appState.dino.stats.roundsCompleted += 1;
+  if (grammar) appState.dino.stats.grammatikRounds += 1;
+  if (rescue) appState.dino.stats.rescueCompleted += 1;
+  if (perfectEligible && Number(total) >= 1 && Number(wrong) === 0) {
+    appState.dino.stats.perfectRounds += 1;
+  }
+  touchDino();
+  checkAchievements();
+}
+
 function getCurriculumSubtopicCount() {
   return (typeof MODULES !== "undefined" && Array.isArray(MODULES))
     ? MODULES.reduce((sum, module) => sum + (Array.isArray(module.subtopics) ? module.subtopics.length : 0), 0)
@@ -4365,38 +4530,92 @@ function getTotalActiveSeconds() {
   return Object.values(appState.dailyStats || {}).reduce((sum, day) => sum + (Number(day.activeSeconds) || 0), 0);
 }
 
-function getAchievementStatuses() {
-  const completedRounds = Object.values(appState.completedTrainings || {}).reduce((sum, rounds) =>
+function getCurriculumAchievementProgress() {
+  const modules = typeof MODULES !== "undefined" && Array.isArray(MODULES) ? MODULES : [];
+  const completedModules = modules.filter(isModuleMastered);
+  const grades = ["6", "7"];
+  return {
+    subtopics: modules.reduce((sum, mod) => sum + (Array.isArray(mod.subtopics)
+      ? mod.subtopics.filter((sub) => getSubtopicTrainingCount(sub.id) >= TRAININGS_PER_SUBTOPIC).length
+      : 0), 0),
+    modules: completedModules.length,
+    classComplete: grades.some((grade) => {
+      const gradeModules = modules.filter((mod) => String(mod.grade) === grade || String(mod.id).startsWith(`k${grade}-`));
+      return gradeModules.length > 0 && gradeModules.every(isModuleMastered);
+    }) ? 1 : 0
+  };
+}
+
+function getAchievementMetricValues() {
+  const stats = appState.dino?.stats || {};
+  const curriculum = getCurriculumAchievementProgress();
+  const legacyRounds = Object.values(appState.completedTrainings || {}).reduce((sum, rounds) =>
     sum + (Array.isArray(rounds) ? rounds.length : 0), 0
   );
-  const topics = getMasteredTopicCount();
-  const xpLeague = DinoCore.currentLeagueTier(appState.xp);
-  const curriculumTopics = getCurriculumSubtopicCount();
-  const definitions = [
-    { id: "first-training", title: "Erste Trainingseinheit", condition: completedRounds >= 1, requirement: "Schließe dein erstes Training ab." },
-    { id: "perfect-round", title: "Fehlerfreie Runde", condition: appState.perfectRounds > 0, requirement: "Löse eine ganze Runde ohne Fehler." },
-    { id: "streak-3", title: "3 Tage Serie", condition: appState.streak >= 3, requirement: "Lerne an 3 Tagen hintereinander." },
-    { id: "streak-7", title: "7 Tage Serie", condition: appState.streak >= 7, requirement: "Lerne an 7 Tagen hintereinander." },
-    { id: "streak-14", title: "14 Tage Serie", condition: appState.streak >= 14, requirement: "Lerne an 14 Tagen hintereinander." },
-    { id: "topics-10", title: "10 Themen gemeistert", condition: topics >= 10, requirement: "Meistere 10 Grammatik-Unterthemen." },
-    { id: "topics-30", title: "30 Themen gemeistert", condition: topics >= 30, requirement: "Meistere 30 Grammatik-Unterthemen." },
-    { id: "topics-all", title: `${curriculumTopics} Themen gemeistert`, condition: topics >= curriculumTopics, requirement: `Meistere alle ${curriculumTopics} Unterthemen.` },
-    { id: "bundesliga", title: "1. Bundesliga", condition: xpLeague >= 6, requirement: "Erreiche 8 000 XP." },
-    { id: "champions-league", title: "Champions League", condition: xpLeague >= 7, requirement: "Erreiche 12 000 XP." },
-    { id: "active-60", title: "60 Minuten aktiv", condition: getTotalActiveSeconds() >= 3600, requirement: "Sammle 60 Minuten aktive Lernzeit." },
-    { id: "active-300", title: "300 Minuten aktiv", condition: getTotalActiveSeconds() >= 18000, requirement: "Sammle 300 Minuten aktive Lernzeit." }
-  ];
-  appState.achievementDates = appState.achievementDates || {};
+  const legacyErrorsFixed = Object.values(appState.mistakes || {}).filter((mistake) =>
+    mistake?.stage === "mastered"
+  ).length;
+  return {
+    vocab: new Set(stats.learnedWordIds || []).size,
+    subtopics: curriculum.subtopics,
+    modules: curriculum.modules,
+    classComplete: curriculum.classComplete,
+    chests: new Set(appState.claimedPathChests || []).size,
+    roundsCompleted: Math.max(legacyRounds, Number(stats.roundsCompleted) || 0),
+    perfectRounds: Math.max(Number(appState.perfectRounds) || 0, Number(stats.perfectRounds) || 0),
+    grammatikRounds: Math.max(legacyRounds, Number(stats.grammatikRounds) || 0),
+    streak: Math.max(0, Number(appState.streak) || 0),
+    dailyGoals: new Set(stats.dailyGoalDates || []).size,
+    errorsFixed: Math.max(legacyErrorsFixed, Number(stats.errorsFixed) || 0),
+    rescueCompleted: Math.max(0, Number(stats.rescueCompleted) || 0),
+    theory: new Set(stats.openedTheoryIds || []).size,
+    kiQuestions: Math.max(0, Number(stats.kiQuestions) || 0),
+    dictLookups: new Set(stats.dictLookupIds || []).size
+  };
+}
+
+function checkAchievements() {
+  appState.dino = DinoCore.migrateDino(appState.xp, appState.dino);
+  let iteration = 0;
   let changed = false;
-  definitions.forEach((item) => {
-    if (item.condition && !appState.achievementDates[item.id]) {
-      appState.achievementDates[item.id] = getTodayStr();
-      changed = true;
-    }
-    item.date = appState.achievementDates[item.id] || "";
-  });
-  if (changed) saveState(false);
-  return definitions;
+  let openedThisPass = false;
+  do {
+    openedThisPass = processLeaguePromotion(false);
+    const metrics = getAchievementMetricValues();
+    DinoCore.ACHIEVEMENT_TROPHIES.forEach((trophy) => {
+      if (metrics[trophy.metric] < trophy.target) return;
+      if (appState.dino.unlocked.trophies.includes(trophy.id) &&
+          appState.dino.claimedTrophyBonuses.includes(trophy.id)) return;
+      appState.dino.unlocked.trophies = [...new Set([...appState.dino.unlocked.trophies, trophy.id])];
+      appState.dino.claimedTrophyBonuses = [...new Set([...appState.dino.claimedTrophyBonuses, trophy.id])];
+      window.awardXP(trophy.bonusXP, false, { countsForDailyGoal: false, skipAchievementCheck: true });
+      enqueueAwardNotification({
+        id: trophy.id,
+        kind: "trophy",
+        title: trophy.title,
+        message: trophy.congratsMessage.replace("Daniel", appState.studentName || "Daniel"),
+        rarity: trophy.rarity,
+        bonusXP: trophy.bonusXP
+      });
+      openedThisPass = true;
+    });
+    changed = changed || openedThisPass;
+    iteration += 1;
+  } while (openedThisPass && iteration < 10);
+  if (changed) {
+    touchDino();
+    updateShellStats();
+  }
+  return changed;
+}
+
+function getAchievementStatuses() {
+  const metrics = getAchievementMetricValues();
+  return DinoCore.ACHIEVEMENT_TROPHIES.map((trophy) => ({
+    ...trophy,
+    progress: Math.min(trophy.target, Math.max(0, Number(metrics[trophy.metric]) || 0)),
+    condition: appState.dino.unlocked.trophies.includes(trophy.id)
+  }));
 }
 
 function setDailyGoal(goal) {
@@ -4408,17 +4627,85 @@ function setDailyGoal(goal) {
 }
 
 function renderTrophyGallery() {
-  return getAchievementStatuses().map((achievement) => `
-    <article class="trophy-card ${achievement.date ? "is-earned" : "is-locked"}">
-      <svg viewBox="0 0 48 48" class="trophy-icon" aria-hidden="true">
-        <path d="M15 7h18v9c0 8-4 13-9 13s-9-5-9-13V7Zm9 22v8m-8 3h16m-18-28H8v5c0 6 4 9 10 9m12-14h10v5c0 6-4 9-10 9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M18 11h12v5c0 5-3 9-6 9s-6-4-6-9v-5Z" fill="currentColor" opacity=".25"/>
-      </svg>
-      <span class="trophy-status">${achievement.date ? "✓" : "🔒"}</span>
-      <strong>${escapeHtml(achievement.title)}</strong>
-      <span>${achievement.date ? `Erreicht am ${escapeHtml(achievement.date)}` : escapeHtml(achievement.requirement)}</span>
-    </article>
-  `).join("");
+  const metrics = getAchievementMetricValues();
+  const leagueCards = FOOTBALL_LEAGUES.slice(1).map((league) => ({
+    id: `league:${league.tier}`,
+    title: league.trophy,
+    category: "Ligen",
+    rarity: league.tier === 7 ? "gold" : league.tier >= 5 ? "silver" : "bronze",
+    target: league.xp,
+    progress: Math.min(appState.xp, league.xp),
+    conditionText: `${league.xp.toLocaleString("de-DE")} XP`,
+    unit: "XP",
+    bonusXP: null,
+    condition: appState.dino.unlocked.trophies.includes(league.trophy),
+    wide: league.tier === 7
+  }));
+  const achievementCards = getAchievementStatuses().map((trophy) => ({
+    ...trophy,
+    condition: appState.dino.unlocked.trophies.includes(trophy.id)
+  }));
+  const cards = [...leagueCards, ...achievementCards];
+  return cards.map((trophy) => {
+    const earned = Boolean(trophy.condition);
+    const unit = trophy.metric === "vocab" ? "Wörter"
+      : trophy.metric === "subtopics" ? "Unterthemen"
+      : trophy.metric === "modules" ? "Etappen"
+      : trophy.metric === "chests" ? "Boni"
+      : trophy.metric === "roundsCompleted" || trophy.metric === "grammatikRounds" || trophy.metric === "perfectRounds" ? "Runden"
+      : trophy.metric === "streak" ? "Tage"
+      : trophy.metric === "errorsFixed" ? "Fehler"
+      : trophy.metric === "rescueCompleted" ? "Rettungen"
+      : trophy.metric === "theory" ? "Einheiten"
+      : trophy.metric === "kiQuestions" ? "Fragen"
+      : trophy.metric === "dictLookups" ? "Wörter"
+      : trophy.metric === "dailyGoals" ? "Tage"
+      : trophy.metric === "classComplete" ? "Klasse"
+      : trophy.unit || "";
+    const progress = trophy.progress ?? metrics[trophy.metric] ?? 0;
+    const pct = Math.max(0, Math.min(100, Math.round((progress / Math.max(1, trophy.target)) * 100)));
+    const title = escapeHtml(trophy.title);
+    return `<article class="achievement-trophy-card rarity-${escapeHtml(trophy.rarity)} ${earned ? "is-earned" : "is-locked"} ${trophy.wide ? "is-wide" : ""}" data-trophy-category="${escapeHtml(trophy.category)}" ${activeTrophyFilter !== "Alle" && trophy.category !== activeTrophyFilter ? "hidden" : ""} ${earned ? `role="button" tabindex="0" onclick="replayTrophy('${escapeHtml(trophy.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();replayTrophy('${escapeHtml(trophy.id)}')}"` : ""}>
+      <span class="achievement-rarity">${escapeHtml(trophy.rarity[0].toUpperCase() + trophy.rarity.slice(1))}</span>
+      <div class="achievement-trophy-icon">${trophySvg()}</div>
+      <strong>${title}</strong>
+      <span class="achievement-reward">${trophy.bonusXP === null ? "Liga-Pokal" : `+${trophy.bonusXP} XP`}</span>
+      <span class="achievement-condition">${escapeHtml(trophy.conditionText)}</span>
+      ${earned
+        ? '<span class="achievement-collected">✓ Gesammelt</span>'
+        : `<div class="achievement-progress-copy"><span>${Math.min(progress, trophy.target).toLocaleString("de-DE")} / ${trophy.target.toLocaleString("de-DE")} ${escapeHtml(unit)}</span><i><b style="--achievement-progress:${pct}%"></b></i></div>`}
+      <button type="button" class="audio-mini-btn achievement-audio" onclick="event.stopPropagation();speakGermanWord('${title.replace(/'/g, "\\'")}')" aria-label="${title} anhören">🔊</button>
+    </article>`;
+  }).join("");
+}
+
+let activeTrophyFilter = "Alle";
+
+function setTrophyFilter(filter) {
+  activeTrophyFilter = String(filter || "Alle");
+  document.querySelectorAll(".trophy-filter-chip").forEach((button) =>
+    button.classList.toggle("active", button.dataset.filter === activeTrophyFilter)
+  );
+  document.querySelectorAll(".achievement-trophy-card").forEach((card) => {
+    card.hidden = activeTrophyFilter !== "Alle" && card.dataset.trophyCategory !== activeTrophyFilter;
+  });
+}
+
+function replayTrophy(id) {
+  const trophy = DinoCore.ACHIEVEMENT_TROPHIES.find((item) => item.id === id);
+  if (trophy) {
+    enqueueAwardNotification({
+      id,
+      kind: "trophy",
+      title: trophy.title,
+      message: trophy.congratsMessage.replace("Daniel", appState.studentName || "Daniel"),
+      rarity: trophy.rarity,
+      bonusXP: trophy.bonusXP
+    });
+    return;
+  }
+  const league = FOOTBALL_LEAGUES.find((item) => `league:${item.tier}` === id);
+  if (league) showDinoPromotion(league);
 }
 
 function renderProfil(container) {
@@ -4480,20 +4767,16 @@ function renderProfil(container) {
           <i>${tier >= entry.tier ? "✓" : "🔒"}</i>
         </article>
       `).join("")}</div>
-      <h3 id="profile-pokalschrank" class="profile-scroll-target">Pokalschrank</h3>
-      <div class="trophy-shelf">${FOOTBALL_LEAGUES.slice(1).map((entry) => {
-        const won = appState.dino.unlocked.trophies.includes(entry.trophy);
-        return `<article class="${won ? "is-earned" : "is-locked"}">
-          <span>🏆</span><b>${escapeHtml(entry.trophy)}</b>
-          <small>${won ? escapeHtml(entry.name) : `ab ${entry.xp.toLocaleString("de-DE")} XP`}</small>
-          <button type="button" class="audio-mini-btn" onclick="speakGermanWord('${escapeHtml(entry.trophy).replace(/'/g, "\\'")}')" aria-label="Pokalaussprache">🔊</button>
-        </article>`;
-      }).join("")}</div>
-    </section>
-
-    <section class="widget-card trophy-gallery-wrap">
-      <h2>Meilensteine & Pokale</h2>
-      <div class="trophy-gallery">${renderTrophyGallery()}</div>
+      <div class="pokalschrank-head">
+        <div><h3 id="profile-pokalschrank" class="profile-scroll-target">Pokalschrank</h3><span>${trophies} / 45 Pokale gesammelt</span></div>
+        <div class="pokalschrank-progress"><i style="--pokalschrank-progress:${Math.round((trophies / 45) * 100)}%"></i></div>
+      </div>
+      <div class="trophy-filter-row" aria-label="Pokale filtern">
+        ${["Alle", "Ligen", "Wortschatz", "Lernpfad", "Training", "Streak", "Fehler", "Extra"].map((filter) =>
+          `<button type="button" class="cat-chip trophy-filter-chip ${activeTrophyFilter === filter ? "active" : ""}" data-filter="${filter}" onclick="setTrophyFilter('${filter}')">${filter}</button>`
+        ).join("")}
+      </div>
+      <div class="achievement-trophy-grid">${renderTrophyGallery()}</div>
     </section>
 
     <section class="widget-card profile-extras">
@@ -4723,6 +5006,11 @@ function resetCurrentProfile() {
 function initModalKeyboardNavigation() {
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (activeAwardNotification) {
+        e.preventDefault();
+        closeAwardNotification();
+        return;
+      }
       const more = document.getElementById("mobile-more-backdrop");
       if (more && !more.classList.contains("hidden")) {
         e.preventDefault();

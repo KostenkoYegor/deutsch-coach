@@ -931,8 +931,8 @@
       const pick6 = shuffleArr(vocab).slice(0, 6);
       const tiles = [];
       pick6.forEach((item, idx) => {
-        tiles.push({ uid: `w_${idx}`, pairId: idx, text: item.word, type: "word" });
-        tiles.push({ uid: `m_${idx}`, pairId: idx, text: item.meaning, type: "meaning" });
+        tiles.push({ uid: `w_${idx}`, pairId: idx, text: item.word, wordId: item.word, type: "word" });
+        tiles.push({ uid: `m_${idx}`, pairId: idx, text: item.meaning, wordId: item.word, type: "meaning" });
       });
       gameState.memoryTiles = shuffleArr(tiles);
       gameState.memoryFlipped = [];
@@ -955,6 +955,7 @@
           const bare = match ? match[2] : n.word;
           return {
             topic: "Artikel-Blitz",
+            wordId: n.word,
             speakWord: n.word,
             prompt: `Welcher Artikel gehört zu „${bare}“? (${n.meaning})`,
             promptHtml: `Welcher Artikel gehört zu <span class="target-word-highlight">${esc(bare)}</span>? <span style="font-weight:700; color:var(--text-muted); font-size:0.86em;">(${esc(n.meaning)})</span>`,
@@ -972,6 +973,7 @@
           const distractors = shuffleArr(allPos.filter((p) => p !== correctPos)).slice(0, 3);
           return {
             topic: "Wortarten-Jäger",
+            wordId: v.word,
             speakWord: v.word,
             prompt: `Zu welcher Wortart gehört „${v.word}“?`,
             promptHtml: `Zu welcher Wortart gehört <span class="target-word-highlight">${esc(v.word)}</span>?`,
@@ -989,6 +991,7 @@
             .map((x) => x.meaning);
           return {
             topic: "Vokabel-Duell",
+            wordId: v.word,
             speakWord: v.word,
             prompt: `Was bedeutet der Begriff „${v.word}“?`,
             promptHtml: `Was bedeutet der Begriff <span class="target-word-highlight">${esc(v.word)}</span>?`,
@@ -1022,6 +1025,7 @@
             .map((x) => String(x.word).replace(/^(der|die|das)\s+/i, "").trim());
           return {
             topic: "Lückentext-Meister",
+            wordId: v.word,
             speakWord: v.example,
             prompt: `Ergänze das fehlende Wort: „${masked}“`,
             promptHtml,
@@ -1039,6 +1043,7 @@
           const shownMeaning = isTrue ? v.meaning : other && other.word !== v.word ? other.meaning : "ein Musikinstrument";
           return {
             topic: "Wahr oder Falsch?",
+            wordId: v.word,
             speakWord: v.word,
             prompt: `Stimmt diese Erklärung?\n„${v.word}“ = ${shownMeaning}`,
             promptHtml: `Stimmt diese Erklärung?\n<span class="target-word-highlight">${esc(v.word)}</span> = ${esc(shownMeaning)}`,
@@ -1253,6 +1258,7 @@
     if (chosen === q.answer) {
       playSfx("correct");
       gameState.score += 1;
+      if (q.wordId && typeof window.recordVocabMastery === "function") window.recordVocabMastery(q.wordId);
       if (typeof window.awardXP === "function") window.awardXP(10);
     } else {
       playSfx("wrong");
@@ -1304,6 +1310,15 @@
 
     if (gameState.step >= gameState.rounds.length) {
       playSfx("complete");
+      const vocabularyGameIds = ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "lueckentext-meister", "wahr-oder-falsch", "wort-memory"];
+      if (typeof window.recordCompletedRound === "function") {
+        window.recordCompletedRound({
+          total: gameState.rounds.length,
+          wrong: gameState.rounds.length - gameState.score,
+          grammar: !vocabularyGameIds.includes(gameState.activeGame?.id),
+          perfectEligible: true
+        });
+      }
       if (typeof window.awardXP === "function") window.awardXP(20, true);
     }
 
@@ -1330,9 +1345,18 @@
         t2.matched = true;
         gameState.memoryFlipped = [];
         gameState.memoryMatchedCount += 1;
+        if (t1.wordId && typeof window.recordVocabMastery === "function") window.recordVocabMastery(t1.wordId);
         if (typeof window.awardXP === "function") window.awardXP(10);
 
         if (gameState.memoryMatchedCount >= gameState.memoryPairCount) {
+          if (typeof window.recordCompletedRound === "function") {
+            window.recordCompletedRound({
+              total: gameState.memoryPairCount,
+              wrong: 0,
+              grammar: false,
+              perfectEligible: false
+            });
+          }
           if (typeof window.awardXP === "function") window.awardXP(0, true);
           setTimeout(() => playSfx("complete"), 250);
         }
