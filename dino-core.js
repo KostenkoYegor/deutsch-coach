@@ -156,11 +156,11 @@
 
     const migratedLegacy = !isRecord(raw) || !source.claimedLeagueTier;
     const tier = currentLeagueTier(totalXP);
+    for (let index = 1; index <= tier; index += 1) {
+      const trophy = LEAGUES[index].trophy;
+      if (trophy && !dino.unlocked.trophies.includes(trophy)) dino.unlocked.trophies.push(trophy);
+    }
     if (migratedLegacy || dino.claimedLeagueTier < tier) {
-      for (let index = 1; index <= tier; index += 1) {
-        const trophy = LEAGUES[index].trophy;
-        if (trophy && !dino.unlocked.trophies.includes(trophy)) dino.unlocked.trophies.push(trophy);
-      }
       dino.claimedLeagueTier = tier;
       if (!isRecord(raw) || source.claimedLeagueTier === undefined) dino.updatedAt = 0;
     }

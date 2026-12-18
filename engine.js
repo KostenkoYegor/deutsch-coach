@@ -203,6 +203,19 @@ function escapeHtml(str) {
     .replace(/'/g, "\u0026#39;");
 }
 
+function replaceDinoImage(image) {
+  if (!image) return;
+  const className = image.className ? ` class="${escapeHtml(image.className)}"` : "";
+  image.outerHTML = `<svg${className} viewBox="0 0 120 120" role="img" aria-label="Dino">
+    <circle cx="60" cy="60" r="58" fill="#E7F7DA"/>
+    <path d="M31 76c0-25 13-43 33-43 17 0 28 13 28 29 0 17-13 29-31 29H31Z" fill="#6AB84B"/>
+    <circle cx="70" cy="49" r="5" fill="#172033"/>
+    <path d="M78 69c-9 7-19 7-27 0" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="37" cy="82" r="20" fill="#FFF" stroke="#172033" stroke-width="4"/>
+    <path d="m37 68 7 10-4 10-11-2-4-10Z" fill="#172033"/>
+  </svg>`;
+}
+
 function normalizeAnswer(str) {
   return String(str ?? "")
     .toLowerCase()
@@ -509,6 +522,24 @@ function hashWeaknessIdentity(value) {
 
 window.playSoundEffect = (kind) => playUiSound(kind);
 
+function showDinoPromotion(league) {
+  if (!league) return;
+  const modal = document.createElement("div");
+  modal.className = "modal-backdrop promotion-overlay";
+  modal.setAttribute("role", "dialog");
+  modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-label", "Aufstieg");
+  modal.innerHTML = `<div class="modal-card promotion-card">
+    <span aria-hidden="true">🏆</span>
+    <h2>AUFSTIEG!</h2>
+    <h3>${escapeHtml(league.name)}</h3>
+    <p>${escapeHtml(league.trophy || "")}</p>
+    <p>+2 Bonus-Schüsse</p>
+    <button type="button" class="duo-btn btn-green" onclick="this.closest('.modal-backdrop').remove()">Weiter</button>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
 function processLeaguePromotion() {
   const reached = DinoCore.currentLeagueTier(appState.xp);
   if (reached <= appState.dino.claimedLeagueTier) return false;
@@ -520,9 +551,111 @@ function processLeaguePromotion() {
   }
   appState.dino.claimedLeagueTier = reached;
   touchDino();
-  if (typeof window.showDinoPromotion === "function") window.showDinoPromotion(FOOTBALL_LEAGUES[reached]);
-  else showToast(`AUFSTIEG! ${FOOTBALL_LEAGUES[reached].name}`, "success");
+  showDinoPromotion(FOOTBALL_LEAGUES[reached]);
   return true;
+}
+
+function renderDinoArena(container) {
+  if (!container) return;
+  const tier = DinoCore.currentLeagueTier(appState.xp);
+  const league = FOOTBALL_LEAGUES[tier];
+  const next = FOOTBALL_LEAGUES[tier + 1];
+  const stars = DinoCore.championStars(appState.xp);
+  const trophies = appState.dino.unlocked.trophies.length;
+  const progress = next
+    ? Math.max(0, Math.min(100, Math.round(((appState.xp - league.xp) / (next.xp - league.xp)) * 100)))
+    : 100;
+  container.innerHTML = `
+    <section class="arena-shell">
+      <div class="section-head-card arena-heading">
+        <div>
+          <span class="arena-eyebrow">DANIELS CLUB</span>
+          <h1 class="page-heading">Dino-Arena — in Entwicklung</h1>
+          <p class="page-sub">Dein Lernfortschritt bleibt vollständig aktiv.</p>
+        </div>
+      </div>
+      <article class="arena-placeholder">
+        <div class="arena-placeholder-image">
+          <img src="assets/dino-welcome.webp" alt="Dino begrüßt dich in der Dino-Arena" onerror="replaceDinoImage(this)">
+        </div>
+        <div class="arena-placeholder-copy">
+          <span class="arena-status-badge">In Entwicklung</span>
+          <h2>Die Arena bekommt noch ihren Anstoß.</h2>
+          <p>Hier entsteht bald dein eigenes Fußball-Stadion mit Trikots, Kabine und Minispielen. Alle deine XP, Ligen, Pokale und Streak-Boni werden schon jetzt sicher gespeichert.</p>
+          <div class="arena-live-stats">
+            <div><span>Gesamt-XP</span><strong>${appState.xp.toLocaleString("de-DE")} XP</strong></div>
+            <div><span>Aktuelle Liga</span><strong>🛡 ${escapeHtml(league.name)}${stars ? ` ${"★".repeat(stars)}` : ""}</strong></div>
+            <div><span>Pokale</span><strong>🏆 ${trophies}</strong></div>
+            <div><span>Streak</span><strong>🔥 ${appState.streak} Tage</strong></div>
+          </div>
+          <div class="arena-progress">
+            <span>${next ? `${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : "Höchste Liga erreicht"}</span>
+            <div class="league-progress large" style="--league-progress:${progress}%"></div>
+          </div>
+          ${appState.dino.bonusPenalties > 0 ? `<p class="arena-safe-bonus">🏟 ${appState.dino.bonusPenalties} Bonus-Versuche sind sicher gespeichert und warten auf den Release.</p>` : ""}
+          <div class="arena-placeholder-actions">
+            <button type="button" class="duo-btn btn-green" onclick="switchTab('lernpfad')">Weiter lernen (Lernpfad)</button>
+            <button type="button" class="duo-btn btn-blue" onclick="openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
+          </div>
+        </div>
+      </article>
+    </section>`;
+}
+
+function openDinoArena() {
+  activeTab = "arena";
+  document.querySelectorAll(".side-nav-item, .mobile-nav-item").forEach((item) =>
+    item.classList.toggle("active", item.dataset.tab === "arena"));
+  renderDinoArena(document.getElementById("main-view"));
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function openProfileLeagues() {
+  if (appState.dino.unseenRewards.length > 0) {
+    appState.dino.unseenRewards = [];
+    touchDino();
+    saveState(true);
+  }
+  switchTab("profil");
+  setTimeout(() => {
+    document.getElementById("profile-pokalschrank")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 0);
+}
+
+function showStatisticsFocus(focus) {
+  activeStatisticsPeriod = focus === "today" ? "today" : "7-days";
+  switchTab("statistik");
+}
+
+function closeDailyGreeting() {
+  document.getElementById("daily-greeting-modal")?.classList.add("hidden");
+}
+
+function showDailyGreeting(force = false) {
+  const today = DinoCore.localDate();
+  if (!force && appState.dino.lastGreetingDate === today) return;
+  if (!force) {
+    appState.dino.lastGreetingDate = today;
+    touchDino();
+    saveState(true);
+  }
+  const due = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= today).length;
+  const league = FOOTBALL_LEAGUES[DinoCore.currentLeagueTier(appState.xp)];
+  const modal = document.getElementById("daily-greeting-modal");
+  if (!modal) return;
+  modal.innerHTML = `<div class="modal-card daily-greeting-card">
+    <img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)">
+    <div>
+      <span class="arena-eyebrow">ANSTOSS</span>
+      <h2 id="daily-greeting-title">Hallo, Daniel! Bereit für den Anstoß?</h2>
+      <p>🔥 ${appState.streak} Tage · 🛡 ${escapeHtml(league.name)} · ${due} Fehler heute fällig</p>
+      <div class="greeting-actions">
+        <button type="button" class="duo-btn btn-green" onclick="closeDailyGreeting();switchTab('lernpfad')">Los geht’s (Lernpfad)</button>
+        <button type="button" class="duo-btn btn-blue" onclick="closeDailyGreeting();openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
+      </div>
+    </div>
+  </div>`;
+  modal.classList.remove("hidden");
 }
 
 window.awardXP = (amount, completedTraining = false) => {
@@ -1332,7 +1465,7 @@ function renderCurrentTab() {
       renderAdmin(container);
       break;
     case "arena":
-      openDinoArena("kabine");
+      renderDinoArena(container);
       break;
     default:
       renderLernpfad(container);
@@ -4085,7 +4218,8 @@ function renderProfil(container) {
   const league = FOOTBALL_LEAGUES[tier];
   const next = FOOTBALL_LEAGUES[tier + 1];
   const rating = DinoCore.ovr(appState.dino);
-  const rarity = DinoCore.rarityForOvr(rating);
+  const stars = DinoCore.championStars(appState.xp);
+  const trophies = appState.dino.unlocked.trophies.length;
   const joker = appState.dino.streakFreeze.count;
 
   container.innerHTML = `
@@ -4097,15 +4231,14 @@ function renderProfil(container) {
       <button type="button" class="duo-btn btn-outline" onclick="switchTab('admin')">⚙ Admin</button>
     </div>
 
-    <section class="player-profile-card rarity-${rarity.toLowerCase()}">
-      <div class="player-card-portrait"><img src="assets/dino-welcome.webp" alt="Dino" /></div>
+    <section class="player-profile-card">
+      <div class="player-card-portrait"><img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)" /></div>
       <div class="player-card-copy">
-        <span class="player-rarity">${rarity}</span>
-        <h2>Dino <small>#8</small></h2>
-        <div class="player-rating"><span>GES</span><strong>${rating}</strong><span>OVR</span></div>
+        <span class="player-rarity">Fußball-Karriere</span>
+        <h2>${appState.xp.toLocaleString("de-DE")} Gesamt-XP</h2>
+        <div class="player-rating"><span>Form</span><strong>${rating}</strong><span>OVR</span></div>
+        <p>🛡 ${escapeHtml(league.name)} · 🏆 ${trophies} Pokale · 🔥 ${appState.streak} Tage${stars ? ` · ${"★".repeat(stars)}` : ""}</p>
         <p class="player-near-miss">${next ? `Noch ${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} Champions-Sterne`}</p>
-        <p>${DinoCore.availableXP(appState.xp, appState.dino.spentXP).toLocaleString("de-DE")} XP Transferbudget</p>
-        <button type="button" class="duo-btn btn-blue" onclick="openDinoArena('kabine')">Dino-Arena öffnen</button>
       </div>
     </section>
 
@@ -4121,13 +4254,36 @@ function renderProfil(container) {
       </div>
     </section>
 
+    <section class="widget-card league-section" id="profile-leagues">
+      <div class="league-hero">
+        <div><span class="player-rarity">Ligen &amp; Pokale</span><h2>${escapeHtml(league.name)}</h2><p>${appState.xp.toLocaleString("de-DE")} Gesamt-XP</p></div>
+        <strong>${stars ? "★".repeat(stars) : "⚽"}</strong>
+      </div>
+      <div class="league-road">${FOOTBALL_LEAGUES.map((entry) => `
+        <article class="${tier >= entry.tier ? "is-reached" : "is-locked"}">
+          <span>${entry.tier + 1}</span>
+          <div><b>${escapeHtml(entry.name)}</b><small>${entry.xp.toLocaleString("de-DE")} XP</small></div>
+          <i>${tier >= entry.tier ? "✓" : "🔒"}</i>
+        </article>
+      `).join("")}</div>
+      <h3 id="profile-pokalschrank" class="profile-scroll-target">Pokalschrank</h3>
+      <div class="trophy-shelf">${FOOTBALL_LEAGUES.slice(1).map((entry) => {
+        const won = appState.dino.unlocked.trophies.includes(entry.trophy);
+        return `<article class="${won ? "is-earned" : "is-locked"}">
+          <span>🏆</span><b>${escapeHtml(entry.trophy)}</b>
+          <small>${won ? escapeHtml(entry.name) : `ab ${entry.xp.toLocaleString("de-DE")} XP`}</small>
+          <button type="button" class="audio-mini-btn" onclick="speakGermanWord('${escapeHtml(entry.trophy).replace(/'/g, "\\'")}')" aria-label="Pokalaussprache">🔊</button>
+        </article>`;
+      }).join("")}</div>
+    </section>
+
     <section class="widget-card trophy-gallery-wrap">
       <h2>Meilensteine & Pokale</h2>
       <div class="trophy-gallery">${renderTrophyGallery()}</div>
     </section>
 
     <section class="widget-card profile-extras">
-      <div><h3>Spielfrei-Joker</h3><p>${joker ? "Aktiv (1/1) · schützt deinen Streak bei einem freien Tag." : "Nicht aktiv · in der Dino-Arena erhältlich."}</p></div>
+      <div><h3>Spielfrei-Joker</h3><p>${joker ? "Aktiv (1/1) · schützt deinen Streak bei einem freien Tag." : "Zurzeit kein aktiver Schutz."}</p></div>
       <button type="button" class="duo-btn btn-outline" onclick="showDailyGreeting(true)">Anstoß wieder zeigen</button>
     </section>
   `;

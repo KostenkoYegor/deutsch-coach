@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daniel DeutschCoach · Gymnasium Kl. 6 & 7</title>
   <link rel="icon" type="image/png" href="assets/ball-classic.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=27" />
 </head>
 <body>
   <div class="app-layout">
@@ -107,10 +104,9 @@
           <span class="nav-label">Statistik</span>
         </button>
 
-        <button class="side-nav-item" data-tab="arena" onclick="openDinoArena('kabine')">
-          <span class="nav-dino-avatar"><img src="assets/dino-welcome.webp" alt="" /><i>⚽</i></span>
+        <button class="side-nav-item" data-tab="arena" onclick="openDinoArena()">
+          <span class="nav-dino-avatar"><img src="assets/dino-welcome.webp" alt="" onerror="replaceDinoImage(this)" /><i>⚽</i></span>
           <span class="nav-label">Dino-Arena</span>
-          <span class="nav-notification-dot hidden" id="dino-nav-dot"></span>
         </button>
 
         <button class="side-nav-item" data-tab="profil" onclick="switchTab('profil')">
@@ -162,16 +158,16 @@
           </button>
           <button type="button" class="stat-chip" onclick="switchTab('profil')" title="Profil & Einstellungen">👤</button>
           <button type="button" class="stat-chip chip-streak" onclick="showStatisticsFocus('streak')" title="Statistik: Streak" aria-label="Statistik und aktuelle Lernserie">🔥 <span class="streak-display">1</span></button>
-          <button type="button" class="stat-chip chip-xp" onclick="openDinoArena('kabine')" title="Dino-Kabine und Transferbudget" aria-label="Dino-Kabine mit Transferbudget öffnen">💎 <span class="xp-display">0</span></button>
+          <button type="button" class="stat-chip chip-xp" onclick="switchTab('profil')" title="Profil und Liga-Fortschritt" aria-label="Profil und Liga-Fortschritt öffnen">💎 <span class="xp-display">0</span></button>
           <button type="button" class="stat-chip active-time-chip active-time-indicator tabular-nums" onclick="showStatisticsFocus('today')" title="Statistik: Aktiv-Zeit">Ⅱ ⏱ 0 Min. aktiv</button>
-          <button type="button" class="stat-chip league-chip" id="league-indicator-mobile" onclick="openDinoArena('leagues')" title="Ligen und Pokale">🛡️ Kreisliga</button>
+          <button type="button" class="stat-chip league-chip" id="league-indicator-mobile" onclick="openProfileLeagues()" title="Ligen und Pokale">🛡️ Kreisliga</button>
           <button type="button" class="stat-chip chip-sync-icon" id="mobile-top-sync-btn" onclick="switchTab('admin')" title="Cloud-Synchronisation in Admin" aria-label="Cloud-Synchronisation in Admin öffnen">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
               <path d="m9 15 2 2 4-4"/>
             </svg>
           </button>
-          <button type="button" class="stat-chip chip-dino" onclick="openDinoArena('kabine')" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" /><i>⚽</i><span class="nav-notification-dot hidden"></span></button>
+          <button type="button" class="stat-chip chip-dino" onclick="openDinoArena()" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" onerror="replaceDinoImage(this)" /><i>⚽</i></button>
         </div>
       </div>
 
@@ -190,7 +186,7 @@
           <span class="streak-display tabular-nums">1</span>
         </button>
 
-        <button type="button" class="stat-chip chip-xp" onclick="openDinoArena('kabine')" title="Dino-Kabine und Transferbudget" aria-label="Dino-Kabine mit Transferbudget öffnen">
+        <button type="button" class="stat-chip chip-xp" onclick="switchTab('profil')" title="Profil und Liga-Fortschritt" aria-label="Profil und Liga-Fortschritt öffnen">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 19 8.5 12 22 5 8.5 12 2"/>
           </svg>
@@ -198,7 +194,7 @@
         </button>
 
         <button type="button" class="stat-chip active-time-chip active-time-indicator tabular-nums" onclick="showStatisticsFocus('today')" title="Statistik: Aktiv-Zeit">Ⅱ ⏱ 0 Min. aktiv</button>
-        <button type="button" class="stat-chip league-chip" id="league-indicator" onclick="openDinoArena('leagues')" title="Ligen und Pokale">🛡️ Kreisliga</button>
+        <button type="button" class="stat-chip league-chip" id="league-indicator" onclick="openProfileLeagues()" title="Ligen und Pokale">🛡️ Kreisliga</button>
         <span class="league-progress hidden" id="league-progress-indicator" title="Fortschritt zum Aufstieg"></span>
 
         <button type="button" class="stat-chip chip-sync-icon" id="top-sync-btn" onclick="switchTab('admin')" title="Cloud-Synchronisation in Admin">
@@ -207,7 +203,7 @@
             <path d="m9 15 2 2 4-4"/>
           </svg>
         </button>
-        <button type="button" class="stat-chip chip-dino" onclick="openDinoArena('kabine')" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" /><i>⚽</i><span class="nav-notification-dot hidden"></span></button>
+        <button type="button" class="stat-chip chip-dino" onclick="openDinoArena()" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" onerror="replaceDinoImage(this)" /><i>⚽</i></button>
       </div>
 
       <!-- Widget 1: Tagesmission -->
@@ -379,8 +375,7 @@
   <script src="wortschatz-part5.js?v=12"></script>
   <script src="games.js?v=16"></script>
   <script src="vocab-trainers.js?v=11"></script>
-  <script src="dino-core.js?v=1"></script>
-  <script src="dino-arena.js?v=1"></script>
-  <script src="engine.js?v=24"></script>
+  <script src="dino-core.js?v=2"></script>
+  <script src="engine.js?v=25"></script>
 </body>
 </html>
