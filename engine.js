@@ -69,6 +69,7 @@ let appState = {
   achievementDates: {},
   completedTrainings: {}, // subId -> array of completed training numbers (1..30)
   subtopicStars: {},      // subId -> best stars (0..3)
+  claimedPathChests: [],
   mistakes: {},           // questionId -> mistake record
   chatHistory: [],
   syncConfig: { ...DEFAULT_SYNC_CONFIG },
@@ -1056,6 +1057,7 @@ function loadStateForProfile(code) {
     achievementDates: {},
     completedTrainings: {},
     subtopicStars: {},
+    claimedPathChests: [],
     mistakes: {},
     chatHistory: [],
     syncConfig: { ...DEFAULT_SYNC_CONFIG },
@@ -1075,6 +1077,9 @@ function loadStateForProfile(code) {
         profileCode: safeCode,
         syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
         subtopicStars: parsed.subtopicStars || {},
+        claimedPathChests: [...new Set(Array.isArray(parsed.claimedPathChests)
+          ? parsed.claimedPathChests.filter((id) => typeof id === "string" && /^k[67]:/.test(id))
+          : [])],
         mistakes: normalizeMistakes(parsed.mistakes),
         chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
         dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {},
@@ -1419,7 +1424,11 @@ function switchTab(tabName, requestedTrainingSection = null) {
   } else {
     renderCurrentTab();
   }
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (tabName === "lernpfad") {
+    window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 function renderCurrentTab() {
@@ -1470,22 +1479,6 @@ function renderCurrentTab() {
     default:
       renderLernpfad(container);
   }
-}
-
-let openModuleIds = new Set();
-const initializedPathGrades = new Set();
-let selectedPathNodeId = null;
-
-function toggleModuleExpand(modId) {
-  playUiSound("click");
-  const normalizedId = String(modId);
-  if (openModuleIds.has(normalizedId)) {
-    openModuleIds.delete(normalizedId);
-  } else {
-    openModuleIds.add(normalizedId);
-  }
-  const container = document.getElementById("main-view");
-  if (container) renderLernpfad(container);
 }
 
 // Helper für farbliche Formatierung von Grammatikregeln & Beispielen
@@ -1564,59 +1557,222 @@ function coachSvgIcon(index, kind = "module") {
 }
 
 // --------------------------------------------------------------------------
-// TAB 1: Lernpfad (täglicher Fokus auf genau einen nächsten Schritt)
+// TAB 1: Saison-Spielplan / interaktiver Lernpfad
 // --------------------------------------------------------------------------
-function renderLernpfad(container) {
-  const modules = getModulesByGrade(activePathGrade);
-  const nextStep = modules.flatMap((mod, moduleIndex) =>
-    mod.subtopics.map((sub, subtopicIndex) => ({ mod, moduleIndex, sub, subtopicIndex }))
-  ).find(({ sub }) => getSubtopicTrainingCount(sub.id) < TRAININGS_PER_SUBTOPIC);
-  const dueCount = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= getTodayStr()).length;
-  const gradeLabel = activePathGrade === "kl7" ? "Klasse 7" : "Klasse 6";
+let lernpfadObserver = null;
+let lernpfadLastTrigger = null;
+let lernpfadRenderNonce = 0;
 
+function getLernpfadModel(viewportWidth = document.getElementById("main-view")?.clientWidth || 1440) {
+  const modules = getModulesByGrade(activePathGrade);
+  const completedCounts = {};
+  modules.forEach((mod) => mod.subtopics.forEach((sub) => {
+    completedCounts[sub.id] = getSubtopicTrainingCount(sub.id);
+  }));
+  const dueSubIds = getActiveMistakes()
+    .filter((mistake) => mistake.nextReviewAt <= getTodayStr())
+    .map((mistake) => mistake.subId)
+    .filter(Boolean);
+  return LernpfadMap.buildPathModel(modules, {
+    grade: activePathGrade,
+    trainingsPerSubtopic: TRAININGS_PER_SUBTOPIC,
+    viewportWidth,
+    completedCounts,
+    claimedPathChests: appState.claimedPathChests,
+    dueSubIds
+  });
+}
+
+function renderLernpfad(container) {
+  if (!window.LernpfadMap) {
+    container.innerHTML = `<div class="empty-state">Der Lernpfad kann nicht geladen werden.</div>`;
+    return;
+  }
+  if (lernpfadObserver) lernpfadObserver.disconnect();
+  lernpfadRenderNonce += 1;
+  const model = getLernpfadModel();
+  const nextStep = model.activeLesson;
+  const dueCount = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= getTodayStr()).length;
   container.innerHTML = `
-    <div class="path-page focus-path-page">
-      <header class="focus-path-header">
+    <div class="path-page lp-page" data-lp-render="${lernpfadRenderNonce}">
+      <header class="lp-page-header">
         <div>
-          <span class="focus-path-kicker">Dein Matchplan</span>
-          <h1 class="page-heading">Lernpfad · ${gradeLabel}</h1>
-          <p class="page-sub">Ein guter nächster Schritt reicht für heute.</p>
+          <span class="lp-page-kicker">Dein Saison-Spielplan</span>
+          <h1 class="page-heading">Lernpfad · ${model.gradeLabel}</h1>
         </div>
         <div class="grade-switch-row compact" aria-label="Klassenstufe wählen">
           <button type="button" class="grade-pill ${activePathGrade === "kl7" ? "active" : ""}" onclick="setPathGrade('kl7')">Klasse 7</button>
           <button type="button" class="grade-pill ${activePathGrade === "kl6" ? "active" : ""}" onclick="setPathGrade('kl6')">Klasse 6</button>
         </div>
       </header>
-      ${dueCount ? `
-        <button type="button" class="rescue-banner" onclick="startWeaknessDrill(null, true)">
-          <span aria-hidden="true">🟨</span>
-          <span><strong>3-Minuten-Rettung (${Math.min(dueCount, 5)})</strong><small>Ein kurzer Wiederholungs-Check ist heute fällig.</small></span>
-          <b aria-hidden="true">▶</b>
-        </button>
-      ` : ""}
-      ${nextStep ? `
-        <section class="today-plan-card">
-          <div class="today-plan-label"><span aria-hidden="true">⚽</span> HEUTE DRAN</div>
-          <div class="today-plan-content">
-            <div class="today-plan-emblem">${coachSvgIcon(nextStep.moduleIndex, "stage")}</div>
-            <div class="today-plan-copy">
-              <span class="today-plan-module">${escapeHtml(nextStep.mod.title)} · Schritt ${nextStep.subtopicIndex + 1}</span>
-              <h2>${escapeHtml(nextStep.sub.title)}</h2>
-              <p>${escapeHtml(nextStep.sub.subtitle || nextStep.sub.focus || "Dein nächstes Grammatikthema wartet.")}</p>
-              <span class="today-plan-round">Nächste Runde ${getNextRecommendedRound(nextStep.sub.id)}</span>
-            </div>
-          </div>
-          <button type="button" class="duo-btn btn-green today-plan-start" onclick="startExerciseSession('${nextStep.sub.id}', ${getNextRecommendedRound(nextStep.sub.id)})">Jetzt üben ▶</button>
-        </section>
-      ` : `
-        <section class="today-plan-card today-plan-complete">
-          <div class="today-plan-label"><span aria-hidden="true">🏆</span> SPIELTAG GESCHAFFT</div>
-          <h2>Stark gespielt, ${gradeLabel} ist abgeschlossen!</h2>
-          <p>Du hast alle Schritte dieses Lernpfads gemeistert.</p>
-        </section>
-      `}
+      <div class="lp-quick-start">
+        ${dueCount ? `<button type="button" class="lp-rescue" onclick="startWeaknessDrill(null, true)">
+          <span class="lp-rescue-icon" aria-hidden="true">!</span><span><strong>3-Minuten-Rettung (${Math.min(dueCount, 5)})</strong><small>Heute fällige Fehler im Schnell-Check</small></span><b>▶</b>
+        </button>` : ""}
+        ${nextStep ? `<section class="lp-today">
+          <span class="lp-today-label">⚽ HEUTE DRAN</span>
+          <div><small>${escapeHtml(model.activeStage.title)} · Schritt ${nextStep.step}</small><strong>${escapeHtml(nextStep.title)}</strong><span>${escapeHtml(nextStep.subtitle || "Dein nächster Schritt wartet.")} · Runde ${getNextRecommendedRound(nextStep.id)}</span></div>
+          <button type="button" class="duo-btn btn-green" onclick="startExerciseSession('${escapeHtml(nextStep.id)}', ${getNextRecommendedRound(nextStep.id)})">Jetzt üben ▶</button>
+        </section>` : `<section class="lp-today is-complete"><span>🏆</span><div><strong>Saison geschafft!</strong><small>Alle Etappen in ${model.gradeLabel} sind gemeistert.</small></div></section>`}
+      </div>
+      ${LernpfadMap.renderMap(model)}
+      <div class="lp-layer hidden" id="lp-layer" onclick="closeLernpfadLayerFromBackdrop(event)"></div>
+      <div class="lp-floating-controls">
+        <button type="button" class="lp-top-button" onclick="scrollLernpfadTop()" aria-label="Nach oben">↑</button>
+        <button type="button" class="lp-current-button hidden" id="lp-current-button" onclick="scrollToCurrentLernpfadStep()" aria-label="Zum aktuellen Schritt"><span class="lp-current-long">Zum aktuellen Schritt</span><span class="lp-current-short">Aktuell</span></button>
+      </div>
     </div>
   `;
+  observeCurrentLernpfadStep();
+}
+
+function autoscrollLernpfadOnEntry() {
+  if (activeTab !== "lernpfad") return;
+  const dueCount = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= getTodayStr()).length;
+  if (dueCount) {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    return;
+  }
+  const activeStage = document.querySelector(".lp-stage:has(.lp-node-active)");
+  if (activeStage) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    activeStage.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+}
+
+function observeCurrentLernpfadStep() {
+  const node = document.querySelector(".lp-node-active");
+  const currentButton = document.getElementById("lp-current-button");
+  if (!node || !currentButton || !("IntersectionObserver" in window)) return;
+  if (lernpfadObserver) lernpfadObserver.disconnect();
+  lernpfadObserver = new IntersectionObserver((entries) => {
+    const entry = entries[0];
+    currentButton.classList.toggle("hidden", entry.isIntersecting);
+  }, { rootMargin: "-90px 0px -90px 0px", threshold: 0.2 });
+  lernpfadObserver.observe(node);
+}
+
+function openLernpfadLayer(content, trigger) {
+  const layer = document.getElementById("lp-layer");
+  if (!layer) return;
+  lernpfadLastTrigger = trigger || document.activeElement;
+  layer.innerHTML = content;
+  layer.classList.remove("hidden");
+  document.body.classList.add("lp-layer-open");
+  const focusTarget = layer.querySelector(".lp-layer-close, button");
+  if (focusTarget) focusTarget.focus();
+}
+
+function closeLernpfadLayer(restoreFocus = true) {
+  const layer = document.getElementById("lp-layer");
+  if (!layer) return;
+  layer.classList.add("hidden");
+  layer.innerHTML = "";
+  document.body.classList.remove("lp-layer-open");
+  if (restoreFocus && lernpfadLastTrigger && document.contains(lernpfadLastTrigger)) lernpfadLastTrigger.focus();
+  lernpfadLastTrigger = null;
+}
+
+function closeLernpfadLayerFromBackdrop(event) {
+  if (event.target === event.currentTarget) closeLernpfadLayer();
+}
+
+function openLernpfadNode(event, subId) {
+  event?.stopPropagation();
+  const found = findSubtopicById(subId);
+  if (!found) return;
+  const model = getLernpfadModel();
+  const lesson = model.lessons.find((item) => item.id === subId);
+  if (!lesson) return;
+  const due = lesson.due ? getSubtopicMistakes(subId).filter((mistake) => mistake.nextReviewAt <= getTodayStr()) : [];
+  const status = lesson.mastered ? "Gemeistert" : lesson.active ? "Anstoß" : lesson.completedCount > 0 ? "In Arbeit" : "Nicht begonnen";
+  openLernpfadLayer(`<article class="lp-node-popover" role="dialog" aria-modal="true" aria-labelledby="lp-node-title">
+    <button type="button" class="lp-layer-close" onclick="closeLernpfadLayer()" aria-label="Schließen">✕</button>
+    <span class="lp-layer-kicker">Etappe ${lesson.moduleIndex + 1} · Schritt ${lesson.step}</span>
+    <h2 id="lp-node-title">${escapeHtml(found.sub.title)}</h2>
+    <p>${escapeHtml(found.sub.subtitle || found.sub.focus || found.sub.example || "Trainiere dieses Thema im Matchplan.")}</p>
+    <div class="lp-node-status"><b>${status}</b><span>Runde ${getNextRecommendedRound(subId)}/30 · ${lesson.completedCount}/30 gemeistert</span>${due.length ? `<span class="is-due">${due.length} Fehler heute fällig</span>` : ""}</div>
+    <div class="lp-node-actions">
+      <button type="button" class="duo-btn btn-green" onclick="closeLernpfadLayer(false);startExerciseSession('${escapeHtml(subId)}', ${getNextRecommendedRound(subId)})">${lesson.mastered ? "Wiederholen" : "Jetzt üben"} ▶</button>
+      <button type="button" class="duo-btn btn-blue" onclick="closeLernpfadLayer(false);openTheorySubtopic('${escapeHtml(subId)}')">Regeln</button>
+      ${due.length ? `<button type="button" class="duo-btn btn-coral-soft" onclick="closeLernpfadLayer(false);startWeaknessDrill('subtopic:${escapeHtml(subId)}', false)">Fehler üben</button>` : ""}
+    </div>
+  </article>`, event?.currentTarget);
+}
+
+function openLernpfadOverview() {
+  const model = getLernpfadModel();
+  openLernpfadLayer(LernpfadMap.renderOverview(model), document.activeElement);
+}
+
+function jumpToLernpfadStage(moduleId) {
+  closeLernpfadLayer(false);
+  focusPathStage(moduleId);
+}
+
+function openLernpfadRules(moduleId, subId = null) {
+  if (subId) {
+    openTheorySubtopic(subId);
+    return;
+  }
+  openTheoryModule(moduleId);
+}
+
+function showLernpfadStageStats(moduleId) {
+  const model = getLernpfadModel();
+  const stage = model.stages.find((item) => item.id === moduleId);
+  if (!stage) return;
+  const doneRounds = stage.lessons.reduce((sum, lesson) => sum + lesson.completedCount, 0);
+  const maxRounds = stage.totalCount * TRAININGS_PER_SUBTOPIC;
+  openLernpfadLayer(`<article class="lp-node-popover lp-stage-stats-popover" role="dialog" aria-modal="true" aria-labelledby="lp-stage-stats-title">
+    <button type="button" class="lp-layer-close" onclick="closeLernpfadLayer()" aria-label="Schließen">✕</button>
+    <span class="lp-layer-kicker">Etappe ${stage.number}</span>
+    <h2 id="lp-stage-stats-title">${stage.complete ? "Etappe geschafft!" : escapeHtml(stage.title)}</h2>
+    <p>${stage.masteredCount}/${stage.totalCount} Schritte gemeistert · ${doneRounds}/${maxRounds} Trainings</p>
+    <div class="lp-stage-stat-grid"><span><b>${Math.round((doneRounds / Math.max(1, maxRounds)) * 100)}%</b>Etappenfortschritt</span><span><b>${stage.hasDueMistakes ? "fällig" : "klar"}</b>Schwachstellen</span></div>
+    <button type="button" class="duo-btn btn-blue" onclick="closeLernpfadLayer()">Weiter</button>
+  </article>`, document.activeElement);
+}
+
+function claimLernpfadChest(event, moduleId) {
+  const model = getLernpfadModel();
+  const stage = model.stages.find((item) => item.id === moduleId);
+  if (!stage || !stage.complete || stage.chestClaimed) return;
+  appState.claimedPathChests = [...new Set([...(Array.isArray(appState.claimedPathChests) ? appState.claimedPathChests : []), stage.chestId])];
+  saveState(false);
+  window.awardXP(15, false);
+  const chest = event?.currentTarget;
+  if (!chest) return;
+  chest.classList.remove("is-ready", "is-locked");
+  chest.classList.add("is-claimed", "is-celebrating");
+  chest.querySelector(".lp-chest-label").textContent = "Etappen-Bonus erhalten";
+  const badge = document.createElement("span");
+  badge.className = "lp-xp-burst";
+  badge.textContent = "+15 XP";
+  chest.appendChild(badge);
+  for (let index = 0; index < 8; index += 1) {
+    const particle = document.createElement("i");
+    particle.className = "lp-xp-particle";
+    particle.style.setProperty("--particle-index", index);
+    particle.addEventListener("animationend", () => particle.remove(), { once: true });
+    chest.appendChild(particle);
+  }
+  badge.addEventListener("animationend", () => badge.remove(), { once: true });
+  showToast("Etappe geschafft! +15 XP", "success");
+  playUiSound("complete");
+}
+
+function scrollLernpfadTop() {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+}
+
+function scrollToCurrentLernpfadStep() {
+  const node = document.querySelector(".lp-node-active");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  node?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
 }
 
 function getSelectedRound(subId) {
@@ -1629,24 +1785,16 @@ function setPathGrade(gradeKey) {
   playUiSound("click");
   activePathGrade = gradeKey;
   appState.gradeFocus = gradeKey;
-  selectedPathNodeId = null;
   saveState(false);
   renderLernpfad(document.getElementById("main-view"));
+  window.scrollTo({ top: 0, behavior: "auto" });
 }
 
 function focusPathStage(moduleId) {
   const stage = document.getElementById(`path-stage-${moduleId}`);
-  if (stage) stage.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function openPathNode(subId) {
-  selectedPathNodeId = selectedPathNodeId === subId ? null : subId;
-  renderLernpfad(document.getElementById("main-view"));
-  if (selectedPathNodeId) {
-    requestAnimationFrame(() => {
-      const card = document.querySelector(".path-node-row.is-selected .path-detail-card");
-      if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
+  if (stage) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    stage.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }
 }
 
@@ -4375,6 +4523,8 @@ function validateProgressBackup(value) {
       !Number.isFinite(state.streak) || state.streak < 0 ||
       !Number.isFinite(state.todayXp) || state.todayXp < 0 ||
       (state.resetAt !== undefined && (!Number.isFinite(state.resetAt) || state.resetAt < 0)) ||
+      (state.claimedPathChests !== undefined && (!Array.isArray(state.claimedPathChests) ||
+        state.claimedPathChests.some((id) => typeof id !== "string" || !/^k[67]:[a-z0-9_-]+$/i.test(id)))) ||
       (state.dino !== undefined && !isRecord(state.dino)) ||
       ![30, 60, 90, 120].includes(state.dailyGoalXp) ||
       (state.gradeFocus !== undefined && !["kl6", "kl7"].includes(state.gradeFocus)) ||
@@ -4462,6 +4612,7 @@ function importProgressJson(file) {
       syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(backup.state.syncConfig || {}) },
       dailyStats: backup.state.dailyStats,
       achievementDates: backup.state.achievementDates || {},
+      claimedPathChests: [...new Set(backup.state.claimedPathChests || [])],
       mistakes: normalizeMistakes(backup.state.mistakes),
       completedTrainings: migrateCompletedTrainings(backup.state.completedTrainings, backup.state.subtopicStars)
     };
@@ -4505,6 +4656,14 @@ function resetCurrentProfile() {
 // --------------------------------------------------------------------------
 function initModalKeyboardNavigation() {
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && activeTab === "lernpfad") {
+      const layer = document.getElementById("lp-layer");
+      if (layer && !layer.classList.contains("hidden")) {
+        e.preventDefault();
+        closeLernpfadLayer();
+        return;
+      }
+    }
     // Ctrl+K / Cmd+K: Theorie-Suche fokussieren
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
@@ -4637,5 +4796,6 @@ document.addEventListener("DOMContentLoaded", () => {
   activeInhaltGrade = appState.gradeFocus || "kl7";
   saveState(false);
   renderCurrentTab();
+  window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
   setTimeout(() => showDailyGreeting(false), 350);
 });

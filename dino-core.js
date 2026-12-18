@@ -311,6 +311,7 @@
     merged.lastSyncAt = newer.lastSyncAt || left.lastSyncAt || right.lastSyncAt || null;
     merged.completedTrainings = mergeRoundSets(left.completedTrainings, right.completedTrainings);
     merged.subtopicStars = maxRecord(left.subtopicStars, right.subtopicStars);
+    merged.claimedPathChests = unionRecordArrays(left.claimedPathChests, right.claimedPathChests);
     merged.perfectRounds = Math.max(numberOr(left.perfectRounds, 0), numberOr(right.perfectRounds, 0));
     merged.achievementDates = { ...(left.achievementDates || {}), ...(right.achievementDates || {}) };
     merged.dailyStats = mergeDailyStats(left.dailyStats, right.dailyStats);
