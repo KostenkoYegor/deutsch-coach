@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daniel DeutschCoach · Gymnasium Kl. 6 & 7</title>
   <link rel="icon" type="image/png" href="assets/ball-classic.png" />
-  <link rel="stylesheet" href="styles.css?v=28" />
+  <link rel="stylesheet" href="styles.css?v=29" />
 </head>
 <body>
   <div class="app-layout">
@@ -24,8 +24,9 @@
       <nav class="side-nav">
         <button class="side-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
+            <svg viewBox="0 0 24 24">
+              <path fill="#58CC02" d="M4 9.2 12 3l8 6.2v10.3A2.5 2.5 0 0 1 17.5 22h-11A2.5 2.5 0 0 1 4 19.5z"/>
+              <path fill="#fff" d="M7 18c0-5 10-3 10-9h-3c0 4-10 2-10 9z"/><path fill="#FFC800" d="M14 3h1v7l4-2-4-2z"/>
             </svg>
           </span>
           <span class="nav-label">Lernpfad</span>
@@ -33,8 +34,8 @@
 
         <button class="side-nav-item" data-tab="inhalt" onclick="switchTab('inhalt')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>
+            <svg viewBox="0 0 24 24">
+              <rect x="2.5" y="5" width="19" height="15" rx="3" fill="#F59E0B"/><rect x="5" y="2.5" width="14" height="17" rx="2" fill="#FFD84D"/><path d="M8 7h8M8 10h8M8 13h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path fill="#EF4444" d="M15 6h3v8l-1.5-1-1.5 1z"/>
             </svg>
           </span>
           <span class="nav-label" id="curriculum-module-count">Inhalt</span>
@@ -42,8 +43,8 @@
 
         <button class="side-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            <svg viewBox="0 0 24 24">
+              <path fill="#7C3AED" d="M3 5c3.5-1.7 6.5-1.2 9 1.2 2.5-2.4 5.5-2.9 9-1.2v15c-3.5-1.3-6.5-.8-9 1.5C9.5 19.2 6.5 18.7 3 20z"/><path fill="#1CB0F6" d="M4.5 6.5c2.7-1 5-1 7 1v11.8c-2-1.5-4.3-1.7-7-.7z"/><rect x="7" y="8" width="10" height="8" rx="4" fill="#fff"/><text x="12" y="14" text-anchor="middle" font-size="6" font-weight="900" fill="#6D28D9">AZ</text>
             </svg>
           </span>
           <span class="nav-label">Wörterbuch</span>
@@ -51,8 +52,8 @@
 
         <button class="side-nav-item" data-tab="training" data-training-section="grammar" onclick="switchTab('training', 'grammar')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"/><path d="m12 7 3 2.2-1.1 3.5h-3.8L9 9.2zM12 7l-.3-3M9 9.2l-3.2-.8M10.1 12.7 8 15.8M13.9 12.7l2.1 3.1M15 9.2l3.2-.8"/><path d="m18.5 3.5 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="currentColor" stroke="none"/>
+            <svg viewBox="0 0 24 24">
+              <path fill="#1CB0F6" d="M3 5h8v7H3zM13 5h8v14h-8z"/><path fill="#22C55E" d="M3 14h8v5H3z"/><circle cx="7" cy="8.5" r="1.5" fill="#fff"/><path d="M17 9v6M14 12h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
             </svg>
           </span>
           <span class="nav-label">Training · Grammatik</span>
@@ -60,8 +61,8 @@
 
         <button class="side-nav-item" data-tab="training" data-training-section="vocabulary" onclick="switchTab('training', 'vocabulary')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="12" height="15" rx="2"/><path d="M8 8h4M8 12h4"/><path d="M8 2h11a2 2 0 0 1 2 2v13"/><path d="M7 21h12a2 2 0 0 0 2-2"/>
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="5" width="12" height="16" rx="3" fill="#14B8A6" transform="rotate(-8 3 5)"/><rect x="8" y="3" width="13" height="17" rx="3" fill="#F5A623"/><path d="M11 8h7M11 12h7M11 16h5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </span>
           <span class="nav-label">Training · Wortschatz</span>
@@ -69,8 +70,8 @@
 
         <button class="side-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="3" width="16" height="19" rx="3" fill="#FFF4D6"/><rect x="9" y="2" width="6" height="4" rx="1.5" fill="#EF4444"/><path fill="#FFC800" d="M14 8a4 4 0 1 0-6 3.5V14h4v-2.5A4 4 0 0 0 14 8z"/><path d="M7 17h10M8 20h8" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </span>
           <span class="nav-label">Theorie</span>
@@ -78,8 +79,8 @@
 
         <button class="side-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>
+            <svg viewBox="0 0 24 24">
+              <circle cx="11" cy="13" r="9" fill="#F45B69"/><circle cx="11" cy="13" r="5.5" fill="#fff"/><circle cx="11" cy="13" r="2.4" fill="#F45B69"/><path d="m13 11 8-7M18 4l3 3" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/>
             </svg>
           </span>
           <span class="nav-label">Fehlertraining</span>
@@ -88,8 +89,8 @@
 
         <button class="side-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <svg viewBox="0 0 24 24">
+              <path fill="#14B8A6" d="M3 4h18v13H10l-7 5z"/><path d="M8 12c2.5 2 5.5 2 8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/><path fill="#FFC800" d="m18 1 1.2 2.8L22 5l-2.8 1.2L18 9l-1.2-2.8L14 5l2.8-1.2z"/>
             </svg>
           </span>
           <span class="nav-label">KI-Coach</span>
@@ -97,29 +98,31 @@
 
         <button class="side-nav-item" data-tab="statistik" onclick="switchTab('statistik')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 20V10M12 20V4M6 20v-6"/>
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="13" width="5" height="8" rx="2" fill="#3B82F6"/><rect x="9.5" y="8" width="5" height="13" rx="2" fill="#22C55E"/><rect x="17" y="3" width="5" height="18" rx="2" fill="#FACC15"/><path d="M2 22h20" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </span>
           <span class="nav-label">Statistik</span>
         </button>
 
         <button class="side-nav-item" data-tab="arena" onclick="openDinoArena()">
-          <span class="nav-dino-avatar"><img src="assets/dino-welcome.webp" alt="" onerror="replaceDinoImage(this)" /><i>⚽</i></span>
+          <span class="nav-dino-avatar"><img src="assets/dino-welcome.webp" alt="" onerror="this.hidden=true" /></span>
           <span class="nav-label">Dino-Arena</span>
         </button>
 
         <button class="side-nav-item" data-tab="profil" onclick="switchTab('profil')">
           <span class="nav-svg-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="7.5" r="5" fill="#F59E0B"/><path fill="#7C3AED" d="M3 22a9 9 0 0 1 18 0z"/><path d="M8 8c1-4 7-4 8 0" stroke="#713F12" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="8" r=".8" fill="#1F2937"/><circle cx="14" cy="8" r=".8" fill="#1F2937"/>
             </svg>
           </span>
           <span class="nav-label">Profil</span>
         </button>
 
         <button class="side-nav-item side-nav-admin" data-tab="admin" onclick="switchTab('admin')">
-          <span class="nav-svg-icon" aria-hidden="true">⚙</span>
+          <span class="nav-svg-icon nav-admin-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path fill="#7B8794" d="m10 2-1 3-3 1-2 3 2 3-1 4 3 2 3-1 2 2h4l1-3 3-1 1-4-2-2 1-3-3-2-3 1-2-3zm3 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>
+          </span>
           <span class="nav-label">Admin</span>
         </button>
       </nav>
@@ -149,25 +152,17 @@
           </span>
           <span class="mobile-brand-name">DeutschCoach</span>
         </div>
+        <div class="mobile-utilities" aria-label="Schnellaktionen">
+          <button type="button" class="mobile-utility-button" onclick="toggleSoundEffects()" title="Ton an/aus" aria-label="Ton an/aus"><span class="mobile-sound-icon">🔊</span></button>
+          <button type="button" class="mobile-utility-button" onclick="toggleDarkMode()" title="Hell-/Dunkelmodus" aria-label="Hell-/Dunkelmodus"><span class="mobile-theme-icon">🌙</span></button>
+          <button type="button" class="mobile-utility-button" onclick="switchTab('admin')" title="Cloud-Synchronisation" aria-label="Cloud-Synchronisation öffnen">☁</button>
+          <button type="button" class="mobile-utility-button mobile-dino-button" onclick="openDinoArena()" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" onerror="this.hidden=true" /></button>
+        </div>
         <div class="mobile-pills">
-          <button type="button" class="stat-chip" onclick="toggleSoundEffects()" title="Ton an/aus">
-            <span class="mobile-sound-icon">🔊</span>
-          </button>
-          <button type="button" class="stat-chip" onclick="toggleDarkMode()" title="Hell-/Dunkelmodus">
-            <span class="mobile-theme-icon">🌙</span>
-          </button>
-          <button type="button" class="stat-chip" onclick="switchTab('profil')" title="Profil & Einstellungen">👤</button>
           <button type="button" class="stat-chip chip-streak" onclick="showStatisticsFocus('streak')" title="Statistik: Streak" aria-label="Statistik und aktuelle Lernserie">🔥 <span class="streak-display">1</span></button>
-          <button type="button" class="stat-chip chip-xp" onclick="switchTab('profil')" title="Profil und Liga-Fortschritt" aria-label="Profil und Liga-Fortschritt öffnen">💎 <span class="xp-display">0</span></button>
-          <button type="button" class="stat-chip active-time-chip active-time-indicator tabular-nums" onclick="showStatisticsFocus('today')" title="Statistik: Aktiv-Zeit">Ⅱ ⏱ 0 Min. aktiv</button>
+          <button type="button" class="stat-chip chip-xp" onclick="switchTab('profil')" title="Profil und Liga-Fortschritt" aria-label="Profil und Liga-Fortschritt öffnen">💎 <span class="xp-display">0</span> XP</button>
+          <button type="button" class="stat-chip active-time-chip active-time-indicator tabular-nums" onclick="showStatisticsFocus('today')" title="Statistik: Aktiv-Zeit">⏱ 0 Min. aktiv</button>
           <button type="button" class="stat-chip league-chip" id="league-indicator-mobile" onclick="openProfileLeagues()" title="Ligen und Pokale">🛡️ Kreisliga</button>
-          <button type="button" class="stat-chip chip-sync-icon" id="mobile-top-sync-btn" onclick="switchTab('admin')" title="Cloud-Synchronisation in Admin" aria-label="Cloud-Synchronisation in Admin öffnen">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-              <path d="m9 15 2 2 4-4"/>
-            </svg>
-          </button>
-          <button type="button" class="stat-chip chip-dino" onclick="openDinoArena()" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" onerror="replaceDinoImage(this)" /><i>⚽</i></button>
         </div>
       </div>
 
@@ -203,7 +198,7 @@
             <path d="m9 15 2 2 4-4"/>
           </svg>
         </button>
-        <button type="button" class="stat-chip chip-dino" onclick="openDinoArena()" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" onerror="replaceDinoImage(this)" /><i>⚽</i></button>
+        <button type="button" class="stat-chip chip-dino" onclick="openDinoArena()" title="Dino-Arena öffnen" aria-label="Dino-Arena öffnen"><img src="assets/dino-welcome.webp" alt="" onerror="this.hidden=true" /></button>
       </div>
 
       <!-- Widget 1: Tagesmission -->
@@ -238,43 +233,51 @@
   <!-- Untere Navigation (nur Smartphone) -->
   <nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
     <button type="button" class="mobile-nav-item active" data-tab="lernpfad" onclick="switchTab('lernpfad')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c1-5 5-4 5-8s-4-3-3-8"/><path d="M18 4c-1 4 3 5 1 9s-5 2-4 7"/><circle cx="7" cy="5" r="2"/><circle cx="17" cy="20" r="2"/></svg>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#58CC02" d="M4 9.2 12 3l8 6.2v10.3A2.5 2.5 0 0 1 17.5 22h-11A2.5 2.5 0 0 1 4 19.5z"/><path fill="#fff" d="M7 18c0-5 10-3 10-9h-3c0 4-10 2-10 9z"/><path fill="#FFC800" d="M14 3h1v7l4-2-4-2z"/></svg>
       <small>Pfad</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="inhalt" onclick="switchTab('inhalt')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4h13v16H6zM9 8h7M9 12h7M9 16h4"/><path d="M3 7v14h13"/></svg>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="15" rx="3" fill="#F59E0B"/><rect x="5" y="2.5" width="14" height="17" rx="2" fill="#FFD84D"/><path d="M8 7h8M8 10h8M8 13h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
       <small>Inhalt</small>
     </button>
-    <button type="button" class="mobile-nav-item" data-tab="wortschatz" onclick="switchTab('wortschatz')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A3.5 3.5 0 0 1 7.5 2H20v18H7.5A3.5 3.5 0 0 0 4 23z"/><path d="M4 5.5v17.2M9 7h7M9 11h7M9 15h5"/></svg>
-      <small>Wörterbuch</small>
-    </button>
-    <button type="button" class="mobile-nav-item" data-tab="training" onclick="switchTab('training')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8h10a4 4 0 0 1 3.8 5l-1 3a2 2 0 0 1-3.3.8L14 14h-4l-2.5 2.8a2 2 0 0 1-3.3-.8l-1-3A4 4 0 0 1 7 8z"/><path d="M7 10v4M5 12h4"/><circle cx="16" cy="11" r=".8" fill="currentColor"/><circle cx="18" cy="13" r=".8" fill="currentColor"/></svg>
-      <small>Training</small>
-    </button>
-    <button type="button" class="mobile-nav-item" data-tab="theorie" onclick="switchTab('theorie')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5"/><path d="M8 3v18"/></svg>
-      <small>Theorie</small>
+    <button type="button" class="mobile-nav-item" data-tab="training" onclick="openMobileTraining()">
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1CB0F6" d="M3 5h8v7H3zM13 5h8v14h-8z"/><path fill="#22C55E" d="M3 14h8v5H3z"/><circle cx="7" cy="8.5" r="1.5" fill="#fff"/><path d="M17 9v6M14 12h6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <small>Üben</small>
     </button>
     <button type="button" class="mobile-nav-item" data-tab="fehlertraining" onclick="switchTab('fehlertraining')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9" fill="#F45B69"/><circle cx="11" cy="13" r="5.5" fill="#fff"/><circle cx="11" cy="13" r="2.4" fill="#F45B69"/><path d="m13 11 8-7M18 4l3 3" stroke="#3B82F6" stroke-width="2.5" stroke-linecap="round"/></svg>
       <small>Fehler</small>
       <span class="mobile-nav-badge hidden" id="mobile-nav-error-badge">0</span>
     </button>
-    <button type="button" class="mobile-nav-item" data-tab="kicoach" onclick="switchTab('kicoach')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/></svg>
-      <small>KI</small>
-    </button>
-    <button type="button" class="mobile-nav-item" data-tab="statistik" onclick="switchTab('statistik')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12h4v8M10 20V4h4v16M16 20V8h4v12"/><path d="M2 20h20"/></svg>
-      <small>Statistik</small>
-    </button>
     <button type="button" class="mobile-nav-item" data-tab="profil" onclick="switchTab('profil')">
-      <svg class="mobile-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor" fill-opacity=".22"/><path d="M4 21a8 8 0 0 1 16 0" fill="currentColor" fill-opacity=".18"/><circle cx="12" cy="8" r="3.5"/></svg>
+      <svg class="mobile-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="5" fill="#F59E0B"/><path fill="#7C3AED" d="M3 22a9 9 0 0 1 18 0z"/><path d="M8 8c1-4 7-4 8 0" stroke="#713F12" stroke-width="2" stroke-linecap="round"/></svg>
       <small>Profil</small>
     </button>
+    <button type="button" class="mobile-nav-item" data-tab="more" id="mobile-more-btn" onclick="toggleMobileMore(event)" aria-controls="mobile-more-sheet" aria-expanded="false">
+      <svg class="mobile-nav-icon mobile-more-icon" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#8B5CF6"/><circle cx="9" cy="16" r="2.2" fill="#fff"/><circle cx="16" cy="16" r="2.2" fill="#fff"/><circle cx="23" cy="16" r="2.2" fill="#fff"/></svg>
+      <small>Mehr</small>
+    </button>
   </nav>
+
+  <div class="mobile-more-backdrop hidden" id="mobile-more-backdrop" onclick="closeMobileMore(true)">
+    <section class="mobile-more-sheet" id="mobile-more-sheet" role="dialog" aria-modal="true" aria-labelledby="mobile-more-title" onclick="event.stopPropagation()">
+      <div class="mobile-sheet-handle" aria-hidden="true"></div>
+      <header><h2 id="mobile-more-title">Mehr entdecken</h2><button type="button" onclick="closeMobileMore(true)" aria-label="Schließen">✕</button></header>
+      <div class="mobile-more-grid">
+        <button type="button" data-more-tab="wortschatz" onclick="openFromMobileMore('wortschatz')"><span><svg viewBox="0 0 24 24"><path fill="#7C3AED" d="M3 5c3.5-1.7 6.5-1.2 9 1.2 2.5-2.4 5.5-2.9 9-1.2v15c-3.5-1.3-6.5-.8-9 1.5C9.5 19.2 6.5 18.7 3 20z"/><path fill="#1CB0F6" d="M4.5 6.5c2.7-1 5-1 7 1v11.8c-2-1.5-4.3-1.7-7-.7z"/><rect x="7" y="8" width="10" height="8" rx="4" fill="#fff"/><text x="12" y="14" text-anchor="middle" font-size="6" font-weight="900" fill="#6D28D9">AZ</text></svg></span><b>Wörterbuch</b></button>
+        <button type="button" data-more-tab="theorie" onclick="openFromMobileMore('theorie')"><span><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="3" fill="#FFF4D6"/><path fill="#FFC800" d="M14 8a4 4 0 1 0-6 3.5V14h4v-2.5A4 4 0 0 0 14 8z"/><path d="M7 17h10M8 20h8" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/></svg></span><b>Theorie</b></button>
+        <button type="button" data-more-tab="kicoach" onclick="openFromMobileMore('kicoach')"><span><svg viewBox="0 0 24 24"><path fill="#14B8A6" d="M3 4h18v13H10l-7 5z"/><path d="M8 12c2.5 2 5.5 2 8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/><path fill="#FFC800" d="m18 1 1.2 2.8L22 5l-2.8 1.2L18 9l-1.2-2.8L14 5l2.8-1.2z"/></svg></span><b>KI-Coach</b></button>
+        <button type="button" data-more-tab="statistik" onclick="openFromMobileMore('statistik')"><span><svg viewBox="0 0 24 24"><rect x="2" y="13" width="5" height="8" rx="2" fill="#3B82F6"/><rect x="9.5" y="8" width="5" height="13" rx="2" fill="#22C55E"/><rect x="17" y="3" width="5" height="18" rx="2" fill="#FACC15"/></svg></span><b>Statistik</b></button>
+        <button type="button" data-more-tab="arena" onclick="openDinoArena();closeMobileMore(false)"><span class="sheet-dino-avatar"><img src="assets/dino-welcome.webp" alt="" onerror="this.hidden=true" /></span><b>Dino-Arena</b></button>
+        <button type="button" data-more-tab="admin" onclick="openFromMobileMore('admin')"><span><svg viewBox="0 0 24 24"><path fill="#7B8794" d="m10 2-1 3-3 1-2 3 2 3-1 4 3 2 3-1 2 2h4l1-3 3-1 1-4-2-2 1-3-3-2-3 1-2-3zm3 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></span><b>Admin</b></button>
+      </div>
+      <div class="mobile-more-quick">
+        <button type="button" onclick="openFromMobileMore('training','grammar')">Training · Grammatik</button>
+        <button type="button" onclick="openFromMobileMore('training','vocabulary')">Training · Wortschatz</button>
+      </div>
+    </section>
+  </div>
+  <div class="lp-layer hidden" id="lp-layer" onclick="closeLernpfadLayerFromBackdrop(event)"></div>
 
   <!-- Modal: Theorie & Merkwissen vor der Übung -->
   <div id="theory-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
@@ -376,7 +379,7 @@
   <script src="games.js?v=16"></script>
   <script src="vocab-trainers.js?v=11"></script>
   <script src="dino-core.js?v=3"></script>
-  <script src="lernpfad-map.js?v=1"></script>
-  <script src="engine.js?v=26"></script>
+  <script src="lernpfad-map.js?v=2"></script>
+  <script src="engine.js?v=27"></script>
 </body>
 </html>

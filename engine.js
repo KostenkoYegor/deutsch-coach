@@ -115,6 +115,39 @@ function getTodayStr() {
   return `${y}-${m}-${day}`;
 }
 
+function openMobileTraining() {
+  switchTab("training", activeTrainingNavSection || "grammar");
+}
+
+function toggleMobileMore(event) {
+  const backdrop = document.getElementById("mobile-more-backdrop");
+  if (!backdrop) return;
+  if (!backdrop.classList.contains("hidden")) {
+    closeMobileMore(true);
+    return;
+  }
+  closeLernpfadLayer(false);
+  mobileMoreLastTrigger = event?.currentTarget || document.getElementById("mobile-more-btn");
+  backdrop.classList.remove("hidden");
+  document.body.classList.add("mobile-more-open");
+  mobileMoreLastTrigger?.setAttribute("aria-expanded", "true");
+  document.querySelector("#mobile-more-sheet button")?.focus();
+}
+
+function closeMobileMore(restoreFocus = true) {
+  const backdrop = document.getElementById("mobile-more-backdrop");
+  if (!backdrop || backdrop.classList.contains("hidden")) return;
+  backdrop.classList.add("hidden");
+  document.body.classList.remove("mobile-more-open");
+  mobileMoreLastTrigger?.setAttribute("aria-expanded", "false");
+  if (restoreFocus && document.contains(mobileMoreLastTrigger)) mobileMoreLastTrigger.focus();
+}
+
+function openFromMobileMore(tabName, trainingSection = null) {
+  closeMobileMore(false);
+  switchTab(tabName, trainingSection);
+}
+
 function getDailyStats(date = getTodayStr()) {
   if (!appState.dailyStats || typeof appState.dailyStats !== "object") appState.dailyStats = {};
   if (!appState.dailyStats[date] || typeof appState.dailyStats[date] !== "object" || Array.isArray(appState.dailyStats[date])) {
@@ -204,17 +237,15 @@ function escapeHtml(str) {
     .replace(/'/g, "\u0026#39;");
 }
 
+function formatDayCount(days) {
+  const count = Math.max(0, Number(days) || 0);
+  return `${count} ${count === 1 ? "Tag" : "Tage"}`;
+}
+
 function replaceDinoImage(image) {
   if (!image) return;
-  const className = image.className ? ` class="${escapeHtml(image.className)}"` : "";
-  image.outerHTML = `<svg${className} viewBox="0 0 120 120" role="img" aria-label="Dino">
-    <circle cx="60" cy="60" r="58" fill="#E7F7DA"/>
-    <path d="M31 76c0-25 13-43 33-43 17 0 28 13 28 29 0 17-13 29-31 29H31Z" fill="#6AB84B"/>
-    <circle cx="70" cy="49" r="5" fill="#172033"/>
-    <path d="M78 69c-9 7-19 7-27 0" fill="none" stroke="#172033" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="37" cy="82" r="20" fill="#FFF" stroke="#172033" stroke-width="4"/>
-    <path d="m37 68 7 10-4 10-11-2-4-10Z" fill="#172033"/>
-  </svg>`;
+  image.hidden = true;
+  image.parentElement?.classList.add("image-unavailable");
 }
 
 function normalizeAnswer(str) {
@@ -587,7 +618,7 @@ function renderDinoArena(container) {
             <div><span>Gesamt-XP</span><strong>${appState.xp.toLocaleString("de-DE")} XP</strong></div>
             <div><span>Aktuelle Liga</span><strong>🛡 ${escapeHtml(league.name)}${stars ? ` ${"★".repeat(stars)}` : ""}</strong></div>
             <div><span>Pokale</span><strong>🏆 ${trophies}</strong></div>
-            <div><span>Streak</span><strong>🔥 ${appState.streak} Tage</strong></div>
+            <div><span>Streak</span><strong>🔥 ${formatDayCount(appState.streak)}</strong></div>
           </div>
           <div class="arena-progress">
             <span>${next ? `${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : "Höchste Liga erreicht"}</span>
@@ -604,9 +635,10 @@ function renderDinoArena(container) {
 }
 
 function openDinoArena() {
+  closeMobileMore(false);
   activeTab = "arena";
   document.querySelectorAll(".side-nav-item, .mobile-nav-item").forEach((item) =>
-    item.classList.toggle("active", item.dataset.tab === "arena"));
+    item.classList.toggle("active", item.dataset.tab === "arena" || item.dataset.tab === "more"));
   renderDinoArena(document.getElementById("main-view"));
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -649,7 +681,7 @@ function showDailyGreeting(force = false) {
     <div>
       <span class="arena-eyebrow">ANSTOSS</span>
       <h2 id="daily-greeting-title">Hallo, Daniel! Bereit für den Anstoß?</h2>
-      <p>🔥 ${appState.streak} Tage · 🛡 ${escapeHtml(league.name)} · ${due} Fehler heute fällig</p>
+      <p class="greeting-status"><span>🔥 ${formatDayCount(appState.streak)}</span><span>🛡 ${escapeHtml(league.name)}</span><span>${due} Fehler heute fällig</span></p>
       <div class="greeting-actions">
         <button type="button" class="duo-btn btn-green" onclick="closeDailyGreeting();switchTab('lernpfad')">Los geht’s (Lernpfad)</button>
         <button type="button" class="duo-btn btn-blue" onclick="closeDailyGreeting();openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
@@ -1379,9 +1411,13 @@ function updateShellStats() {
 // --------------------------------------------------------------------------
 // Navigation zwischen den 8 Tabs
 // --------------------------------------------------------------------------
-let activeTrainingNavSection = "vocabulary";
+let activeTrainingNavSection = "grammar";
+let mobileMoreLastTrigger = null;
 
 function syncTrainingNavigation() {
+  document.querySelectorAll(".training-section-tab").forEach((tab) => {
+    tab.textContent = tab.getAttribute("onclick")?.includes("'grammar'") ? "Grammatik" : "Wortschatz";
+  });
   const activeSectionButton = document.querySelector(".training-section-tab.active");
   if (activeSectionButton) {
     activeTrainingNavSection = activeSectionButton.textContent.includes("Grammatik")
@@ -1399,6 +1435,7 @@ function syncTrainingNavigation() {
 
 function switchTab(tabName, requestedTrainingSection = null) {
   playUiSound("click");
+  if (!document.getElementById("mobile-more-backdrop")?.classList.contains("hidden")) closeMobileMore(false);
   if (activeTab === "training" && tabName !== "training" &&
       window.VocabTrainers && typeof window.VocabTrainers.suspend === "function") {
     window.VocabTrainers.suspend();
@@ -1414,7 +1451,8 @@ function switchTab(tabName, requestedTrainingSection = null) {
       (!section || section === activeTrainingNavSection));
   });
   document.querySelectorAll(".mobile-nav-item").forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
+    const moreTabs = ["wortschatz", "theorie", "kicoach", "statistik", "arena", "admin"];
+    btn.classList.toggle("active", btn.dataset.tab === "more" ? moreTabs.includes(tabName) : btn.dataset.tab === tabName);
   });
   if (tabName === "training" &&
       (requestedTrainingSection === "grammar" || requestedTrainingSection === "vocabulary") &&
@@ -1426,6 +1464,8 @@ function switchTab(tabName, requestedTrainingSection = null) {
   }
   if (tabName === "lernpfad") {
     window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
+  } else if (tabName === "training") {
+    window.setTimeout(syncTrainingNavigation, 0);
   } else {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1560,10 +1600,12 @@ function coachSvgIcon(index, kind = "module") {
 // TAB 1: Saison-Spielplan / interaktiver Lernpfad
 // --------------------------------------------------------------------------
 let lernpfadObserver = null;
+let lernpfadStageObserver = null;
 let lernpfadLastTrigger = null;
 let lernpfadRenderNonce = 0;
+let lernpfadResizeTimer = null;
 
-function getLernpfadModel(viewportWidth = document.getElementById("main-view")?.clientWidth || 1440) {
+function getLernpfadModel(viewportWidth = window.innerWidth || 1440) {
   const modules = getModulesByGrade(activePathGrade);
   const completedCounts = {};
   modules.forEach((mod) => mod.subtopics.forEach((sub) => {
@@ -1616,14 +1658,37 @@ function renderLernpfad(container) {
         </section>` : `<section class="lp-today is-complete"><span>🏆</span><div><strong>Saison geschafft!</strong><small>Alle Etappen in ${model.gradeLabel} sind gemeistert.</small></div></section>`}
       </div>
       ${LernpfadMap.renderMap(model)}
-      <div class="lp-layer hidden" id="lp-layer" onclick="closeLernpfadLayerFromBackdrop(event)"></div>
       <div class="lp-floating-controls">
         <button type="button" class="lp-top-button" onclick="scrollLernpfadTop()" aria-label="Nach oben">↑</button>
         <button type="button" class="lp-current-button hidden" id="lp-current-button" onclick="scrollToCurrentLernpfadStep()" aria-label="Zum aktuellen Schritt"><span class="lp-current-long">Zum aktuellen Schritt</span><span class="lp-current-short">Aktuell</span></button>
       </div>
     </div>
   `;
+  positionLernpfadDinos();
+  observeLernpfadStages();
   observeCurrentLernpfadStep();
+}
+
+function positionLernpfadDinos() {
+  const track = document.querySelector(".lp-stage.is-active .lp-track") || document.querySelector(".lp-track:has(.lp-node-active)");
+  if (!track) return;
+  const activeNode = track.querySelector(".lp-node-active");
+  const dino = track.querySelector(".lp-dino.is-active");
+  if (!activeNode || !dino) return;
+  const trackRect = track.getBoundingClientRect();
+  const nodeRect = activeNode.getBoundingClientRect();
+  dino.style.top = `${Math.max(76, Math.round(nodeRect.top - trackRect.top - 54))}px`;
+  dino.classList.toggle("lp-dino-left", activeNode.closest(".lp-node-row")?.getBoundingClientRect().left < trackRect.left + trackRect.width / 2);
+  dino.classList.toggle("lp-dino-right", !dino.classList.contains("lp-dino-left"));
+}
+
+function observeLernpfadStages() {
+  if (!("IntersectionObserver" in window)) return;
+  lernpfadStageObserver?.disconnect();
+  lernpfadStageObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => entry.target.classList.toggle("lp-stage--inview", entry.isIntersecting));
+  }, { threshold: 0.02 });
+  document.querySelectorAll(".lp-stage").forEach((stage) => lernpfadStageObserver.observe(stage));
 }
 
 function autoscrollLernpfadOnEntry() {
@@ -1655,6 +1720,7 @@ function observeCurrentLernpfadStep() {
 }
 
 function openLernpfadLayer(content, trigger) {
+  closeMobileMore(false);
   const layer = document.getElementById("lp-layer");
   if (!layer) return;
   lernpfadLastTrigger = trigger || document.activeElement;
@@ -4374,7 +4440,7 @@ function renderProfil(container) {
     <div class="section-head-card">
       <div>
         <h1 class="page-heading">Profil</h1>
-        <p class="page-sub">Hallo, Daniel! ${appState.xp} XP · ${appState.streak} Tage Serie</p>
+        <p class="page-sub">Hallo, Daniel! ${appState.xp} XP · ${formatDayCount(appState.streak)} Serie</p>
       </div>
       <button type="button" class="duo-btn btn-outline" onclick="switchTab('admin')">⚙ Admin</button>
     </div>
@@ -4385,7 +4451,7 @@ function renderProfil(container) {
         <span class="player-rarity">Fußball-Karriere</span>
         <h2>${appState.xp.toLocaleString("de-DE")} Gesamt-XP</h2>
         <div class="player-rating"><span>Form</span><strong>${rating}</strong><span>OVR</span></div>
-        <p>🛡 ${escapeHtml(league.name)} · 🏆 ${trophies} Pokale · 🔥 ${appState.streak} Tage${stars ? ` · ${"★".repeat(stars)}` : ""}</p>
+        <p>🛡 ${escapeHtml(league.name)} · 🏆 ${trophies} Pokale · 🔥 ${formatDayCount(appState.streak)}${stars ? ` · ${"★".repeat(stars)}` : ""}</p>
         <p class="player-near-miss">${next ? `Noch ${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} Champions-Sterne`}</p>
       </div>
     </section>
@@ -4656,6 +4722,14 @@ function resetCurrentProfile() {
 // --------------------------------------------------------------------------
 function initModalKeyboardNavigation() {
   window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      const more = document.getElementById("mobile-more-backdrop");
+      if (more && !more.classList.contains("hidden")) {
+        e.preventDefault();
+        closeMobileMore(true);
+        return;
+      }
+    }
     if (e.key === "Escape" && activeTab === "lernpfad") {
       const layer = document.getElementById("lp-layer");
       if (layer && !layer.classList.contains("hidden")) {
@@ -4674,13 +4748,13 @@ function initModalKeyboardNavigation() {
         activeTheoryModuleId = null;
         renderTheorie(document.getElementById("main-view"));
       }
-      requestAnimationFrame(() => {
+      window.setTimeout(() => {
         const searchInput = document.getElementById("theory-search-input");
         if (searchInput) {
           searchInput.focus();
           searchInput.select();
         }
-      });
+      }, 0);
       return;
     }
 
@@ -4797,5 +4871,13 @@ document.addEventListener("DOMContentLoaded", () => {
   saveState(false);
   renderCurrentTab();
   window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
+  window.addEventListener("resize", () => {
+    clearTimeout(lernpfadResizeTimer);
+    lernpfadResizeTimer = window.setTimeout(() => {
+      if (activeTab === "lernpfad") {
+        renderLernpfad(document.getElementById("main-view"));
+      }
+    }, 120);
+  });
   setTimeout(() => showDailyGreeting(false), 350);
 });

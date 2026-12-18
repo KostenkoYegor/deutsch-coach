@@ -29,8 +29,15 @@
     rules: '<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="m14 2 2 2 2-2"/>',
     check: '<path d="m6 12 4 4 8-9"/>',
     star: '<path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-    arrow: '<path d="m7 6 6 6-6 6M13 6l6 6-6 6"/>'
+    arrow: '<path d="m7 6 6 6-6 6M13 6l6 6-6 6"/>',
+    ball: '<circle cx="12" cy="12" r="9"/><path d="m12 7 3 2-1 4h-4L9 9zM12 7l-.2-3M9 9 6 8M10 13l-2 3M14 13l3 3M15 9l3-1"/>',
+    whistle: '<path d="M5 13h8l3-4 4 2-3 7H9a4 4 0 0 1-4-5Z"/><path d="M12 8 9 5M16 7l1-3"/><circle cx="8" cy="14" r="2"/>',
+    board: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2M14 12h2M8 16h8M12 16V8"/>',
+    dumbbell: '<path d="M7 12h10M3 9v6M6 7v10M18 7v10M21 9v6"/>',
+    lightning: '<path d="m13 2-8 11h6l-1 9 9-12h-6z"/>',
+    trophy: '<path d="M7 4h10v5c0 4-2 6-5 6s-5-2-5-6zM7 6H3v2c0 3 2 5 5 5M17 6h4v2c0 3-2 5-5 5M12 15v5M8 21h8"/>'
   };
+  const LESSON_ICONS = ["ball", "star", "whistle", "board", "lesson", "dumbbell", "lightning", "trophy"];
 
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -51,8 +58,9 @@
 
   function getSOffset(index, viewportWidth) {
     const width = Math.max(320, Number(viewportWidth) || 1440);
-    const amplitude = width <= 440 ? 44 : width <= 900 ? 62 : 86;
-    const raw = Math.sin((Number(index) || 0) * Math.PI / 2) * amplitude;
+    const amplitude = width <= 440 ? 48 : width <= 900 ? 64 : 92;
+    const pattern = [0, 0.62, 1, 0.05, -0.78, -0.08];
+    const raw = pattern[Math.abs(Number(index) || 0) % pattern.length] * amplitude;
     return Math.max(-amplitude, Math.min(amplitude, Math.round(raw)));
   }
 
@@ -95,7 +103,7 @@
           due: dueSubIds.has(String(sub.id)),
           active: false,
           directStart: false,
-          x: getSOffset(flat.length, Number(state.viewportWidth) || 1440)
+          x: getSOffset(flat.length + subtopicIndex, Number(state.viewportWidth) || 1440)
         };
       });
       const complete = lessons.length > 0 && lessons.every((lesson) => lesson.mastered);
@@ -141,7 +149,8 @@
         previousAsset
       });
       previousAsset = stage.dinoAsset;
-      stage.dinoSide = stage.dinoAsset.endsWith("dino-trophy.png") || stage.index % 2 === 0 ? "left" : "right";
+      const active = stage.lessons.find((lesson) => lesson.active);
+      stage.dinoSide = active ? (active.x > 0 ? "left" : "right") : stage.index % 2 === 0 ? "left" : "right";
     }
 
     return {
@@ -172,18 +181,9 @@
   function renderDino(stage) {
     const className = stage.dinoAsset.endsWith("dino-lying.png") ? " is-lying" : "";
     return `<figure class="lp-dino lp-dino-${stage.dinoSide} ${stage.active ? "is-active" : stage.complete ? "is-complete" : "is-future"}${className}" aria-hidden="true">
-      <img src="${escapeHtml(stage.dinoAsset)}" width="${stage.dinoAsset.endsWith("dino-lying.png") ? "170" : "140"}" height="140" loading="${stage.active ? "eager" : "lazy"}" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
-      ${dinoFallbackSvg()}
+      <img src="${escapeHtml(stage.dinoAsset)}" width="${stage.dinoAsset.endsWith("dino-lying.png") ? "215" : "170"}" height="185" loading="${stage.active ? "eager" : "lazy"}" decoding="async" onerror="this.hidden=true;this.parentElement.style.display='none'">
       <span class="lp-dino-shadow"></span>
     </figure>`;
-  }
-
-  function dinoFallbackSvg() {
-    return `<svg class="lp-dino-fallback" hidden viewBox="0 0 140 140" fill="none" aria-hidden="true">
-      <path d="M28 90c0-34 19-57 47-57 27 0 42 20 42 47 0 28-20 46-49 46H28Z" fill="#6AB84B"/>
-      <circle cx="81" cy="58" r="5" fill="#172033"/><path d="M88 80c-11 8-24 8-34 0" stroke="#172033" stroke-width="5" stroke-linecap="round"/>
-      <circle cx="95" cy="100" r="23" fill="#fff" stroke="#172033" stroke-width="4"/><path d="m95 84 7 11-4 10-12-2-4-10Z" fill="#172033"/>
-    </svg>`;
   }
 
   function renderLesson(lesson, stage) {
@@ -195,10 +195,10 @@
       ${bubble ? `<span class="lp-node-bubble ${lesson.active ? "is-active" : "is-direct"}">${bubble}</span>` : ""}
       <button type="button" class="lp-node lp-node-${status} ${lesson.directStart ? "lp-node-direct is-direct" : ""}" data-sub-id="${escapeHtml(lesson.id)}" aria-label="${escapeHtml(`${lesson.title}, ${lesson.mastered ? "gemeistert" : "Lernknoten öffnen"}`)}" onclick="openLernpfadNode(event,'${escapeHtml(lesson.id)}')" style="--lp-node-accent:${lesson.directStart ? accent : ""};--lp-node-low:${lesson.directStart ? accentLow : ""}">
         ${lesson.completedCount > 0 && !lesson.mastered ? progressSvg(lesson.progress) : ""}
-        <span class="lp-node-face">${lesson.mastered ? iconSvg("star", "lp-node-icon") : lesson.directStart ? iconSvg("arrow", "lp-node-icon") : iconSvg("lesson", "lp-node-icon")}</span>
+        <span class="lp-node-face">${lesson.mastered ? iconSvg("star", "lp-node-icon") : lesson.directStart ? iconSvg("arrow", "lp-node-icon") : iconSvg(LESSON_ICONS[lesson.subtopicIndex % LESSON_ICONS.length], "lp-node-icon")}</span>
         ${lesson.due ? '<span class="lp-node-weak" title="Fehler heute fällig"></span>' : ""}
       </button>
-      <span class="lp-node-title">${escapeHtml(lesson.title)}</span>
+      <span class="lp-node-title" lang="de">${escapeHtml(lesson.title)}</span>
     </div>`;
   }
 
