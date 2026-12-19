@@ -904,7 +904,12 @@ function showDailyGreeting(force = false) {
     if (!modal) return;
     const displayName = window.currentAuthProfile.displayName || appState.studentName || "";
     modal.innerHTML = `<div class="modal-card daily-greeting-card">
-      <img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)">
+      <div class="daily-greeting-visual">
+        <img class="daily-greeting-backdrop" src="assets/dino-welcome.webp" alt="" aria-hidden="true" onerror="this.hidden=true">
+        <div class="daily-greeting-scrim" aria-hidden="true"></div>
+        <img class="daily-greeting-foreground" src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)">
+        <div class="daily-greeting-fade" aria-hidden="true"></div>
+      </div>
       <div>
         <span class="arena-eyebrow">ANSTOSS</span>
         <h2 id="daily-greeting-title">Hallo, ${escapeHtml(displayName)}! Bereit für den Anstoß?</h2>

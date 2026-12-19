@@ -7434,21 +7434,66 @@ body.dark-mode .training-mode-card.is-last-used::after {
   max-width: 800px;
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
+  background: var(--bg-card);
+  color: var(--text-main);
 }
 
-.daily-greeting-card > img {
+.daily-greeting-visual {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.daily-greeting-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  pointer-events: none;
+  user-select: none;
+  transform: scale(1.12);
+  filter: blur(18px);
+  z-index: 0;
+}
+
+.daily-greeting-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.08);
+  z-index: 1;
+}
+
+html.dark .daily-greeting-scrim,
+html.dark-mode .daily-greeting-scrim,
+body.dark .daily-greeting-scrim,
+body.dark-mode .daily-greeting-scrim {
+  background: rgba(10, 17, 21, 0.32);
+}
+
+.daily-greeting-foreground {
+  position: relative;
   width: 100%;
   height: auto;
   max-height: min(46dvh, 420px);
   min-height: 0;
   object-fit: contain;
   object-position: center bottom;
-  background: linear-gradient(180deg, #dff3ff, #fff4d9);
+  z-index: 2;
 }
 
-.dark-mode .daily-greeting-card {
-  background: linear-gradient(145deg, #253b45, #17262e);
-  color: #eef4f6;
+.daily-greeting-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 12px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, var(--bg-card) 100%);
+  z-index: 3;
 }
 
 .daily-greeting-card > div {
@@ -7718,7 +7763,8 @@ body.dark-mode .training-mode-card.is-last-used::after {
     padding: 0;
   }
 
-  .daily-greeting-card > img {
+  .daily-greeting-visual,
+  .daily-greeting-foreground {
     max-height: min(44dvh, 330px);
   }
 
@@ -10718,15 +10764,21 @@ button.stat-chip {
   align-items: center;
   overflow: hidden;
   padding: 0;
-  background: linear-gradient(145deg, #FFF8E7, #E8F8D7);
-  color: #1F2937;
+  background: var(--bg-card);
+  color: var(--text-main);
 }
 
-.daily-greeting-card > img {
+.daily-greeting-visual {
   width: 100%;
   height: 100%;
   min-height: 360px;
-  object-fit: cover;
+}
+
+.daily-greeting-foreground {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  object-fit: contain;
 }
 
 .daily-greeting-card > div {
@@ -10901,7 +10953,8 @@ button.stat-chip {
   .arena-placeholder-actions .duo-btn { width: 100%; }
   .trophy-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .daily-greeting-card { grid-template-columns: 1fr; max-height: 92vh; overflow-y: auto; }
-  .daily-greeting-card > img { height: 210px; min-height: 0; object-position: center 28%; }
+  .daily-greeting-visual { height: 210px; min-height: 0; }
+  .daily-greeting-foreground { height: 210px; min-height: 0; object-position: center bottom; }
   .daily-greeting-card > div { padding: 20px; }
   .daily-greeting-card h2 { font-size: 23px; }
   .mobile-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -12442,7 +12495,13 @@ body.dark-mode .theory-studio .theory-merksatz {
     overflow-y: auto;
   }
 
-  .daily-greeting-card > img {
+  .daily-greeting-visual {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+  }
+
+  .daily-greeting-foreground {
     width: 100%;
     height: auto;
     min-height: 0;
@@ -12505,7 +12564,7 @@ body.dark-mode .theory-studio .theory-merksatz {
   }
 }
 
-.daily-greeting-card > img {
+.daily-greeting-foreground {
   width: 100%;
   height: auto;
   min-height: 0;
