@@ -4,8 +4,8 @@
 
   const PROFILE_ACCOUNTS = Object.freeze({
     daniel: Object.freeze({ key: "daniel", displayName: "Daniel", subtitle: "Gymnasiast", badge: "Gymnasiast 7G", avatarLetter: "D", avatarColor: "#22c55e", avatarTextColor: "#111814", email: "daniel@deutsch-coach.example", role: "student", inTeam: true }),
-    julia: Object.freeze({ key: "julia", displayName: "Julia", subtitle: "Mama", badge: "Mama", avatarLetter: "J", avatarColor: "#a855f7", avatarTextColor: "#111814", email: "julia@deutsch-coach.example", role: "parent", inTeam: false }),
-    denis: Object.freeze({ key: "denis", displayName: "Denis", subtitle: "Papa", badge: "Papa", avatarLetter: "D", avatarColor: "#3b82f6", avatarTextColor: "#111814", email: "denis@deutsch-coach.example", role: "parent", inTeam: false }),
+    julia: Object.freeze({ key: "julia", displayName: "Julia", subtitle: "Mama", badge: "Mama", avatarLetter: "J", avatarColor: "#a855f7", avatarTextColor: "#111814", email: "julia@deutsch-coach.example", role: "parent", inTeam: true }),
+    denis: Object.freeze({ key: "denis", displayName: "Denis", subtitle: "Papa", badge: "Papa", avatarLetter: "D", avatarColor: "#3b82f6", avatarTextColor: "#111814", email: "denis@deutsch-coach.example", role: "parent", inTeam: true }),
     yegor: Object.freeze({ key: "yegor", displayName: "Yegor", subtitle: "Onkel", badge: "Onkel", avatarLetter: "Y", avatarColor: "#f59e0b", avatarTextColor: "#111814", email: "yegor@deutsch-coach.example", role: "mentor", inTeam: true }),
     admin: Object.freeze({ key: "admin", displayName: "Admin", subtitle: "Verwaltung", badge: "Admin", avatarLetter: "A", avatarColor: "#ef4444", avatarTextColor: "#111814", email: "admin@deutsch-coach.example", role: "admin", inTeam: false })
   });
