@@ -536,11 +536,16 @@ const MODULES = [
         title: 'Objektsätze erkennen',
         subtitle: 'Der Nebensatz ersetzt ein Objekt (Wen oder was? / Wem?)',
         theory: {
-          rule: 'Ein Objektsatz übernimmt die Funktion eines Objekts (meist Akkusativobjekt: „Wen oder was?“).',
+          rule: 'Ein Objektsatz ersetzt ein Objekt des Hauptsatzes (meist Akkusativobjekt: „Wen oder was?“). Er wird durch „dass“, „ob“ oder ein w-Wort eingeleitet.',
           merksatz: 'Frage nach dem Nebensatz mit „Wen oder was?“ → Objektsatz!',
           examples: [
-            { ok: 'Alle wissen, dass Wasser bei 100 °C kocht.', bad: 'Alle wissen das Wasser bei 100 °C kocht.', why: 'Wen oder was wissen alle? → Objektsatz.' }
-          ]
+            { ok: 'Alle wissen, dass Wasser bei 100 °C kocht.', bad: 'Alle wissen dass Wasser bei 100 °C kocht.', why: 'Vor einem dass-Satz steht immer ein Komma.' },
+            { ok: 'Ich hoffe, dass du morgen kommst.', bad: 'Ich hoffe, das du morgen kommst.', why: 'Konjunktion „dass“ mit -ss; „das“ ist Artikel oder Pronomen.' },
+            { ok: 'Er weiß, wann der Zug abfährt.', bad: 'Er weiß, wann der Zug abfahrt.', why: 'Richtige Verbform: „abfährt“ (3. Person Singular).' }
+          ],
+          probe: 'Ersatzprobe: Ersetze den Nebensatz durch „das“ oder „es“ (Alle wissen das.). Passt das Wort an die Stelle eines Objekts, ist es ein Objektsatz.',
+          signalWords: 'dass, ob, w-Wörter (wer, was, wo, wann, wie) nach Verben wie wissen, sagen, glauben, fragen',
+          typicalTrap: 'Ein dass-Satz am Satzanfang ist oft Subjektsatz („Dass er kommt, ist sicher.“) – nicht verwechseln!'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Objektsatz', prompt: 'Welche Satzgliedfunktion übernimmt der Nebensatz? „Alle wissen, dass Wasser bei 100 °C kocht.“', options: ['Objektsatz (Wen oder was wissen alle?)', 'Subjektsatz', 'Attributsatz', 'Temporalsatz'], correct: 0, rule: 'Frage: „Wen oder was wissen alle?“ → Objektsatz.' }
@@ -678,8 +683,12 @@ const MODULES = [
           rule: '1. Einleitung (Anlass, Streitfrage), 2. Hauptteil (geordnete Argumente – vom schwächsten zum stärksten gesteigert), 3. Schluss (Abwägung, Fazit).',
           merksatz: 'Das stärkste eigene Argument steht immer am Ende des Hauptteils!',
           examples: [
-            { ok: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.', bad: 'Ein Schulgarten ist sinnvoll, weil Schüler erleben Praxis.', why: 'Korrekter Kausalsatz.' }
-          ]
+            { ok: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.', bad: 'Ein Schulgarten ist sinnvoll, weil Schüler erleben Praxis.', why: 'Im weil-Satz steht das finite Verb am Ende.' },
+            { ok: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.', bad: 'Ein Schulgarten ist sinnvoll weil Schüler Praxis erleben.', why: 'Vor „weil“ steht immer ein Komma, weil es einen Nebensatz einleitet.' }
+          ],
+          probe: 'Funktionsprobe: Erfüllt jeder Abschnitt genau eine Aufgabe? Einleitung nennt Anlass und Streitfrage, Hauptteil bringt Argumente, Schluss wägt ab.',
+          signalWords: 'Einleitend, Erstens, Außerdem, Ein weiteres Argument, Abschließend, Insgesamt',
+          typicalTrap: 'Das Fazit enthält keine neuen Argumente; es wägt nur die vorhandenen ab.'
         },
         seedQuestions: [
           { type: 'words', topic: 'Argumentationssatz', prompt: 'Setze den Begründungssatz korrekt zusammen:', words: ['Ein', 'Schulgarten', 'ist', 'sinnvoll,', 'weil', 'Schüler', 'Praxis', 'erleben.'], answer: 'Ein Schulgarten ist sinnvoll, weil Schüler Praxis erleben.', rule: 'Im Nebensatz mit „weil“ steht das finite Verb am Ende.' }
@@ -700,8 +709,12 @@ const MODULES = [
           rule: 'Vergleich: mit „wie/als“ (schnell wie der Blitz). Metapher: verkürzter Vergleich ohne „wie“ (Meer aus Tränen). Personifikation: Vermenschlichung (der Wind flüstert).',
           merksatz: 'Mit „wie / als“ = Vergleich. Ohne „wie“ = Metapher. Vermenschlichung = Personifikation!',
           examples: [
-            { ok: 'Die Zeit rennt wie ein geölter Blitz. (Vergleich)', bad: 'Die Zeit rennt wie ein geölter Blitz. (Metapher)', why: 'Vergleichswort „wie“.' }
-          ]
+            { ok: 'Die Zeit ist ein geölter Blitz. (Metapher)', bad: 'Die Zeit ist wie ein geölter Blitz. (Metapher)', why: 'Mit „wie“ ist es ein Vergleich, ohne „wie“ eine Metapher.' },
+            { ok: 'Der Wind flüstert in den Bäumen. (Personifikation)', bad: 'Der Wind rauscht in den Bäumen. (Personifikation)', why: 'Nur „flüstert“ vermenschlicht den Wind.' }
+          ],
+          probe: 'Wortprobe: Steht „wie“ oder „als“ im Satz, liegt ein Vergleich vor. Fehlt es und wird etwas direkt gleichgesetzt, ist es eine Metapher.',
+          signalWords: 'wie, als (Vergleich); Verben des Menschlichen wie flüstern, lachen, weinen (Personifikation)',
+          typicalTrap: 'Nicht jeder Vergleich ist mit „wie“ markiert: Erst prüfen, ob ein Bild direkt gleichgesetzt wird.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Stilmittel', prompt: 'Welches Stilmittel liegt vor? „Die Zeit rennt wie ein geölter Blitz.“', options: ['Vergleich (mit „wie“)', 'Metapher (ohne „wie“)', 'Alliteration', 'Rhetorische Frage'], correct: 0, rule: 'Vergleichswort „wie“ → Vergleich.' }
@@ -866,8 +879,12 @@ const MODULES = [
           rule: 'Alles, was gemeinsam vor das finite Verb (Position 1) geschoben werden kann, ist ein Satzglied. Hilfsverb + Infinitiv/Partizip bilden die Satzklammer.',
           merksatz: 'Im Aussagesatz steht das finite Verb immer an Position 2 – alles davor ist genau EIN Satzglied!',
           examples: [
-            { ok: 'Morgen wird unsere Klasse ins Museum fahren. (Prädikat: wird ... fahren)', bad: 'Morgen wird unsere Klasse ins Museum fahren. (Prädikat: nur wird)', why: 'Mehrteiliges Prädikat.' }
-          ]
+            { ok: 'Morgen wird unsere Klasse ins Museum fahren.', bad: 'Morgen wird unsere Klasse ins Museum gefahren.', why: 'Futur: „wird“ + Infinitiv „fahren“, nicht Partizip.' },
+            { ok: 'Die Klasse hat das Museum besucht.', bad: 'Die Klasse hat das Museum besuchen.', why: 'Perfekt: „hat“ + Partizip II „besucht“.' }
+          ],
+          probe: 'Umstellprobe: Verschiebe Wortgruppen an den Satzanfang. Was zusammen wandert, ist ein Satzglied; der zweite Prädikatsteil (Infinitiv oder Partizip) bleibt am Satzende (Satzklammer).',
+          signalWords: 'wird, hat, ist, kann, soll, muss + Infinitiv (Futur, Modal) oder Partizip II (Perfekt, Passiv)',
+          typicalTrap: 'Nicht nur das erste Verb ist Prädikat: Der zweite Teil (fahren, besucht) gehört dazu.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Mehrteiliges Prädikat', prompt: 'Was bildet im folgenden Satz das Prädikat? „Morgen wird unsere Klasse ins Museum fahren.“', options: ['wird ... fahren (Satzklammer)', 'wird', 'fahren', 'unsere Klasse'], correct: 0, rule: 'Mehrteiliges Prädikat aus Hilfsverb und Infinitiv.' }
