@@ -805,8 +805,11 @@ const MODULES = [
         theory: {
           rule: '1. Nominativ (Wer oder was?), 2. Genitiv (Wessen?), 3. Dativ (Wem?), 4. Akkusativ (Wen oder was?).',
           merksatz: '1. Wer? (Nom) – 2. Wessen? (Gen) – 3. Wem? (Dat) – 4. Wen oder was? (Akk)!',
+          probe: 'Frageprobe: Frage nach dem Satzglied (Wer? / Wessen? / Wem? / Wen oder was?). Das Fragewort zeigt den Fall.',
           examples: [
-            { ok: 'Das Fell des kleinen Hundes ist weich. (Genitiv)', bad: 'Das Fell dem kleinen Hund ist weich.', why: 'Wessen Fell? → Genitiv.' }
+            { ok: 'Das Fell des kleinen Hundes ist weich.', bad: 'Das Fell dem kleinen Hund ist weich.', why: 'Wessen Fell? → Genitiv „des Hundes“, nicht Dativ „dem“.' },
+            { ok: 'Der Schüler kauft ein neues Heft.', bad: 'Der Schüler kauft ein neue Heft.', why: 'Wen oder was kauft er? → Akkusativ „ein neues Heft“ (Neutrum auf -es).' },
+            { ok: 'Mit dem Fahrrad fahre ich zur Schule.', bad: 'Mit den Fahrrad fahre ich zur Schule.', why: 'Nach „mit“ folgt der Dativ („Womit?“ → „dem Fahrrad“).' }
           ]
         },
         seedQuestions: [
@@ -835,8 +838,13 @@ const MODULES = [
         theory: {
           rule: 'Verben mit Dativ: helfen, danken, folgen, gratulieren, gehören, gefallen, schaden, vertrauen.',
           merksatz: '„helfen, danken, gratulieren“ verlangen immer den Dativ (Wem?)!',
+          probe: 'Frageprobe: Frage mit „Wem?“. Antwortet das Wort darauf, steht es im Dativ (Wem helfe ich? → dem Mitschüler).',
+          signalWords: 'Wem? + helfen, danken, folgen, gratulieren, gehören, gefallen, schaden, vertrauen',
+          typicalTrap: 'Nicht nach „Wen?“ fragen: Bei „helfen“ fragt man „Wem?“, deshalb „dem“ statt „den“.',
           examples: [
-            { ok: 'Ich helfe dem neuen Mitschüler.', bad: 'Ich helfe den neuen Mitschüler.', why: 'Wem helfe ich? → Dativ.' }
+            { ok: 'Ich helfe dem neuen Mitschüler.', bad: 'Ich helfe den neuen Mitschüler.', why: 'Wem helfe ich? → Dativ „dem“, nicht Akkusativ „den“.' },
+            { ok: 'Wir danken unserer Lehrerin.', bad: 'Wir danken unsere Lehrerin.', why: 'Wem danken wir? → Dativ „unserer Lehrerin“.' },
+            { ok: 'Das Buch gehört mir.', bad: 'Das Buch gehört ich.', why: 'Wem gehört das Buch? → Dativ „mir“, nicht Nominativ „ich“.' }
           ]
         },
         seedQuestions: [
@@ -963,10 +971,15 @@ const MODULES = [
         title: 'Konsonantenverdopplung, ck und tz nach kurzem Vokal',
         subtitle: 'Wann steht Doppelkonsonant, ck oder tz?',
         theory: {
-          rule: 'Nach betontem kurzem Vokal folgt Doppelkonsonant, „ck“ statt kk oder „tz“ statt zz (Katze, Brücke).',
-          merksatz: 'Kurzer Vokal + ein Konsonant = Verdopplung (ck statt kk, tz statt zz)!',
+          rule: 'Nach kurzem, betontem Vokal steht ein Doppelkonsonant; für kk und zz schreibt man ck und tz (Katze, Brücke).',
+          merksatz: 'Kurzer Vokal + k = ck, kurzer Vokal + z = tz – nie kk, nie zz!',
+          probe: 'Sprechprobe: Ist der Vokal davor kurz (Rock, Katze, Brücke), steht ck bzw. tz.',
+          signalWords: 'kurzer Vokal + k → ck (Rock, Brücke); kurzer Vokal + z → tz (Katze, Mütze)',
+          typicalTrap: 'Nicht „kk“ oder „zz“ schreiben: Im Deutschen steht immer ck bzw. tz.',
           examples: [
-            { ok: 'die Katze & die Brücke', bad: 'die Kaze & die Brüke', why: 'Kurzes a bzw. kurzes ü → tz und ck.' }
+            { ok: 'die Katze und die Brücke', bad: 'die Kaze und die Brücke', why: 'Kurzes a in „Katze“ → tz, nicht einfaches z.' },
+            { ok: 'die Brücke über den Bach', bad: 'die Brüke über den Bach', why: 'Kurzes ü in „Brücke“ → ck, nicht einfaches k.' },
+            { ok: 'Der Rock ist kurz.', bad: 'Der Rok ist kurz.', why: 'Kurzes o in „Rock“ → ck, nicht einfaches k.' }
           ]
         },
         seedQuestions: [
@@ -1022,8 +1035,12 @@ const MODULES = [
         theory: {
           rule: 'Weiches, stimmhaftes s (Hase, Rose, lesen, Häuser) schreibt man immer mit einfachem „s“.',
           merksatz: 'Summt das s wie eine Biene (Ha-se, Häu-ser) → immer einfaches „s“!',
+          probe: 'Summprobe: Sprich das Wort langsam in Silben (Ha-se, Ro-se, le-sen). Summt das s zwischen zwei Vokalen, schreibt man einfaches „s“.',
+          typicalTrap: 'Achtung: Ein weiches s wird nie als „ß“ geschrieben – „ß“ steht nur bei scharfem s nach langem Vokal oder Diphthong (Straße, heiß).',
           examples: [
-            { ok: 'der Hase & die Häuser', bad: 'der Hasse & die Häußer', why: 'Stimmhaftes s → einfaches „s“.' }
+            { ok: 'Der Hase läuft über die Wiese.', bad: 'Der Hasse läuft über die Wiese.', why: 'Stimmhaftes s in „Ha-se“ → einfaches „s“, nie „ss“.' },
+            { ok: 'Die Rose blüht im Garten.', bad: 'Die Roße blüht im Garten.', why: 'Weiches s in „Ro-se“ → einfaches „s“, kein „ß“.' },
+            { ok: 'Wir lesen die Sätze laut vor.', bad: 'Wir lessen die Sätze laut vor.', why: 'Weiches s in „le-sen“ (zwischen Vokalen) → einfaches „s“.' }
           ]
         },
         seedQuestions: [
