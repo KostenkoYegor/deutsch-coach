@@ -2911,23 +2911,33 @@ function renderInhalt(container) {
                 const rootKey = mistakes[0] && mistakes[0].rootKey;
                 return `
                   <li class="curr-sub-row catalog-subtopic-row ${planned ? "is-planned" : ""}">
-                    <span class="curr-sub-name">${activeInhaltGrade === "b2c1" ? `<small class="curr-chapter-label">Kap. ${s.chapterNumber}</small>` : ""}${escapeHtml(s.title)}</span>
-                    <span class="curr-sub-actions catalog-subtopic-actions">
-                      ${activeInhaltGrade === "b2c1" ? `<span class="pill-badge ${planned ? "pill-gray" : "pill-green"}">${planned ? "Folgt" : "Bereit"}</span><span class="pill-badge pill-blue">${escapeHtml(s.cefr)}</span>` : ""}
-                      <span class="curr-mini-progress" title="${c}/${targetRounds} Trainings">
+                    <div class="curr-sub-top">
+                      <div class="curr-sub-name">
+                        ${activeInhaltGrade === "b2c1" ? `<small class="curr-chapter-label">Kap. ${escapeHtml(String(s.chapterNumber))}</small>` : ""}
+                        <span class="curr-sub-title">${escapeHtml(s.title)}</span>
+                      </div>
+                      ${activeInhaltGrade === "b2c1" ? `<div class="curr-sub-meta" aria-label="Status und Sprachniveau">
+                        ${planned ? "" : `<span class="pill-badge pill-green">Bereit</span>`}
+                        <span class="pill-badge pill-blue">${escapeHtml(s.cefr)}</span>
+                      </div>` : ""}
+                    </div>
+                    <div class="curr-sub-bottom">
+                      <span class="curr-mini-progress catalog-subtopic-progress" title="${c}/${targetRounds} Trainings">
                         <span class="curr-mini-bar"><i style="width:${pct}%"></i></span>
                         <small class="curr-count-tag tabular-nums">${c}/${targetRounds}</small>
                       </span>
-                      <button type="button" class="curr-regel-icon-btn" onclick="event.stopPropagation(); openTheoryModal('${s.id}', ${rec})" title="Regel ansehen" aria-label="Regel zu ${escapeHtml(s.title)}">📖</button>
-                      <button type="button" class="link-btn strong" onclick="event.stopPropagation(); startExerciseSession('${s.id}', ${rec})" ${planned ? "disabled" : ""}>${planned ? "Folgt" : "Üben ▶"}</button>
-                      <button type="button" class="link-btn catalog-error-link" onclick="startWeaknessDrill('${escapeHtml(rootKey || getMistakeRootKey(s.id, s.title, s.rule))}', false)" ${mistakes.length ? "" : "disabled"} title="${mistakes.length ? `Fehler aus diesem Thema (${mistakes.length})` : "Keine offenen Fehler in diesem Thema"}">Fehler${mistakes.length ? ` (${mistakes.length})` : ""}</button>
-                    </span>
+                      <span class="curr-sub-actions catalog-subtopic-actions">
+                        <button type="button" class="curr-regel-icon-btn" onclick="event.stopPropagation(); openTheoryModal('${escapeHtml(s.id)}', ${rec})" title="Regel ansehen" aria-label="Regel zu ${escapeHtml(s.title)}">📖</button>
+                        <button type="button" class="link-btn strong catalog-practice-btn" onclick="event.stopPropagation(); startExerciseSession('${escapeHtml(s.id)}', ${rec})" ${planned ? "disabled" : ""}>${planned ? "Folgt" : "Üben ▶"}</button>
+                        ${planned ? "" : `<button type="button" class="link-btn catalog-error-link" onclick="startWeaknessDrill('${escapeHtml(rootKey || getMistakeRootKey(s.id, s.title, s.rule))}', false)" ${mistakes.length ? "" : "disabled"} title="${mistakes.length ? `Fehler aus diesem Thema (${mistakes.length})` : "Keine offenen Fehler in diesem Thema"}">Fehler${mistakes.length ? ` (${mistakes.length})` : ""}</button>`}
+                      </span>
+                    </div>
                   </li>
                 `;
               }).join("")}
             </ul>
             ${activeInhaltGrade === "b2c1" && mod.partnerseite ? `<section class="b2c1-partner-card">
-              <strong>Partnerseite ${mod.partnerseite.number}</strong>
+              <strong>Partnerseite ${escapeHtml(mod.partnerseite.number || "")}</strong>
               <span>${escapeHtml(mod.partnerseite.title || "In Vorbereitung")}</span>
               <span class="pill-badge ${mod.partnerseite.prompt || mod.partnerseite.prompts?.length || mod.partnerseite.redemittel?.length ? "pill-green" : "pill-gray"}">${mod.partnerseite.prompt || mod.partnerseite.prompts?.length || mod.partnerseite.redemittel?.length ? "Bereit" : "Folgt"}</span>
             </section>` : ""}
