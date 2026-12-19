@@ -151,8 +151,13 @@ const MODULES = [
         theory: {
           rule: '„das“ mit einem s ist entweder ein bestimmter Artikel (das Haus), ein Demonstrativpronomen (Das habe ich nicht gewusst) oder ein Relativpronomen, das sich auf ein Nomen im Neutrum bezieht (Das Buch, das ich lese).',
           merksatz: 'Kannst du „das“ durch „dieses“, „jenes“ oder „welches“ ersetzen? Dann ein s!',
+          probe: 'Ersatzprobe: Passt „welches“ / „dieses“ / „jenes“ an die Stelle, schreibe „das“ mit s.',
+          signalWords: 'Relativ: Bezugswort im Neutrum davor (das Buch, das ich lese) · Demonstrativ: „Das“ am Satzanfang (Das habe ich nicht gewusst)',
+          typicalTrap: '„dass“ leitet nie einen Relativsatz ein – nach einem Neutrum-Nomen bleibt es bei „das“.',
           examples: [
-            { ok: 'Das Fahrrad, das vor der Tür steht, gehört Tim.', bad: 'Das Fahrrad, dass vor der Tür steht, gehört Tim.', why: 'Ersatzprobe: „welches vor der Tür steht“ → das.' }
+            { ok: 'Das Fahrrad, das vor der Tür steht, gehört Tim.', bad: 'Das Fahrrad, dass vor der Tür steht, gehört Tim.', why: 'Ersatzprobe: „welches vor der Tür steht“ → das.' },
+            { ok: 'Das Geschenk, das ich dir kaufe, ist klein.', bad: 'Das Geschenk, dass ich dir kaufe, ist klein.', why: 'Relativpronomen zum Neutrum „Geschenk“ wird mit „das“ geschrieben.' },
+            { ok: 'Das habe ich nicht gewusst.', bad: 'Dass habe ich nicht gewusst.', why: 'Demonstrativpronomen am Satzanfang: Ersatz „Dieses habe ich nicht gewusst“ zeigt „das“.' }
           ]
         },
         seedQuestions: [
@@ -166,8 +171,13 @@ const MODULES = [
         theory: {
           rule: '„dass“ mit Doppel-s ist eine unterordnende Konjunktion. Sie leitet einen Nebensatz ein (oft nach Verben wie sagen, glauben, hoffen, wissen, sich freuen) und schickt das konjugierte Verb ans Ende des Nebensatzes.',
           merksatz: 'Kein „dieses/welches“ möglich + Verb am Nebensatzende = „dass“ mit Doppel-s!',
+          probe: 'Frageprobe: Fragt man „Was hoffen wir?“ und der Nebensatz ist die Antwort, schreibe „dass“.',
+          signalWords: 'Sagen/Denken/Fühlen: sagen, glauben, hoffen, wissen · Gefühl: froh sein, es freut mich',
+          typicalTrap: '„das“ kann an dieser Stelle nie stehen – die Konjunktion ist immer „dass“ mit Doppel-s.',
           examples: [
-            { ok: 'Wir hoffen sehr, dass der Zug pünktlich ankommt.', bad: 'Wir hoffen sehr, das der Zug pünktlich ankommt.', why: 'Leitet einen Inhaltssatz ein, nicht ersetzbar → dass.' }
+            { ok: 'Wir hoffen sehr, dass der Zug pünktlich ankommt.', bad: 'Wir hoffen sehr, das der Zug pünktlich ankommt.', why: 'Der Inhaltssatz zu „hoffen“ wird durch die Konjunktion „dass“ eingeleitet.' },
+            { ok: 'Ich weiß, dass er heute krank ist.', bad: 'Ich weiß, das er heute krank ist.', why: 'Nach „wissen“ folgt ein Nebensatz mit der Konjunktion „dass“.' },
+            { ok: 'Er sagt, dass er morgen kommt.', bad: 'Er sagt, das er morgen kommt.', why: 'Nach „sagen“ leitet „dass“ den indirekten Nebensatz ein.' }
           ]
         },
         seedQuestions: [
@@ -208,8 +218,13 @@ const MODULES = [
         theory: {
           rule: 'Hauptsatz und Nebensatz werden immer durch ein Komma getrennt. Steht der Nebensatz vorne (z. B. mit „obwohl, weil, wenn, als“), folgt direkt nach dem Komma das konjugierte Verb des Hauptsatzes.',
           merksatz: 'Nebensatz vorne → Komma → Verb des Hauptsatzes!',
+          probe: 'Umstellprobe: Steht der Nebensatz vorne, folgt nach dem Komma direkt das Verb des Hauptsatzes.',
+          signalWords: 'obwohl, weil, wenn, als, nachdem, während · Das Komma trennt immer Haupt- und Nebensatz',
+          typicalTrap: 'Auch ein kurzer Nebensatz braucht das Komma – es fehlt oft nach „wenn“ oder „weil“.',
           examples: [
-            { ok: 'Obwohl es regnete, gingen wir spazieren.', bad: 'Obwohl es regnete gingen wir spazieren.', why: 'Komma trennt Nebensatz und Hauptsatz.' }
+            { ok: 'Obwohl es regnete, gingen wir spazieren.', bad: 'Obwohl es regnete gingen wir spazieren.', why: 'Das Komma trennt den vorangestellten Nebensatz vom Hauptsatz.' },
+            { ok: 'Weil der Bus spät kam, kamen wir zu spät.', bad: 'Weil der Bus spät kam kamen wir zu spät.', why: 'Der vorangestellte Nebensatz mit „weil“ wird durch Komma abgetrennt.' },
+            { ok: 'Wenn du Zeit hast, hilfst du mir.', bad: 'Wenn du Zeit hast hilfst du mir.', why: 'Nach dem Nebensatz steht das Komma vor dem Verb „hilfst“.' }
           ]
         },
         seedQuestions: [
@@ -223,8 +238,13 @@ const MODULES = [
         theory: {
           rule: 'Wird ein Relativsatz in einen Hauptsatz eingeschoben, benötigt er zwei Kommas: eines vor dem Relativpronomen und eines am Ende des Relativsatzes (direkt nach seinem Verb).',
           merksatz: 'Ein Einschub braucht vorne UND hinten ein Komma – wie eine Klammer!',
+          probe: 'Weglassprobe: Ohne den eingeschobenen Relativsatz bleibt der Hauptsatz vollständig und richtig.',
+          signalWords: 'Relativpronomen direkt nach einem Nomen: der, die, das, den, dem · Komma vor dem Pronomen und nach dem Verb',
+          typicalTrap: 'Das schließende Komma steht nach dem Verb des Relativsatzes – nicht nach dem Pronomen.',
           examples: [
-            { ok: 'Mein Fahrrad, das erst zwei Jahre alt ist, hat einen Platten.', bad: 'Mein Fahrrad, das erst zwei Jahre alt ist hat einen Platten.', why: 'Das schließende Komma nach „ist“ darf nicht fehlen.' }
+            { ok: 'Mein Fahrrad, das erst zwei Jahre alt ist, hat einen Platten.', bad: 'Mein Fahrrad, das erst zwei Jahre alt ist hat einen Platten.', why: 'Das schließende Komma nach „ist“ darf nicht fehlen.' },
+            { ok: 'Die Lehrerin, die heute krank ist, kommt morgen wieder.', bad: 'Die Lehrerin, die heute krank ist kommt morgen wieder.', why: 'Der Einschub wird nach seinem Verb „ist“ wieder geschlossen.' },
+            { ok: 'Der Film, den wir gestern gesehen haben, war lustig.', bad: 'Der Film, den wir gestern gesehen haben war lustig.', why: 'Nach dem Verb „haben“ des Relativsatzes steht das zweite Komma.' }
           ]
         },
         seedQuestions: [
@@ -238,8 +258,13 @@ const MODULES = [
         theory: {
           rule: 'Infinitivgruppen müssen durch ein Komma abgetrennt werden, wenn sie mit „um, ohne, statt, anstatt, außer, als“ eingeleitet werden oder wenn im Hauptsatz ein Verweiswort („es, daran, darauf“) steht.',
           merksatz: 'Signalwörter „um / ohne / statt / anstatt / außer / als ... zu“ = Komma Pflicht!',
+          probe: 'Ersatzprobe: Lässt sich die Gruppe durch „damit“ oder „ohne dass“ / „statt dass“ ersetzen, steht davor ein Komma.',
+          signalWords: 'um … zu (Zweck) · ohne … zu (Umstand) · (an)statt … zu (Ersatz) · Verweiswort im Hauptsatz: es, daran, darauf',
+          typicalTrap: 'Das Komma gehört vor „um / ohne / statt“ – nicht hinter das „zu“ oder vor das Verb.',
           examples: [
-            { ok: 'Lukas trainiert jeden Tag, um eine Medaille zu gewinnen.', bad: 'Lukas trainiert jeden Tag um eine Medaille zu gewinnen.', why: 'Einleitung mit „um ... zu“ verlangt zwingend ein Komma.' }
+            { ok: 'Lukas trainiert jeden Tag, um eine Medaille zu gewinnen.', bad: 'Lukas trainiert jeden Tag um eine Medaille zu gewinnen.', why: 'Einleitung mit „um ... zu“ verlangt zwingend ein Komma.' },
+            { ok: 'Sie verließ den Raum, ohne ein Wort zu sagen.', bad: 'Sie verließ den Raum ohne ein Wort zu sagen.', why: 'Die Gruppe mit „ohne ... zu“ wird durch Komma abgetrennt.' },
+            { ok: 'Er nahm den Bus, statt zu Fuß zu gehen.', bad: 'Er nahm den Bus statt zu Fuß zu gehen.', why: 'Auch „statt ... zu“ verlangt das Komma vor der Infinitivgruppe.' }
           ]
         },
         seedQuestions: [
@@ -299,9 +324,14 @@ const MODULES = [
         subtitle: 'Besonders 3. Person Singular & das Verb „sein“',
         theory: {
           rule: 'Der Konjunktiv I wird vom Präsensstamm gebildet (-e, -est, -e, -en, -et, -en). Das Verb „sein“ hat in allen Personen eindeutige Formen: ich sei, du seiest, er/sie/es sei, wir seien, ihr seiet, sie seien.',
-          merksatz: 'In der 3. Person Singular endet der Konjunktiv I immer auf -e (er habe, sie sage) – außer „er sei“!',
+          merksatz: 'Konjunktiv I = Präsensstamm + -e: er komme, sie habe – nur „sein“ ist eindeutig: er sei!',
+          probe: 'Stammprobe: Nimm den Präsensstamm (komm-, hab-) und hänge die Konjunktiv-I-Endung an.',
+          signalWords: 'Einleitung: sagt, berichtet, erklärt, meint · Ohne Anführungszeichen in der indirekten Rede',
+          typicalTrap: 'Die häufigste Verwechslung: „er sei“ wird zu „er ist“ – der Indikativ ist in der indirekten Rede falsch.',
           examples: [
-            { ok: 'Er sagt, er sei morgen im Training.', bad: 'Er sagt, er ist morgen im Training.', why: '„sei“ ist die eindeutige Konjunktiv-I-Form von „sein“.' }
+            { ok: 'Er sagt, er sei morgen im Training.', bad: 'Er sagt, er ist morgen im Training.', why: '„sei“ ist die eindeutige Konjunktiv-I-Form von „sein“.' },
+            { ok: 'Sie sagt, sie komme später.', bad: 'Sie sagt, sie kommt später.', why: 'Konjunktiv I von „kommen“ in der 3. Person Singular ist „komme“, nicht „kommt“.' },
+            { ok: 'Er meint, wir seien zu spät.', bad: 'Er meint, wir sind zu spät.', why: 'Konjunktiv I von „sein“ in der 1. Person Plural lautet „seien“.' }
           ]
         },
         seedQuestions: [
@@ -313,10 +343,15 @@ const MODULES = [
         title: 'Ersatzform mit Konjunktiv II',
         subtitle: 'Wenn Konjunktiv I und Indikativ gleich klingen',
         theory: {
-          rule: 'Stimmt die Form des Konjunktiv I mit dem Indikativ überein (1. Person Singular oder Plural: „sie kommen“), weicht man auf den Konjunktiv II aus („sie kämen“).',
+          rule: 'Ist die Konjunktiv-I-Form identisch mit dem Indikativ (z. B. „sie kommen“), weicht man auf den Konjunktiv II aus („sie kämen“).',
           merksatz: 'Klingt Konjunktiv I wie Indikativ → Ersatz durch Konjunktiv II (kommen → kämen)!',
+          probe: 'Gleichklang-Probe: Vergleiche die Konjunktiv-I-Form mit dem Präsens – sind sie gleich, nimm den Konjunktiv II.',
+          signalWords: 'Häufig betroffen: „wir / sie / ihr“ im Plural · Verben wie kommen, gehen, haben',
+          typicalTrap: 'Ein Satz mit „sie kommen“ bleibt Indikativ – erst die Ersatzform „kämen“ macht ihn zur indirekten Rede.',
           examples: [
-            { ok: 'Sie berichten, sie kämen pünktlich.', bad: 'Sie berichten, sie kommen pünktlich.', why: '„sie kommen“ wäre Indikativ → Ersatzform „kämen“.' }
+            { ok: 'Sie berichten, sie kämen pünktlich.', bad: 'Sie berichten, sie kommen pünktlich.', why: '„kommen“ ist Indikativ und Konjunktiv I zugleich → Ersatzform „kämen“.' },
+            { ok: 'Die Gäste sagen, sie hätten Hunger.', bad: 'Die Gäste sagen, sie haben Hunger.', why: '„haben“ ist im Plural identisch mit dem Indikativ → Ersatzform „hätten“.' },
+            { ok: 'Die Kinder erzählen, sie gingen früh schlafen.', bad: 'Die Kinder erzählen, sie gehen früh schlafen.', why: '„gehen“ ist im Plural gleich → Ersatzform „gingen“.' }
           ]
         },
         seedQuestions: [
@@ -330,8 +365,12 @@ const MODULES = [
         theory: {
           rule: 'Für die Vergangenheit in der indirekten Rede gibt es nur eine Form: Konjunktiv I von haben/sein + Partizip II (er habe gesagt, sie sei gekommen).',
           merksatz: 'Vergangenheit in der indirekten Rede = sei / habe + Partizip II!',
+          probe: 'Zeitprobe: Steht im Originaltext „hat / ist + Partizip II“, lautet der Bericht „habe / sei + Partizip II“.',
+          signalWords: 'erklärt, berichtet, sagt, meint · Vergangenheit: „hat gesagt“ → „habe gesagt“',
+          typicalTrap: 'Aus der Vorlage übernimmt man nie „hat“ oder „ist“ – in der indirekten Rede steht immer der Konjunktiv I.',
           examples: [
-            { ok: 'Die Trainerin erklärt, sie habe einen neuen Plan.', bad: 'Die Trainerin erklärt, sie hat einen neuen Plan.', why: 'Indirekte Rede verlangt „habe“ statt „hat“.' }
+            { ok: 'Die Trainerin erklärt, sie habe einen neuen Plan.', bad: 'Die Trainerin erklärt, sie hat einen neuen Plan.', why: 'Indirekte Rede verlangt „habe“ statt „hat“.' },
+            { ok: 'Er berichtet, er sei spät nach Hause gekommen.', bad: 'Er berichtet, er ist spät nach Hause gekommen.', why: '„sei + Partizip II“ bildet im Konjunktiv I die Vergangenheit mit „sein“.' }
           ]
         },
         seedQuestions: [
@@ -352,8 +391,13 @@ const MODULES = [
         theory: {
           rule: 'Starke Verben mit a, o, u im Präteritumstamm erhalten einen Umlaut (ä, ö, ü) und die Endung -e: hatte → hätte, war → wäre, kam → käme, wusste → wüsste.',
           merksatz: 'Präteritumstamm + Umlaut (ä, ö, ü) + -e = echter Konjunktiv II!',
+          probe: 'Präteritum-Probe: Bilde das Präteritum – hat der Stamm a, o oder u, kommt der Umlaut hinzu (hatte → hätte).',
+          signalWords: 'wenn doch nur … · hätte ich, wäre er, käme sie · Wunsch ohne Wirklichkeit',
+          typicalTrap: 'Die Präteritumform „war, kam, wusste“ wirkt im Wunsch falsch – der Umlaut macht den Konjunktiv II.',
           examples: [
-            { ok: 'Wenn er das doch nur wüsste!', bad: 'Wenn er das doch nur wusste!', why: 'wusste (Präteritum) → wüsste (Konjunktiv II).' }
+            { ok: 'Wenn er das doch nur wüsste!', bad: 'Wenn er das doch nur wusste!', why: 'wusste (Präteritum) → wüsste (Konjunktiv II) für einen unerfüllbaren Wunsch.' },
+            { ok: 'Wenn es doch nur wärmer wäre!', bad: 'Wenn es doch nur wärmer war!', why: 'war → wäre: Der Umlaut macht aus dem Präteritum den Irrealis.' },
+            { ok: 'Wenn er doch nur käme!', bad: 'Wenn er doch nur kam!', why: 'kam → käme: Ohne Umlaut bliebe es bei der Vergangenheit.' }
           ]
         },
         seedQuestions: [
@@ -366,9 +410,14 @@ const MODULES = [
         subtitle: 'Wann „würde + Infinitiv“ sinnvoll ist',
         theory: {
           rule: 'Bei schwachen Verben nutzt man „würde + Infinitiv“ („ich würde lernen“). Bei „sein, haben“ und den Modalverben (könnte, müsste, dürfte) verwendet man immer die direkte Form.',
-          merksatz: 'Bei „sein, haben, können, müssen“ niemals „würde“ benutzen – sondern wäre, hätte, könnte!',
+          merksatz: 'Bei „sein, haben, können, müssen“ niemals „würde“ benutzen – sondern wäre, hätte, könnte, müsste!',
+          probe: 'Originalform-Probe: Gibt es eine Konjunktiv-II-Form von „sein, haben“ oder einem Modalverb, nimm sie statt „würde“.',
+          signalWords: '„würde + Infinitiv“ bei schwachen Verben: lernen, spielen, kaufen · Originalform: wäre, hätte, könnte, müsste',
+          typicalTrap: 'Vermeide „würde sein“ und „würde haben“ – die Originalform wäre / hätte ist korrekt und kürzer.',
           examples: [
-            { ok: 'Wenn ich mehr Zeit hätte, würde ich noch lesen.', bad: 'Wenn ich mehr Zeit haben würde, würde ich lesen.', why: '„hätte“ statt „haben würde“.' }
+            { ok: 'Wenn ich mehr Zeit hätte, würde ich noch lesen.', bad: 'Wenn ich mehr Zeit haben würde, würde ich noch lesen.', why: 'Bei „haben“ gilt die Originalform „hätte“, nicht „haben würde“.' },
+            { ok: 'Wenn wir Geld hätten, würden wir reisen.', bad: 'Wenn wir Geld hätten, werden wir reisen.', why: '„würden“ kennzeichnet den Irrealis; „werden“ wäre ein Futur im Indikativ.' },
+            { ok: 'Ich würde gern helfen, wenn ich Zeit hätte.', bad: 'Ich werde gern helfen, wenn ich Zeit hätte.', why: '„würde helfen“ ist die Umschreibung im Irrealis; „werde“ ist Futur.' }
           ]
         },
         seedQuestions: [
