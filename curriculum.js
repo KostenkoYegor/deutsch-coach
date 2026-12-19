@@ -14,11 +14,15 @@ const MODULES = [
         title: 'Verb + Verb (Infinitivverbindungen)',
         subtitle: 'laufen lernen, sitzen bleiben, kennen lernen',
         theory: {
-          rule: 'Treffen zwei Verben im Infinitiv aufeinander, schreibt man sie grundsätzlich getrennt (z. B. schwimmen gehen, lesen üben, spazieren fahren). Nur bei „kennenlernen“ sind beide Schreibweisen erlaubt; bei übertragener Bedeutung (z. B. „sitzenbleiben“ = die Klasse wiederholen) schreibt man zusammen.',
+          rule: 'Treffen zwei Verben im Infinitiv aufeinander, schreibt man sie getrennt (schwimmen gehen, lesen üben). Zusammen schreibt man nur bei einer übertragenen Bedeutung wie „sitzenbleiben“ (= die Klasse wiederholen).',
           merksatz: 'Zwei Infinitive gehen getrennte Wege – außer die Bedeutung verändert sich komplett!',
+          probe: 'Wörtlichkeitsprobe: Bedeutet die Verbindung genau das, was beide Verben sagen (schwimmen + gehen)? Dann getrennt. Entsteht eine neue Bedeutung (sitzenbleiben)? Dann zusammen.',
+          signalWords: 'getrennt (wörtlich): schwimmen gehen, lesen üben, spazieren fahren · zusammen (neue Bedeutung): sitzenbleiben · Ausnahme: kennenlernen (beide Schreibweisen erlaubt)',
+          typicalTrap: 'Nicht jede Verbindung zusammenschreiben: Nur eine neue Gesamtbedeutung (sitzenbleiben) rechtfertigt die Zusammenschreibung.',
           examples: [
             { ok: 'Wir wollen heute im See schwimmen gehen.', bad: 'Wir wollen heute im See schwimmengehen.', why: 'Zwei wörtliche Tätigkeiten → getrennt.' },
-            { ok: 'Er ist in der 7. Klasse sitzengeblieben.', bad: 'Er ist in der 7. Klasse sitzen geblieben.', why: 'Übertragene Bedeutung (nicht versetzt) → zusammen.' }
+            { ok: 'Er ist in der 7. Klasse sitzengeblieben.', bad: 'Er ist in der 7. Klasse sitzen geblieben.', why: 'Übertragene Bedeutung (Klasse wiederholen) → zusammen.' },
+            { ok: 'Nach der Schule wollen wir noch Fußball spielen gehen.', bad: 'Nach der Schule wollen wir noch Fußball spielengehen.', why: 'Zwei wörtliche Infinitive → getrennt.' }
           ]
         },
         seedQuestions: [
@@ -31,11 +35,15 @@ const MODULES = [
         title: 'Adjektiv + Verb',
         subtitle: 'Wörtliche Eigenschaft vs. neue Gesamtbedeutung',
         theory: {
-          rule: 'Hat das Adjektiv seine wörtliche, steigerbare Bedeutung, schreibt man getrennt (z. B. frei sprechen = ohne Zettel sprechen, laut lesen). Entsteht durch die Verbindung eine neue Gesamtbedeutung, schreibt man zusammen (z. B. freisprechen = vor Gericht für unschuldig erklären; krankschreiben).',
+          rule: 'Ist das Adjektiv wörtlich gemeint, schreibt man es getrennt (frei sprechen = ohne Zettel sprechen). Entsteht eine neue Gesamtbedeutung, schreibt man zusammen (freisprechen = für unschuldig erklären; krankschreiben).',
           merksatz: 'Kann man „sehr“ oder „völlig“ davor setzen (wörtlich)? Dann getrennt!',
+          probe: 'Sehrprobe: Passt „völlig“ oder „sehr“ zwischen Adjektiv und Verb (völlig frei sprechen)? Dann getrennt. Ergibt nur das Ganze einen Sinn (krankschreiben)? Dann zusammen.',
+          signalWords: 'getrennt (wörtlich): frei sprechen, laut lesen, schnell laufen · zusammen (neue Bedeutung): freisprechen, krankschreiben',
+          typicalTrap: 'Nicht die Wortart entscheidet, sondern die Bedeutung: Adjektiv + Verb ist nicht automatisch getrennt.',
           examples: [
-            { ok: 'Jonas konnte sein Referat völlig frei sprechen.', bad: 'Jonas konnte sein Referat völlig freisprechen.', why: 'Wörtlich: ohne Manuskript sprechen → getrennt.' },
-            { ok: 'Das Gericht musste den Angeklagten freisprechen.', bad: 'Das Gericht musste den Angeklagten frei sprechen.', why: 'Juristische Gesamtbedeutung → zusammen.' }
+            { ok: 'Jonas konnte sein Referat völlig frei sprechen.', bad: 'Jonas konnte sein Referat völlig freisprechen.', why: 'Wörtlich: ohne Notizen sprechen → getrennt.' },
+            { ok: 'Das Gericht musste den Angeklagten freisprechen.', bad: 'Das Gericht musste den Angeklagten frei sprechen.', why: 'Juristische Gesamtbedeutung → zusammen.' },
+            { ok: 'Der Arzt musste Anna für drei Tage krankschreiben.', bad: 'Der Arzt musste Anna für drei Tage krank schreiben.', why: 'Neue Gesamtbedeutung (Arbeitsunfähigkeit bescheinigen) → zusammen.' }
           ]
         },
         seedQuestions: [
@@ -48,11 +56,14 @@ const MODULES = [
         title: 'Substantiv + Verb',
         subtitle: 'Verblasste Nomen vs. eigenständige Nomen',
         theory: {
-          rule: 'Ist das Substantiv noch eigenständig (man kann einen Artikel oder ein Adjektiv davor setzen, z. B. „Auto fahren“ → „ein schnelles Auto fahren“, „Eis laufen“), schreibt man getrennt. Ist das Nomen verblasst (z. B. teilnehmen, stattfinden, radfahren/Rad fahren), schreibt man zusammen.',
+          rule: 'Ist das Substantiv eigenständig (eine lange Schlange stehen), schreibt man getrennt und groß. Ist es verblasst (teilnehmen, stattfinden), schreibt man zusammen und klein.',
           merksatz: 'Artikelprobe: Passt „ein / das“ vor das Nomen? Dann getrennt und groß!',
+          probe: 'Artikelprobe: Passt „eine lange / ein schnelles“ vor das Nomen (eine lange Schlange stehen)? Dann getrennt und groß. Geht das nicht, weil das Nomen verblasst ist (am Wettbewerb teilnehmen), schreibt man zusammen und klein.',
+          signalWords: 'getrennt & groß: Schlange stehen, Angst haben · zusammen & klein: teilnehmen, stattfinden, achtgeben',
+          typicalTrap: 'Ob groß oder klein, entscheidet das Nomen: Wirkt es noch wie ein eigenes Wort mit Artikel, bleibt es groß und getrennt.',
           examples: [
-            { ok: 'Wir nehmen alle am Wettbewerb teil.', bad: 'Wir nehmen alle am Wettbewerb Teil.', why: '„teilnehmen“ ist ein untrennbares Verb mit verblasstem Nomen → klein & zusammen.' },
-            { ok: 'Im Winter gehen wir oft Eis laufen.', bad: 'Im Winter gehen wir oft eislaufen.', why: '„Eis“ bleibt ein eigenständiges Nomen → getrennt und groß.' }
+            { ok: 'Die Klasse will am Wettbewerb teilnehmen.', bad: 'Die Klasse will am Wettbewerb Teil nehmen.', why: 'Verblasstes Nomen „Teil“ → „teilnehmen“ ist klein und zusammen.' },
+            { ok: 'Vor dem Kino müssen wir lange Schlange stehen.', bad: 'Vor dem Kino müssen wir lange schlange stehen.', why: 'Eigenständiges Nomen „Schlange“ (eine lange Schlange) → groß und getrennt.' }
           ]
         },
         seedQuestions: [
@@ -65,15 +76,15 @@ const MODULES = [
         title: 'Partikel + Verb',
         subtitle: 'Trennbare Partikeln und Verben mit Bedeutungswechsel',
         theory: {
-          rule: 'Bei trennbaren Verben stehen Partikel und Verb im Hauptsatz oft getrennt: „Mia steht früh auf.“ Im Infinitiv schreibt man sie zusammen („aufstehen“), im Nebensatz ebenfalls („..., weil Mia früh aufsteht“). Im Perfekt steht bei trennbaren Verben meist ge zwischen Partikel und Verbstamm: „aufgestanden“. Bei untrennbaren Verben bleibt das Präfix am Verb; sie bilden das Partizip ohne ge: „übersetzt“. Bei manchen Verben entscheidet die Betonung und Bedeutung: Der Bus fuhr den Poller um (= stieß ihn um; trennbar: umgefahren), aber er umfuhr die Baustelle (= fuhr daran vorbei; untrennbar: umfahren). Substantiv + Verb wie „Rad fahren“ gehört nicht zu dieser Regel.',
+          rule: 'Betonte Partikeln (aufmachen, umfahren) springen im Hauptsatz ans Satzende; im Partizip steht „ge“ zwischen Partikel und Stamm (aufgemacht). Untrennbare Präfixe (übersetzen, wiederholen) bleiben am Verb und bilden das Partizip ohne „ge“.',
           merksatz: 'Betonte Partikel springt im Hauptsatz ans Satzende und bekommt im Perfekt meist ge; unbetontes Präfix bleibt am Verb und bekommt kein ge.',
+          probe: 'Satzprobe: Steht die Partikel im Hauptsatz am Ende („Sie macht das Fenster auf“)? Dann trennbar. Bleibt sie am Verb („Sie übersetzt den Text“)? Dann untrennbar. Bei gleicher Form entscheidet die Bedeutung: umfahren = umstoßen (trennbar), umfahren = herumfahren (untrennbar).',
+          signalWords: 'trennbar (ge zwischen Partikel und Stamm): auf-, an-, ab-, um- (= umstoßen), über- (= ans andere Ufer setzen) · untrennbar (kein ge): über- (= übersetzen), wieder- (= noch einmal tun), um- (= herumfahren)',
+          typicalTrap: 'Typischer Fehler: „geaufmacht“ statt „aufgemacht“ – das „ge“ steht nie vor der Partikel, sondern zwischen Partikel und Stamm.',
           examples: [
-            { ok: 'Mila macht das Fenster auf. – Sie hat es aufgemacht.', bad: 'Mila aufmacht das Fenster. – Sie hat es geaufmacht.', why: 'Die betonte Partikel steht im Hauptsatz hinten; im Partizip steht ge zwischen Partikel und Stamm.' },
-            { ok: 'Der Bus fuhr den Poller um und hat ihn umgefahren.', bad: 'Der Bus umfuhr den Poller und hat ihn umfahren.', why: 'Hier bedeutet umfahren „umstoßen“: trennbar und mit ge im Partizip.' },
-            { ok: 'Der Bus umfuhr die Baustelle und hat sie umfahren.', bad: 'Der Bus fuhr die Baustelle um und hat sie umgefahren.', why: 'Hier bedeutet umfahren „drumherum fahren“: untrennbar und ohne ge.' },
-            { ok: 'Der Fährmann setzte uns über und hat uns übergesetzt.', bad: 'Der Fährmann übersetzte uns und hat uns übersetzt.', why: '„Übersetzen“ im Sinn von ans andere Ufer bringen ist trennbar: „setzte ... über“, „übergesetzt“.' },
-            { ok: 'Sie wiederholte die Aufgabe und hat sie wiederholt.', bad: 'Sie holte die Aufgabe wieder und hat sie wiedergeholt.', why: '„Wiederholen“ im Sinn von noch einmal sagen oder tun ist untrennbar und bildet das Partizip ohne ge.' },
-            { ok: 'Wir fahren am Wochenende Rad.', bad: 'Wir fahren am Wochenende auf.', why: '„Rad fahren“ ist Substantiv + Verb und gehört nicht zu Partikel + Verb; „auf“ ist dagegen eine Verbpartikel.' }
+            { ok: 'Sie hat das Fenster aufgemacht.', bad: 'Sie hat das Fenster geaufmacht.', why: 'Trennbare Partikel: „ge“ steht zwischen Partikel und Stamm.' },
+            { ok: 'Der Bus hat den Poller umgefahren.', bad: 'Der Bus hat den Poller umfahren.', why: 'Bedeutung „umstoßen“ = trennbar → „umgefahren“ mit ge.' },
+            { ok: 'Sie hat die Aufgabe wiederholt.', bad: 'Sie hat die Aufgabe wiedergeholt.', why: '„Wiederholen“ (noch einmal tun) ist untrennbar → ohne ge.' }
           ]
         },
         seedQuestions: [
@@ -94,11 +105,15 @@ const MODULES = [
         title: 'Nominalisierte Verben',
         subtitle: 'Artikel, verschmolzene Präpositionen & Pronomen als Signalwörter',
         theory: {
-          rule: 'Verben im Infinitiv werden großgeschrieben, wenn sie wie ein Nomen gebraucht werden. Signalwörter sind Artikel (das Lesen), verschmolzene Präpositionen (beim Schwimmen = bei dem, zum Lernen = zu dem, ins Grübeln = in das) sowie Possessiv- oder Demonstrativpronomen (sein ständiges Reden).',
+          rule: 'Verben werden großgeschrieben, wenn sie als Nomen stehen. Typische Signalwörter sind Artikel (das Lesen), verschmolzene Präpositionen (beim Schwimmen = bei dem) und Possessivpronomen (sein ständiges Reden).',
           merksatz: 'Nach „beim, zum, zur, ins, ans, fürs“ wird das Verb zum Nomen und großgeschrieben!',
+          probe: 'Artikelprobe: Lässt sich ein Artikel oder Possessivpronomen vor das Verb setzen („das Lesen“, „sein Reden“, „beim Lesen“ = bei dem Lesen)? Dann groß.',
+          signalWords: 'Artikel: das, ein, dieses · verschmolzen: beim, zum, zur, ins, ans, fürs · Possessiv: sein, ihr, unser (sein ständiges Reden)',
+          typicalTrap: 'Nach „zum“ oder „beim“ steckt immer ein Artikel („zum Lernen“ = zu dem Lernen) – das Verb wird groß, nicht klein.',
           examples: [
             { ok: 'Beim Lesen spannender Bücher vergisst Mia die Zeit.', bad: 'Beim lesen spannender Bücher vergisst Mia die Zeit.', why: '„beim“ = bei dem (versteckter Artikel) → Lesen groß.' },
-            { ok: 'Das laute Lachen hallte durch den Flur.', bad: 'Das laute lachen hallte durch den Flur.', why: 'Artikel „Das“ + Adjektiv „laute“ → Lachen groß.' }
+            { ok: 'Das laute Lachen hallte durch den Flur.', bad: 'Das laute lachen hallte durch den Flur.', why: 'Artikel „Das“ + Adjektiv „laute“ → Lachen groß.' },
+            { ok: 'Zum Lernen brauche ich absolute Ruhe.', bad: 'Zum lernen brauche ich absolute Ruhe.', why: 'Nach „zum“ (= zu dem) wird das Verb zum Nomen → groß.' }
           ]
         },
         seedQuestions: [
@@ -110,11 +125,15 @@ const MODULES = [
         title: 'Nominalisierte Adjektive',
         subtitle: 'Nach unbestimmten Mengenangaben (etwas, nichts, viel, alles)',
         theory: {
-          rule: 'Nach unbestimmten Zahl- und Mengenwörtern wie „etwas, nichts, viel, wenig, allerlei, manches, alles“ werden Adjektive großgeschrieben (z. B. etwas Kühles, nichts Neues, viel Gutes). Achtung: Nach „vieles“ oder „einiges“ schreibt man klein (vieles neue).',
+          rule: 'Nach unbestimmten Mengenwörtern wie „etwas, nichts, viel, wenig, alles“ wird das Adjektiv großgeschrieben, weil es als Nomen steht (etwas Kühles, nichts Neues). Adjektive nach „sein“ oder „werden“ bleiben klein.',
           merksatz: 'Nach „etwas, nichts, viel, wenig, alles“ folgt das Adjektiv groß!',
+          probe: 'Artikelprobe: Lässt sich ein Artikel davor setzen („das Kühle“, „das Neue“)? Dann ist es ein Nomen → groß.',
+          signalWords: 'etwas, nichts, viel, wenig, alles, manches',
+          typicalTrap: 'Nach „sein“ oder „werden“ bleibt das Adjektiv klein: Das Wasser ist etwas kühl (kein Nomen).',
           examples: [
             { ok: 'Wir wünschten uns nur noch etwas Kühles.', bad: 'Wir wünschten uns nur noch etwas kühles.', why: 'Signalwort „etwas“ → Kühles groß.' },
-            { ok: 'In den Nachrichten gab es heute nichts Neues.', bad: 'In den Nachrichten gab es heute nichts neues.', why: 'Signalwort „nichts“ → Neues groß.' }
+            { ok: 'In den Nachrichten gab es heute nichts Neues.', bad: 'In den Nachrichten gab es heute nichts neues.', why: 'Signalwort „nichts“ → Neues groß.' },
+            { ok: 'Zum Geburtstag wünschte ich dir alles Gute.', bad: 'Zum Geburtstag wünschte ich dir alles gute.', why: 'Signalwort „alles“ → Gute groß.' }
           ]
         },
         seedQuestions: [
@@ -128,9 +147,13 @@ const MODULES = [
         theory: {
           rule: 'Tageszeiten (Morgen, Mittag, Abend, Nacht) sind Nomen und werden großgeschrieben – auch nach Adverbien wie „heute, gestern, morgen“ (z. B. gestern Abend, heute Morgen). Enden sie jedoch auf -s (morgens, abends, dienstags), sind es Adverbien und werden kleingeschrieben.',
           merksatz: 'Ohne -s = Nomen (GROSS): gestern Abend. Mit -s = Adverb (klein): abends.',
+          probe: 'Artikelprobe: Steht ein Artikel davor („am Morgen“, „den Abend“)? Dann ist es ein Nomen → groß. Formen auf -s (morgens, abends) sind Adverbien → klein.',
+          signalWords: 'am, um, heute, gestern, -s-Endung',
+          typicalTrap: '„morgen“ (= am nächsten Tag) ist klein, „der Morgen“ groß: Diese Verwechslung kommt in Klassenarbeiten sehr oft vor.',
           examples: [
-            { ok: 'Am Morgen schien die Sonne, aber morgen regnet es.', bad: 'Am morgen schien die Sonne, aber Morgen regnet es.', why: '„Am Morgen“ (Tageszeit nach Artikel) = groß; „morgen“ (= am nächsten Tag) = klein.' },
-            { ok: 'Wir treffen uns heute Abend um 18 Uhr.', bad: 'Wir treffen uns heute abend um 18 Uhr.', why: '„Abend“ bleibt auch nach „heute“ ein Nomen → groß.' }
+            { ok: 'Am Morgen schien die Sonne, aber morgen regnet es.', bad: 'Am morgen schien die Sonne, aber morgen regnet es.', why: '„Am Morgen“ (Tageszeit nach Artikel) → groß; „morgen“ (= nächster Tag) bleibt klein.' },
+            { ok: 'Wir treffen uns heute Abend um 18 Uhr.', bad: 'Wir treffen uns heute abend um 18 Uhr.', why: '„Abend“ bleibt auch nach „heute“ ein Nomen → groß.' },
+            { ok: 'Ich lese abends gern.', bad: 'Ich lese Abends gern.', why: '„abends“ endet auf -s und ist ein Adverb → klein.' }
           ]
         },
         seedQuestions: [
@@ -276,11 +299,13 @@ const MODULES = [
         title: 'Appositionen & nachgestellte Erläuterungen',
         subtitle: 'Zusätze erkennen und mit Kommas abtrennen',
         theory: {
-          rule: 'Eine Apposition erklärt ein Nomen genauer und steht im selben Fall: „Ich traf meinen Lehrer, einen erfahrenen Pädagogen, im Park.“ Ein eingeschobener Zusatz steht zwischen zwei Kommas; steht er am Satzende, genügt das Komma davor. Nachgestellte Erläuterungen beginnen oft mit „nämlich, also, besonders, insbesondere, vor allem, zum Beispiel / z. B., das heißt / d. h., und zwar, wie“ oder „etwa“. Ein echtes Vergleichs-wie oder -als verbindet dagegen ohne Komma: „schnell wie der Wind“, „größer als ich“.',
+          rule: 'Ein erläuternder Nachtrag (Apposition) wird mit Kommas abgetrennt: „Ich traf meinen Lehrer, einen Pädagogen, im Park.“ Ein Vergleich mit „wie“ oder „als“ bekommt kein Komma: „schnell wie der Wind“.',
           merksatz: 'Erklärt der Nachtrag ein Nomen näher, trenne ihn mit Komma ab; ein bloßer Vergleich mit „wie“ oder „als“ bekommt kein Komma.',
+          probe: 'Klammerprobe: Setze den Zusatz in Klammern. Bleibt der Satz vollständig, gehört er mit Kommas abgetrennt. Vergleichsprobe: Passt „so … wie“, ist kein Komma nötig.',
+          signalWords: 'nämlich, und zwar, z. B., d. h., das heißt, besonders',
+          typicalTrap: 'Vor „wie“ im Vergleich steht kein Komma („schnell wie der Wind“); Kommas nur bei erläuterndem Nachtrag („Ich mag Obst, z. B. Äpfel.“).',
           examples: [
             { ok: 'Ich traf meinen Lehrer, einen erfahrenen Pädagogen, im Park.', bad: 'Ich traf meinen Lehrer einen erfahrenen Pädagogen im Park.', why: 'Die Apposition erklärt „meinen Lehrer“ und wird beidseitig durch Kommas markiert.' },
-            { ok: 'Meine Schwester, eine begeisterte Leserin, leiht mir oft Bücher.', bad: 'Meine Schwester, eine begeisterte Leserin leiht mir oft Bücher.', why: 'Der eingeschobene Zusatz braucht ein öffnendes und ein schließendes Komma.' },
             { ok: 'Wir brauchen noch Material, nämlich Pappe und Klebstoff.', bad: 'Wir brauchen noch Material nämlich Pappe und Klebstoff.', why: '„Nämlich“ leitet eine nachgestellte Erläuterung ein.' },
             { ok: 'Der Läufer war schnell wie der Wind.', bad: 'Der Läufer war schnell, wie der Wind.', why: '„Wie der Wind“ ist hier ein Vergleich und kein erläuternder Nachtrag.' }
           ]
@@ -296,13 +321,15 @@ const MODULES = [
         title: 'Apostroph',
         subtitle: 'Auslassungen, Genitivformen und typische Apostrophfehler',
         theory: {
-          rule: 'Ein Apostroph kann ausgelassene Buchstaben zeigen: „geht’s“, „wie’s“, „gibt’s“, „hab’“ oder umgangssprachlich „’ne“. Übliche Verschmelzungen aus Präposition und Artikel schreibt man ohne Apostroph: „am, im, ins, ans, vom, zum, zur, beim“. Im Genitiv bekommen Namen auf s, ß, x oder z einen Apostroph: „Max’ Fahrrad“, „Alex’ Heft“, „Lukas’ Zimmer“. Bei anderen Namen und im Plural steht kein Apostroph: „Daniels Buch“, „Marias Tasche“, „die Handys“, „die Fotos“.',
+          rule: 'Der Apostroph markiert ausgelassene Laute („gibt’s“, „hab’“) oder steht im Genitiv nach s-Laut („Max’ Fahrrad“). Verschmelzungen wie „am, ins, zum“ und der Plural-s haben keinen Apostroph.',
+          probe: 'Ausschreibeprobe: Schreibe den Ausdruck aus („gibt es“). Fehlt dabei ein Laut, steht der Apostroph („gibt’s“); sonst nicht.',
+          signalWords: 'Auslassung, Genitiv nach s/ß/x/z, Plural-s',
+          typicalTrap: 'Kein Apostroph bei „ins, am, zum“ und beim Plural („Handys“, „Fotos“); auch nicht bei „Daniels Buch“.',
           merksatz: 'Apostroph nur bei echter Auslassung oder im Genitiv nach s-Laut; kein Apostroph bei normalen Namensendungen und Plural-s.',
           examples: [
-            { ok: 'Gibt’s heute noch Eis? – Ich hab’ eine Idee.', bad: 'Gibts heute noch Eis? – Ich hab eine Idee.', why: 'Der Apostroph zeigt ausgelassene Buchstaben.' },
-            { ok: 'Wir treffen uns am Eingang und gehen ins Kino.', bad: 'Wir treffen uns am’ Eingang und gehen in’s Kino.', why: 'Verschmelzungen wie „am“ und „ins“ schreibt man ohne Apostroph.' },
-            { ok: 'Max’ Fahrrad steht neben Strauß’ Fahrrad.', bad: 'Max’s Fahrrad steht neben Straußes Fahrrad.', why: 'Bei Namen auf x oder ß markiert der Apostroph den Genitiv.' },
-            { ok: 'Im Laden gibt es neue Handys und Fotos.', bad: 'Im Laden gibt es neue Handy’s und Foto’s.', why: 'Der deutsche Plural erhält keinen Apostroph.' }
+            { ok: 'Gibt’s heute noch Eis?', bad: 'Gibts heute noch Eis?', why: 'Der Apostroph steht für die ausgelassenen Laute von „gibt es“.' },
+            { ok: 'Max’ Fahrrad steht im Hof.', bad: 'Max’s Fahrrad steht im Hof.', why: 'Namen auf s-Laut bilden den Genitiv nur mit Apostroph, ohne -s.' },
+            { ok: 'Im Laden gibt es neue Handys und Fotos.', bad: 'Im Laden gibt es neue Handy’s und Foto’s.', why: 'Der Plural bekommt im Deutschen keinen Apostroph.' }
           ]
         },
         seedQuestions: [
@@ -431,8 +458,13 @@ const MODULES = [
         theory: {
           rule: 'Steht „Wenn“ am Anfang eines irrealen Wunschsatzes, steht das Verb am Ende („Wenn doch schon Wochenende wäre!“). Fällt „Wenn“ weg, rutscht das Verb an Position 1 („Wäre doch schon Wochenende!“).',
           merksatz: 'Mit „Wenn“ → Verb am Ende. Ohne „Wenn“ → Verb an Position 1!',
+          probe: 'Konjunktivprobe: Ist der Wunsch unwirklich? Dann Konjunktiv II („wäre, hätte, käme“), nicht Präteritum oder Präsens.',
+          signalWords: 'doch, nur, wenn doch, Wäre/Käme am Satzanfang',
+          typicalTrap: 'Formen wie „war, habe, kam“ wirken wie Realität oder Vergangenheit; im irrealen Wunschsatz gilt immer Konjunktiv II.',
           examples: [
-            { ok: 'Wenn doch schon Wochenende wäre!', bad: 'Wenn doch schon Wochenende war!', why: 'Unwirklicher Wunsch verlangt Konjunktiv II („wäre“).' }
+            { ok: 'Wenn doch schon Wochenende wäre!', bad: 'Wenn doch schon Wochenende war!', why: 'Unwirklicher Wunsch verlangt Konjunktiv II („wäre“).' },
+            { ok: 'Wenn ich doch nur mehr Zeit hätte!', bad: 'Wenn ich doch nur mehr Zeit habe!', why: 'Der Wunsch ist unwirklich, daher „hätte“ statt „habe“.' },
+            { ok: 'Käme doch endlich der Sommer!', bad: 'Kam doch endlich der Sommer!', why: 'Ohne „wenn“ steht das Verb an Position 1 im Konjunktiv II („käme“).' }
           ]
         },
         seedQuestions: [
