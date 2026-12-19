@@ -6963,6 +6963,334 @@ body.dark-mode .training-mode-card.is-last-used::after {
   }
 }
 
+/* Compact shared training controls and read-only round review. */
+.main-view,
+.game-stage-box,
+.modal-exercise {
+  overflow-anchor: none;
+}
+
+.training-compact-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin-bottom: 14px;
+}
+
+.exercise-top-bar > .training-compact-header,
+.exercise-top-bar > .training-review-bar {
+  width: 100%;
+}
+
+.exercise-top-bar:has(.training-compact-header) {
+  display: block;
+}
+
+.training-exit-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 2px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  cursor: pointer;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.training-segmented-progress {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: auto;
+}
+
+.training-segmented-progress::-webkit-scrollbar {
+  display: none;
+}
+
+.training-progress-segment {
+  min-width: 18px;
+  min-height: 36px;
+  flex: 1 0 18px;
+  padding: 11px 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.training-progress-segment span {
+  display: block;
+  height: 11px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--border-color);
+  opacity: .62;
+}
+
+.training-progress-segment.is-correct span {
+  background: #10b981;
+  opacity: 1;
+}
+
+.training-progress-segment.is-wrong span {
+  background: #fb7185;
+  opacity: 1;
+}
+
+.training-progress-segment.is-frontier span {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, .18);
+  opacity: 1;
+}
+
+.training-progress-segment.is-viewing span {
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--text-main);
+}
+
+.training-progress-segment:disabled {
+  cursor: default;
+}
+
+.training-compact-counter,
+.training-compact-score {
+  flex: 0 0 auto;
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.training-review-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -3px 0 14px 44px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.training-review-step,
+.training-review-return {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--duo-blue-dark);
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.training-review-return {
+  margin-left: auto;
+}
+
+.training-review-card {
+  display: grid;
+  gap: 14px;
+}
+
+.training-review-card h2 {
+  margin: 0;
+  color: var(--text-main);
+  font-size: clamp(20px, 4vw, 28px);
+}
+
+.training-review-verdict {
+  width: fit-content;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: #047857;
+  background: var(--duo-green-soft);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.training-review-verdict.is-wrong {
+  color: #be123c;
+  background: var(--duo-red-bg);
+}
+
+.training-answer-summary {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.training-answer-summary > div {
+  display: grid;
+  grid-template-columns: minmax(100px, .35fr) 1fr;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+
+.training-answer-summary dt {
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.training-answer-summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-main);
+  font-weight: 800;
+}
+
+.training-review-rule,
+.training-module-title {
+  color: var(--text-main);
+}
+
+.training-module-title {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 800;
+  opacity: .88;
+}
+
+.training-advance-hint {
+  display: inline-block;
+  margin-top: 9px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.game-option-btn.is-answered,
+.mc-option-btn.is-answered,
+.trainer-option.is-answered {
+  cursor: pointer;
+}
+
+.training-audio-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.training-audio-button svg {
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+}
+
+.trainer-svg-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-color, #38bdf8) 16%, var(--bg-card));
+  color: var(--accent-color, #0284c7);
+}
+
+.trainer-svg-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+[data-accent="artikel-blitz"],
+.accent-artikel-blitz { --accent-color: #38bdf8; }
+[data-accent="wortarten-jaeger"],
+.accent-wortarten-jaeger { --accent-color: #8b5cf6; }
+[data-accent="vokabel-duell"],
+.accent-vokabel-duell { --accent-color: #f59e0b; }
+[data-accent="wort-memory"],
+.accent-wort-memory { --accent-color: #ec4899; }
+[data-accent="lueckentext-meister"],
+.accent-lueckentext-meister { --accent-color: #14b8a6; }
+[data-accent="wahr-oder-falsch"],
+.accent-wahr-oder-falsch { --accent-color: #f97316; }
+[data-accent="synonym-antonym"],
+.accent-synonym-antonym { --accent-color: #22c55e; }
+[data-accent="grammatik-sprint"],
+.accent-grammatik-sprint { --accent-color: #6366f1; }
+[data-accent="konjunktiv-tempus"],
+.accent-konjunktiv-tempus { --accent-color: #06b6d4; }
+[data-accent="komma-profi"],
+.accent-komma-profi { --accent-color: #f59e0b; }
+[data-accent="ausdruck-stil"],
+.accent-ausdruck-stil { --accent-color: #ec4899; }
+[data-accent="satzglieder-profi"],
+.accent-satzglieder-profi { --accent-color: #3b82f6; }
+[data-accent="prep-context"],
+.accent-prep-context { --accent-color: #38bdf8; }
+[data-accent="prep-pronominal"],
+.accent-prep-pronominal { --accent-color: #8b5cf6; }
+[data-accent="irregular-drill"],
+.accent-irregular-drill { --accent-color: #f59e0b; }
+[data-accent="irregular-tempus"],
+.accent-irregular-tempus { --accent-color: #14b8a6; }
+[data-accent="irregular-tetris"],
+.accent-irregular-tetris { --accent-color: #6366f1; }
+[data-accent="mode-standard"],
+.accent-mode-standard { --accent-color: #3b82f6; }
+[data-accent="mode-sentence"],
+.accent-mode-sentence { --accent-color: #8b5cf6; }
+[data-accent="mode-quick"],
+.accent-mode-quick { --accent-color: #f59e0b; }
+[data-accent="mode-detective"],
+.accent-mode-detective { --accent-color: #ec4899; }
+[data-accent="grammar-topic"],
+.accent-grammar-topic,
+[data-accent="prepositions"],
+.accent-prepositions { --accent-color: #38bdf8; }
+[data-accent="irregular-verbs"],
+.accent-irregular-verbs { --accent-color: #10b981; }
+
+@media (max-width: 640px) {
+  body.is-training-active .mobile-top-bar,
+  html.is-training-active body .mobile-top-bar,
+  body.is-training-active .training-section-switch {
+    display: none;
+  }
+
+  .training-compact-header {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .training-review-bar {
+    margin-left: 42px;
+  }
+
+  .training-review-return {
+    width: 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+
+  .modal-exercise {
+    max-height: calc(100dvh - 12px);
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .training-segmented-progress,
+  .training-result-card,
+  .trainer-feedback {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 @media (max-width: 380px) {
   .mobile-top-bar {
     padding-inline: 10px;

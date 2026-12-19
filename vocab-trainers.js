@@ -293,6 +293,15 @@
   let tetrisAdvanceTimer = null;
   let tetrisAwarded = false;
   let tetrisKeyHandler = null;
+  const trainerRoundState = {
+    answersHistory: [],
+    frontierIndex: 0,
+    reviewIndex: null,
+    completed: false,
+    answeredAt: 0,
+    lastAdvanceAt: 0,
+    resultsHtml: ""
+  };
 
   function esc(value) {
     return String(value ?? "")
@@ -347,7 +356,10 @@
     correctCount = 0;
     answered = false;
     selectedTrainerAnswers = {};
+    window.resetTrainingRoundState?.(trainerRoundState);
+    window.setTrainingFocusMode?.(true);
     render();
+    window.resetAppScrollTop?.();
   }
 
   function render(target, toolbar) {
@@ -359,6 +371,7 @@
     const trainerTitle = activeTrainer === "prepositions" ? "Verben mit Präpositionen" : "Unregelmäßige Verben";
 
     if (trainerMode === "menu") {
+      window.setTrainingFocusMode?.(false);
       clearTetrisTimers();
       removeTetrisKeyboardControls();
       const matching = getSelectedPool(activeTrainer === "prepositions" ? PREPOSITION_VERBS : IRREGULAR_VERBS);
@@ -377,29 +390,29 @@
           <div class="games-grid">
             ${activeTrainer === "prepositions" ? `
               <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('prep-context')">
-                <span class="training-mode-icon">🧩</span>
+                <span class="training-mode-icon trainer-svg-icon accent-prep-context" data-accent="prep-context">${trainerIconSvg("prep")}</span>
                 <strong>Präposition & Kasus</strong>
                 <span>Ergänze die Präposition und bestimme den richtigen Kasus.</span>
               </button>
               <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('prep-pronominal')">
-                <span class="training-mode-icon">🔁</span>
+                <span class="training-mode-icon trainer-svg-icon accent-prep-pronominal" data-accent="prep-pronominal">${trainerIconSvg("pronominal")}</span>
                 <strong>Pronominaladverbien</strong>
                 <span>Übe da(r)- und wo(r)-Formen wie darauf, darüber und wofür.</span>
               </button>
             ` : `
-              <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('irregular-drill')">
-                <span class="training-mode-icon">✍️</span>
+              <button type="button" class="trainer-mode-card accent-irregular-drill" data-accent="irregular-drill" onclick="startVocabTrainer('irregular-drill')">
+                <span class="training-mode-icon trainer-svg-icon">${trainerIconSvg("drill")}</span>
                 <strong>Stammformen-Drill</strong>
                 <span>Schreibe Präteritum und Partizip II und wähle das Hilfsverb.</span>
               </button>
-              <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('irregular-tempus')">
-                <span class="training-mode-icon">⏳</span>
+              <button type="button" class="trainer-mode-card accent-irregular-tempus" data-accent="irregular-tempus" onclick="startVocabTrainer('irregular-tempus')">
+                <span class="training-mode-icon trainer-svg-icon">${trainerIconSvg("tempus")}</span>
                 <strong>Tempus-Werkstatt</strong>
                 <span>Forme Präsenssätze ins Präteritum und Perfekt um.</span>
               </button>
-              <button type="button" class="trainer-mode-card trainer-mode-card-tetris" onclick="startVocabTrainer('irregular-tetris')" ${matching.length ? "" : "disabled"}>
+              <button type="button" class="trainer-mode-card trainer-mode-card-tetris accent-irregular-tetris" data-accent="irregular-tetris" onclick="startVocabTrainer('irregular-tetris')" ${matching.length ? "" : "disabled"}>
                 <span class="training-mode-icon">${tetrisIconSvg()}</span>
-                <strong>🧱 Verben-Tetris</strong>
+                <strong>Verben-Tetris</strong>
                 <span>${matching.length ? "Lenke die richtige Verbform in den passenden Slot – mit Combo und Level-Aufstieg." : "Mit den aktuellen Filtern sind keine passenden Verben verfügbar."}</span>
               </button>
             `}
@@ -425,23 +438,22 @@
     }
     const question = questions[currentIndex];
     const isPrep = activeTrainer === "prepositions";
-    const progress = Math.round((currentIndex / questions.length) * 100);
     container.innerHTML = `
       ${sharedToolbar}
       <section class="game-stage-box vocab-trainer-stage">
-        <div class="game-stage-header">
-          <div class="training-progress-heading">
-            <span class="pill-badge pill-blue">Runde ${currentIndex + 1} / ${questions.length}</span>
-            <span class="pill-badge pill-green">Richtig: ${correctCount}</span>
-            <strong>${trainerTitle}</strong>
-          </div>
-          <button type="button" class="duo-btn btn-outline btn-sm" onclick="openVocabTrainerMenu()">✕ Beenden</button>
-        </div>
-        <div class="training-progress-track"><span style="width:${progress}%"></span></div>
+        ${window.renderTrainingProgress?.(trainerRoundState, {
+          total: questions.length,
+          score: correctCount,
+          reviewAction: "openVocabTrainerReview",
+          currentAction: "returnFromVocabTrainerReview",
+          returnAction: "returnFromVocabTrainerReview",
+          exitAction: "openVocabTrainerMenu"
+        }) || ""}
+        <h2 class="training-module-title">${trainerTitle}</h2>
         ${isPrep ? renderPrepositionQuestion(question) : renderIrregularQuestion(question)}
         <div class="trainer-feedback ${answered ? "is-visible" : ""}" id="vocab-trainer-feedback" aria-live="polite"></div>
         <div class="training-stage-actions">
-          <button type="button" class="duo-btn btn-green" onclick="submitVocabTrainerAnswer()" ${answered ? "disabled" : ""}>Prüfen</button>
+          <button type="button" class="duo-btn btn-green${answered ? " hidden" : ""}" onclick="submitVocabTrainerAnswer()">Prüfen</button>
           ${answered ? `<button type="button" class="duo-btn btn-blue" onclick="nextVocabTrainerQuestion()">Weiter ▶</button>` : ""}
         </div>
       </section>
@@ -454,8 +466,8 @@
         <p class="trainer-choice-label">${esc(label)}</p>
         <div class="trainer-options-grid">
           ${options.map((option) => `
-            <button type="button" class="trainer-option ${selectedTrainerAnswers[field] === option ? "is-selected" : ""}"
-              data-field="${esc(field)}" data-answer="${esc(option)}" onclick="chooseVocabTrainerField(this)" ${answered ? "disabled" : ""}>
+            <button type="button" class="trainer-option ${selectedTrainerAnswers[field] === option ? "is-selected" : ""} ${answered ? "is-answered" : ""}"
+              data-field="${esc(field)}" data-answer="${esc(option)}" onclick="chooseVocabTrainerField(this)">
               ${esc(option)}
             </button>
           `).join("")}
@@ -512,10 +524,10 @@
       <div class="trainer-prompt">${esc(sentence)}</div>
       <p class="trainer-hint-label">${isQuestionWord ? "Wähle die passende wo(r)-Frage, zum Beispiel worauf oder wofür." : "Wähle das passende da(r)-Pronominaladverb, zum Beispiel darauf oder darüber."}</p>
       <div class="trainer-options-grid">
-        ${options.map((option) => `<button type="button" class="trainer-option" data-answer="${esc(option)}" onclick="chooseVocabTrainerOption(this)" ${answered ? "disabled" : ""}>${esc(option)}</button>`).join("")}
+        ${options.map((option) => `<button type="button" class="trainer-option ${answered ? "is-answered" : ""}" data-answer="${esc(option)}" onclick="chooseVocabTrainerOption(this)">${esc(option)}</button>`).join("")}
       </div>
       <input id="trainer-pronominal-answer" type="hidden" value="">
-      <button type="button" class="audio-mini-btn" data-speak="${esc(sentence)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Beispielsatz anhören">🔊 Satz anhören</button>
+      ${window.speakerButton?.(sentence, "Satz anhören") || ""}
       <span class="trainer-answer-key" data-answer="${esc(target)}"></span>
     `;
   }
@@ -527,9 +539,9 @@
       return `
         <div class="trainer-verb-heading">
           <div><span class="trainer-infinitive">${esc(verb.infinitiv)}</span><p>${esc(verb.meaning)}</p></div>
-          <button type="button" class="audio-mini-btn" data-speak="${esc(speakText)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Alle Stammformen anhören">🔊</button>
+          ${window.speakerButton?.(speakText, "Anhören") || ""}
         </div>
-        <div class="trainer-form-grid">
+        <div class="trainer-form-grid trainer-form-grid-drill accent-irregular-drill" data-accent="irregular-drill">
           ${renderTrainerChoiceGroup("Präteritum", "irregular-praeteritum", getIrregularFormOptions(verb, "praeteritum"))}
           ${renderTrainerChoiceGroup("Partizip II", "irregular-partizip", getIrregularFormOptions(verb, "partizip2"))}
           ${renderTrainerChoiceGroup("Hilfsverb", "irregular-auxiliary", auxiliaryOptions)}
@@ -548,10 +560,10 @@
     return `
       <div class="trainer-verb-heading">
         <div><span class="trainer-infinitive">${esc(verb.infinitiv)}</span><p>${esc(verb.meaning)}</p></div>
-        <button type="button" class="audio-mini-btn" data-speak="${esc(speakText)}" onclick="speakGermanWord(this.dataset.speak,this)" aria-label="Alle Stammformen anhören">🔊</button>
+        ${window.speakerButton?.(speakText, "Anhören") || ""}
       </div>
       <p class="trainer-present-example">Präsens: ${esc(forms.present)}</p>
-      <div class="trainer-form-grid">
+      <div class="trainer-form-grid trainer-form-grid-tempus accent-irregular-tempus" data-accent="irregular-tempus">
         ${renderTrainerChoiceGroup("Präteritum", "tempus-praeteritum", preteriteOptions)}
         ${renderTrainerChoiceGroup("Perfekt", "tempus-perfekt", perfectOptions)}
       </div>
@@ -644,6 +656,16 @@
       return `<svg viewBox="0 0 32 32" class="tetris-mode-icon" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="3"/><rect x="17" y="3" width="12" height="12" rx="3"/><rect x="10" y="17" width="12" height="12" rx="3"/><path d="M9 8h.1M23 8h.1M16 22h.1"/></svg>`;
     }
 
+    function trainerIconSvg(type) {
+      const paths = {
+        prep: '<path d="M12 20l6-6 4 4 6-10M18 14l-3-8-8 3M26 8v20M8 21h5M7 27h19"/>',
+        pronominal: '<path d="M8 10h16l-4-4M24 22H8l4 4M8 10v7M24 22v-7"/>',
+        drill: '<path d="M7 25l18-18 6 6-18 18H7zM22 10l6 6M11 21l4 4"/>',
+        tempus: '<circle cx="16" cy="17" r="11"/><path d="M16 9v9l5 3M12 3h8M16 3V1M26 25l3 3"/>'
+      };
+      return `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${paths[type] || paths.drill}</svg>`;
+    }
+
     function clearTetrisTimers() {
       if (tetrisFallTimer) clearTimeout(tetrisFallTimer);
       if (tetrisAdvanceTimer) clearTimeout(tetrisAdvanceTimer);
@@ -734,10 +756,13 @@
       tetrisSelectedColumn = 0;
       tetrisFeedback = null;
       tetrisAwarded = false;
+      window.resetTrainingRoundState?.(trainerRoundState);
+      window.setTrainingFocusMode?.(true);
       trainerMode = "irregular-tetris";
       lastTrainerMode = "irregular-tetris";
       installTetrisKeyboardControls();
       render();
+      window.resetAppScrollTop?.();
     }
 
     function renderVerbTetris(container, toolbar) {
@@ -752,10 +777,15 @@
       container.innerHTML = `
         ${toolbar}
         <section class="game-stage-box verb-tetris-stage">
-          <div class="game-stage-header tetris-header">
-            <div><span class="pill-badge pill-blue">🧱 Verben-Tetris</span><h2 class="vocab-trainer-title">Verbform sicher landen lassen!</h2></div>
-            <button type="button" class="duo-btn btn-outline btn-sm" onclick="openVocabTrainerMenu()">✕ Beenden</button>
-          </div>
+          ${window.renderTrainingProgress?.(trainerRoundState, {
+            total: tetrisQuestions.length,
+            score: tetrisCorrectCount,
+            reviewAction: "openVocabTrainerReview",
+            currentAction: "returnFromVocabTrainerReview",
+            returnAction: "returnFromVocabTrainerReview",
+            exitAction: "openVocabTrainerMenu"
+          }) || ""}
+          <h2 class="training-module-title">Verben-Tetris</h2>
           <div class="tetris-scorebar">
             <span>Runde <b>${tetrisIndex + 1}/${tetrisQuestions.length}</b></span>
             <span>Level <b>${tetrisLevel}</b></span>
@@ -843,10 +873,24 @@
         );
         if (typeof window.playSoundEffect === "function") window.playSoundEffect("wrong");
       }
+      window.recordTrainingSnapshot?.(trainerRoundState, {
+        index: tetrisIndex,
+        question,
+        renderedOptions: question.options,
+        selectedAnswer: question.options[landedColumn] || "Keine Antwort",
+        correctAnswer: question.correct,
+        status: isCorrect ? "correct" : "wrong",
+        feedback: tetrisFeedback.correctForm,
+        rule: `${question.verb.infinitiv} – ${question.verb.praesens3} – ${question.verb.praeteritum} – ${question.verb.partizip2} (${question.verb.hilfsverb}).`,
+        hint: question.targetLabel
+      });
+      trainerRoundState.frontierIndex = tetrisIndex;
       render();
     }
 
     function finishVerbTetris(container, toolbar) {
+      trainerRoundState.completed = true;
+      window.setTrainingFocusMode?.(false);
       clearTetrisTimers();
       removeTetrisKeyboardControls();
       if (!tetrisAwarded) {
@@ -866,11 +910,20 @@
       container.innerHTML = `
         ${toolbar}
         <div class="game-stage-box training-complete-card verb-tetris-complete">
+          ${window.renderTrainingProgress?.(trainerRoundState, {
+            total: tetrisQuestions.length,
+            score: tetrisCorrectCount,
+            reviewAction: "openVocabTrainerReview",
+            currentAction: "returnFromVocabTrainerReview",
+            returnAction: "returnFromVocabTrainerReview",
+            exitAction: "openVocabTrainerMenu"
+          }) || ""}
           <div class="trainer-complete-icon">🏆</div><span class="pill-badge pill-green">Level ${tetrisLevel} · ${tetrisScore} Punkte</span>
           <h2>Stark gespielt!</h2><p>${tetrisCorrectCount} von ${tetrisQuestions.length} Verbformen richtig · XP wurden deinem Fortschritt gutgeschrieben.</p>
           <div class="training-stage-actions"><button type="button" class="duo-btn btn-green" onclick="restartVocabTrainer()">Noch eine Runde ↻</button><button type="button" class="duo-btn btn-outline" onclick="openVocabTrainerMenu()">Modus wählen</button></div>
         </div>
       `;
+      trainerRoundState.resultsHtml = container.innerHTML;
     }
 
     function renderVerbTetrisComplete(container, toolbar) {
@@ -1045,6 +1098,18 @@
         );
       }
     }
+    window.recordTrainingSnapshot?.(trainerRoundState, {
+      index: currentIndex,
+      question,
+      renderedOptions: Array.from(document.querySelectorAll(".trainer-option")).map((button) => button.dataset.answer),
+      selectedAnswer: supplied,
+      correctAnswer: expected,
+      status: correct ? "correct" : "wrong",
+      feedback: explanation,
+      rule: explanation,
+      hint: question.hint || ""
+    });
+    trainerRoundState.frontierIndex = currentIndex;
     render();
     const feedback = document.getElementById("vocab-trainer-feedback");
     if (feedback) {
@@ -1052,10 +1117,13 @@
       feedback.innerHTML = correct
         ? `<strong>Richtig! +10 XP</strong><span>${esc(explanation)}</span>`
         : `<strong>Noch nicht ganz.</strong><span>Richtige Lösung: <b>${esc(expected)}</b></span><span>${esc(explanation)}</span>`;
+      feedback.insertAdjacentHTML("beforeend", `<span class="training-advance-hint">Weiter oder Antwort tippen</span>`);
     }
   }
 
   function renderComplete(container, toolbar, title) {
+    trainerRoundState.completed = true;
+    window.setTrainingFocusMode?.(false);
     const bonus = 20;
     if (typeof window.recordCompletedRound === "function") {
       window.recordCompletedRound({
@@ -1070,6 +1138,14 @@
     container.innerHTML = `
       ${toolbar}
       <div class="game-stage-box training-complete-card">
+        ${window.renderTrainingProgress?.(trainerRoundState, {
+          total: questions.length,
+          score: correctCount,
+          reviewAction: "openVocabTrainerReview",
+          currentAction: "returnFromVocabTrainerReview",
+          returnAction: "returnFromVocabTrainerReview",
+          exitAction: "closeVocabTrainer"
+        }) || ""}
         <div class="trainer-complete-icon">🏆</div>
         <h2>${esc(title)} abgeschlossen</h2>
         <p>${correctCount} von ${questions.length} richtig · +${correctCount * 10 + bonus} XP</p>
@@ -1080,6 +1156,7 @@
         </div>
       </div>
     `;
+    trainerRoundState.resultsHtml = container.innerHTML;
   }
 
   window.VocabTrainers = {
@@ -1091,7 +1168,7 @@
     }),
     getCards() {
       return [
-        `<article class="game-card game-launcher-card" style="--card-accent: #38BDF8;" onclick="openVocabTrainer('prepositions')">
+        `<article class="game-card game-launcher-card accent-prepositions" data-accent="prepositions" style="--card-accent: #38BDF8;" onclick="openVocabTrainer('prepositions')">
           <div class="game-card-top-row">
             <span class="game-card-tag">Verben & Präpositionen</span>
             <span class="game-duration-badge tabular-nums">⏱ ~2 Min.</span>
@@ -1101,7 +1178,7 @@
             <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-link" viewBox="0 0 64 64" fill="none"><path d="M25 39l-5 5a10 10 0 0 1-14-14l10-10a10 10 0 0 1 14 0M39 25l5-5a10 10 0 0 1 14 14L48 44a10 10 0 0 1-14 0M22 42l20-20" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
           </div>
           <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); openVocabTrainer('prepositions')">Spielen ▶</button></article>`,
-        `<article class="game-card game-launcher-card" style="--card-accent: #10B981;" onclick="openVocabTrainer('irregular')">
+        `<article class="game-card game-launcher-card accent-irregular-verbs" data-accent="irregular-verbs" style="--card-accent: #10B981;" onclick="openVocabTrainer('irregular')">
           <div class="game-card-top-row">
             <span class="game-card-tag">Stammformen & Tempus</span>
             <span class="game-duration-badge tabular-nums">⏱ ~3 Min.</span>
@@ -1124,12 +1201,15 @@
       questions = [];
       currentIndex = 0;
       answered = false;
+      trainerRoundState.answersHistory = [];
+      window.setTrainingFocusMode?.(false);
     },
     open(name) {
       activeTrainer = name === "irregular" ? "irregular" : "prepositions";
       trainerMode = "menu";
       questions = [];
       window.renderTrainingView();
+      window.resetAppScrollTop?.();
     },
     close() {
       clearTetrisTimers();
@@ -1137,6 +1217,8 @@
       activeTrainer = null;
       trainerMode = "menu";
       questions = [];
+      trainerRoundState.answersHistory = [];
+      window.setTrainingFocusMode?.(false);
     },
     render
   };
@@ -1145,33 +1227,42 @@
   window.closeVocabTrainer = () => {
     window.VocabTrainers.close();
     window.renderTrainingView();
+    window.resetAppScrollTop?.();
   };
   window.startVocabTrainer = start;
   window.submitVocabTrainerAnswer = submitAnswer;
   window.openVocabTrainerMenu = () => {
     clearTetrisTimers();
     removeTetrisKeyboardControls();
+    trainerRoundState.answersHistory = [];
+    trainerRoundState.reviewIndex = null;
     trainerMode = "menu";
+    window.setTrainingFocusMode?.(false);
     render();
+    window.resetAppScrollTop?.();
   };
   window.restartVocabTrainer = () => start(lastTrainerMode || (activeTrainer === "prepositions" ? "prep-context" : "irregular-drill"));
   window.selectVerbTetrisColumn = selectVerbTetrisColumn;
   window.moveVerbTetrisColumn = moveVerbTetrisColumn;
   window.dropVerbTetrisBlock = dropVerbTetrisBlock;
   window.nextVocabTrainerQuestion = () => {
+    if (!answered || window.getTrainingAdvanceDelay?.(trainerRoundState)) return;
+    window.markTrainingAdvanced?.(trainerRoundState);
     currentIndex += 1;
+    trainerRoundState.frontierIndex = currentIndex;
     answered = false;
     selectedTrainerAnswers = {};
     render();
+    window.resetAppScrollTop?.();
   };
   window.chooseVocabTrainerOption = (button) => {
-    if (answered) return;
+    if (answered) return window.nextVocabTrainerQuestion();
     document.getElementById("trainer-pronominal-answer").value = button.dataset.answer;
     document.querySelectorAll(".trainer-option").forEach((option) => option.classList.toggle("is-selected", option === button));
     submitAnswer();
   };
   window.chooseVocabTrainerField = (button) => {
-    if (answered) return;
+    if (answered) return window.nextVocabTrainerQuestion();
     const field = button.dataset.field;
     if (!field) return;
     selectedTrainerAnswers[field] = button.dataset.answer;
@@ -1184,4 +1275,77 @@
         : ["tempus-praeteritum", "tempus-perfekt"];
     if (requiredFields.every((requiredField) => selectedTrainerAnswers[requiredField])) submitAnswer();
   };
+
+  window.openVocabTrainerReview = (index) => {
+    const max = trainerRoundState.answersHistory.length - 1;
+    if (!Number.isInteger(index) || index < 0 || index > max) return window.returnFromVocabTrainerReview();
+    clearTetrisTimers();
+    removeTetrisKeyboardControls();
+    trainerRoundState.reviewIndex = index;
+    const entry = trainerRoundState.answersHistory[index];
+    const total = trainerMode === "irregular-tetris" || trainerMode === "irregular-tetris-complete"
+      ? tetrisQuestions.length
+      : questions.length;
+    const container = document.getElementById("main-view");
+    if (!container) return;
+    const toolbar = window.getTrainingToolbar?.("vocabulary", true) || "";
+    container.innerHTML = `${toolbar}<div class="game-stage-box">
+      ${window.renderTrainingProgress?.(trainerRoundState, {
+        total,
+        score: trainerMode === "irregular-tetris" || trainerMode === "irregular-tetris-complete" ? tetrisCorrectCount : correctCount,
+        reviewAction: "openVocabTrainerReview",
+        currentAction: "returnFromVocabTrainerReview",
+        returnAction: "returnFromVocabTrainerReview",
+        exitAction: "openVocabTrainerMenu"
+      }) || ""}
+      <section class="training-review-card">
+        <span class="training-review-verdict is-${entry.status}">${entry.status === "correct" ? "Richtig" : "Falsch"}</span>
+        <h2>${esc(entry.question?.prompt || entry.question?.infinitiv || "Frage")}</h2>
+        ${entry.renderedOptions?.length ? `<div class="game-options-grid">${entry.renderedOptions.map((option) => `<button type="button" class="game-option-btn" data-no-advance>${esc(option)}</button>`).join("")}</div>` : ""}
+        <dl class="training-answer-summary"><div><dt>Deine Antwort</dt><dd>${esc(entry.selectedAnswer || "—")}</dd></div><div><dt>Richtige Antwort</dt><dd>${esc(entry.correctAnswer || "—")}</dd></div></dl>
+        <p class="training-review-rule">${esc(entry.feedback || entry.rule || "")}</p>
+        ${window.speakerButton?.(entry.question?.speakText || entry.question?.infinitiv || entry.question?.verb || entry.question?.sentence || "") || ""}
+      </section>
+    </div>`;
+    window.setTrainingFocusMode?.(!trainerRoundState.completed);
+    window.resetAppScrollTop?.();
+  };
+
+  window.returnFromVocabTrainerReview = () => {
+    trainerRoundState.reviewIndex = null;
+    const container = document.getElementById("main-view");
+    if (trainerRoundState.completed && container && trainerRoundState.resultsHtml) {
+      container.innerHTML = trainerRoundState.resultsHtml;
+      return window.resetAppScrollTop?.();
+    }
+    if (trainerMode === "irregular-tetris") installTetrisKeyboardControls();
+    if (!trainerRoundState.completed) window.setTrainingFocusMode?.(true);
+    render();
+    window.resetAppScrollTop?.();
+  };
+
+  window.addEventListener("keydown", (event) => {
+    if (!activeTrainer || trainerMode === "irregular-tetris" || trainerMode === "menu") return;
+    const active = document.activeElement;
+    if (active?.closest("input, textarea, select, [data-no-advance], .training-audio-button, .training-exit-button")) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const base = trainerRoundState.reviewIndex ?? trainerRoundState.answersHistory.length - 1;
+      window.openVocabTrainerReview(Math.max(0, Math.min(trainerRoundState.answersHistory.length - 1,
+        base + (event.key === "ArrowRight" ? 1 : -1))));
+      return;
+    }
+    if ((event.key === "Enter" || event.code === "Space") && answered) {
+      if (active?.matches("button") && !active.matches(".trainer-option")) return;
+      event.preventDefault();
+      window.nextVocabTrainerQuestion();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!answered || trainerRoundState.reviewIndex !== null) return;
+    if (event.target.closest(".vocab-trainer-stage") && window.canAdvanceFromInteraction?.(event)) {
+      window.nextVocabTrainerQuestion();
+    }
+  });
 })();

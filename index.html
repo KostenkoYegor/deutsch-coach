@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daniel DeutschCoach · Gymnasium Kl. 6 & 7</title>
   <link rel="icon" type="image/png" href="assets/ball-classic.png" />
-  <link rel="stylesheet" href="styles.css?v=30" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <div class="app-layout">
@@ -307,23 +307,23 @@
         <p class="mode-selection-subtitle">Such dir aus, wie du heute üben möchtest. Deine letzte Wahl wird gemerkt.</p>
       </div>
       <div class="training-mode-grid">
-        <button type="button" class="training-mode-card" data-mode="standard" onclick="chooseTrainingMode('standard')">
-          <span class="training-mode-icon">⚖️</span>
+        <button type="button" class="training-mode-card accent-mode-standard" data-accent="mode-standard" data-mode="standard" onclick="chooseTrainingMode('standard')">
+          <span class="training-mode-icon trainer-svg-icon"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M16 5v22M8 9h16M9 9l-5 10h10L9 9Zm14 0-5 10h10l-5-10ZM6 27h20"/></svg></span>
           <span class="training-mode-name">Standard-Mix</span>
           <span class="training-mode-desc">Der ausgewogene Klassiker mit gemischten Aufgaben.</span>
         </button>
-        <button type="button" class="training-mode-card" data-mode="satzbau" onclick="chooseTrainingMode('satzbau')">
-          <span class="training-mode-icon">🧩</span>
+        <button type="button" class="training-mode-card accent-mode-sentence" data-accent="mode-sentence" data-mode="satzbau" onclick="chooseTrainingMode('satzbau')">
+          <span class="training-mode-icon trainer-svg-icon"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="6" width="9" height="9" rx="2"/><rect x="18" y="17" width="9" height="9" rx="2"/><path d="M14 10h9v7M18 21h-9v-6"/></svg></span>
           <span class="training-mode-name">Satzbau-Trainer</span>
           <span class="training-mode-desc">Baue Sätze aus Wortkarten und achte auf Verbposition und Satzklammer.</span>
         </button>
-        <button type="button" class="training-mode-card" data-mode="schnell" onclick="chooseTrainingMode('schnell')">
-          <span class="training-mode-icon">⚡</span>
+        <button type="button" class="training-mode-card accent-mode-quick" data-accent="mode-quick" data-mode="schnell" onclick="chooseTrainingMode('schnell')">
+          <span class="training-mode-icon trainer-svg-icon"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 3-10 15h8l-2 11 10-16h-8l2-10Z"/></svg></span>
           <span class="training-mode-name">Schnell-Check</span>
           <span class="training-mode-desc">Ein-Tipp-Blitzfragen mit Serie für jede richtige Antwort.</span>
         </button>
-        <button type="button" class="training-mode-card" data-mode="detektiv" onclick="chooseTrainingMode('detektiv')">
-          <span class="training-mode-icon">🔎</span>
+        <button type="button" class="training-mode-card accent-mode-detective" data-accent="mode-detective" data-mode="detektiv" onclick="chooseTrainingMode('detektiv')">
+          <span class="training-mode-icon trainer-svg-icon"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="14" cy="14" r="8"/><path d="m20 20 8 8M14 10v8M10 14h8"/></svg></span>
           <span class="training-mode-name">Fehler-Detektiv</span>
           <span class="training-mode-desc">Finde zuerst das falsche Wort und verbessere es danach.</span>
         </button>
@@ -376,10 +376,10 @@
   <script src="wortschatz-part3.js?v=12"></script>
   <script src="wortschatz-part4.js?v=12"></script>
   <script src="wortschatz-part5.js?v=12"></script>
-  <script src="games.js?v=17"></script>
-  <script src="vocab-trainers.js?v=12"></script>
+  <script src="games.js?v=18"></script>
+  <script src="vocab-trainers.js?v=13"></script>
   <script src="dino-core.js?v=4"></script>
   <script src="lernpfad-map.js?v=2"></script>
-  <script src="engine.js?v=28"></script>
+  <script src="engine.js?v=29"></script>
 </body>
 </html>

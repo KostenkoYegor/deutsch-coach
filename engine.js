@@ -104,6 +104,130 @@ let pendingTrainingSession = null;
 let lastUserActionAt = 0;
 let studyTimer = null;
 
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+
+function cloneTrainingSnapshot(value) {
+  if (typeof structuredClone === "function") return structuredClone(value);
+  return JSON.parse(JSON.stringify(value));
+}
+
+function resetAppScrollTop(targetEl = null) {
+  const reset = () => {
+    if (targetEl) {
+      try {
+        targetEl.scrollIntoView({ block: "start", behavior: "instant" });
+      } catch (_) {
+        targetEl.scrollTop = 0;
+      }
+      return;
+    }
+    try {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    } catch (_) {
+      window.scrollTo(0, 0);
+    }
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    document.querySelectorAll(".main-view, .main-stage, #exercise-modal, .modal-backdrop, .left-sidebar, .right-sidebar")
+      .forEach((node) => { node.scrollTop = 0; });
+  };
+  reset();
+  window.setTimeout(reset, 0);
+}
+
+function setTrainingFocusMode(active) {
+  document.body.classList.toggle("is-training-active", Boolean(active));
+  document.documentElement.classList.toggle("is-training-active", Boolean(active));
+}
+
+function resetTrainingRoundState(state) {
+  state.answersHistory = [];
+  state.frontierIndex = 0;
+  state.reviewIndex = null;
+  state.completed = false;
+  state.returnToResults = false;
+  state.answeredAt = 0;
+  state.lastAdvanceAt = 0;
+}
+
+function recordTrainingSnapshot(state, snapshot) {
+  const entry = cloneTrainingSnapshot({
+    ...snapshot,
+    question: snapshot.question,
+    renderedOptions: Array.isArray(snapshot.renderedOptions) ? snapshot.renderedOptions.slice() : []
+  });
+  state.answersHistory[state.answersHistory.length] = entry;
+  state.frontierIndex = state.answersHistory.length;
+  state.answeredAt = Date.now();
+  return entry;
+}
+
+function getTrainingAdvanceDelay(state) {
+  const now = Date.now();
+  return now - (state.answeredAt || 0) < 300 ||
+    now - (state.lastAdvanceAt || 0) < 300;
+}
+
+function markTrainingAdvanced(state) {
+  if (getTrainingAdvanceDelay(state)) return false;
+  state.lastAdvanceAt = Date.now();
+  return true;
+}
+
+function speakerButton(text, label = "Anhören", className = "audio-mini-btn") {
+  return `<button type="button" class="${className} training-audio-button" data-no-advance data-speak="${escapeHtml(text)}" onclick="speakGermanWord(this.dataset.speak, this)" aria-label="${escapeHtml(label)}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="M16 9c1.2 1.7 1.2 4.3 0 6M19 6c2.7 3.3 2.7 8.7 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>${escapeHtml(label)}</span>
+  </button>`;
+}
+
+function renderTrainingProgress(state, options) {
+  const total = Math.max(1, Number(options.total || state.answersHistory.length + 1));
+  const historyLength = state.answersHistory.length;
+  const current = state.completed ? total : Math.min(state.frontierIndex + 1, total);
+  const reviewing = state.reviewIndex !== null;
+  const progressButtons = Array.from({ length: total }, (_, index) => {
+    const item = state.answersHistory[index];
+    const isCurrent = reviewing ? state.reviewIndex === index : !state.completed && state.frontierIndex === index;
+    const isFrontier = !state.completed && state.frontierIndex === index;
+    const status = item ? item.status : "future";
+    const label = item
+      ? `Frage ${index + 1} von ${total} – ${item.status === "correct" ? "richtig" : "falsch"}`
+      : isFrontier
+        ? `Aktuelle Frage ${index + 1} von ${total}`
+        : `Frage ${index + 1} von ${total} – noch nicht beantwortet`;
+    return `<button type="button" class="training-progress-segment is-${status}${isCurrent ? " is-viewing" : ""}${isFrontier ? " is-frontier" : ""}" data-no-advance
+      onclick="${item ? options.reviewAction : options.currentAction || options.reviewAction}(${index})"
+      aria-label="${escapeHtml(label)}" ${item || isFrontier ? "" : "disabled"}><span aria-hidden="true"></span></button>`;
+  }).join("");
+  const reviewBar = reviewing
+    ? `<div class="training-review-bar is-${state.answersHistory[state.reviewIndex]?.status || "future"}" data-no-advance>
+        <button type="button" class="training-review-step" onclick="${options.reviewAction}(${Math.max(0, state.reviewIndex - 1)})" ${state.reviewIndex <= 0 ? "disabled" : ""} aria-label="Vorherige Frage">‹</button>
+        <span>Rückblick · Frage ${state.reviewIndex + 1} / ${total}</span>
+        <button type="button" class="training-review-step" onclick="${options.reviewAction}(${state.reviewIndex + 1})" ${state.reviewIndex >= historyLength - 1 ? "disabled" : ""} aria-label="Nächste Frage">›</button>
+        <button type="button" class="training-review-return" onclick="${options.returnAction}()">${state.completed ? "Zurück zum Ergebnis →" : `Zur aktuellen Frage (${Math.min(state.frontierIndex, total - 1) + 1}) →`}</button>
+      </div>`
+    : "";
+  return `<div class="training-compact-header" data-no-advance>
+      <button type="button" class="training-exit-button" onclick="${options.exitAction}()" aria-label="Training beenden">×</button>
+      <div class="training-segmented-progress" role="group" aria-label="Fragenübersicht">${progressButtons}</div>
+      <span class="training-compact-counter tabular-nums">${current} / ${total}</span>
+      <span class="training-compact-score" aria-label="${options.scoreLabel || "Richtige Antworten"}">${options.scoreIcon || "✓"} ${Number(options.score || 0)}</span>
+    </div>${reviewBar}`;
+}
+
+function centerTrainingProgressSegment() {
+  const bar = document.querySelector(".training-segmented-progress");
+  const active = bar?.querySelector(".is-viewing, .is-frontier");
+  if (!bar || !active) return;
+  bar.scrollLeft = active.offsetLeft - (bar.clientWidth - active.clientWidth) / 2;
+}
+
+function canAdvanceFromInteraction(event) {
+  return !(event.target.closest("button, a, input, textarea, select, [data-no-advance]") ||
+    window.getSelection()?.toString());
+}
+
 // --------------------------------------------------------------------------
 // Hilfsfunktionen & Datum
 // --------------------------------------------------------------------------
@@ -131,7 +255,7 @@ function toggleMobileMore(event) {
   backdrop.classList.remove("hidden");
   document.body.classList.add("mobile-more-open");
   mobileMoreLastTrigger?.setAttribute("aria-expanded", "true");
-  document.querySelector("#mobile-more-sheet button")?.focus();
+  document.querySelector("#mobile-more-sheet button")?.focus({ preventScroll: true });
 }
 
 function closeMobileMore(restoreFocus = true) {
@@ -140,7 +264,7 @@ function closeMobileMore(restoreFocus = true) {
   backdrop.classList.add("hidden");
   document.body.classList.remove("mobile-more-open");
   mobileMoreLastTrigger?.setAttribute("aria-expanded", "false");
-  if (restoreFocus && document.contains(mobileMoreLastTrigger)) mobileMoreLastTrigger.focus();
+  if (restoreFocus && document.contains(mobileMoreLastTrigger)) mobileMoreLastTrigger.focus({ preventScroll: true });
 }
 
 function openFromMobileMore(tabName, trainingSection = null) {
@@ -1539,6 +1663,7 @@ function syncTrainingNavigation() {
 
 function switchTab(tabName, requestedTrainingSection = null) {
   playUiSound("click");
+  setTrainingFocusMode(false);
   if (!document.getElementById("mobile-more-backdrop")?.classList.contains("hidden")) closeMobileMore(false);
   if (activeTab === "training" && tabName !== "training" &&
       window.VocabTrainers && typeof window.VocabTrainers.suspend === "function") {
@@ -1570,9 +1695,8 @@ function switchTab(tabName, requestedTrainingSection = null) {
     window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
   } else if (tabName === "training") {
     window.setTimeout(syncTrainingNavigation, 0);
-  } else {
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
+  resetAppScrollTop();
 }
 
 function renderCurrentTab() {
@@ -1832,7 +1956,7 @@ function openLernpfadLayer(content, trigger) {
   layer.classList.remove("hidden");
   document.body.classList.add("lp-layer-open");
   const focusTarget = layer.querySelector(".lp-layer-close, button");
-  if (focusTarget) focusTarget.focus();
+  if (focusTarget) focusTarget.focus({ preventScroll: true });
 }
 
 function closeLernpfadLayer(restoreFocus = true) {
@@ -1841,7 +1965,7 @@ function closeLernpfadLayer(restoreFocus = true) {
   layer.classList.add("hidden");
   layer.innerHTML = "";
   document.body.classList.remove("lp-layer-open");
-  if (restoreFocus && lernpfadLastTrigger && document.contains(lernpfadLastTrigger)) lernpfadLastTrigger.focus();
+  if (restoreFocus && lernpfadLastTrigger && document.contains(lernpfadLastTrigger)) lernpfadLastTrigger.focus({ preventScroll: true });
   lernpfadLastTrigger = null;
 }
 
@@ -2490,7 +2614,7 @@ function updateTheorySearch(value) {
   renderTheorie(document.getElementById("main-view"));
   const nextInput = document.querySelector(".theory-search-wrap input");
   if (nextInput) {
-    nextInput.focus();
+    if (!window.matchMedia("(pointer: coarse)").matches) nextInput.focus({ preventScroll: true });
     if (selectionStart !== null) nextInput.setSelectionRange(selectionStart, selectionStart);
   }
 }
@@ -2841,6 +2965,7 @@ function closeTheoryModal() {
 // --------------------------------------------------------------------------
 function startExerciseSession(subId, roundNumber = null, customQuestions = null, customLabel = null) {
   playUiSound("click");
+  setTrainingFocusMode(false);
   let title = "Training";
   let badge = "Klasse 7";
   let roundNum = Number(roundNumber) || getNextRecommendedRound(subId || "k7-m01-s1");
@@ -2882,12 +3007,14 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
   } else {
     launchExerciseSession("standard");
   }
+  resetAppScrollTop();
 }
 
 function closeModeSelection() {
   const modal = document.getElementById("mode-selection-modal");
   if (modal) modal.classList.add("hidden");
   pendingTrainingSession = null;
+  resetAppScrollTop();
 }
 
 function chooseTrainingMode(mode) {
@@ -3262,6 +3389,7 @@ function launchExerciseSession(mode) {
   }
   if (!questions.length) {
     showToast("Für dieses Thema sind gerade keine Aufgaben verfügbar.", "error");
+    setTrainingFocusMode(false);
     return;
   }
   if (!pending.isMistakeDrill) {
@@ -3295,6 +3423,7 @@ function launchExerciseSession(mode) {
     quickStreak: 0,
     checked: false,
   };
+  resetTrainingRoundState(sessionState);
 
   prepareQuestionState();
   const modal = document.getElementById("exercise-modal");
@@ -3305,6 +3434,7 @@ function launchExerciseSession(mode) {
       ["standard", "satzbau", "schnell", "detektiv"].forEach((name) => card.classList.toggle(`mode-${name}`, name === mode));
     }
   }
+  setTrainingFocusMode(true);
   renderExerciseQuestion();
 }
 
@@ -3361,6 +3491,22 @@ function prepareQuestionState() {
   if (q.type === "words") {
     sessionState.wordOrder = [];
   }
+}
+
+function renderExerciseChrome() {
+  const top = document.querySelector("#exercise-modal .exercise-top-bar");
+  if (!top || !sessionState) return;
+  top.innerHTML = renderTrainingProgress(sessionState, {
+    total: sessionState.questions.length,
+    score: sessionState.correctCount,
+    scoreIcon: sessionState.mode === "schnell" ? "🔥" : "✓",
+    scoreLabel: sessionState.mode === "schnell" ? "Serie" : "Richtige Antworten",
+    reviewAction: "openExerciseReview",
+    currentAction: "returnFromExerciseReview",
+    returnAction: "returnFromExerciseReview",
+    exitAction: "closeExerciseModal"
+  });
+  centerTrainingProgressSegment();
 }
 
 function escapeRegExp(str) {
@@ -3456,18 +3602,13 @@ function renderExerciseQuestion() {
     sessionState.questions[idx] = q;
   }
 
-  const bar = document.getElementById("exercise-progress-bar");
-  const counter = document.getElementById("exercise-counter");
   const body = document.getElementById("exercise-body");
   const fb = document.getElementById("exercise-feedback");
   const checkBtn = document.getElementById("exercise-check-btn");
   const hintBtn = document.getElementById("exercise-hint-btn");
   const formulaBtn = document.getElementById("exercise-formula-btn");
 
-  if (bar) bar.style.width = `${Math.round((idx / total) * 100)}%`;
-  if (counter) counter.textContent = sessionState.mode === "schnell"
-    ? `${idx + 1} / ${total} · 🔥 ${sessionState.quickStreak}`
-    : `${idx + 1} / ${total}`;
+  renderExerciseChrome();
   if (fb) {
     fb.className = "exercise-feedback hidden";
     fb.innerHTML = "";
@@ -3550,7 +3691,7 @@ function renderExerciseQuestion() {
         <span class="pill-badge pill-blue">${escapeHtml(sessionState.badge)}</span>
         <span class="q-topic-label">${escapeHtml(q.topic || sessionState.title)}</span>
         <span class="exercise-mode-label">${escapeHtml(modeNames[sessionState.mode] || modeNames.standard)}</span>
-        <button type="button" class="duo-btn btn-outline btn-sm speak-btn" data-speak="${escapeHtml(q.prompt || "")}" onclick="speakGermanWord(this.dataset.speak, this)" title="Frage vorlesen" aria-label="Frage vorlesen">🔊 Anhören</button>
+        ${speakerButton(q.prompt || "", "Anhören", "duo-btn btn-outline btn-sm speak-btn")}
       </div>
       <h2 class="q-prompt">${formatExercisePromptHtml(q)}</h2>
       <div id="exercise-formula-card" class="exercise-formula-card ${sessionState.formulaOpen ? "" : "hidden"}">${getExerciseFormulaHtml()}</div>
@@ -3558,11 +3699,16 @@ function renderExerciseQuestion() {
       ${interactionHtml}
     `;
   }
-
+  const questionCard = body?.querySelector(".q-prompt")?.parentElement;
+  if (questionCard) questionCard.classList.add("training-result-card");
+  resetAppScrollTop();
 }
 
 function selectMcOption(i) {
-  if (sessionState.checked) return;
+  if (sessionState.checked) {
+    advanceExerciseSession();
+    return;
+  }
   playUiSound("click");
   sessionState.selectedOption = i;
   document.querySelectorAll(".mc-option-btn").forEach((btn, idx) => {
@@ -3574,7 +3720,8 @@ function selectMcOption(i) {
 }
 
 function selectDetectiveWord(index) {
-  if (!sessionState || sessionState.checked) return;
+  if (!sessionState) return;
+  if (sessionState.checked) return advanceExerciseSession();
   playUiSound("click");
   sessionState.selectedErrorIndex = index;
   document.querySelectorAll(".detective-word").forEach((word, wordIndex) => {
@@ -3586,7 +3733,9 @@ function selectDetectiveWord(index) {
 }
 
 function selectDetectiveCorrection(index) {
-  if (!sessionState || sessionState.checked || sessionState.selectedErrorIndex === null) return;
+  if (!sessionState) return;
+  if (sessionState.checked) return advanceExerciseSession();
+  if (sessionState.selectedErrorIndex === null) return;
   playUiSound("click");
   sessionState.selectedOption = index;
   document.querySelectorAll(".detective-options .mc-option-btn").forEach((button, buttonIndex) => {
@@ -3595,7 +3744,7 @@ function selectDetectiveCorrection(index) {
 }
 
 function placeBankWord(wIdx) {
-  if (sessionState.checked) return;
+  if (sessionState.checked) return advanceExerciseSession();
   playUiSound("click");
   if (!sessionState.wordOrder.includes(wIdx)) {
     sessionState.wordOrder.push(wIdx);
@@ -3604,7 +3753,7 @@ function placeBankWord(wIdx) {
 }
 
 function removePlacedWord(wIdx) {
-  if (sessionState.checked) return;
+  if (sessionState.checked) return advanceExerciseSession();
   playUiSound("click");
   sessionState.wordOrder = sessionState.wordOrder.filter((i) => i !== wIdx);
   renderExerciseQuestion();
@@ -3756,10 +3905,6 @@ function handleExercisePrimaryAction() {
         fb.className = "exercise-feedback is-correct";
         fb.innerHTML = `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}${reviewFeedback}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>`;
       }
-      if (sessionState.mode === "schnell") {
-        const counter = document.getElementById("exercise-counter");
-        if (counter) counter.textContent = `${sessionState.index + 1} / ${sessionState.questions.length} · 🔥 ${sessionState.quickStreak}`;
-      }
       if (checkBtn) {
         checkBtn.textContent = sessionState.index === sessionState.questions.length - 1 ? "Ergebnis ansehen" : "Weiter ▶";
         checkBtn.className = "duo-btn btn-green";
@@ -3767,10 +3912,6 @@ function handleExercisePrimaryAction() {
     } else {
       playUiSound("wrong");
       if (sessionState.mode === "schnell") sessionState.quickStreak = 0;
-      if (sessionState.mode === "schnell") {
-        const counter = document.getElementById("exercise-counter");
-        if (counter) counter.textContent = `${sessionState.index + 1} / ${sessionState.questions.length} · 🔥 0`;
-      }
       sessionState.wrongIds.push(q.id);
       if (q.type === "mc") {
         const chosenBtn = document.getElementById(`mc-opt-${sessionState.selectedOption}`);
@@ -3821,12 +3962,42 @@ function handleExercisePrimaryAction() {
         checkBtn.className = "duo-btn btn-coral";
       }
     }
+    const selectedAnswer = q.type === "words"
+      ? sessionState.wordOrder.map((wordIndex) => (q.scrambled || q.words || [])[wordIndex]).join(" ")
+      : q.type === "detective"
+        ? `${sessionState.selectedErrorIndex === null ? "" : sentenceTokens(q.detectiveSentence)[sessionState.selectedErrorIndex]} → ${q.options?.[sessionState.selectedOption] || ""}`
+        : q.options?.[sessionState.selectedOption] ?? "";
+    recordTrainingSnapshot(sessionState, {
+      index: sessionState.index,
+      question: q,
+      renderedOptions: q.options || q.scrambled || q.words || [],
+      selectedAnswer,
+      correctAnswer: getExpectedAnswerText(q),
+      status: verdict ? "correct" : "wrong",
+      feedback: fb?.textContent?.trim() || "",
+      rule: q.rule || q.why || "",
+      hint: q.hint || ""
+    });
+    sessionState.frontierIndex = sessionState.index;
+    renderExerciseChrome();
+    document.querySelectorAll("#exercise-body .mc-option-btn, #exercise-body .detective-word").forEach((button) => {
+      button.classList.add("is-answered");
+      button.setAttribute("aria-label", `${button.getAttribute("aria-label") || button.textContent.trim()} – Weiter oder Antwort tippen`);
+    });
+    if (fb) fb.insertAdjacentHTML("beforeend", `<span class="training-advance-hint">Weiter oder Antwort tippen</span>`);
     saveState(false);
     return;
   }
 
+  advanceExerciseSession();
+}
+
+function advanceExerciseSession() {
+  if (!sessionState || !sessionState.checked || !markTrainingAdvanced(sessionState)) return;
+  sessionState.reviewIndex = null;
   if (sessionState.index < sessionState.questions.length - 1) {
     sessionState.index += 1;
+    sessionState.frontierIndex = sessionState.index;
     prepareQuestionState();
     renderExerciseQuestion();
   } else {
@@ -3835,7 +4006,10 @@ function handleExercisePrimaryAction() {
 }
 
 function finishExerciseSession() {
+  if (!sessionState) return;
   playUiSound("complete");
+  sessionState.completed = true;
+  setTrainingFocusMode(false);
   const total = sessionState.questions.length;
   const correct = sessionState.correctCount;
   const accuracy = Math.round((correct / total) * 100);
@@ -3919,7 +4093,10 @@ function finishExerciseSession() {
         ${missedCount ? `<button type="button" class="duo-btn btn-coral round-mistake-cta" onclick="startRoundMistakeDrill()">⚽ Fehler der Runde sofort üben (${missedCount})</button>` : ""}
       </div>
     `;
+    sessionState.resultsHtml = body.innerHTML;
   }
+  renderExerciseChrome();
+  resetAppScrollTop();
 
   if (checkBtn) {
     checkBtn.textContent = !sessionState.isMistakeDrill && subCompletedCount < TRAININGS_PER_SUBTOPIC
@@ -3940,12 +4117,60 @@ function finishExerciseSession() {
 }
 
 function closeExerciseModal() {
+  setTrainingFocusMode(false);
+  if (sessionState) sessionState.answersHistory = [];
   const modal = document.getElementById("exercise-modal");
   if (modal) modal.classList.add("hidden");
   const card = modal && modal.querySelector(".modal-exercise");
   if (card) card.classList.remove("mode-standard", "mode-satzbau", "mode-schnell", "mode-detektiv");
   sessionState = null;
   renderCurrentTab();
+  resetAppScrollTop();
+}
+
+function openExerciseReview(index) {
+  if (!sessionState) return;
+  const max = sessionState.answersHistory.length - 1;
+  if (!Number.isInteger(index) || index < 0 || index > max) {
+    return returnFromExerciseReview();
+  }
+  sessionState.reviewIndex = index;
+  const entry = sessionState.answersHistory[index];
+  const body = document.getElementById("exercise-body");
+  const footer = document.querySelector("#exercise-modal .exercise-footer");
+  if (body) {
+    body.innerHTML = `<section class="training-review-card">
+      <span class="training-review-verdict is-${entry.status}">${entry.status === "correct" ? "Richtig" : "Falsch"}</span>
+      <h2>${formatExercisePromptHtml(entry.question)}</h2>
+      ${(entry.renderedOptions || []).length ? `<div class="game-options-grid">${entry.renderedOptions.map((option) => `<button type="button" class="game-option-btn ${String(option) === String(entry.selectedAnswer) ? entry.status === "correct" ? "correct" : "wrong" : ""} ${String(option) === String(entry.correctAnswer) ? "correct" : ""}" data-no-advance>${escapeHtml(option)}</button>`).join("")}</div>` : ""}
+      <dl class="training-answer-summary">
+        <div><dt>Deine Antwort</dt><dd>${escapeHtml(entry.selectedAnswer || "—")}</dd></div>
+        <div><dt>Richtige Antwort</dt><dd>${escapeHtml(entry.correctAnswer || "—")}</dd></div>
+      </dl>
+      ${entry.rule ? `<p class="training-review-rule">${escapeHtml(entry.rule)}</p>` : ""}
+      ${entry.hint ? `<p class="training-review-rule">${escapeHtml(entry.hint)}</p>` : ""}
+      ${entry.question?.prompt ? speakerButton(entry.question.prompt) : ""}
+    </section>`;
+  }
+  if (footer) footer.classList.add("hidden");
+  renderExerciseChrome();
+  resetAppScrollTop();
+}
+
+function returnFromExerciseReview() {
+  if (!sessionState) return;
+  sessionState.reviewIndex = null;
+  const footer = document.querySelector("#exercise-modal .exercise-footer");
+  if (sessionState.completed) {
+    const body = document.getElementById("exercise-body");
+    if (body) body.innerHTML = sessionState.resultsHtml || "";
+  } else {
+    renderExerciseQuestion();
+    return;
+  }
+  if (footer) footer.classList.remove("hidden");
+  renderExerciseChrome();
+  resetAppScrollTop();
 }
 
 // --------------------------------------------------------------------------
@@ -5039,7 +5264,7 @@ function initModalKeyboardNavigation() {
       window.setTimeout(() => {
         const searchInput = document.getElementById("theory-search-input");
         if (searchInput) {
-          searchInput.focus();
+          searchInput.focus({ preventScroll: true });
           searchInput.select();
         }
       }, 0);
@@ -5077,9 +5302,30 @@ function initModalKeyboardNavigation() {
           activeEl.tagName === "SELECT" ||
           activeEl.isContentEditable);
 
-      // Taste Enter: Primäraktion im Übungsmodal ausführen
-      if (e.key === "Enter") {
+      const blockedTarget = activeEl?.closest?.(
+        "[data-no-advance], .speak-btn, .training-audio-button, .training-exit-button, .training-progress-segment, .training-review-step, .training-review-return, #exercise-formula-btn, #exercise-hint-btn"
+      );
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        if (!isInputFocused && sessionState && sessionState.answersHistory.length) {
+          e.preventDefault();
+          const base = sessionState.reviewIndex ?? sessionState.answersHistory.length - 1;
+          openExerciseReview(Math.max(0, Math.min(sessionState.answersHistory.length - 1,
+            base + (e.key === "ArrowRight" ? 1 : -1))));
+        }
+        return;
+      }
+
+      if (blockedTarget || isInputFocused) return;
+
+      if (e.key === "Enter" || e.code === "Space") {
+        if (activeEl?.matches("button") && !activeEl.matches(".mc-option-btn")) return;
         e.preventDefault();
+        if (sessionState?.reviewIndex !== null) {
+          const next = sessionState.reviewIndex + 1;
+          if (next < sessionState.answersHistory.length) openExerciseReview(next);
+          else if (sessionState.completed) returnFromExerciseReview();
+          return;
+        }
         handleExercisePrimaryAction();
         return;
       }
@@ -5101,6 +5347,12 @@ function initModalKeyboardNavigation() {
           }
         }
       }
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!sessionState?.checked || sessionState.reviewIndex !== null) return;
+    if (event.target.closest("#exercise-body") && canAdvanceFromInteraction(event)) {
+      advanceExerciseSession();
     }
   });
 }

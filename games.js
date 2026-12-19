@@ -631,7 +631,14 @@
     memoryFlipped: [],
     memoryMatchedCount: 0,
     memoryPairCount: 6,
-    memoryBusy: false
+    memoryBusy: false,
+    answersHistory: [],
+    frontierIndex: 0,
+    reviewIndex: null,
+    completed: false,
+    answeredAt: 0,
+    lastAdvanceAt: 0,
+    resultsHtml: ""
   };
 
   let trainingSection = "vocabulary";
@@ -698,16 +705,19 @@
   };
 
   window.setTrainingSection = function setTrainingSection(section) {
+    if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
     trainingSection = section === "grammar" ? "grammar" : "vocabulary";
     selectedTrainingModule = null;
     gameState.activeGame = null;
     if (window.VocabTrainers) window.VocabTrainers.close();
     window.renderTrainingView();
+    if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
   window.selectTrainingModule = function selectTrainingModule(moduleId) {
     selectedTrainingModule = moduleId;
     window.renderTrainingView();
+    if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
   window.renderTrainingView = function renderTrainingView(targetContainer) {
@@ -760,7 +770,7 @@
       ? `Gemischte Prüfungsfragen aus allen ${moduleCount} Modulen der 6. und 7. Klasse.`
       : g.desc;
     return `
-      <article class="game-card game-launcher-card" style="--card-accent: ${g.accentColor};" onclick="startMiniGame('${g.id}')">
+      <article class="game-card game-launcher-card accent-${g.id}" data-accent="${g.id}" style="--card-accent: ${g.accentColor};" onclick="startMiniGame('${g.id}')">
         <div class="game-card-top-row">
           <span class="game-card-tag">${esc(tagText)}</span>
           <span class="game-duration-badge tabular-nums">⏱ ${esc(duration)}</span>
@@ -849,7 +859,7 @@
           </div>
           <div class="games-grid">
             ${(selected.subtopics || []).map((subtopic) => `
-              <article class="game-card game-launcher-card" style="--card-accent: #38BDF8;" onclick="startExerciseSession('${esc(subtopic.id)}')">
+              <article class="game-card game-launcher-card accent-grammar-topic" data-accent="grammar-topic" style="--card-accent: #38BDF8;" onclick="startExerciseSession('${esc(subtopic.id)}')">
                 <div class="game-card-top-row">
                   <span class="game-card-tag">${isGrammarGradeSix(selected) ? "Klasse 6" : "Klasse 7"} · Grammatik</span>
                   <span class="game-duration-badge tabular-nums">10 Fragen</span>
@@ -870,7 +880,7 @@
       <h2 class="training-subheading">Grammatik-Module · Klassen 6 & 7</h2>
       <div class="games-grid">
         ${modules.map((module) => `
-          <article class="game-card game-launcher-card grammar-module-card ${isGrammarGradeSix(module) ? "grade-kl6" : "grade-kl7"}" style="--card-accent: ${GRAMMAR_MODULE_ART[module.id] ? GRAMMAR_MODULE_ART[module.id].accent : "#6366F1"};" onclick="selectTrainingModule('${esc(module.id)}')">
+          <article class="game-card game-launcher-card grammar-module-card accent-module-${esc(module.id)} ${isGrammarGradeSix(module) ? "grade-kl6" : "grade-kl7"}" data-accent="module-${esc(module.id)}" style="--card-accent: ${GRAMMAR_MODULE_ART[module.id] ? GRAMMAR_MODULE_ART[module.id].accent : "#6366F1"};" onclick="selectTrainingModule('${esc(module.id)}')">
             <div class="game-card-top-row">
               <span class="game-card-tag grade-tag">${isGrammarGradeSix(module) ? "Klasse 6" : "Klasse 7"} · ${esc(module.subtopics.length)} Themen</span>
             </div>
@@ -894,8 +904,12 @@
   };
 
   window.exitMiniGame = function exitMiniGame() {
+    gameState.answersHistory = [];
+    gameState.reviewIndex = null;
+    if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
     gameState.activeGame = null;
     window.renderTrainingView();
+    if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
   // --------------------------------------------------------------------------
@@ -926,8 +940,10 @@
     gameState.score = 0;
     gameState.answered = false;
     gameState.chosen = null;
+    window.resetTrainingRoundState?.(gameState);
 
     if (gameId === "wort-memory") {
+      window.setTrainingFocusMode?.(false);
       const pick6 = shuffleArr(vocab).slice(0, 6);
       const tiles = [];
       pick6.forEach((item, idx) => {
@@ -940,6 +956,7 @@
       gameState.memoryPairCount = pick6.length;
       gameState.memoryBusy = false;
       window.renderTrainingView();
+      window.resetAppScrollTop?.();
       return;
     }
 
@@ -1095,7 +1112,9 @@
       return;
     }
     gameState.rounds = rounds.map((question) => ({ ...question, type: "mc" }));
+    if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(true);
     window.renderTrainingView();
+    if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
   // --------------------------------------------------------------------------
@@ -1164,6 +1183,8 @@
 
     // Abschlussbildschirm für alle Runden-Spiele
     if (gameState.step >= gameState.rounds.length) {
+      gameState.completed = true;
+      if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
       const total = gameState.rounds.length;
       const bonusXP = 20;
       container.innerHTML = `
@@ -1177,8 +1198,17 @@
             <button type="button" class="duo-btn btn-green" onclick="startMiniGame('${g.id}')">Noch eine Runde ↻</button>
             <button type="button" class="duo-btn btn-outline" onclick="exitMiniGame()">Zurück zu den Übungen</button>
           </div>
+          ${window.renderTrainingProgress ? window.renderTrainingProgress(gameState, {
+            total,
+            score: gameState.score,
+            reviewAction: "openMiniGameReview",
+            currentAction: "returnFromMiniGameReview",
+            returnAction: "returnFromMiniGameReview",
+            exitAction: "exitMiniGame"
+          }) : ""}
         </div>
       `;
+      gameState.resultsHtml = container.innerHTML;
       return;
     }
 
@@ -1187,22 +1217,16 @@
 
     container.innerHTML = `
       <div class="game-stage-box">
-        <div class="game-stage-header">
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <span class="pill-badge pill-blue">Runde ${gameState.step + 1} / ${gameState.rounds.length}</span>
-            <span class="pill-badge pill-green">Treffer: ${gameState.score}</span>
-            ${
-              safeSpeak
-                ? `<button type="button" class="duo-btn btn-outline btn-sm" data-speak="${safeSpeak}" onclick="speakGermanWord(this.dataset.speak, this)" title="Vorlesen">🔊 Anhören</button>`
-                : ""
-            }
-          </div>
-          <button type="button" class="duo-btn btn-outline btn-sm" onclick="exitMiniGame()">✕ Beenden</button>
-        </div>
-
-        <div class="game-round-progress" aria-label="Fortschritt im Spiel"><i style="width:${Math.round((gameState.step / gameState.rounds.length) * 100)}%"></i></div>
-        <div style="font-size:12.5px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">
-          ${esc(g.title)} · ${esc(q.topic || "")}
+        ${window.renderTrainingProgress ? window.renderTrainingProgress(gameState, {
+          total: gameState.rounds.length,
+          score: gameState.score,
+          reviewAction: "openMiniGameReview",
+          currentAction: "returnFromMiniGameReview",
+          returnAction: "returnFromMiniGameReview",
+          exitAction: "exitMiniGame"
+        }) : ""}
+        <div class="training-module-title">
+          ${esc(g.title === q.topic ? g.title : [g.title, q.topic].filter(Boolean).join(" · "))}
         </div>
         <div class="game-prompt">
           ${formatGamePromptHtml(q)}
@@ -1217,9 +1241,8 @@
                 else if (gameState.chosen === opt) cls += " wrong";
               }
               return `
-                <button type="button" class="${cls}" onclick="answerMiniGameOption(${idx})" ${
-                gameState.answered ? "disabled" : ""
-              }>
+                <button type="button" class="${cls}${gameState.answered ? " is-answered" : ""}" onclick="answerMiniGameOption(${idx})"
+                  ${gameState.answered ? `aria-label="${esc(opt)} – Weiter oder Antwort tippen"` : ""}>
                   ${esc(opt)}
                 </button>
               `;
@@ -1237,6 +1260,7 @@
                  }
                  ${q.explanation ? `<br><small>${esc(q.explanation)}</small>` : ""}
                </div>
+               <span class="training-advance-hint">Weiter oder Antwort tippen</span>
                <div style="display:flex; justify-content:flex-end; margin-top:14px;">
                  <button type="button" class="duo-btn btn-blue" onclick="nextMiniGameStep()">Weiter ▶</button>
                </div>`
@@ -1244,10 +1268,18 @@
         }
       </div>
     `;
+    window.centerTrainingProgressSegment?.();
+    if (safeSpeak) {
+      const prompt = container.querySelector(".game-prompt");
+      prompt?.insertAdjacentHTML("afterend", window.speakerButton ? window.speakerButton(q.speakWord) : "");
+    }
   }
 
   window.answerMiniGameOption = function answerMiniGameOption(idx) {
-    if (gameState.answered) return;
+    if (gameState.answered) {
+      window.nextMiniGameStep();
+      return;
+    }
     const q = gameState.rounds[gameState.step];
     if (!q || q.options[idx] === undefined) return;
 
@@ -1299,12 +1331,27 @@
         });
       }
     }
+    window.recordTrainingSnapshot?.(gameState, {
+      index: gameState.step,
+      question: q,
+      renderedOptions: q.options,
+      selectedAnswer: chosen,
+      correctAnswer: q.answer,
+      status: chosen === q.answer ? "correct" : "wrong",
+      feedback: q.explanation || "",
+      rule: q.explanation || q.why || "",
+      hint: q.hint || ""
+    });
+    gameState.frontierIndex = gameState.step;
 
     window.renderTrainingView();
   };
 
   window.nextMiniGameStep = function nextMiniGameStep() {
+    if (!gameState.answered || window.getTrainingAdvanceDelay?.(gameState)) return;
+    if (window.markTrainingAdvanced) window.markTrainingAdvanced(gameState);
     gameState.step += 1;
+    gameState.frontierIndex = gameState.step;
     gameState.answered = false;
     gameState.chosen = null;
 
@@ -1323,6 +1370,46 @@
     }
 
     window.renderTrainingView();
+    window.resetAppScrollTop?.();
+  };
+
+  window.openMiniGameReview = function openMiniGameReview(index) {
+    const max = gameState.answersHistory.length - 1;
+    if (!Number.isInteger(index) || index < 0 || index > max) return window.returnFromMiniGameReview();
+    gameState.reviewIndex = index;
+    const entry = gameState.answersHistory[index];
+    const container = document.getElementById("training-active-stage") || document.getElementById("main-view");
+    if (!container) return;
+    container.innerHTML = `<div class="game-stage-box">
+      ${window.renderTrainingProgress?.(gameState, {
+        total: gameState.rounds.length,
+        score: gameState.score,
+        reviewAction: "openMiniGameReview",
+        currentAction: "returnFromMiniGameReview",
+        returnAction: "returnFromMiniGameReview",
+        exitAction: "exitMiniGame"
+      }) || ""}
+      <section class="training-review-card">
+        <span class="training-review-verdict is-${entry.status}">${entry.status === "correct" ? "Richtig" : "Falsch"}</span>
+        <h2>${formatGamePromptHtml(entry.question)}</h2>
+        <div class="game-options-grid">${entry.renderedOptions.map((option) => `<button type="button" class="game-option-btn ${String(option) === String(entry.correctAnswer) ? "correct" : String(option) === String(entry.selectedAnswer) ? "wrong" : ""}" data-no-advance>${esc(option)}</button>`).join("")}</div>
+        <dl class="training-answer-summary"><div><dt>Deine Antwort</dt><dd>${esc(entry.selectedAnswer)}</dd></div><div><dt>Richtige Antwort</dt><dd>${esc(entry.correctAnswer)}</dd></div></dl>
+        <p class="training-review-rule">${esc(entry.feedback)}</p>
+        ${window.speakerButton?.(entry.question?.speakWord || entry.question?.prompt || "") || ""}
+      </section>
+    </div>`;
+    window.resetAppScrollTop?.();
+  };
+
+  window.returnFromMiniGameReview = function returnFromMiniGameReview() {
+    gameState.reviewIndex = null;
+    if (gameState.completed) {
+      const container = document.getElementById("training-active-stage") || document.getElementById("main-view");
+      if (container && gameState.resultsHtml) container.innerHTML = gameState.resultsHtml;
+    } else {
+      window.renderTrainingView();
+    }
+    window.resetAppScrollTop?.();
   };
 
   window.flipMemoryTile = function flipMemoryTile(idx) {
@@ -1372,4 +1459,29 @@
       }
     }
   };
+
+  window.addEventListener("keydown", (event) => {
+    if (!gameState.activeGame || gameState.activeGame.id === "wort-memory") return;
+    const active = document.activeElement;
+    if (active?.closest("input, textarea, select, [data-no-advance], .training-audio-button, .training-exit-button")) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const base = gameState.reviewIndex ?? gameState.answersHistory.length - 1;
+      window.openMiniGameReview(Math.max(0, Math.min(gameState.answersHistory.length - 1,
+        base + (event.key === "ArrowRight" ? 1 : -1))));
+      return;
+    }
+    if ((event.key === "Enter" || event.code === "Space") && gameState.answered) {
+      if (active?.matches("button") && !active.matches(".game-option-btn")) return;
+      event.preventDefault();
+      window.nextMiniGameStep();
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!gameState.answered || gameState.reviewIndex !== null) return;
+    if (event.target.closest(".game-stage-box") && window.canAdvanceFromInteraction?.(event)) {
+      window.nextMiniGameStep();
+    }
+  });
 })();
