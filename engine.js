@@ -877,30 +877,34 @@ function closeDailyGreeting() {
 }
 
 function showDailyGreeting(force = false) {
-  const today = DinoCore.localDate();
-  if (!force && appState.dino.lastGreetingDate === today) return;
-  if (!force) {
-    appState.dino.lastGreetingDate = today;
-    touchDino();
-    saveState(true);
-  }
-  const due = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= today).length;
-  const league = FOOTBALL_LEAGUES[DinoCore.currentLeagueTier(appState.xp)];
-  const modal = document.getElementById("daily-greeting-modal");
-  if (!modal) return;
-  modal.innerHTML = `<div class="modal-card daily-greeting-card">
-    <img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)">
-    <div>
-      <span class="arena-eyebrow">ANSTOSS</span>
-      <h2 id="daily-greeting-title">Hallo, Daniel! Bereit für den Anstoß?</h2>
-      <p class="greeting-status"><span>🔥 ${formatDayCount(appState.streak)}</span><span>🛡 ${escapeHtml(league.name)}</span><span>${due} Fehler heute fällig</span></p>
-      <div class="greeting-actions">
-        <button type="button" class="duo-btn btn-green" onclick="closeDailyGreeting();switchTab('lernpfad')">Los geht’s (Lernpfad)</button>
-        <button type="button" class="duo-btn btn-blue" onclick="closeDailyGreeting();openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
+  try {
+    const today = DinoCore.localDate();
+    if (!force && appState.dino.lastGreetingDate === today) return;
+    if (!force) {
+      appState.dino.lastGreetingDate = today;
+      touchDino();
+      saveState(true);
+    }
+    const due = getActiveMistakes().filter((mistake) => mistake.nextReviewAt <= today).length;
+    const league = FOOTBALL_LEAGUES[DinoCore.currentLeagueTier(appState.xp)];
+    const modal = document.getElementById("daily-greeting-modal");
+    if (!modal) return;
+    modal.innerHTML = `<div class="modal-card daily-greeting-card">
+      <img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)">
+      <div>
+        <span class="arena-eyebrow">ANSTOSS</span>
+        <h2 id="daily-greeting-title">Hallo, Daniel! Bereit für den Anstoß?</h2>
+        <p class="greeting-status"><span>🔥 ${formatDayCount(appState.streak)}</span><span>🛡 ${escapeHtml(league.name)}</span><span>${due} Fehler heute fällig</span></p>
+        <div class="greeting-actions">
+          <button type="button" class="duo-btn btn-green" onclick="closeDailyGreeting();switchTab('lernpfad')">Los geht’s (Lernpfad)</button>
+          <button type="button" class="duo-btn btn-blue" onclick="closeDailyGreeting();openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
+        </div>
       </div>
-    </div>
-  </div>`;
-  modal.classList.remove("hidden");
+    </div>`;
+    modal.classList.remove("hidden");
+  } finally {
+    if (typeof window.hideAppSplash === "function") window.hideAppSplash();
+  }
 }
 
 window.awardXP = (amount, completedTraining = false, options = {}) => {

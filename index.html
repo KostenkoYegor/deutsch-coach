@@ -4,10 +4,205 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Daniel DeutschCoach · Gymnasium Kl. 6 & 7</title>
+  <link rel="preload" as="image" href="assets/ball-classic.png" fetchpriority="high" />
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem("daniel_deutschcoach_theme_v1");
+        var darkMode = savedTheme !== null
+          ? savedTheme === "true"
+          : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark-mode", darkMode);
+      } catch (_) {
+        if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.classList.add("dark-mode");
+        }
+      }
+    })();
+  </script>
+  <style>
+    #app-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      touch-action: none;
+      overscroll-behavior: contain;
+      display: grid;
+      place-items: center;
+      margin: 0;
+      background: #f7fbff;
+      color: #1f2937;
+      opacity: 1;
+      transition: opacity 0.38s ease;
+    }
+    html.dark-mode #app-splash,
+    body.dark-mode #app-splash {
+      background: #111827;
+      color: #f8fafc;
+    }
+    #app-splash[aria-hidden="true"] {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #app-splash .app-splash-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      max-width: min(420px, calc(100vw - 40px));
+      text-align: center;
+    }
+    #app-splash .app-splash-spinner {
+      width: 112px;
+      height: 112px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 5px solid rgba(28, 176, 246, 0.16);
+      border-top-color: #58cc02;
+      box-shadow: 0 10px 30px rgba(31, 41, 55, 0.12);
+    }
+    #app-splash .app-splash-ball {
+      width: 92px;
+      height: 92px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #ffffff;
+    }
+    #app-splash .app-splash-ball img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      object-fit: cover;
+      animation: app-splash-ball-spin 4.8s linear infinite;
+    }
+    #app-splash .app-splash-caption {
+      margin: 0;
+      font: 700 18px/1.4 Arial, sans-serif;
+    }
+    #app-splash .app-splash-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid rgba(28, 176, 246, 0.28);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.92);
+      color: #1f2937;
+    }
+    html.dark-mode #app-splash .app-splash-fallback,
+    body.dark-mode #app-splash .app-splash-fallback {
+      background: rgba(31, 41, 55, 0.96);
+      color: #f8fafc;
+    }
+    #app-splash .app-splash-fallback[hidden] {
+      display: none;
+    }
+    #app-splash .app-splash-fallback p {
+      margin: 0;
+      font: 600 14px/1.45 Arial, sans-serif;
+    }
+    #app-splash .app-splash-reload {
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #58cc02;
+      color: #10230a;
+      font: 700 15px/1.2 Arial, sans-serif;
+      cursor: pointer;
+    }
+    @keyframes app-splash-ball-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #app-splash {
+        transition-duration: 0.38s;
+      }
+      #app-splash .app-splash-ball img {
+        animation: app-splash-opacity-pulse 2.2s ease-in-out infinite;
+      }
+      @keyframes app-splash-opacity-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.72; }
+      }
+    }
+  </style>
   <link rel="icon" type="image/png" href="assets/ball-classic.png" />
   <link rel="stylesheet" href="styles.css?v=34" />
 </head>
 <body>
+  <div id="app-splash" role="presentation">
+    <div class="app-splash-inner">
+      <div class="app-splash-spinner" aria-hidden="true">
+        <div class="app-splash-ball">
+          <img src="assets/ball-classic.png" alt="" />
+        </div>
+      </div>
+      <p class="app-splash-caption" role="status" aria-live="polite">DeutschCoach wird geladen…</p>
+      <div class="app-splash-fallback" hidden>
+        <p>Der Ladevorgang dauert ungewöhnlich lange. Prüfe deine Verbindung oder lade die Seite neu.</p>
+        <button type="button" class="app-splash-reload" onclick="location.reload()">Seite neu laden</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById("app-splash");
+      var caption = splash && splash.querySelector(".app-splash-caption");
+      var fallback = splash && splash.querySelector(".app-splash-fallback");
+      var splashActive = true;
+      var slowTimer = window.setTimeout(function () {
+        if (splashActive && caption) {
+          caption.textContent = "Erster Start nach Cache-Leerung – bitte kurz warten…";
+        }
+      }, 18000);
+      var fallbackTimer = window.setTimeout(function () {
+        revealFallback();
+      }, 120000);
+
+      function revealFallback() {
+        if (!splashActive || !fallback) return;
+        fallback.hidden = false;
+      }
+
+      function onError(event) {
+        if (event && event.target && event.target !== window) return;
+        revealFallback();
+      }
+
+      function onRejection() {
+        revealFallback();
+      }
+
+      window.addEventListener("error", onError);
+      window.addEventListener("unhandledrejection", onRejection);
+
+      window.hideAppSplash = function () {
+        if (!splashActive) return;
+        splashActive = false;
+        window.clearTimeout(slowTimer);
+        window.clearTimeout(fallbackTimer);
+        window.removeEventListener("error", onError);
+        window.removeEventListener("unhandledrejection", onRejection);
+        if (!splash) return;
+        splash.setAttribute("aria-hidden", "true");
+        splash.style.opacity = "0";
+        splash.style.pointerEvents = "none";
+        var removed = false;
+        var removeSplash = function () {
+          if (removed) return;
+          removed = true;
+          splash.remove();
+        };
+        splash.addEventListener("transitionend", removeSplash, { once: true });
+        window.setTimeout(removeSplash, 450);
+      };
+    })();
+  </script>
   <div class="app-layout">
     <!-- Linke Seitenleiste (Desktop & iPad) -->
     <aside class="left-sidebar" aria-label="Hauptnavigation">
