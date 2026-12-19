@@ -83,7 +83,7 @@ const MODULES = [
           typicalTrap: 'Typischer Fehler: „geaufmacht“ statt „aufgemacht“ – das „ge“ steht nie vor der Partikel, sondern zwischen Partikel und Stamm.',
           examples: [
             { ok: 'Sie hat das Fenster aufgemacht.', bad: 'Sie hat das Fenster geaufmacht.', why: 'Trennbare Partikel: „ge“ steht zwischen Partikel und Stamm.' },
-            { ok: 'Der Bus hat den Poller umgefahren.', bad: 'Der Bus hat den Poller umfahren.', why: 'Bedeutung „umstoßen“ = trennbar → „umgefahren“ mit ge.' },
+            { ok: 'Der Bus hat den Poller umgefahren.', bad: 'Der Bus hat den Poller umfahren.', why: '„umfahren“ (hier: umstoßen) ist trennbar → mit „ge“.' },
             { ok: 'Sie hat die Aufgabe wiederholt.', bad: 'Sie hat die Aufgabe wiedergeholt.', why: '„Wiederholen“ (noch einmal tun) ist untrennbar → ohne ge.' }
           ]
         },
@@ -476,8 +476,11 @@ const MODULES = [
         title: 'Modalverben & Modalität',
         subtitle: 'Können, müssen, dürfen, sollen, wollen und mögen',
         theory: {
-          rule: 'Modalverben verändern die Aussage des Vollverbs: können bedeutet Fähigkeit oder Möglichkeit, müssen Notwendigkeit, dürfen Erlaubnis, sollen einen Auftrag, Rat oder eine weitergegebene Aussage, wollen Absicht und mögen / möchten Wunsch oder Vorliebe. Im Präsens hat die 3. Person Singular kein -t: „er kann, sie muss, es darf“. Im Präteritum heißen die Formen „konnte, musste, durfte, sollte, wollte, mochte“ – ohne Umlaut. Im Perfekt steht bei zwei Verben der Ersatzinfinitiv: „Sie hat länger bleiben dürfen.“ Wichtig: „nicht müssen“ bedeutet, dass keine Pflicht besteht; „nicht dürfen“ ist ein Verbot. Modalverben können auch Vermutungen ausdrücken: „Er muss krank sein“ (starke Vermutung), „Sie soll gut spielen“ (man erzählt es).',
+          rule: 'Modalverben (können, müssen, dürfen, sollen, wollen, mögen) verändern die Aussage des Vollverbs, das im Infinitiv am Satzende steht. Sie drücken Fähigkeit, Pflicht, Erlaubnis, Auftrag, Absicht, Wunsch oder Vermutung aus.',
           merksatz: 'Nicht müssen = keine Pflicht; nicht dürfen = verboten. In der 3. Person Singular kein -t, im Präteritum kein Umlaut.',
+          probe: 'Probe: Das Vollverb steht im Infinitiv am Satzende („Du musst heute nicht mitkommen“). Im Perfekt mit zwei Infinitiven steht der Ersatzinfinitiv („hat ... arbeiten müssen“), nicht „gemusst“.',
+          signalWords: 'müssen = Pflicht · nicht müssen = keine Pflicht · nicht dürfen = Verbot · dürfen = Erlaubnis · können = Fähigkeit · sollen = Auftrag, Rat, Gerücht · wollen = Absicht · mögen / möchten = Wunsch · Vermutung: müssen / sollen · Präteritum ohne Umlaut: konnte, musste, durfte, sollte, wollte, mochte',
+          typicalTrap: 'Typischer Fehler: „er kannt“ / „sie musst“ – in der 3. Person Singular Präsens hat das Modalverb kein -t.',
           examples: [
             { ok: 'Du musst heute nicht mitkommen. (Es ist freiwillig.)', bad: 'Du darfst heute nicht mitkommen. (Es ist freiwillig.)', why: '„Nicht müssen“ hebt eine Pflicht auf; „nicht dürfen“ verbietet die Handlung.' },
             { ok: 'Mia kann gut schwimmen; Ben muss jetzt los.', bad: 'Mia kannt gut schwimmen; Ben musst jetzt los.', why: 'Im Präsens steht bei er / sie / es kein -t am Modalverb.' },
@@ -505,8 +508,13 @@ const MODULES = [
         theory: {
           rule: 'Bei der Umformung ins Vorgangspassiv wird das Akkusativobjekt des Aktivsatzes zum neuen Subjekt. Das bisherige Subjekt kann mit „von“ (Personen) oder „durch“ (Ursachen/Mittel) ergänzt werden.',
           merksatz: 'Akkusativobjekt → Subjekt; Prädikat → konjugiertes „werden“ + Partizip II!',
+          probe: 'Probe: Das Akkusativobjekt des Aktivsatzes wird zum Subjekt im Nominativ; das alte Subjekt entfällt oder steht mit „von“ + Dativ (Personen) bzw. „durch“ + Akkusativ (Ursachen).',
+          signalWords: 'Täter (Person): von + Dativ („vom Hausmeister“) · Ursache oder Mittel: durch + Akkusativ („durch den Sturm“)',
+          typicalTrap: 'Typischer Fehler: Das Akkusativobjekt bleibt im Akkusativ („den Fenster“) – als Subjekt steht es im Nominativ („das Fenster“).',
           examples: [
-            { ok: 'Das Fenster wird vom Hausmeister repariert.', bad: 'Das Fenster ist vom Hausmeister repariert werden.', why: 'Vorgangspassiv Präsens = wird + Partizip II.' }
+            { ok: 'Das Fenster wird vom Hausmeister repariert.', bad: 'Das Fenster wird vom Hausmeister reparieren.', why: 'Im Vorgangspassiv steht das Partizip II („repariert“), nicht der Infinitiv.' },
+            { ok: 'Das Auto wird von Lena gewaschen.', bad: 'Den Auto wird von Lena gewaschen.', why: 'Das Akkusativobjekt wird zum Nominativ-Subjekt: „das Auto“, nicht „den Auto“.' },
+            { ok: 'Das Essen wird von der Mutter gekocht.', bad: 'Das Essen wird von die Mutter gekocht.', why: 'Die Täterangabe steht nach „von“ im Dativ: „von der Mutter“.' }
           ]
         },
         seedQuestions: [
@@ -520,8 +528,13 @@ const MODULES = [
         theory: {
           rule: 'Präsens (wird gebaut), Präteritum (wurde gebaut), Perfekt (ist gebaut worden – ohne ge-!), Plusquamperfekt (war gebaut worden), Futur I (wird gebaut werden).',
           merksatz: 'Im Passiv Perfekt heißt es immer „ist ... worden“ (niemals „geworden“)!',
+          probe: 'Probe: Das Hilfsverb „werden“ zeigt die Zeitform; das Partizip II steht immer hinten. Beim Perfekt wird „werden“ zu „worden“, beim Futur I bleibt es als Infinitiv „werden“.',
+          signalWords: 'Präsens: wird + Partizip II · Präteritum: wurde + Partizip II · Perfekt: ist ... worden · Plusquamperfekt: war ... worden · Futur I: wird ... werden',
+          typicalTrap: 'Typischer Fehler: „ist ... geworden“ – im Passiv falsch, richtig ist „ist ... worden“.',
           examples: [
-            { ok: 'Die Brücke wurde im letzten Jahr gebaut.', bad: 'Die Brücke wird im letzten Jahr gebaut.', why: 'Vergangenheit (Präteritum) = „wurde“ + Partizip II.' }
+            { ok: 'Die Brücke wurde im letzten Jahr gebaut.', bad: 'Die Brücke wird im letzten Jahr gebaut.', why: 'Vergangenheit (Präteritum) = „wurde“ + Partizip II.' },
+            { ok: 'Die Brücke ist im letzten Jahr gebaut worden.', bad: 'Die Brücke ist im letzten Jahr gebaut geworden.', why: 'Das Passiv-Perfekt lautet „ist ... worden“; das Partizip von „werden“ ist „worden“, nicht „geworden“.' },
+            { ok: 'Das Haus wird im nächsten Jahr gebaut werden.', bad: 'Das Haus wird im nächsten Jahr gebaut worden.', why: 'Das Futur-I-Passiv endet auf den Infinitiv „werden“, nicht auf „worden“.' }
           ]
         },
         seedQuestions: [
@@ -535,8 +548,13 @@ const MODULES = [
         theory: {
           rule: 'Ohne Akkusativobjekt bildet man das unpersönliche Passiv („In der Bibliothek wird leise gesprochen“). Das Zustandspassiv („Das Fenster ist geöffnet“) beschreibt das fertige Ergebnis.',
           merksatz: 'werden + Partizip II = Vorgang. sein + Partizip II = Zustand.',
+          probe: 'Probe: Gibt es kein Akkusativobjekt, das Subjekt werden kann? Dann unpersönliches Passiv mit „es“ bzw. ohne Subjekt („Es wird gesprochen“). Beschreibt der Satz den fertigen Zustand? Dann Zustandspassiv mit „sein“.',
+          signalWords: 'Vorgang (werden + Partizip II): wird gesprochen, wird gearbeitet · Zustand (sein + Partizip II): ist geöffnet, ist geschlossen',
+          typicalTrap: 'Vorsicht: Verben mit Dativobjekt (helfen, danken) bilden nur unpersönlich: „Dem Kind wird geholfen“.',
           examples: [
-            { ok: 'In der Bibliothek wird leise gesprochen.', bad: 'In der Bibliothek sind leise gesprochen.', why: 'Unpersönliches Vorgangspassiv im Singular: „wird gesprochen“.' }
+            { ok: 'In der Bibliothek wird leise gesprochen.', bad: 'In der Bibliothek sind leise gesprochen.', why: 'Unpersönliches Vorgangspassiv im Singular: „wird gesprochen“.' },
+            { ok: 'Das Fenster ist schon geöffnet.', bad: 'Das Fenster wird schon geöffnet.', why: 'Zustandspassiv („ist geöffnet“) beschreibt das Ergebnis; „wird geöffnet“ wäre ein laufender Vorgang.' },
+            { ok: 'Dem Kind wird geholfen.', bad: 'Das Kind wird geholfen.', why: 'Das Verb „helfen“ verlangt den Dativ; das Dativobjekt bleibt im Dativ und wird nicht zum Subjekt.' }
           ]
         },
         seedQuestions: [
@@ -557,8 +575,13 @@ const MODULES = [
         theory: {
           rule: 'Kausalsatz („weil, da“) nennt den Grund (Warum?). Konzessivsatz („obwohl, obgleich“) nennt einen Gegengrund (Trotz welchen Umstands?).',
           merksatz: '„weil / da“ = Grund (Kausal). „obwohl“ = Gegengrund / trotzdem (Konzessiv)!',
+          probe: 'Frageprobe: „Warum?“ → Kausal (weil, da). „Trotz welchen Umstands?“ → Konzessiv (obwohl, obgleich, wenngleich).',
+          signalWords: 'Kausal: weil, da (Grund) · Konzessiv: obwohl, obgleich, wenngleich (Gegengrund) · Adverb im Hauptsatz: trotzdem, dennoch',
+          typicalTrap: 'Verwechslung „trotzdem“ (Adverb im Hauptsatz) und „obwohl“ (Konjunktion, Nebensatz mit Verb am Ende).',
           examples: [
-            { ok: 'Obwohl der Berg steil war, erreichten wir den Gipfel.', bad: 'Weil der Berg steil war, erreichten wir den Gipfel.', why: 'Steilheit spricht gegen den Aufstieg, trotzdem geschafft → Konzessivsatz.' }
+            { ok: 'Obwohl der Berg steil war, erreichten wir den Gipfel.', bad: 'Weil der Berg steil war, erreichten wir den Gipfel.', why: 'Steilheit spricht gegen den Aufstieg, trotzdem geschafft → Konzessivsatz.' },
+            { ok: 'Wir blieben zu Hause, weil es regnete.', bad: 'Wir blieben zu Hause, obwohl es regnete.', why: 'Der Regen ist der Grund → Kausalsatz mit „weil“; „obwohl“ würde einen Gegengrund nennen.' },
+            { ok: 'Der Berg war steil, trotzdem erreichten wir den Gipfel.', bad: 'Der Berg war steil, obwohl erreichten wir den Gipfel.', why: '„trotzdem“ ist ein Adverb im Hauptsatz (Verb auf Position 2); „obwohl“ leitet einen Nebensatz mit Verb am Ende ein.' }
           ]
         },
         seedQuestions: [
@@ -572,8 +595,13 @@ const MODULES = [
         theory: {
           rule: 'Finalsatz („damit, um ... zu“) drückt eine Absicht/ein Ziel aus (Wozu?). Konsekutivsatz („sodass, so ..., dass“) beschreibt die tatsächliche Folge (Mit welcher Folge?).',
           merksatz: 'Absicht = Final („damit“). Ergebnis / Wirkung = Konsekutiv („sodass“)!',
+          probe: 'Frageprobe: „Wozu?“ → Final (damit, um ... zu). „Mit welcher Folge?“ → Konsekutiv (so ... dass, sodass). „um ... zu“ nur bei gleichem Subjekt.',
+          signalWords: 'Final (Absicht): damit, um ... zu · Konsekutiv (Folge): so ... dass, sodass',
+          typicalTrap: 'Schreibung: „sodass“ schreibt man zusammen; „dass“ hat -ss- (nicht „das“).',
           examples: [
-            { ok: 'Lena lernt Vokabeln, damit sie gut sprechen kann.', bad: 'Lena lernt Vokabeln, sodass sie gut sprechen kann.', why: 'Gezielte Absicht → Finalsatz.' }
+            { ok: 'Lena lernt Vokabeln, damit sie gut sprechen kann.', bad: 'Lena lernt Vokabeln, sodass sie gut sprechen kann.', why: 'Gezielte Absicht → Finalsatz.' },
+            { ok: 'Lena lernt Vokabeln, um gut zu sprechen.', bad: 'Lena lernt Vokabeln, um gut sprechen.', why: 'Bei „um“ + Infinitiv gehört „zu“ dazu („um ... zu“, gleiches Subjekt).' },
+            { ok: 'Es regnete so stark, dass die Straße überflutet war.', bad: 'Es regnete so stark, damit die Straße überflutet war.', why: 'Die Überflutung ist die Folge des Regens → Konsekutivsatz mit „so ... dass“; „damit“ würde eine Absicht nennen.' }
           ]
         },
         seedQuestions: [
@@ -587,8 +615,13 @@ const MODULES = [
         theory: {
           rule: 'Temporalsätze bestimmen die Zeit (als, wenn, nachdem), Konditionalsätze eine Bedingung (falls, wenn) und Modalsätze die Art und Weise (indem).',
           merksatz: 'Einmalig in der Vergangenheit = „als“. Mehrmals oder Gegenwart/Zukunft = „wenn“!',
+          probe: 'Frageprobe: „Wann?“ → Temporal (als, wenn, nachdem). „Unter welcher Bedingung?“ → Konditional (falls, wenn). „Auf welche Art und Weise?“ → Modal (indem).',
+          signalWords: 'Temporal: als (einmalig, Vergangenheit), wenn (Gegenwart, Zukunft, wiederholt), nachdem (Reihenfolge) · Konditional: falls, wenn · Modal: indem',
+          typicalTrap: '„wenn“ kann Temporal- oder Konditionalsatz sein – entscheidend ist die Frage: Zeit oder Bedingung?',
           examples: [
-            { ok: 'Als ich gestern ankam, regnete es.', bad: 'Wenn ich gestern ankam, regnete es.', why: 'Einmaliges Ereignis in der Vergangenheit → Temporalsatz mit „als“.' }
+            { ok: 'Als ich gestern ankam, regnete es.', bad: 'Wenn ich gestern ankam, regnete es.', why: 'Einmaliges Ereignis in der Vergangenheit → Temporalsatz mit „als“.' },
+            { ok: 'Falls du Zeit hast, kommst du mit.', bad: 'Als du Zeit hast, kommst du mit.', why: 'Eine Bedingung drückt man mit „falls“ aus (Konditionalsatz); „als“ gehört nur zu einmaligen Ereignissen in der Vergangenheit.' },
+            { ok: 'Man lernt Wörter, indem man sie laut liest.', bad: 'Man lernt Wörter, nachdem man sie laut liest.', why: '„indem“ nennt die Art und Weise (Modalsatz); „nachdem“ nennt die zeitliche Reihenfolge.' }
           ]
         },
         seedQuestions: [
@@ -852,8 +885,13 @@ const MODULES = [
         theory: {
           rule: 'Präpositionen (vor, hinter, mit, wegen) stehen vor Nomen und bestimmen deren Kasus. Konjunktionen (und, denn, weil, obwohl) verbinden Wörter oder Teilsätze.',
           merksatz: 'Nomen im bestimmten Fall dahinter → Präposition. Verbindet Teilsätze → Konjunktion!',
+          probe: 'Fragenprobe: Folgt ein Nomen mit Artikel („vor dem Kino“, „wegen der Krankheit“)? Dann Präposition. Folgt ein Satz mit konjugiertem Verb am Ende („weil ich krank bin“)? Dann Konjunktion.',
+          signalWords: 'Präposition (+ Nomen): vor, hinter, mit, wegen, trotz · Konjunktion (+ Satz): und, denn, weil, obwohl, bevor',
+          typicalTrap: 'Achtung: „wegen“ und „trotz“ leiten nie einen Nebensatz ein – dort braucht man „weil“ bzw. „obwohl“.',
           examples: [
-            { ok: 'Wir treffen uns vor dem Kino. (Präposition)', bad: 'Wir treffen uns vor dem Kino. (Konjunktion)', why: '„vor“ verlangt hier den Dativ.' }
+            { ok: 'Ich bleibe zu Hause, weil ich krank bin.', bad: 'Ich bleibe zu Hause, wegen ich krank bin.', why: '„wegen“ ist eine Präposition und braucht ein Nomen („wegen der Krankheit“); einen Teilsatz verbindet „weil“.' },
+            { ok: 'Ich lerne, obwohl ich müde bin.', bad: 'Ich lerne, trotz ich müde bin.', why: '„trotz“ verlangt ein Nomen („trotz der Müdigkeit“); einen Teilsatz verbindet „obwohl“.' },
+            { ok: 'Wir treffen uns vor dem Kino.', bad: 'Wir treffen uns bevor dem Kino.', why: '„vor“ ist Präposition vor einem Nomen; „bevor“ ist Konjunktion und braucht einen Teilsatz.' }
           ]
         },
         seedQuestions: [
@@ -867,8 +905,13 @@ const MODULES = [
         theory: {
           rule: 'Personalpronomen (ich, du), Possessivpronomen (mein, dein, sein), Demonstrativpronomen (dieser, jener), Relativpronomen (der, die, das, welcher), Reflexivpronomen (mich, dich, sich).',
           merksatz: 'Besitzanzeigend (mein, dein, sein) = Possessivpronomen!',
+          probe: 'Fragenprobe: Steht ein Nomen mit Artikel dahinter („dein Heft“)? Dann Possessivpronomen. Bezieht es sich auf ein Nomen davor und leitet einen Nebensatz ein („das ich lese“)? Dann Relativpronomen.',
+          signalWords: 'Possessiv: mein, dein, sein, ihr, unser · Relativ: der, die, das (nach Nomen und Komma) · Reflexiv: mich, dich, sich (Objekt = Subjekt)',
+          typicalTrap: 'Verwechslung „das“ (Pronomen, mit s) und „dass“ (Konjunktion): Ersetzt man „das“ durch „welches“, ist es das Relativpronomen.',
           examples: [
-            { ok: 'Ist das dein Heft? (Possessivpronomen)', bad: 'Ist das dein Heft? (Personalpronomen)', why: '„dein“ zeigt Besitz an.' }
+            { ok: 'Ist das dein Heft?', bad: 'Ist das dir Heft?', why: '„dein“ ist ein Possessivpronomen vor dem Nomen „Heft“; „dir“ ist ein Personalpronomen im Dativ und passt hier nicht.' },
+            { ok: 'Das Buch, das ich lese, ist spannend.', bad: 'Das Buch, dass ich lese, ist spannend.', why: '„das“ ist ein Relativpronomen (ersetzbar durch „welches“); „dass“ ist eine Konjunktion und leitet keinen Relativsatz ein.' },
+            { ok: 'Er wäscht sich.', bad: 'Er wäscht ihn.', why: 'Das Reflexivpronomen „sich“ verweist auf das Subjekt „er“; „ihn“ wäre ein anderes Objekt.' }
           ]
         },
         seedQuestions: [
@@ -910,6 +953,8 @@ const MODULES = [
           rule: '1. Nominativ (Wer oder was?), 2. Genitiv (Wessen?), 3. Dativ (Wem?), 4. Akkusativ (Wen oder was?).',
           merksatz: '1. Wer? (Nom) – 2. Wessen? (Gen) – 3. Wem? (Dat) – 4. Wen oder was? (Akk)!',
           probe: 'Frageprobe: Frage nach dem Satzglied (Wer? / Wessen? / Wem? / Wen oder was?). Das Fragewort zeigt den Fall.',
+          signalWords: 'Nominativ: Wer? (Subjekt) · Genitiv: Wessen? · Dativ: Wem? · Akkusativ: Wen oder was? (Akkusativobjekt)',
+          typicalTrap: 'Der Artikel „das“ ist im Nominativ und Akkusativ gleich; entscheidend ist die Frage: Wer? (Nom) oder Wen/was? (Akk).',
           examples: [
             { ok: 'Das Fell des kleinen Hundes ist weich.', bad: 'Das Fell dem kleinen Hund ist weich.', why: 'Wessen Fell? → Genitiv „des Hundes“, nicht Dativ „dem“.' },
             { ok: 'Der Schüler kauft ein neues Heft.', bad: 'Der Schüler kauft ein neue Heft.', why: 'Wen oder was kauft er? → Akkusativ „ein neues Heft“ (Neutrum auf -es).' },
