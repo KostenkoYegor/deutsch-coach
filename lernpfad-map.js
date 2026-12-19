@@ -49,7 +49,9 @@
   }
 
   function classKey(grade) {
-    return ["kl6", "k6", "6"].includes(String(grade).toLowerCase()) ? "k6" : "k7";
+    const key = String(grade).toLowerCase();
+    if (["b2c1", "b2/c1"].includes(key)) return "b2c1";
+    return ["kl6", "k6", "6"].includes(key) ? "k6" : "k7";
   }
 
   function pathChestId(grade, moduleId) {
@@ -77,8 +79,10 @@
   function buildPathModel(modules, input) {
     const state = input && typeof input === "object" ? input : {};
     const grade = classKey(state.grade);
-    const maxRounds = Math.max(1, Number(state.trainingsPerSubtopic) || 30);
+    const defaultRounds = Math.max(1, Number(state.trainingsPerSubtopic) || 30);
     const counts = state.completedCounts && typeof state.completedCounts === "object" ? state.completedCounts : {};
+    const targetRounds = state.targetRounds && typeof state.targetRounds === "object" ? state.targetRounds : {};
+    const plannedSubIds = new Set(Array.isArray(state.plannedSubIds) ? state.plannedSubIds.map(String) : []);
     const dueSubIds = new Set(Array.isArray(state.dueSubIds) ? state.dueSubIds.map(String) : []);
     const claimed = new Set(Array.isArray(state.claimedPathChests) ? state.claimedPathChests.map(String) : []);
     const flat = [];
@@ -86,7 +90,10 @@
 
     for (const [moduleIndex, module] of (Array.isArray(modules) ? modules : []).entries()) {
       const lessons = (Array.isArray(module.subtopics) ? module.subtopics : []).map((sub, subtopicIndex) => {
-        const count = Math.max(0, Math.min(maxRounds, Number(counts[sub.id]) || 0));
+        const rounds = Math.max(1, Math.round(Number(targetRounds[sub.id]) || Number(sub.targetRounds) || defaultRounds));
+        const count = Math.max(0, Math.min(rounds, Number(counts[sub.id]) || 0));
+        const planned = plannedSubIds.has(String(sub.id)) || sub.status === "planned" ||
+          (grade === "b2c1" && sub.status !== "ready");
         return {
           type: "lesson",
           id: String(sub.id),
@@ -98,15 +105,17 @@
           subtitle: String(sub.subtitle || sub.focus || ""),
           example: String(sub.example || sub.theory?.examples?.[0]?.ok || ""),
           completedCount: count,
-          progress: count / maxRounds,
-          mastered: count >= maxRounds,
+          progress: count / rounds,
+          targetRounds: rounds,
+          planned,
+          mastered: !planned && count >= rounds,
           due: dueSubIds.has(String(sub.id)),
           active: false,
           directStart: false,
           x: getSOffset(flat.length + subtopicIndex, Number(state.viewportWidth) || 1440)
         };
       });
-      const complete = lessons.length > 0 && lessons.every((lesson) => lesson.mastered);
+      const complete = lessons.length > 0 && lessons.every((lesson) => !lesson.planned && lesson.mastered);
       const started = lessons.some((lesson) => lesson.completedCount > 0);
       const stage = {
         id: String(module.id),
@@ -129,7 +138,7 @@
       flat.push(...lessons);
     }
 
-    const activeLesson = flat.find((lesson) => !lesson.mastered) || null;
+    const activeLesson = flat.find((lesson) => !lesson.planned && !lesson.mastered) || null;
     if (activeLesson) {
       activeLesson.active = true;
       const activeStage = stages[activeLesson.moduleIndex];
@@ -137,7 +146,7 @@
     }
     for (const stage of stages) {
       const first = stage.lessons[0];
-      if (first && !stage.started && !stage.active) first.directStart = true;
+      if (first && !first.planned && !stage.started && !stage.active) first.directStart = true;
     }
 
     let previousAsset = null;
@@ -155,8 +164,8 @@
 
     return {
       grade,
-      gradeLabel: grade === "k6" ? "Klasse 6" : "Klasse 7",
-      classNumber: grade === "k6" ? "6" : "7",
+      gradeLabel: grade === "k6" ? "Klasse 6" : grade === "b2c1" ? "B2/C1" : "Klasse 7",
+      classNumber: grade === "k6" ? "6" : grade === "b2c1" ? "B2/C1" : "7",
       stages,
       lessons: flat,
       activeLesson,
@@ -187,13 +196,13 @@
   }
 
   function renderLesson(lesson, stage) {
-    const status = lesson.mastered ? "mastered" : lesson.active ? "active" : lesson.completedCount > 0 ? "progress" : "new";
-    const bubble = lesson.active ? "Anstoß" : lesson.directStart ? "Direkt starten?" : "";
+    const status = lesson.planned ? "planned" : lesson.mastered ? "mastered" : lesson.active ? "active" : lesson.completedCount > 0 ? "progress" : "new";
+    const bubble = lesson.planned ? "" : lesson.active ? "Anstoß" : lesson.directStart ? "Direkt starten?" : "";
     const accent = stage.palette.accent;
     const accentLow = stage.palette.accentLow;
     return `<div class="lp-node-row" style="--lp-x:${lesson.x}px;--lp-stage-accent:${accent};--lp-stage-low:${accentLow}">
       ${bubble ? `<span class="lp-node-bubble ${lesson.active ? "is-active" : "is-direct"}">${bubble}</span>` : ""}
-      <button type="button" class="lp-node lp-node-${status} ${lesson.directStart ? "lp-node-direct is-direct" : ""}" data-sub-id="${escapeHtml(lesson.id)}" aria-label="${escapeHtml(`${lesson.title}, ${lesson.mastered ? "gemeistert" : "Lernknoten öffnen"}`)}" onclick="openLernpfadNode(event,'${escapeHtml(lesson.id)}')" style="--lp-node-accent:${lesson.directStart ? accent : ""};--lp-node-low:${lesson.directStart ? accentLow : ""}">
+      <button type="button" class="lp-node lp-node-${status} ${lesson.directStart ? "lp-node-direct is-direct" : ""}" data-sub-id="${escapeHtml(lesson.id)}" aria-label="${escapeHtml(`${lesson.title}, ${lesson.planned ? "in Vorbereitung" : lesson.mastered ? "gemeistert" : "Lernknoten öffnen"}`)}" onclick="openLernpfadNode(event,'${escapeHtml(lesson.id)}')" style="--lp-node-accent:${lesson.directStart ? accent : ""};--lp-node-low:${lesson.directStart ? accentLow : ""}">
         ${lesson.completedCount > 0 && !lesson.mastered ? progressSvg(lesson.progress) : ""}
         <span class="lp-node-face">${lesson.mastered ? iconSvg("star", "lp-node-icon") : lesson.directStart ? iconSvg("arrow", "lp-node-icon") : iconSvg(LESSON_ICONS[lesson.subtopicIndex % LESSON_ICONS.length], "lp-node-icon")}</span>
         ${lesson.due ? '<span class="lp-node-weak" title="Fehler heute fällig"></span>' : ""}
@@ -212,7 +221,7 @@
       <header class="lp-stage-banner">
         <button type="button" class="lp-overview-btn" onclick="openLernpfadOverview()">${iconSvg("lesson", "lp-small-icon")}<span>Etappen-Übersicht</span></button>
         <div class="lp-stage-heading">
-          <span>ETAPPE ${stage.number} · KL. ${escapeHtml(options.classNumber)}</span>
+          <span>ETAPPE ${stage.number} · ${options.grade === "b2c1" ? "B2/C1" : `KL. ${escapeHtml(options.classNumber)}`}</span>
           <div><h2>${escapeHtml(stage.title)}</h2><b>${stage.masteredCount}/${stage.totalCount}</b></div>
           ${stage.subtitle ? `<p>${escapeHtml(stage.subtitle)}</p>` : ""}
         </div>
@@ -249,6 +258,7 @@
     return `<div class="lp-season-map" data-active-sub-id="${escapeHtml(activeId || "")}">
       ${model.stages.map((stage, index) => renderStage(stage, {
         index,
+        grade: model.grade,
         classNumber: model.classNumber,
         nextStage: model.stages[index + 1] || null
       })).join("")}
@@ -258,7 +268,7 @@
   function renderOverview(model) {
     return `<div class="lp-overview-card" role="dialog" aria-modal="true" aria-labelledby="lp-overview-title">
       <button type="button" class="lp-layer-close" onclick="closeLernpfadLayer()" aria-label="Schließen">✕</button>
-      <span class="lp-layer-kicker">Klasse ${escapeHtml(model.classNumber)} · Saison-Spielplan</span>
+      <span class="lp-layer-kicker">${model.grade === "b2c1" ? "B2/C1" : `Klasse ${escapeHtml(model.classNumber)}`} · Saison-Spielplan</span>
       <h2 id="lp-overview-title">Etappen-Übersicht</h2>
       <div class="lp-overview-list">${model.stages.map((stage) => `
         <button type="button" class="${stage.active ? "is-current" : ""}" onclick="jumpToLernpfadStage('${escapeHtml(stage.id)}')">

@@ -326,7 +326,7 @@
     const modules = new Set();
     Object.entries(completed).forEach(([subId, rounds]) => {
       if (Array.isArray(rounds) && rounds.length) themes += 1;
-      const match = /^([kK][67])-m\d+/i.exec(String(subId));
+      const match = /^((?:[kK][67]|b2c1))-m\d+/i.exec(String(subId));
       if (match) modules.add(match[1].toLowerCase());
     });
     return { themes, modules: modules.size };

@@ -1,5 +1,5 @@
 // ============================================================================
-// Daniel DeutschCoach · Lern-Engine, 30 Trainings pro Thema & Cloud-Sync
+// Daniel DeutschCoach · Lern-Engine, Themenfortschritt & Cloud-Sync
 // ============================================================================
 
 const STORAGE_PREFIX = "deutschcoach_v6_";
@@ -45,6 +45,9 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const TRAININGS_PER_SUBTOPIC = 30;
+const B2C1_PACK_IDS = new Set();
+let b2c1RuntimeModules = null;
+let b2c1RuntimeAnhang = null;
 
 const DEFAULT_SYNC_CONFIG = {
   provider: "supabase",
@@ -96,6 +99,7 @@ let activeCoachVocabSearch = "";
 let activeCoachVocabCategory = "all";
 let activeStatisticsPeriod = "7-days";
 let activeStatisticsSelection = null;
+let activeInhaltCefr = "all";
 
 let sessionState = null;
 let pendingTrainingSession = null;
@@ -405,6 +409,163 @@ function showToast(message, type = "info") {
 // --------------------------------------------------------------------------
 // Curriculum- & Bridge-Helfer (MODULES <-> Engine & Lernspiele)
 // --------------------------------------------------------------------------
+function normalizeTrackKey(raw) {
+  const key = String(raw ?? "").trim().toLowerCase();
+  if (key === "kl6" || key === "6") return "kl6";
+  if (key === "b2c1" || key === "b2/c1") return "b2c1";
+  return "kl7";
+}
+
+function getTrackFromModuleOrSubtopicId(id) {
+  const key = String(id ?? "").trim().toLowerCase();
+  if (key.startsWith("b2c1-")) return "b2c1";
+  if (key.startsWith("k6-")) return "kl6";
+  return "kl7";
+}
+
+function getTrackMeta(trackKey) {
+  const key = normalizeTrackKey(trackKey);
+  if (key === "kl6") {
+    return { key, gradeValue: "6", label: "Klasse 6", shortLabel: "Kl. 6", description: "Gymnasium · Klasse 6" };
+  }
+  if (key === "b2c1") {
+    return { key, gradeValue: "b2c1", label: "B2/C1", shortLabel: "B2/C1", description: "Sprachniveau B2 bis C1" };
+  }
+  return { key: "kl7", gradeValue: "7", label: "Klasse 7", shortLabel: "Kl. 7", description: "Gymnasium · Klasse 7" };
+}
+
+function getSchoolModules() {
+  return (
+    (typeof MODULES !== "undefined" && Array.isArray(MODULES) && MODULES) ||
+    (typeof window.MODULES !== "undefined" && Array.isArray(window.MODULES) && window.MODULES) ||
+    []
+  );
+}
+
+function clonePlainRecord(value) {
+  if (!value || typeof value !== "object") return value;
+  if (typeof structuredClone === "function") return structuredClone(value);
+  return JSON.parse(JSON.stringify(value));
+}
+
+function isUsableTheory(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return [
+    value.rule,
+    value.merksatz,
+    value.probe,
+    value.typicalTrap,
+    ...(Array.isArray(value.signalWords) ? value.signalWords : []),
+    ...(Array.isArray(value.examples) ? value.examples : []),
+    ...(Array.isArray(value.tables) ? value.tables : [])
+  ].some((item) => item !== undefined && item !== null && String(
+    typeof item === "object" ? JSON.stringify(item) : item
+  ).trim() !== "");
+}
+
+function isUsableQuestion(question) {
+  if (!question || typeof question !== "object" || Array.isArray(question)) return false;
+  const type = String(question.type || "").toLowerCase();
+  if (!["mc", "gap", "words"].includes(type) || !String(question.prompt || question.question || question.q || "").trim()) return false;
+  if (type === "mc") return Array.isArray(question.options) && question.options.length > 1 &&
+    Number.isInteger(Number(question.correct)) &&
+    Number(question.correct) >= 0 && Number(question.correct) < question.options.length;
+  if (type === "gap") return question.answer !== undefined && question.answer !== null &&
+    String(question.answer).trim() !== "";
+  return Array.isArray(question.words) && question.words.length > 1 &&
+    question.answer !== undefined && question.answer !== null && String(question.answer).trim() !== "";
+}
+
+function getB2C1Modules() {
+  if (!b2c1RuntimeModules) {
+    b2c1RuntimeModules = clonePlainRecord(
+      Array.isArray(window.B2C1_MODULES) ? window.B2C1_MODULES : []
+    );
+    b2c1RuntimeAnhang = clonePlainRecord(
+      Array.isArray(window.B2C1_ANHANG_INDEX) ? window.B2C1_ANHANG_INDEX : []
+    );
+  }
+  return b2c1RuntimeModules;
+}
+
+function getB2C1AnhangIndex() {
+  getB2C1Modules();
+  return b2c1RuntimeAnhang || [];
+}
+
+function mergeDefinedFields(target, patch) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return;
+  Object.entries(patch).forEach(([key, value]) => {
+    if (value === undefined) return;
+    if (value && typeof value === "object" && !Array.isArray(value) &&
+        target[key] && typeof target[key] === "object" && !Array.isArray(target[key])) {
+      mergeDefinedFields(target[key], value);
+      return;
+    }
+    target[key] = clonePlainRecord(value);
+  });
+}
+
+function registerB2C1Pack(pack) {
+  if (!pack || typeof pack !== "object" || Array.isArray(pack) || typeof pack.id !== "string" || !pack.id.trim()) {
+    console.warn("B2/C1-Pack wurde ignoriert: ungültige Pack-ID.", pack);
+    return false;
+  }
+  const packId = pack.id.trim();
+  if (B2C1_PACK_IDS.has(packId)) return false;
+  B2C1_PACK_IDS.add(packId);
+  if (!window.B2C1_PACKS.includes(pack)) window.B2C1_PACKS.push(pack);
+  const modules = getB2C1Modules();
+  const anhang = getB2C1AnhangIndex();
+  const banks = (window.TRAINING_BANKS = window.TRAINING_BANKS || {});
+
+  Object.entries(pack.chapters || {}).forEach(([subId, patch]) => {
+    if (getTrackFromModuleOrSubtopicId(subId) !== "b2c1" || !patch || typeof patch !== "object") return;
+    const foundSub = modules.flatMap((mod) => mod.subtopics || []).find((sub) => sub.id === subId);
+    if (!foundSub) return;
+    const { bank, ...chapterPatch } = patch;
+    mergeDefinedFields(foundSub, chapterPatch);
+    if (Array.isArray(bank) && bank.length > 0 && !Object.prototype.hasOwnProperty.call(banks, subId)) {
+      banks[subId] = clonePlainRecord(bank);
+    }
+    const availableQuestions = Array.isArray(banks[subId])
+      ? banks[subId].some(isUsableQuestion)
+      : false;
+    const availableSeeds = Array.isArray(foundSub.seedQuestions)
+      ? foundSub.seedQuestions.some(isUsableQuestion)
+      : false;
+    foundSub.status = isUsableTheory(foundSub.theory) && (availableQuestions || availableSeeds)
+      ? "ready"
+      : "planned";
+  });
+
+  Object.entries(pack.partnerseiten || {}).forEach(([moduleId, patch]) => {
+    if (getTrackFromModuleOrSubtopicId(moduleId) !== "b2c1") return;
+    const foundModule = modules.find((mod) => mod.id === moduleId);
+    if (!foundModule || !patch || typeof patch !== "object") return;
+    foundModule.partnerseite = clonePlainRecord({
+      ...(foundModule.partnerseite || {}),
+      ...Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined))
+    });
+  });
+
+  Object.entries(pack.anhang || {}).forEach(([anhangId, patch]) => {
+    const foundEntry = anhang.find((entry) => entry.id === anhangId);
+    if (!foundEntry || !patch || typeof patch !== "object") return;
+    mergeDefinedFields(foundEntry, patch);
+    const content = [foundEntry.intro, foundEntry.notes, foundEntry.tables, foundEntry.items];
+    foundEntry.status = content.some((value) =>
+      Array.isArray(value) ? value.length > 0 :
+        value !== undefined && value !== null && String(value).trim() !== ""
+    ) ? "ready" : "planned";
+  });
+  return true;
+}
+
+window.registerB2C1Pack = registerB2C1Pack;
+window.B2C1_PACKS = Array.isArray(window.B2C1_PACKS) ? window.B2C1_PACKS : [];
+window.B2C1_PACKS.slice().forEach(registerB2C1Pack);
+
 function normalizeSubtopicObject(rawSub) {
   const firstExample =
     rawSub.example ||
@@ -422,11 +583,17 @@ function normalizeSubtopicObject(rawSub) {
 }
 
 function getModulesByGrade(gradeKey) {
-  const rawList =
-    (typeof MODULES !== "undefined" && Array.isArray(MODULES) && MODULES) ||
-    (typeof window.MODULES !== "undefined" && Array.isArray(window.MODULES) && window.MODULES) ||
-    [];
-  const target = gradeKey === "kl6" || gradeKey === "6" ? "6" : "7";
+  const track = normalizeTrackKey(gradeKey);
+  if (track === "b2c1") {
+    return getB2C1Modules().map((m) => ({
+      ...m,
+      goal: m.goal || m.subtitle || "",
+      theorySummary: m.theorySummary || m.subtitle || "",
+      subtopics: (m.subtopics || []).map(normalizeSubtopicObject)
+    }));
+  }
+  const rawList = getSchoolModules();
+  const target = getTrackMeta(track).gradeValue;
   return rawList
     .filter((m) => String(m.grade) === target)
     .map((m) => ({
@@ -437,11 +604,12 @@ function getModulesByGrade(gradeKey) {
     }));
 }
 
+function getAllModules() {
+  return [...getSchoolModules(), ...getB2C1Modules()];
+}
+
 function findSubtopicById(subId) {
-  const rawList =
-    (typeof MODULES !== "undefined" && Array.isArray(MODULES) && MODULES) ||
-    (typeof window.MODULES !== "undefined" && Array.isArray(window.MODULES) && window.MODULES) ||
-    [];
+  const rawList = getAllModules();
   for (const rawMod of rawList) {
     const mod = {
       ...rawMod,
@@ -457,6 +625,60 @@ function findSubtopicById(subId) {
   return null;
 }
 
+function getSubtopicTargetRounds(sub) {
+  const target = Number(sub?.targetRounds);
+  return Number.isFinite(target) && target > 0 ? Math.max(1, Math.round(target)) : 30;
+}
+
+function getSubtopicTargetRoundsById(subId) {
+  return getSubtopicTargetRounds(findSubtopicById(subId)?.sub);
+}
+
+function isSubtopicPlanned(sub) {
+  if (sub?.status === "planned") return true;
+  return getTrackFromModuleOrSubtopicId(sub?.id) === "b2c1" && sub?.status !== "ready";
+}
+
+function isSubtopicCompleted(sub) {
+  return Boolean(sub && !isSubtopicPlanned(sub)) &&
+    getSubtopicTrainingCount(sub.id) >= getSubtopicTargetRounds(sub);
+}
+
+function isModulePlanned(mod) {
+  return Array.isArray(mod?.subtopics) && mod.subtopics.length > 0 &&
+    mod.subtopics.every(isSubtopicPlanned);
+}
+
+function isModuleFullyCompleted(mod) {
+  return Array.isArray(mod?.subtopics) && mod.subtopics.length > 0 &&
+    mod.subtopics.every((sub) => !isSubtopicPlanned(sub) && isSubtopicCompleted(sub));
+}
+
+function syncActiveTrackFromState() {
+  const key = normalizeTrackKey(appState?.gradeFocus);
+  appState.gradeFocus = key;
+  activePathGrade = key;
+  activeTheoryGrade = key;
+  activeInhaltGrade = key;
+}
+
+function setActiveTrackGrade(raw, shouldSave = true) {
+  const key = normalizeTrackKey(raw);
+  appState.gradeFocus = key;
+  activePathGrade = key;
+  activeTheoryGrade = key;
+  activeInhaltGrade = key;
+  activeTheoryModuleId = null;
+  if (shouldSave && window.isCloudHydrated) saveState(true);
+  return key;
+}
+
+function getActiveTrackGrade() {
+  return normalizeTrackKey(appState?.gradeFocus);
+}
+
+window.getActiveTrackGrade = getActiveTrackGrade;
+
 function normalizeMistakeRecord(key, raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const rawQuestion = raw.question;
@@ -468,9 +690,10 @@ function normalizeMistakeRecord(key, raw) {
   if (!question || typeof question.prompt !== "string") return raw;
 
   const inferredSubId = String(key).split("__")[0];
-  const subId = raw.subId || question.subId || (inferredSubId.startsWith("k") ? inferredSubId : "");
+  const subId = raw.subId || question.subId ||
+    (inferredSubId.startsWith("k") || inferredSubId.startsWith("b2c1-") ? inferredSubId : "");
   const classLevel = raw.classLevel || question.classLevel ||
-    (String(subId).startsWith("k6-") ? "k6" : String(subId).startsWith("k7-") ? "k7" : String(subId).startsWith("vocab:") ? "vocab" : undefined);
+    (String(subId).startsWith("k6-") ? "k6" : String(subId).startsWith("k7-") ? "k7" : String(subId).startsWith("b2c1-") ? "b2c1" : String(subId).startsWith("vocab:") ? "vocab" : undefined);
   const options = Array.isArray(question.options)
     ? question.options.slice()
     : Array.isArray(raw.options)
@@ -966,7 +1189,7 @@ window.recordWeakness = (record = {}) => {
           String(topic || "").toLocaleLowerCase("de-DE").includes("tetris") ? "vocab:unregelm-verben" : "minigame");
   if (resolvedSource === "wort-memory" || resolvedSubId === "vocab:wort-memory") return;
   const resolvedClass = classLevel || question.classLevel ||
-    (String(resolvedSubId).startsWith("k6-") ? "k6" : String(resolvedSubId).startsWith("k7-") ? "k7" : String(resolvedSubId).startsWith("vocab:") ? "vocab" : undefined);
+    (String(resolvedSubId).startsWith("k6-") ? "k6" : String(resolvedSubId).startsWith("k7-") ? "k7" : String(resolvedSubId).startsWith("b2c1-") ? "b2c1" : String(resolvedSubId).startsWith("vocab:") ? "vocab" : undefined);
   const questionOptions = Array.isArray(options) ? options.slice() : Array.isArray(question.options) ? question.options.slice() : undefined;
   const expectedAnswer = answer !== undefined ? answer : question.answer;
   const questionType = type || question.type || (questionOptions && questionOptions.length ? "mc" : "gap");
@@ -1276,21 +1499,22 @@ function kickBrandBall() {
 }
 
 // --------------------------------------------------------------------------
-// Fortschrittskennzahlen (30 Trainings pro Thema / Modulziel = 30 × Unterthemenzahl)
+// Fortschrittskennzahlen (zielabhängige Trainings pro Unterthema)
 // --------------------------------------------------------------------------
 function getCompletedRoundsForSubtopic(subId) {
   const arr = appState.completedTrainings && appState.completedTrainings[subId];
   if (!Array.isArray(arr)) return [];
-  return [...new Set(arr.map((n) => Number(n)).filter((n) => n >= 1 && n <= TRAININGS_PER_SUBTOPIC))].sort((a, b) => a - b);
+  const targetRounds = getSubtopicTargetRoundsById(subId);
+  return [...new Set(arr.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 1 && n <= targetRounds))].sort((a, b) => a - b);
 }
 
 function getSubtopicTrainingCount(subId) {
-  return Math.min(TRAININGS_PER_SUBTOPIC, getCompletedRoundsForSubtopic(subId).length);
+  return Math.min(getSubtopicTargetRoundsById(subId), getCompletedRoundsForSubtopic(subId).length);
 }
 
 function getNextRecommendedRound(subId) {
   const done = new Set(getCompletedRoundsForSubtopic(subId));
-  for (let r = 1; r <= TRAININGS_PER_SUBTOPIC; r++) {
+  for (let r = 1; r <= getSubtopicTargetRoundsById(subId); r++) {
     if (!done.has(r)) return r;
   }
   return 1;
@@ -1303,11 +1527,11 @@ function getModuleCompletedTrainings(mod) {
 
 function getModuleMaxTrainings(mod) {
   if (!mod || !Array.isArray(mod.subtopics)) return 0;
-  return mod.subtopics.length * TRAININGS_PER_SUBTOPIC;
+  return mod.subtopics.reduce((sum, sub) => sum + getSubtopicTargetRounds(sub), 0);
 }
 
 function isModuleMastered(mod) {
-  return getModuleCompletedTrainings(mod) >= getModuleMaxTrainings(mod);
+  return isModuleFullyCompleted(mod);
 }
 
 function countCompletedModules(gradeKey) {
@@ -1335,13 +1559,16 @@ function migrateCompletedTrainings(rawCompleted, rawStars) {
   if (rawCompleted && typeof rawCompleted === "object") {
     for (const [subId, val] of Object.entries(rawCompleted)) {
       if (Array.isArray(val)) {
-        migrated[subId] = [...new Set(val.map(Number).filter((n) => n >= 1 && n <= TRAININGS_PER_SUBTOPIC))];
+        migrated[subId] = [...new Set(val.map(Number).filter((n) =>
+          Number.isInteger(n) && n >= 1 && n <= getSubtopicTargetRoundsById(subId)
+        ))];
       } else if (typeof val === "number" && val > 0) {
-        const count = Math.min(TRAININGS_PER_SUBTOPIC, Math.round(val));
+        const count = Math.min(getSubtopicTargetRoundsById(subId), Math.round(val));
         migrated[subId] = Array.from({ length: count }, (_, i) => i + 1);
       } else if (val === true) {
         const stars = (rawStars && rawStars[subId]) || 1;
-        const count = stars >= 3 ? TRAININGS_PER_SUBTOPIC : Math.min(TRAININGS_PER_SUBTOPIC, stars * 10);
+        const targetRounds = getSubtopicTargetRoundsById(subId);
+        const count = stars >= 3 ? targetRounds : Math.min(targetRounds, stars * 10);
         migrated[subId] = Array.from({ length: count }, (_, i) => i + 1);
       }
     }
@@ -1409,7 +1636,7 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
       syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
       subtopicStars: parsed.subtopicStars || {},
       claimedPathChests: [...new Set(Array.isArray(parsed.claimedPathChests)
-        ? parsed.claimedPathChests.filter((id) => typeof id === "string" && /^k[67]:/.test(id))
+        ? parsed.claimedPathChests.filter((id) => typeof id === "string" && /^(?:k[67]|b2c1):/.test(id))
         : [])],
       mistakes: normalizeMistakes(parsed.mistakes),
       chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
@@ -1428,6 +1655,7 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
     appState.syncConfig = localConfig;
     appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
   }
+  appState.gradeFocus = normalizeTrackKey(appState.gradeFocus);
 
   appState.resetAt = Math.max(0, Number(appState.resetAt) || 0);
   const quietAchievementMigration = hadStoredState && storedDino?.achievementsMigrated !== true;
@@ -1656,13 +1884,12 @@ function updateShellStats() {
   const moduleCountLabel = document.getElementById("curriculum-module-count");
   const statKl7 = document.getElementById("stat-kl7");
   const statKl6 = document.getElementById("stat-kl6");
-  if (moduleCountLabel) moduleCountLabel.textContent = `Inhalt (${kl7Total + kl6Total} Module)`;
+  if (moduleCountLabel) moduleCountLabel.textContent = "Inhalt";
   if (statKl7) statKl7.textContent = `${kl7Done} / ${kl7Total}`;
   if (statKl6) statKl6.textContent = `${kl6Done} / ${kl6Total}`;
 
-  const activeTopics = Object.values(appState.completedTrainings || {}).filter((rounds) =>
-    Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
-  ).length;
+  const activeTopics = getAllModules().flatMap((mod) => mod.subtopics || [])
+    .filter(isSubtopicCompleted).length;
   const leagueIndex = DinoCore.currentLeagueTier(appState.xp);
   const league = FOOTBALL_LEAGUES[leagueIndex];
   const nextLeague = FOOTBALL_LEAGUES[leagueIndex + 1];
@@ -2226,8 +2453,27 @@ function getSubtopicTheoryData(sub, mod) {
     examples,
     probe: String(probe || ""),
     signalWords: Array.isArray(signalWords) ? signalWords.map((item) => String(item)).filter(Boolean) : String(signalWords).split(/[;,|]/).map((item) => item.trim()).filter(Boolean),
-    typicalTrap: String(typicalTrap || "")
+    typicalTrap: String(typicalTrap || ""),
+    tables: Array.isArray(t.tables) ? t.tables : []
   };
+}
+
+function renderTheoryTables(tables) {
+  if (!Array.isArray(tables) || !tables.length) return "";
+  return `<section class="theory-tables">
+    ${tables.map((table) => {
+      const headers = Array.isArray(table?.headers) ? table.headers : [];
+      const rows = Array.isArray(table?.rows) ? table.rows : [];
+      if (!headers.length || !rows.length) return "";
+      return `<article class="theory-table-card">
+        ${table.title ? `<h3>${escapeHtml(table.title)}</h3>` : ""}
+        <div class="theory-table-scroll">
+          <table><thead><tr>${headers.map((header) => `<th>${escapeHtml(header)}</th>`).join("")}</tr></thead>
+          <tbody>${rows.map((row) => `<tr>${(Array.isArray(row) ? row : []).map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")}</tbody></table>
+        </div>
+      </article>`;
+    }).join("")}
+  </section>`;
 }
 
 function getTheoryTheme(mod) {
@@ -2291,8 +2537,12 @@ let lernpfadResizeTimer = null;
 function getLernpfadModel(viewportWidth = window.innerWidth || 1440) {
   const modules = getModulesByGrade(activePathGrade);
   const completedCounts = {};
+  const targetRounds = {};
+  const plannedSubIds = [];
   modules.forEach((mod) => mod.subtopics.forEach((sub) => {
     completedCounts[sub.id] = getSubtopicTrainingCount(sub.id);
+    targetRounds[sub.id] = getSubtopicTargetRounds(sub);
+    if (isSubtopicPlanned(sub)) plannedSubIds.push(sub.id);
   }));
   const dueSubIds = getActiveMistakes()
     .filter((mistake) => mistake.nextReviewAt <= getTodayStr())
@@ -2301,6 +2551,8 @@ function getLernpfadModel(viewportWidth = window.innerWidth || 1440) {
   return LernpfadMap.buildPathModel(modules, {
     grade: activePathGrade,
     trainingsPerSubtopic: TRAININGS_PER_SUBTOPIC,
+    targetRounds,
+    plannedSubIds,
     viewportWidth,
     completedCounts,
     claimedPathChests: appState.claimedPathChests,
@@ -2328,13 +2580,14 @@ function renderLernpfad(container) {
         <div class="grade-switch-row compact" aria-label="Klassenstufe wählen">
           <button type="button" class="grade-pill ${activePathGrade === "kl7" ? "active" : ""}" onclick="setPathGrade('kl7')">Klasse 7</button>
           <button type="button" class="grade-pill ${activePathGrade === "kl6" ? "active" : ""}" onclick="setPathGrade('kl6')">Klasse 6</button>
+          <button type="button" class="grade-pill ${activePathGrade === "b2c1" ? "active" : ""}" onclick="setPathGrade('b2c1')">B2/C1</button>
         </div>
       </header>
       <div class="lp-quick-start">
         ${dueCount ? `<button type="button" class="lp-rescue" onclick="startWeaknessDrill(null, true)">
           <span class="lp-rescue-icon" aria-hidden="true">!</span><span><strong>3-Minuten-Rettung (${Math.min(dueCount, 5)})</strong><small>Heute fällige Fehler im Schnell-Check</small></span><b>▶</b>
         </button>` : ""}
-        ${nextStep ? `<section class="lp-today">
+        ${activePathGrade === "b2c1" && !modulesHaveReadySubtopics(getModulesByGrade(activePathGrade)) ? `<section class="lp-today is-complete"><span>📚</span><div><strong>B2/C1 · Inhalte in Vorbereitung</strong><small>Die Kapitel werden nach und nach freigeschaltet.</small></div></section>` : nextStep ? `<section class="lp-today">
           <span class="lp-today-label">⚽ HEUTE DRAN</span>
           <div><small>${escapeHtml(model.activeStage.title)} · Schritt ${nextStep.step}</small><strong>${escapeHtml(nextStep.title)}</strong><span>${escapeHtml(nextStep.subtitle || "Dein nächster Schritt wartet.")} · Runde ${getNextRecommendedRound(nextStep.id)}</span></div>
           <button type="button" class="duo-btn btn-green" onclick="startExerciseSession('${escapeHtml(nextStep.id)}', ${getNextRecommendedRound(nextStep.id)})">Jetzt üben ▶</button>
@@ -2435,14 +2688,19 @@ function openLernpfadNode(event, subId) {
   const model = getLernpfadModel();
   const lesson = model.lessons.find((item) => item.id === subId);
   if (!lesson) return;
+  if (isSubtopicPlanned(found.sub)) {
+    showToast("Dieses Kapitel ist noch in Vorbereitung.", "info");
+    return;
+  }
   const due = lesson.due ? getSubtopicMistakes(subId).filter((mistake) => mistake.nextReviewAt <= getTodayStr()) : [];
   const status = lesson.mastered ? "Gemeistert" : lesson.active ? "Anstoß" : lesson.completedCount > 0 ? "In Arbeit" : "Nicht begonnen";
+  const targetRounds = getSubtopicTargetRounds(found.sub);
   openLernpfadLayer(`<article class="lp-node-popover" role="dialog" aria-modal="true" aria-labelledby="lp-node-title">
     <button type="button" class="lp-layer-close" onclick="closeLernpfadLayer()" aria-label="Schließen">✕</button>
     <span class="lp-layer-kicker">Etappe ${lesson.moduleIndex + 1} · Schritt ${lesson.step}</span>
     <h2 id="lp-node-title">${escapeHtml(found.sub.title)}</h2>
     <p>${escapeHtml(found.sub.subtitle || found.sub.focus || found.sub.example || "Trainiere dieses Thema im Matchplan.")}</p>
-    <div class="lp-node-status"><b>${status}</b><span>Runde ${getNextRecommendedRound(subId)}/30 · ${lesson.completedCount}/30 gemeistert</span>${due.length ? `<span class="is-due">${due.length} Fehler heute fällig</span>` : ""}</div>
+    <div class="lp-node-status"><b>${status}</b><span>Runde ${getNextRecommendedRound(subId)}/${targetRounds} · ${lesson.completedCount}/${targetRounds} gemeistert</span>${due.length ? `<span class="is-due">${due.length} Fehler heute fällig</span>` : ""}</div>
     <div class="lp-node-actions">
       <button type="button" class="duo-btn btn-green" onclick="closeLernpfadLayer(false);startExerciseSession('${escapeHtml(subId)}', ${getNextRecommendedRound(subId)})">${lesson.mastered ? "Wiederholen" : "Jetzt üben"} ▶</button>
       <button type="button" class="duo-btn btn-blue" onclick="closeLernpfadLayer(false);openTheorySubtopic('${escapeHtml(subId)}')">Regeln</button>
@@ -2474,7 +2732,8 @@ function showLernpfadStageStats(moduleId) {
   const stage = model.stages.find((item) => item.id === moduleId);
   if (!stage) return;
   const doneRounds = stage.lessons.reduce((sum, lesson) => sum + lesson.completedCount, 0);
-  const maxRounds = stage.totalCount * TRAININGS_PER_SUBTOPIC;
+  const sourceModule = getModulesByGrade(activePathGrade).find((mod) => mod.id === moduleId);
+  const maxRounds = getModuleMaxTrainings(sourceModule);
   openLernpfadLayer(`<article class="lp-node-popover lp-stage-stats-popover" role="dialog" aria-modal="true" aria-labelledby="lp-stage-stats-title">
     <button type="button" class="lp-layer-close" onclick="closeLernpfadLayer()" aria-label="Schließen">✕</button>
     <span class="lp-layer-kicker">Etappe ${stage.number}</span>
@@ -2533,11 +2792,15 @@ function getSelectedRound(subId) {
 
 function setPathGrade(gradeKey) {
   playUiSound("click");
-  activePathGrade = gradeKey;
-  appState.gradeFocus = gradeKey;
-  saveState(true);
+  setActiveTrackGrade(gradeKey);
   renderLernpfad(document.getElementById("main-view"));
   window.scrollTo({ top: 0, behavior: "auto" });
+}
+
+function modulesHaveReadySubtopics(modules) {
+  return (Array.isArray(modules) ? modules : []).some((mod) =>
+    (mod.subtopics || []).some((sub) => !isSubtopicPlanned(sub))
+  );
 }
 
 function focusPathStage(moduleId) {
@@ -2557,6 +2820,9 @@ function getSubtopicMistakes(subId) {
 
 function getInhaltStatusCount(modules, status) {
   return modules.reduce((sum, mod) => sum + mod.subtopics.filter((sub) => {
+    if (activeInhaltGrade === "b2c1" && activeInhaltCefr !== "all" && sub.cefr !== activeInhaltCefr) return false;
+    if (status === "all") return true;
+    if (isSubtopicPlanned(sub)) return false;
     const practiced = getSubtopicTrainingCount(sub.id) > 0;
     const hasMistakes = getSubtopicMistakes(sub.id).length > 0;
     if (status === "open") return !practiced;
@@ -2574,6 +2840,7 @@ function setInhaltStatus(status) {
 function renderInhalt(container) {
   const modules = getModulesByGrade(activeInhaltGrade);
   const topicCount = modules.reduce((sum, mod) => sum + mod.subtopics.length, 0);
+  const track = getTrackMeta(activeInhaltGrade);
   const statusOptions = [
     { id: "all", label: "Alle" },
     { id: "open", label: "Offen" },
@@ -2583,9 +2850,10 @@ function renderInhalt(container) {
   const filteredModules = modules.map((mod) => ({
     ...mod,
     subtopics: mod.subtopics.filter((sub) => {
+      if (activeInhaltGrade === "b2c1" && activeInhaltCefr !== "all" && sub.cefr !== activeInhaltCefr) return false;
       const practiced = getSubtopicTrainingCount(sub.id) > 0;
       const hasMistakes = getSubtopicMistakes(sub.id).length > 0;
-      if (activeInhaltStatus === "open") return !practiced;
+      if (activeInhaltStatus === "open") return !isSubtopicPlanned(sub) && !practiced;
       if (activeInhaltStatus === "mistakes") return hasMistakes;
       if (activeInhaltStatus === "practiced") return practiced;
       return true;
@@ -2595,14 +2863,19 @@ function renderInhalt(container) {
   const html = `
     <div class="section-head-card">
       <div>
-        <h1 class="page-heading">Inhalt · ${activeInhaltGrade === "kl7" ? "Klasse 7" : "Klasse 6"}</h1>
-        <p class="page-sub">Gesamtkatalog: 22 Module · 71 Unterthemen. Diese Klassenstufe: ${modules.length} Module · ${topicCount} Unterthemen.</p>
+        <h1 class="page-heading">Inhalt · ${escapeHtml(track.label)}</h1>
+        <p class="page-sub">${modules.length} Module · ${topicCount} Unterthemen${activeInhaltGrade === "b2c1" ? ` · ${modules.flatMap((mod) => mod.subtopics).filter((sub) => !isSubtopicPlanned(sub)).length} bereit` : ""}.</p>
       </div>
       <div class="grade-switch-row compact">
-        <button type="button" class="grade-pill ${activeInhaltGrade === "kl7" ? "active" : ""}" onclick="activeInhaltGrade='kl7'; renderCurrentTab();">Klasse 7 (${getModulesByGrade("kl7").length})</button>
-        <button type="button" class="grade-pill ${activeInhaltGrade === "kl6" ? "active" : ""}" onclick="activeInhaltGrade='kl6'; renderCurrentTab();">Klasse 6 (${getModulesByGrade("kl6").length})</button>
+        <button type="button" class="grade-pill ${activeInhaltGrade === "kl7" ? "active" : ""}" onclick="setInhaltGrade('kl7')">Klasse 7</button>
+        <button type="button" class="grade-pill ${activeInhaltGrade === "kl6" ? "active" : ""}" onclick="setInhaltGrade('kl6')">Klasse 6</button>
+        <button type="button" class="grade-pill ${activeInhaltGrade === "b2c1" ? "active" : ""}" onclick="setInhaltGrade('b2c1')">B2/C1</button>
       </div>
     </div>
+
+    ${activeInhaltGrade === "b2c1" ? `<div class="inhalt-filter-row" aria-label="Sprachniveau filtern">
+      ${["all", "B2", "C1", "B2/C1"].map((cefr) => `<button type="button" class="inhalt-filter-chip ${activeInhaltCefr === cefr ? "is-active" : ""}" onclick="activeInhaltCefr='${cefr}';renderCurrentTab()">${cefr === "all" ? "Alle" : cefr}</button>`).join("")}
+    </div>` : ""}
 
     <div class="inhalt-filter-row" aria-label="Unterthemen filtern">
       ${statusOptions.map((option) => `
@@ -2630,33 +2903,48 @@ function renderInhalt(container) {
             <ul class="curr-sub-list">
               ${mod.subtopics.map((s) => {
                 const c = getSubtopicTrainingCount(s.id);
-                const pct = Math.min(100, Math.round((c / TRAININGS_PER_SUBTOPIC) * 100));
+                const targetRounds = getSubtopicTargetRounds(s);
+                const pct = Math.min(100, Math.round((c / targetRounds) * 100));
                 const rec = getNextRecommendedRound(s.id);
+                const planned = isSubtopicPlanned(s);
                 const mistakes = getSubtopicMistakes(s.id);
                 const rootKey = mistakes[0] && mistakes[0].rootKey;
                 return `
-                  <li class="curr-sub-row catalog-subtopic-row">
-                    <span class="curr-sub-name">${escapeHtml(s.title)}</span>
+                  <li class="curr-sub-row catalog-subtopic-row ${planned ? "is-planned" : ""}">
+                    <span class="curr-sub-name">${activeInhaltGrade === "b2c1" ? `<small class="curr-chapter-label">Kap. ${s.chapterNumber}</small>` : ""}${escapeHtml(s.title)}</span>
                     <span class="curr-sub-actions catalog-subtopic-actions">
-                      <span class="curr-mini-progress" title="${c}/30 Trainings">
+                      ${activeInhaltGrade === "b2c1" ? `<span class="pill-badge ${planned ? "pill-gray" : "pill-green"}">${planned ? "Folgt" : "Bereit"}</span><span class="pill-badge pill-blue">${escapeHtml(s.cefr)}</span>` : ""}
+                      <span class="curr-mini-progress" title="${c}/${targetRounds} Trainings">
                         <span class="curr-mini-bar"><i style="width:${pct}%"></i></span>
-                        <small class="curr-count-tag tabular-nums">${c}/30</small>
+                        <small class="curr-count-tag tabular-nums">${c}/${targetRounds}</small>
                       </span>
                       <button type="button" class="curr-regel-icon-btn" onclick="event.stopPropagation(); openTheoryModal('${s.id}', ${rec})" title="Regel ansehen" aria-label="Regel zu ${escapeHtml(s.title)}">📖</button>
-                      <button type="button" class="link-btn strong" onclick="event.stopPropagation(); startExerciseSession('${s.id}', ${rec})">Üben ▶</button>
+                      <button type="button" class="link-btn strong" onclick="event.stopPropagation(); startExerciseSession('${s.id}', ${rec})" ${planned ? "disabled" : ""}>${planned ? "Folgt" : "Üben ▶"}</button>
                       <button type="button" class="link-btn catalog-error-link" onclick="startWeaknessDrill('${escapeHtml(rootKey || getMistakeRootKey(s.id, s.title, s.rule))}', false)" ${mistakes.length ? "" : "disabled"} title="${mistakes.length ? `Fehler aus diesem Thema (${mistakes.length})` : "Keine offenen Fehler in diesem Thema"}">Fehler${mistakes.length ? ` (${mistakes.length})` : ""}</button>
                     </span>
                   </li>
                 `;
               }).join("")}
             </ul>
+            ${activeInhaltGrade === "b2c1" && mod.partnerseite ? `<section class="b2c1-partner-card">
+              <strong>Partnerseite ${mod.partnerseite.number}</strong>
+              <span>${escapeHtml(mod.partnerseite.title || "In Vorbereitung")}</span>
+              <span class="pill-badge ${mod.partnerseite.prompt || mod.partnerseite.prompts?.length || mod.partnerseite.redemittel?.length ? "pill-green" : "pill-gray"}">${mod.partnerseite.prompt || mod.partnerseite.prompts?.length || mod.partnerseite.redemittel?.length ? "Bereit" : "Folgt"}</span>
+            </section>` : ""}
           </article>
         `;
       }).join("")}
     </div>
-    ${filteredModules.length ? "" : `<div class="empty-card catalog-empty"><div class="empty-icon">⚽</div><h3>Hier ist gerade alles im grünen Bereich.</h3><p>Für diesen Filter gibt es in ${activeInhaltGrade === "kl7" ? "Klasse 7" : "Klasse 6"} noch keine passenden Unterthemen.</p><button type="button" class="duo-btn btn-outline" onclick="setInhaltStatus('all')">Alle Themen anzeigen</button></div>`}
+    ${filteredModules.length ? "" : `<div class="empty-card catalog-empty"><div class="empty-icon">⚽</div><h3>Hier ist gerade alles im grünen Bereich.</h3><p>Für diesen Filter gibt es in ${escapeHtml(track.label)} noch keine passenden Unterthemen.</p><button type="button" class="duo-btn btn-outline" onclick="setInhaltStatus('all')">Alle Themen anzeigen</button></div>`}
   `;
   container.innerHTML = html;
+}
+
+function setInhaltGrade(grade) {
+  setActiveTrackGrade(grade);
+  activeInhaltStatus = "all";
+  activeInhaltCefr = "all";
+  renderCurrentTab();
 }
 
 // --------------------------------------------------------------------------
@@ -3029,6 +3317,7 @@ function renderTheorie(container) {
         <div class="grade-switch-row compact">
           <button type="button" class="grade-pill ${activeTheoryGrade === "kl7" ? "active" : ""}" onclick="setTheoryGrade('kl7')">Klasse 7</button>
           <button type="button" class="grade-pill ${activeTheoryGrade === "kl6" ? "active" : ""}" onclick="setTheoryGrade('kl6')">Klasse 6</button>
+          <button type="button" class="grade-pill ${activeTheoryGrade === "b2c1" ? "active" : ""}" onclick="setTheoryGrade('b2c1')">B2/C1</button>
         </div>
       </div>
       <label class="theory-search-wrap">
@@ -3036,7 +3325,7 @@ function renderTheorie(container) {
         <input type="search" id="theory-search-input" value="${escapeHtml(activeTheorySearch)}" placeholder="Regel oder Thema suchen..." oninput="updateTheorySearch(this.value)" aria-label="Regeln durchsuchen">
         <kbd>Ctrl K</kbd>
       </label>
-      <div class="theory-hub-count tabular-nums">${visibleModules.length} Module · ${activeTheoryGrade === "kl7" ? "Klasse 7" : "Klasse 6"}</div>
+      <div class="theory-hub-count tabular-nums">${visibleModules.length} Module · ${escapeHtml(getTrackMeta(activeTheoryGrade).label)}</div>
       <div class="theory-module-grid">
         ${visibleModules.map((mod) => {
           const idx = modules.findIndex((item) => item.id === mod.id);
@@ -3049,7 +3338,7 @@ function renderTheorie(container) {
             <strong class="theory-hub-title">${escapeHtml(mod.title)}</strong>
             <p class="theory-hub-description">${escapeHtml(mod.subtitle || mod.goal || mod.theorySummary || "")}</p>
             <div class="theory-hub-tags">
-              ${mod.subtopics.map((sub) => `<span class="theory-subtopic-pill">${escapeHtml(sub.title)}</span>`).join("")}
+              ${mod.subtopics.map((sub) => `<span class="theory-subtopic-pill ${isSubtopicPlanned(sub) ? "is-planned" : ""}">${activeTheoryGrade === "b2c1" ? `Kap. ${sub.chapterNumber} · ` : ""}${escapeHtml(sub.title)}${activeTheoryGrade === "b2c1" ? (isSubtopicPlanned(sub) ? " · Folgt" : " · Bereit") : ""}</span>`).join("")}
             </div>
             <div class="theory-hub-footer">
               <span class="theory-hub-meta tabular-nums">${ruleCount} Regeln · ~2 Min.</span>
@@ -3059,6 +3348,19 @@ function renderTheorie(container) {
         }).join("")}
         ${visibleModules.length ? "" : `<div class="theory-no-results">Keine passende Regel gefunden. Prüfe deinen Suchbegriff.</div>`}
       </div>
+      ${activeTheoryGrade === "b2c1" ? `<section class="b2c1-anhang-section">
+        <div class="section-head-card"><div><h2>Anhang (Nachschlagewerk)</h2><p class="page-sub">Strukturierte Nachschlagehilfen für B2/C1.</p></div></div>
+        <div class="b2c1-anhang-grid">${getB2C1AnhangIndex().map((entry) => `
+          <article class="widget-card b2c1-anhang-card">
+            <span class="pill-badge ${entry.status === "ready" ? "pill-green" : "pill-gray"}">${entry.status === "ready" ? "Bereit" : "Folgt"}</span>
+            <h3>${escapeHtml(entry.title)}</h3>
+            ${entry.intro ? `<p>${escapeHtml(entry.intro)}</p>` : ""}
+            ${renderTheoryTables(entry.tables)}
+            ${Array.isArray(entry.items) && entry.items.length ? `<ul>${entry.items.map((item) => `<li>${escapeHtml(typeof item === "string" ? item : item.text || item.term || "")}</li>`).join("")}</ul>` : ""}
+            ${entry.notes ? `<p>${escapeHtml(Array.isArray(entry.notes) ? entry.notes.join(" ") : entry.notes)}</p>` : ""}
+          </article>
+        `).join("")}</div>
+      </section>` : ""}
     </div>
   `;
 }
@@ -3076,7 +3378,7 @@ function updateTheorySearch(value) {
 }
 
 function setTheoryGrade(grade) {
-  activeTheoryGrade = grade;
+  setActiveTrackGrade(grade);
   activeTheoryModuleId = null;
   activeTheorySearch = "";
   renderCurrentTab();
@@ -3129,7 +3431,7 @@ function selectTheoryModule(moduleId) {
 }
 
 function openTheoryModule(moduleId) {
-  activeTheoryGrade = String(moduleId).startsWith("k6-") ? "kl6" : "kl7";
+  setActiveTrackGrade(getTrackFromModuleOrSubtopicId(moduleId));
   activeTheoryModuleId = moduleId;
   activeTheorySubtopicIndex = 0;
   recordTheoryRead(getModulesByGrade(activeTheoryGrade).find((item) => item.id === moduleId)?.subtopics?.[0]?.id);
@@ -3142,7 +3444,7 @@ function openTheorySubtopic(subId) {
     showToast("Die passende Regel wurde nicht gefunden.", "error");
     return;
   }
-  activeTheoryGrade = String(found.mod.id).startsWith("k6-") ? "kl6" : "kl7";
+  setActiveTrackGrade(getTrackFromModuleOrSubtopicId(found.mod.id));
   activeTheoryModuleId = found.mod.id;
   activeTheorySubtopicIndex = found.mod.subtopics.findIndex((topic) => topic.id === subId);
   recordTheoryRead(subId);
@@ -3159,7 +3461,18 @@ function renderTheoryStudio(container, mod) {
     container.innerHTML = `<div class="empty-state">Für dieses Modul sind noch keine Regeln verfügbar.</div>`;
     return;
   }
-  const { rule, merksatz, examples, probe, signalWords, typicalTrap } = getSubtopicTheoryData(sub, mod);
+  if (isSubtopicPlanned(sub)) {
+    container.innerHTML = `<div class="theory-studio theme-${getTheoryTheme(mod)}">
+      <button type="button" class="theory-back-btn" onclick="backToTheoryHub()">← Alle Module</button>
+      <article class="theory-rule-studio b2c1-planned-card">
+        <span class="pill-badge pill-gray">Folgt</span>
+        <h1>${escapeHtml(sub.title)}</h1>
+        <p>Dieses B2/C1-Kapitel ist in Vorbereitung. Sobald Regel und Trainingsfragen vorliegen, wird es automatisch freigeschaltet.</p>
+      </article>
+    </div>`;
+    return;
+  }
+  const { rule, merksatz, examples, probe, signalWords, typicalTrap, tables } = getSubtopicTheoryData(sub, mod);
   const rec = getNextRecommendedRound(sub.id);
   const count = getSubtopicTrainingCount(sub.id);
   const checkQuestions = getTheoryCheckQuestions(sub);
@@ -3184,6 +3497,7 @@ function renderTheoryStudio(container, mod) {
   const checkDone = selectedAnswer !== null && selectedAnswer !== undefined;
   const checkCorrect = checkDone && Number(selectedAnswer) === Math.max(0, quiz.correct);
   const shortRule = merksatz || rule;
+  const targetRounds = getSubtopicTargetRounds(sub);
 
   container.innerHTML = `
     <div class="theory-studio theme-${getTheoryTheme(mod)}">
@@ -3194,12 +3508,12 @@ function renderTheoryStudio(container, mod) {
           <h1>${escapeHtml(mod.title)}</h1><p>${escapeHtml(mod.subtitle || mod.goal || "")}</p></div>
       </header>
       <nav class="theory-step-tabs" aria-label="Regeln dieses Moduls">
-        ${mod.subtopics.map((topic, topicIndex) => `<button type="button" class="theory-step-tab ${topicIndex === index ? "is-active" : ""} ${getSubtopicTrainingCount(topic.id) >= TRAININGS_PER_SUBTOPIC ? "is-done" : ""}" onclick="selectTheoryStep(${topicIndex})">
-          <span>${topicIndex + 1}</span><strong>${escapeHtml(topic.title)}</strong><small>${getSubtopicTrainingCount(topic.id)}/30</small>
+        ${mod.subtopics.map((topic, topicIndex) => `<button type="button" class="theory-step-tab ${topicIndex === index ? "is-active" : ""} ${getSubtopicTrainingCount(topic.id) >= getSubtopicTargetRounds(topic) ? "is-done" : ""} ${isSubtopicPlanned(topic) ? "is-planned" : ""}" onclick="selectTheoryStep(${topicIndex})">
+          <span>${topicIndex + 1}</span><strong>${escapeHtml(topic.title)}</strong><small>${getSubtopicTrainingCount(topic.id)}/${getSubtopicTargetRounds(topic)}</small>
         </button>`).join("")}
       </nav>
       <article class="theory-rule-studio">
-        <div class="theory-rule-heading"><span>Regel ${index + 1} von ${mod.subtopics.length}</span><span>${count}/30 Trainings</span></div>
+        <div class="theory-rule-heading"><span>Regel ${index + 1} von ${mod.subtopics.length}</span><span>${count}/${targetRounds} Trainings</span></div>
         <h2>${escapeHtml(sub.title)}</h2>
         ${shortRule ? `<section class="theory-merksatz"><span>💡 Merksatz</span><p>${formatGrammarText(shortRule)}</p></section>` : ""}
         ${rule && merksatz ? `<section class="theory-rule-copy"><h3>Regel &amp; Formel</h3>${renderTheoryRule(rule)}</section>` : ""}
@@ -3224,6 +3538,7 @@ function renderTheoryStudio(container, mod) {
             ${!examples.length ? `<p class="theory-example-fallback">${formatGrammarText(sub.subtitle || sub.focus || "Achte auf die Regel im Satz.")}</p>` : ""}
           </div>
         </section>
+        ${renderTheoryTables(tables)}
         <section class="theory-quick-check">
           <div class="theory-check-title"><span>⚽ Elfmeter · Schnell-Check ${questionIndex + 1}/${checkQuestions.length}</span><strong>Zeig, was du verstanden hast</strong></div>
           <p>${formatGrammarText(quiz.prompt || "Welche Antwort passt?")}</p>
@@ -3234,7 +3549,13 @@ function renderTheoryStudio(container, mod) {
           ${checkDone && !checkCorrect ? `<button type="button" class="duo-btn btn-outline btn-sm theory-check-retry" onclick="retryTheoryCheck('${sub.id}')">Nochmal versuchen</button>` : ""}
           ${checkDone && checkCorrect && checkQuestions.length > 1 ? `<button type="button" class="duo-btn btn-blue btn-sm theory-check-next" onclick="nextTheoryCheck('${sub.id}')">Nächste Frage →</button>` : ""}
         </section>
-        <button type="button" class="duo-btn btn-green theory-start-training" onclick="startExerciseSession('${sub.id}', ${rec})">Training ${rec}/30 starten ▶</button>
+        ${mod.partnerseite?.prompt || mod.partnerseite?.prompts?.length || mod.partnerseite?.redemittel?.length ? `<section class="b2c1-partner-content">
+          <h3>Partnerseite ${escapeHtml(mod.partnerseite.number || "")}</h3>
+          ${mod.partnerseite.prompt ? `<p>${escapeHtml(mod.partnerseite.prompt)}</p>` : ""}
+          ${Array.isArray(mod.partnerseite.prompts) && mod.partnerseite.prompts.length ? `<ul>${mod.partnerseite.prompts.map((prompt) => `<li>${escapeHtml(prompt)}</li>`).join("")}</ul>` : ""}
+          ${Array.isArray(mod.partnerseite.redemittel) && mod.partnerseite.redemittel.length ? `<div>${mod.partnerseite.redemittel.map((item) => `<span class="pill-badge pill-blue">${escapeHtml(item)}</span>`).join("")}</div>` : ""}
+        </section>` : ""}
+        <button type="button" class="duo-btn btn-green theory-start-training" onclick="startExerciseSession('${sub.id}', ${rec})">Training ${rec}/${targetRounds} starten ▶</button>
       </article>
     </div>
   `;
@@ -3295,6 +3616,8 @@ function openTheoryModal(subId, roundNumber = null) {
   const { mod, sub } = found;
   const chosenRound = roundNumber || getNextRecommendedRound(subId);
   const doneRounds = getCompletedRoundsForSubtopic(subId);
+  const planned = isSubtopicPlanned(sub);
+  const targetRounds = getSubtopicTargetRounds(sub);
 
   const modal = document.getElementById("theory-modal");
   const badge = document.getElementById("theory-modal-badge");
@@ -3302,10 +3625,10 @@ function openTheoryModal(subId, roundNumber = null) {
   const body = document.getElementById("theory-modal-body");
   const startBtn = document.getElementById("theory-start-btn");
 
-  if (badge) badge.textContent = `${mod.grade === "kl6" ? "Klasse 6" : "Klasse 7"} · ${mod.title}`;
+  if (badge) badge.textContent = `${getTrackMeta(getTrackFromModuleOrSubtopicId(mod.id)).label} · ${mod.title}`;
   if (title) title.textContent = sub.title;
 
-  const roundPills = Array.from({ length: TRAININGS_PER_SUBTOPIC }, (_, idx) => {
+  const roundPills = Array.from({ length: targetRounds }, (_, idx) => {
     const r = idx + 1;
     const isDone = doneRounds.includes(r);
     const isSelected = r === chosenRound;
@@ -3316,11 +3639,11 @@ function openTheoryModal(subId, roundNumber = null) {
     `;
   }).join("");
 
-  const { rule, merksatz, examples, probe, signalWords, typicalTrap } = getSubtopicTheoryData(sub, mod);
+  const { rule, merksatz, examples, probe, signalWords, typicalTrap, tables } = getSubtopicTheoryData(sub, mod);
 
   if (body) {
     body.innerHTML = `
-      ${rule ? `
+      ${planned ? `<div class="theory-card-block b2c1-planned-card"><span class="pill-badge pill-gray">Folgt</span><p>Diese Regel und das Training sind in Vorbereitung.</p></div>` : rule ? `
         <div class="theory-card-block theory-block-rule">
           <div class="theory-block-header">
             <span class="theory-block-icon">📜</span>
@@ -3369,6 +3692,8 @@ function openTheoryModal(subId, roundNumber = null) {
         </div>
       ` : ""}
 
+      ${renderTheoryTables(tables)}
+
       ${merksatz ? `
         <div class="theory-card-block theory-block-merksatz">
           <div class="theory-block-header">
@@ -3379,21 +3704,22 @@ function openTheoryModal(subId, roundNumber = null) {
         </div>
       ` : ""}
 
-      <div class="theory-card-block theory-block-rounds">
+      ${planned ? "" : `<div class="theory-card-block theory-block-rounds">
         <div class="theory-block-header">
           <span class="theory-block-icon">🎯</span>
-          <span class="theory-block-title">Training wählen (${doneRounds.length}/30 erledigt)</span>
+          <span class="theory-block-title">Training wählen (${doneRounds.length}/${targetRounds} erledigt)</span>
         </div>
         <div class="round-chips-grid" id="modal-round-chips">${roundPills}</div>
       </div>
-      <p class="theory-tip">Jedes Training umfasst 10 Fragen. Nach allen 30 Trainings in jedem Thema eines Moduls winkt der Pokal 🏆.</p>
+      <p class="theory-tip">Jedes Training umfasst 10 Fragen. Nach allen ${targetRounds} Trainings in diesem Thema ist es gemeistert.</p>`}
     `;
     body.scrollTop = 0;
   }
 
   if (startBtn) {
     startBtn.dataset.selectedRound = String(chosenRound);
-    startBtn.textContent = `Training ${chosenRound}/30 starten ▶`;
+    startBtn.textContent = planned ? "In Vorbereitung" : `Training ${chosenRound}/${targetRounds} starten ▶`;
+    startBtn.disabled = planned;
     startBtn.onclick = () => {
       const r = Number(startBtn.dataset.selectedRound || chosenRound);
       closeTheoryModal();
@@ -3415,12 +3741,12 @@ function selectModalRound(subId, roundNum) {
   if (theoryBody) theoryBody.scrollTop = 0;
   if (startBtn) {
     startBtn.dataset.selectedRound = String(roundNum);
-    startBtn.textContent = `Training ${roundNum}/30 starten ▶`;
+    startBtn.textContent = `Training ${roundNum}/${getSubtopicTargetRoundsById(subId)} starten ▶`;
   }
   const grid = document.getElementById("modal-round-chips");
   if (!grid) return;
   const doneRounds = getCompletedRoundsForSubtopic(subId);
-  grid.innerHTML = Array.from({ length: TRAININGS_PER_SUBTOPIC }, (_, idx) => {
+  grid.innerHTML = Array.from({ length: getSubtopicTargetRoundsById(subId) }, (_, idx) => {
     const r = idx + 1;
     const isDone = doneRounds.includes(r);
     const isSelected = r === roundNum;
@@ -3438,30 +3764,39 @@ function closeTheoryModal() {
 }
 
 // --------------------------------------------------------------------------
-// Interaktiver Übungs-Player (10 Fragen pro Training, 30 Trainings pro Thema)
+// Interaktiver Übungs-Player (10 Fragen pro Training, zielabhängige Runden)
 // --------------------------------------------------------------------------
 function startExerciseSession(subId, roundNumber = null, customQuestions = null, customLabel = null) {
   playUiSound("click");
   setTrainingFocusMode(false);
+  const foundSubtopic = findSubtopicById(subId);
+  if (foundSubtopic && isSubtopicPlanned(foundSubtopic.sub)) {
+    showToast("Dieses Kapitel ist noch in Vorbereitung.", "info");
+    return;
+  }
+  const targetRounds = getSubtopicTargetRounds(foundSubtopic?.sub);
   let title = "Training";
   let badge = "Klasse 7";
   let roundNum = Number(roundNumber) || getNextRecommendedRound(subId || "k7-m01-s1");
-  roundNum = Math.max(1, Math.min(TRAININGS_PER_SUBTOPIC, roundNum));
+  roundNum = Math.max(1, Math.min(targetRounds, roundNum));
 
   if (Array.isArray(customQuestions) && customQuestions.length > 0) {
     title = customLabel || "Fehlertraining";
-    badge = String(subId).startsWith("k6-") ? "Klasse 6 · Wiederholung"
-      : String(subId).startsWith("k7-") ? "Klasse 7 · Wiederholung"
-        : "Wiederholung";
+    const rawSubId = String(subId || "").toLowerCase();
+    badge = rawSubId.startsWith("k6-") ? "Klasse 6 · Wiederholung"
+      : rawSubId.startsWith("b2c1-") ? "B2/C1 · Wiederholung"
+        : rawSubId.startsWith("k7-") ? "Klasse 7 · Wiederholung"
+          : "Wiederholung";
   } else {
-    const found = findSubtopicById(subId);
+    const found = foundSubtopic;
     title = found ? found.sub.title : subId;
-    badge = found ? `${String(found.mod.grade) === "6" || String(found.mod.id).startsWith("k6-") ? "Klasse 6" : "Klasse 7"} · Training ${roundNum}/30` : `Training ${roundNum}/30`;
+    badge = found ? `${getTrackMeta(getTrackFromModuleOrSubtopicId(found.mod.id)).label} · Training ${roundNum}/${targetRounds}` : `Training ${roundNum}/${targetRounds}`;
   }
 
   pendingTrainingSession = {
     subId,
     roundNumber: roundNum,
+    targetRounds,
     isMistakeDrill: Array.isArray(customQuestions),
     isMicroRound: Boolean(Array.isArray(customQuestions) && customLabel && String(customLabel).includes("3-Minuten-Rettung")),
     title,
@@ -3885,6 +4220,7 @@ function launchExerciseSession(mode) {
   sessionState = {
     subId: pending.subId,
     roundNumber: pending.roundNumber,
+    targetRounds: pending.targetRounds || getSubtopicTargetRoundsById(pending.subId),
     startedAt: pending.startedAt || new Date().toISOString(),
     roundToken: pending.roundToken || `exercise-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     activityLogged: false,
@@ -4419,7 +4755,7 @@ function handleExercisePrimaryAction() {
       const previousMistake = normalizeMistakeRecord(mKey, appState.mistakes[mKey]);
       const savedSubId = (previousMistake && previousMistake.subId) || q.subId || sessionState.subId;
       const savedClassLevel = (previousMistake && previousMistake.classLevel) || q.classLevel ||
-        (String(savedSubId).startsWith("k6-") ? "k6" : String(savedSubId).startsWith("k7-") ? "k7" : String(savedSubId).startsWith("vocab:") ? "vocab" : undefined);
+        (String(savedSubId).startsWith("k6-") ? "k6" : String(savedSubId).startsWith("k7-") ? "k7" : String(savedSubId).startsWith("b2c1-") ? "b2c1" : String(savedSubId).startsWith("vocab:") ? "vocab" : undefined);
       appState.mistakes[mKey] = {
         ...(previousMistake || {}),
         subId: savedSubId,
@@ -4576,7 +4912,7 @@ function finishExerciseSession() {
     ? ""
     : `
       <div class="session-progress-banner">
-        <div><strong>Thema-Fortschritt:</strong> ${subCompletedCount} / ${TRAININGS_PER_SUBTOPIC} Trainings erledigt</div>
+        <div><strong>Thema-Fortschritt:</strong> ${subCompletedCount} / ${sessionState.targetRounds} Trainings erledigt</div>
         <div><strong>Modul-Fortschritt:</strong> ${modDoneCount} / ${modMaxCount} ${modCupEarned ? "· 🏆 Pokal freigeschaltet!" : ""}</div>
       </div>
     `;
@@ -4587,7 +4923,7 @@ function finishExerciseSession() {
     body.innerHTML = `
       <div class="session-summary-card">
         <div class="summary-trophy">${modCupEarned ? "🏆" : accuracy >= 80 ? "⚽" : "💪"}</div>
-        <h2 class="summary-title">${sessionState.isMicroRound ? "3-Minuten-Rettung geschafft!" : roundDrillCleared ? "Nachspielzeit gewonnen!" : `${escapeHtml(sessionState.title)} (${sessionState.isMistakeDrill ? "Fehler-Check" : `Training ${sessionState.roundNumber}/${TRAININGS_PER_SUBTOPIC}`})`}</h2>
+        <h2 class="summary-title">${sessionState.isMicroRound ? "3-Minuten-Rettung geschafft!" : roundDrillCleared ? "Nachspielzeit gewonnen!" : `${escapeHtml(sessionState.title)} (${sessionState.isMistakeDrill ? "Fehler-Check" : `Training ${sessionState.roundNumber}/${sessionState.targetRounds}`})`}</h2>
         <p class="summary-sub">Du hast <strong>${correct} von ${total}</strong> Aufgaben richtig gelöst (${accuracy}%).</p>
         ${sessionState.isMicroRound ? `<p class="summary-sub rescue-summary-note">${missedCount ? "Guter Einsatz – jede Wiederholung bringt dich weiter." : "Alle Karten dieser Runde sind sicherer geworden!"}</p>` : ""}
         <div class="summary-xp-pill">+${earnedXp} XP verdient!${rescueBonusXp ? ` (inkl. ${rescueBonusXp} Rettungsbonus)` : ""}</div>
@@ -4601,14 +4937,14 @@ function finishExerciseSession() {
   resetAppScrollTop();
 
   if (checkBtn) {
-    checkBtn.textContent = !sessionState.isMistakeDrill && subCompletedCount < TRAININGS_PER_SUBTOPIC
-      ? `Training ${nextRound}/${TRAININGS_PER_SUBTOPIC} ▶`
+    checkBtn.textContent = !sessionState.isMistakeDrill && subCompletedCount < sessionState.targetRounds
+      ? `Training ${nextRound}/${sessionState.targetRounds} ▶`
       : "Fertig!";
     checkBtn.className = "duo-btn btn-green";
     checkBtn.onclick = () => {
       const targetSub = sessionState.subId;
       const wasDrill = sessionState.isMistakeDrill;
-      const canNext = !wasDrill && subCompletedCount < TRAININGS_PER_SUBTOPIC;
+      const canNext = !wasDrill && subCompletedCount < sessionState.targetRounds;
       closeExerciseModal();
       renderCurrentTab();
       if (canNext) {
@@ -4742,8 +5078,9 @@ function renderFehlertraining(container) {
 
 function getMistakeSourceLabel(mistake) {
   const subId = String(mistake.subId || "");
-  if (subId.startsWith("k6-")) return "Klasse 6";
-  if (subId.startsWith("k7-")) return "Klasse 7";
+  if (subId.startsWith("k6-") || subId.startsWith("k7-") || subId.startsWith("b2c1-")) {
+    return getTrackMeta(getTrackFromModuleOrSubtopicId(subId)).label;
+  }
   if (mistake.classLevel === "vocab" || subId.startsWith("vocab:")) {
     return mistake.topic || ({
       "vocab:verben-praep": "Verben mit Präpositionen",
@@ -5010,7 +5347,7 @@ function generateCoachReply(userText) {
     return "<b>Aktiv und Passiv:</b><br>Beim <b>Vorgangspassiv</b> wird das Akkusativobjekt zum Subjekt und das Prädikat besteht aus <b>werden + Partizip II</b> (Präsens: <i>wird repariert</i>, Präteritum: <i>wurde repariert</i>, Perfekt: <i>ist repariert worden</i>).";
   }
   if (t.includes("30") || t.includes("pokal") || t.includes("training")) {
-    return "<b>30 Trainings & Pokale:</b><br>Jedes Unterthema besitzt <b>30 Trainings à 10 Fragen</b>. Ein Modul erhält den Pokal <b>🏆</b>, sobald alle Trainings seiner Unterthemen abgeschlossen sind.";
+    return "<b>Trainings & Pokale:</b><br>Die erforderliche Rundenzahl steht an jedem Unterthema. Ein Modul erhält den Pokal <b>🏆</b>, sobald alle freigeschalteten Unterthemen vollständig abgeschlossen sind.";
   }
   return `<b>Grammatik-Tipp zu „${escapeHtml(userText)}“:</b><br>Bestimme zuerst die Wortart oder Satzgliedfunktion (Subjekt, Prädikat, Objekt, Adverbiale, Nebensatz). Wenn du magst, nenne ein konkretes Thema wie <i>das/dass, Konjunktiv I, Konjunktiv II, Passiv, Satzglieder</i> oder <i>Kommasetzung</i> – ich erkläre es Schritt für Schritt!`;
 }
@@ -5197,9 +5534,17 @@ function sendCoachMessage(text) {
 // Profil und Admin (Code-Wechsel, Cloud-Sync, Export/Import)
 // --------------------------------------------------------------------------
 function getMasteredTopicCount() {
-  return Object.values(appState.completedTrainings || {}).filter((rounds) =>
-    Array.isArray(rounds) && rounds.length >= TRAININGS_PER_SUBTOPIC
-  ).length;
+  return getSchoolModules().flatMap((mod) => mod.subtopics || [])
+    .filter((sub) => isSubtopicCompleted(sub)).length;
+}
+
+function getB2C1Progress() {
+  const chapters = getB2C1Modules().flatMap((mod) => mod.subtopics || []);
+  return {
+    completed: chapters.filter((sub) => isSubtopicCompleted(sub)).length,
+    ready: chapters.filter((sub) => !isSubtopicPlanned(sub)).length,
+    total: chapters.length
+  };
 }
 
 function recordTheoryRead(id) {
@@ -5264,7 +5609,7 @@ function getCurriculumAchievementProgress() {
   const grades = ["6", "7"];
   return {
     subtopics: modules.reduce((sum, mod) => sum + (Array.isArray(mod.subtopics)
-      ? mod.subtopics.filter((sub) => getSubtopicTrainingCount(sub.id) >= TRAININGS_PER_SUBTOPIC).length
+      ? mod.subtopics.filter((sub) => isSubtopicCompleted(sub)).length
       : 0), 0),
     modules: completedModules.length,
     classComplete: grades.some((grade) => {
@@ -5453,6 +5798,8 @@ function renderProfil(container) {
   const profile = window.currentAuthProfile;
   const displayName = profile?.displayName || appState.studentName || "";
   const roleBadge = profile?.badge || "";
+  const b2c1Progress = getB2C1Progress();
+  const hasB2C1Progress = activePathGrade === "b2c1" || b2c1Progress.completed > 0;
   const adminButton = profile?.role === "admin"
     ? `<button type="button" class="duo-btn btn-outline" onclick="switchTab('admin')">⚙ Admin</button>`
     : "";
@@ -5508,6 +5855,7 @@ function renderProfil(container) {
         <span class="league-progress large" title="Aufstieg" style="--league-progress:${next ? Math.max(0, Math.min(100, Math.round(((appState.xp - league.xp) / (next.xp - league.xp)) * 100))) : 100}%"></span>
         <span>${next ? `${Math.max(0, next.xp - appState.xp)} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} ★`}</span>
         <span>${appState.todayXp} / ${appState.dailyGoalXp} XP heute · ${getMasteredTopicCount()} / ${getCurriculumSubtopicCount()} Themen gemeistert</span>
+        ${hasB2C1Progress ? `<span class="profile-b2c1-progress">B2/C1: ${b2c1Progress.completed} gemeistert · ${b2c1Progress.ready}/${b2c1Progress.total} Kapitel bereit</span>` : ""}
       </div>
     </section>
 
@@ -5653,10 +6001,10 @@ function validateProgressBackup(value) {
       !Number.isFinite(state.todayXp) || state.todayXp < 0 ||
       (state.resetAt !== undefined && (!Number.isFinite(state.resetAt) || state.resetAt < 0)) ||
       (state.claimedPathChests !== undefined && (!Array.isArray(state.claimedPathChests) ||
-        state.claimedPathChests.some((id) => typeof id !== "string" || !/^k[67]:[a-z0-9_-]+$/i.test(id)))) ||
+        state.claimedPathChests.some((id) => typeof id !== "string" || !/^(?:k[67]|b2c1):[a-z0-9_-]+$/i.test(id)))) ||
       (state.dino !== undefined && !isRecord(state.dino)) ||
       ![30, 60, 90, 120].includes(state.dailyGoalXp) ||
-      (state.gradeFocus !== undefined && !["kl6", "kl7"].includes(state.gradeFocus)) ||
+      (state.gradeFocus !== undefined && !["kl6", "kl7", "b2c1"].includes(state.gradeFocus)) ||
       (state.studentName !== undefined && typeof state.studentName !== "string") ||
       (state.lastActiveDate !== undefined && (typeof state.lastActiveDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(state.lastActiveDate))) ||
       (state.perfectRounds !== undefined && (!Number.isInteger(state.perfectRounds) || state.perfectRounds < 0)) ||
@@ -5665,7 +6013,9 @@ function validateProgressBackup(value) {
     return "Die Sicherungsdatei enthält ungültige oder unvollständige Profildaten.";
   }
   for (const [subId, rounds] of Object.entries(state.completedTrainings)) {
-    if (!subId || !Array.isArray(rounds) || rounds.some((round) => !Number.isInteger(round) || round < 1 || round > TRAININGS_PER_SUBTOPIC)) {
+    if (!subId || !Array.isArray(rounds) || rounds.some((round) =>
+      !Number.isInteger(round) || round < 1 || round > getSubtopicTargetRoundsById(subId)
+    )) {
       return "Die Trainingsstände in der Sicherungsdatei sind fehlerhaft.";
     }
   }
@@ -5759,9 +6109,7 @@ function importProgressJson(file) {
       ? "SCHUELER-7G"
       : sanitizeProfileCode(imported.profileCode);
     appState.studentName = window.currentAuthProfile?.displayName || appState.studentName || "";
-    activePathGrade = appState.gradeFocus || "kl7";
-    activeTheoryGrade = appState.gradeFocus || "kl7";
-    activeInhaltGrade = appState.gradeFocus || "kl7";
+    syncActiveTrackFromState();
     updateShellStats();
     renderCurrentTab();
     saveState(true);
@@ -6011,9 +6359,7 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
   const loaded = loadStateForProfile(profile.profileKey, remoteState, options.legacyData || null);
   if (!loaded) return false;
   getAchievementStatuses();
-  activePathGrade = appState.gradeFocus || "kl7";
-  activeTheoryGrade = appState.gradeFocus || "kl7";
-  activeInhaltGrade = appState.gradeFocus || "kl7";
+  syncActiveTrackFromState();
   window.isCloudHydrated = true;
   if (typeof window.scheduleProfileCloudSave === "function") {
     window.scheduleProfileCloudSave(appState);
@@ -6030,6 +6376,7 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
 window.consumePendingCloudFullRender = function consumePendingCloudFullRender() {
   if (!window.pendingCloudFullRender) return false;
   window.pendingCloudFullRender = false;
+  syncActiveTrackFromState();
   const mainView = document.getElementById("main-view");
   mainView?.classList.add("no-view-anim");
   renderCurrentTab();
@@ -6055,6 +6402,7 @@ window.applyCloudStateUpdate = function (remoteState, schedule = false) {
   appState.studentName = window.currentAuthProfile.displayName || appState.studentName || "";
   appState.syncConfig = localConfig;
   appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
+  syncActiveTrackFromState();
   try {
     localStorage.setItem(storageKeyFor(window.currentAuthProfile.profileKey), JSON.stringify(appState));
   } catch (_) {}

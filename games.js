@@ -32,6 +32,85 @@
     }
   }
 
+  let fallbackTrainingTrack = "kl7";
+
+  function normalizeTrainingTrackKey(raw) {
+    if (typeof window.normalizeTrackKey === "function") return window.normalizeTrackKey(raw);
+    const key = String(raw ?? "").trim().toLowerCase();
+    if (key === "kl6" || key === "6" || key === "k6") return "kl6";
+    if (key === "b2c1" || key === "b2/c1") return "b2c1";
+    return "kl7";
+  }
+
+  function getActiveTrainingTrack() {
+    if (typeof window.getActiveTrackGrade === "function") {
+      fallbackTrainingTrack = normalizeTrainingTrackKey(window.getActiveTrackGrade());
+    }
+    return fallbackTrainingTrack;
+  }
+
+  function getTrainingTrackFromId(id) {
+    if (typeof window.getTrackFromModuleOrSubtopicId === "function") {
+      return normalizeTrainingTrackKey(window.getTrackFromModuleOrSubtopicId(id));
+    }
+    const key = String(id ?? "").trim().toLowerCase();
+    if (key.startsWith("b2c1-")) return "b2c1";
+    if (key.startsWith("k6-")) return "kl6";
+    return "kl7";
+  }
+
+  function getTrainingTrackMeta(trackKey) {
+    const key = normalizeTrainingTrackKey(trackKey);
+    if (typeof window.getTrackMeta === "function") return window.getTrackMeta(key);
+    if (key === "kl6") return { key, label: "Klasse 6", gradeValue: "6" };
+    if (key === "b2c1") return { key, label: "B2/C1", gradeValue: "b2c1" };
+    return { key: "kl7", label: "Klasse 7", gradeValue: "7" };
+  }
+
+  function getTrainingClassLevel(id) {
+    const track = getTrainingTrackFromId(id);
+    if (track === "kl6") return "k6";
+    if (track === "b2c1") return "b2c1";
+    return "k7";
+  }
+
+  function getTrainingModulesForTrack(trackKey) {
+    const track = normalizeTrainingTrackKey(trackKey);
+    if (typeof window.getModulesByGrade === "function") {
+      return window.getModulesByGrade(track).slice();
+    }
+    const allModules = typeof window.getAllModules === "function"
+      ? window.getAllModules()
+      : [
+          ...(Array.isArray(window.MODULES) ? window.MODULES : typeof MODULES !== "undefined" && Array.isArray(MODULES) ? MODULES : []),
+          ...(Array.isArray(window.B2C1_MODULES) ? window.B2C1_MODULES : [])
+        ];
+    return allModules.filter((module) => getTrainingTrackFromId(module?.id) === track).map((module) => ({
+      ...module,
+      subtopics: (module.subtopics || module.topics || []).map((subtopic) => ({ ...subtopic }))
+    }));
+  }
+
+  function isTrainingSubtopicPlanned(subtopic) {
+    if (typeof window.isSubtopicPlanned === "function") return window.isSubtopicPlanned(subtopic);
+    return Boolean(subtopic?.status === "planned" ||
+      (getTrainingTrackFromId(subtopic?.id) === "b2c1" && subtopic?.status !== "ready"));
+  }
+
+  function isTrainingModulePlanned(module) {
+    if (typeof window.isModulePlanned === "function") return window.isModulePlanned(module);
+    const subtopics = Array.isArray(module?.subtopics) ? module.subtopics : [];
+    return subtopics.length > 0 && subtopics.every(isTrainingSubtopicPlanned);
+  }
+
+  function getTrainingSubtopicTargetRounds(subtopic) {
+    if (typeof window.getSubtopicTargetRounds === "function") {
+      return window.getSubtopicTargetRounds(subtopic);
+    }
+    const target = Number(subtopic?.targetRounds);
+    return Number.isFinite(target) && target > 0 ? Math.max(1, Math.round(target)) : 30;
+  }
+
   function formatGamePromptHtml(q) {
     if (q && q.promptHtml) return q.promptHtml;
     let html = esc(q && q.prompt ? q.prompt : "");
@@ -88,17 +167,19 @@
     return out;
   }
 
-  function getCurriculumMcPool() {
+  function getCurriculumMcPool(trackKey = getActiveTrainingTrack()) {
     const pool = [];
-    const mods =
-      (typeof MODULES !== "undefined" && Array.isArray(MODULES) && MODULES) ||
-      (typeof CURRICULUM_MODULES !== "undefined" && Array.isArray(CURRICULUM_MODULES) && CURRICULUM_MODULES) ||
-      [];
+    const track = normalizeTrainingTrackKey(trackKey);
+    const mods = getTrainingModulesForTrack(track);
 
     mods.forEach((m) => {
       const subs = m.subtopics || m.topics || [];
       subs.forEach((st) => {
-        const qs = st.seedQuestions || st.questions || [];
+        if (isTrainingSubtopicPlanned(st)) return;
+        const packBank = track === "b2c1" && Array.isArray(window.TRAINING_BANKS?.[st.id])
+          ? window.TRAINING_BANKS[st.id]
+          : [];
+        const qs = [...packBank, ...(st.seedQuestions || st.questions || [])];
         qs.forEach((q) => {
           if (Array.isArray(q.options) && q.options.length >= 2) {
             const ans =
@@ -108,7 +189,7 @@
             pool.push({
               id: q.id || `${st.id || m.id}-seed-${pool.length + 1}`,
               subId: st.id || "",
-              classLevel: String(m.grade || "").includes("6") ? "k6" : "k7",
+              classLevel: getTrainingClassLevel(st.id || m.id),
               source: "curriculum-minigame",
               topic: st.title || m.title || "Grammatik",
               prompt: q.q || q.question || q.prompt,
@@ -681,12 +762,20 @@
   };
 
   function getTrainingToolbar(section, showVocabularyFilters = false) {
+    const activeTrack = getActiveTrainingTrack();
     return `
       <div class="training-section-switch ${section === "vocabulary" ? "is-vocab" : "is-grammar"}" role="tablist" aria-label="Trainingsbereich">
         <span class="training-segment-slider" aria-hidden="true"></span>
         <button type="button" class="training-section-tab ${section === "grammar" ? "active" : ""}" role="tab" aria-selected="${section === "grammar"}" onclick="setTrainingSection('grammar')">Grammatik-Training</button>
         <button type="button" class="training-section-tab ${section === "vocabulary" ? "active" : ""}" role="tab" aria-selected="${section === "vocabulary"}" onclick="setTrainingSection('vocabulary')">Wortschatz-Training</button>
       </div>
+      ${section === "grammar" ? `
+        <div class="grade-switch-row training-grade-switch" aria-label="Grammatik-Track wählen">
+          <button type="button" class="grade-pill ${activeTrack === "kl7" ? "active" : ""}" data-training-track="kl7">Klasse 7</button>
+          <button type="button" class="grade-pill ${activeTrack === "kl6" ? "active" : ""}" data-training-track="kl6">Klasse 6</button>
+          <button type="button" class="grade-pill ${activeTrack === "b2c1" ? "active" : ""}" data-training-track="b2c1">B2/C1</button>
+        </div>
+      ` : ""}
       ${showVocabularyFilters ? window.renderVocabularyTrainingControls() : ""}
     `;
   }
@@ -735,11 +824,61 @@
     if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
+  window.setTrainingTrack = function setTrainingTrack(rawTrack) {
+    const track = normalizeTrainingTrackKey(rawTrack);
+    if (typeof window.setActiveTrackGrade === "function") {
+      fallbackTrainingTrack = window.setActiveTrackGrade(track);
+    } else {
+      fallbackTrainingTrack = track;
+      if (window.appState && typeof window.appState === "object") window.appState.gradeFocus = track;
+    }
+    trainingSection = "grammar";
+    selectedTrainingModule = null;
+    gameState.activeGame = null;
+    if (window.VocabTrainers) window.VocabTrainers.close();
+    if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
+    window.resetAppScrollTop?.();
+  };
+
   window.selectTrainingModule = function selectTrainingModule(moduleId) {
-    selectedTrainingModule = moduleId;
+    const id = String(moduleId || "");
+    if (id) {
+      const track = getTrainingTrackFromId(id);
+      const moduleExists = getTrainingModulesForTrack(track).some((module) => module.id === id);
+      if (!moduleExists) {
+        window.showToast?.("Dieses Modul ist für den aktuellen Track nicht verfügbar.", "info");
+        return;
+      }
+    }
+    selectedTrainingModule = id || null;
     window.renderTrainingView();
     if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
+
+  document.addEventListener("click", (event) => {
+    const trackButton = event.target.closest("[data-training-track]");
+    if (trackButton) {
+      window.setTrainingTrack(trackButton.dataset.trainingTrack);
+      return;
+    }
+    const moduleTrigger = event.target.closest("[data-training-module-id]");
+    if (moduleTrigger) {
+      window.selectTrainingModule(moduleTrigger.dataset.trainingModuleId);
+      return;
+    }
+    const subtopicButton = event.target.closest("[data-training-subtopic-id]");
+    if (subtopicButton && !subtopicButton.disabled) {
+      window.startExerciseSession?.(subtopicButton.dataset.trainingSubtopicId);
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" && event.code !== "Space") return;
+    const moduleCard = event.target.closest(".grammar-module-card[data-training-module-id]");
+    if (!moduleCard) return;
+    event.preventDefault();
+    window.selectTrainingModule(moduleCard.dataset.trainingModuleId);
+  });
 
   window.renderTrainingView = function renderTrainingView(targetContainer) {
     const container = targetContainer || document.getElementById("main-view");
@@ -769,7 +908,7 @@
           <div class="hero-mascot">🎮</div>
           <div>
             <h1 class="hero-title">Trainings-Arena</h1>
-            <p class="hero-subtitle">${trainingSection === "grammar" ? "Grammatik aus allen Modulen der Klassen 6 und 7 gezielt trainieren." : `Trainiere ${allVocabCount.toLocaleString("de-DE")} Gymnasium-Wörter thematisch oder in Kontexten.`}</p>
+            <p class="hero-subtitle">${trainingSection === "grammar" ? esc(getGrammarTrackCopy().subtitle) : `Trainiere ${allVocabCount.toLocaleString("de-DE")} Gymnasium-Wörter thematisch oder in Kontexten.`}</p>
           </div>
         </div>
         ${trainingSection === "vocabulary" ? `<span class="pill-badge pill-green">${allVocabCount.toLocaleString("de-DE")} Wörter aktiv</span>` : ""}
@@ -788,7 +927,7 @@
       ? g.tag.toLocaleLowerCase("de-DE").replace(/(^|[\s-])([a-zäöüß])/g, (_, separator, letter) => separator + letter.toLocaleUpperCase("de-DE"))
       : "";
     const description = g.id === "grammatik-sprint"
-      ? `Gemischte Prüfungsfragen aus allen ${moduleCount} Modulen der 6. und 7. Klasse.`
+      ? `Gemischte Fragen aus ${moduleCount} Modulen für ${getTrainingTrackMeta(getActiveTrainingTrack()).label}.`
       : g.desc;
     return `
       <article class="game-card game-launcher-card accent-${g.id}" data-accent="${g.id}" style="--card-accent: ${g.accentColor};" onclick="startMiniGame('${g.id}')">
@@ -809,11 +948,7 @@
   }
 
   function getGrammarModuleCount() {
-    if (typeof MODULES !== "undefined" && Array.isArray(MODULES)) return MODULES.length;
-    if (typeof window.getModulesByGrade === "function") {
-      return window.getModulesByGrade("kl6").length + window.getModulesByGrade("kl7").length;
-    }
-    return 0;
+    return getTrainingModulesForTrack(getActiveTrainingTrack()).length;
   }
 
   const GRAMMAR_MODULE_ART = {
@@ -841,14 +976,41 @@
     "k6-m10": { accent: "#F59E0B", svg: '<path d="M10 17c7-3 13-1 18 3v23c-5-4-11-6-18-3z" fill="#FDE68A"/><path d="M46 17c-7-3-13-1-18 3v23c5-4 11-6 18-3z" fill="#FCD34D"/><path d="M28 20v23" stroke="#D97706" stroke-width="2.5"/><path d="M15 24h8M34 24h8" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>' }
   };
 
-  function isGrammarGradeSix(module) {
-    return String(module.grade) === "6" || String(module.grade) === "kl6" || String(module.id).startsWith("k6-");
+  function getGrammarTrackCopy() {
+    const track = getActiveTrainingTrack();
+    if (track === "kl6") {
+      return {
+        heading: "Grammatik-Module · Klasse 6",
+        subtitle: "Grammatik aus Klasse 6 gezielt trainieren."
+      };
+    }
+    if (track === "b2c1") {
+      return {
+        heading: "Grammatik-Module · B2/C1",
+        subtitle: "Grammatik auf Niveau B2/C1 gezielt trainieren."
+      };
+    }
+    return {
+      heading: "Grammatik-Module · Klasse 7",
+      subtitle: "Grammatik aus Klasse 7 gezielt trainieren."
+    };
+  }
+
+  function getGrammarModuleArt(module) {
+    const existing = GRAMMAR_MODULE_ART[String(module?.id || "")];
+    if (existing) return existing;
+    const number = Number(module?.moduleNumber) || Number(String(module?.id || "").match(/-m(\d+)/)?.[1]) || 1;
+    const palette = ["#7C3AED", "#0E7490", "#2563EB", "#C2410C", "#0F766E", "#BE185D"];
+    const accent = palette[(Math.max(1, number) - 1) % palette.length];
+    return {
+      accent,
+      svg: '<path d="M13 15h21c5 0 9 4 9 9v20H22c-5 0-9-4-9-9V15z" fill="currentColor" opacity=".2"/><path d="M17 13h20c5 0 9 4 9 9v20H26c-5 0-9-4-9-9V13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M25 24h12M25 31h12M25 38h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+    };
   }
 
   function renderGrammarModuleArt(module) {
-    const art = GRAMMAR_MODULE_ART[module.id];
-    if (!art) return "";
-    return `<svg class="grammar-module-art" viewBox="0 0 56 56" width="52" height="52" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="${art.accent}" opacity=".13"/><circle cx="28" cy="28" r="21" fill="${art.accent}" opacity=".08"/>${art.svg}</svg>`;
+    const art = getGrammarModuleArt(module);
+    return `<svg class="grammar-module-art grammar-module-art-fallback" viewBox="0 0 56 56" width="52" height="52" aria-hidden="true" style="color:${art.accent}"><circle cx="28" cy="28" r="26" fill="${art.accent}" opacity=".13"/><circle cx="28" cy="28" r="21" fill="${art.accent}" opacity=".08"/>${art.svg}</svg>`;
   }
 
   function renderVocabularyTrainingContent(totalWords) {
@@ -864,46 +1026,83 @@
   }
 
   function renderGrammarTrainingContent() {
-    const modules = typeof window.getModulesByGrade === "function"
-      ? [...window.getModulesByGrade("kl6"), ...window.getModulesByGrade("kl7")]
-      : [];
+    const activeTrack = getActiveTrainingTrack();
+    const modules = getTrainingModulesForTrack(activeTrack);
+    if (activeTrack === "b2c1") {
+      modules.sort((a, b) => Number(a.moduleNumber) - Number(b.moduleNumber));
+    }
     const grammarGames = GAMES_CATALOG.filter((game) =>
-      ["grammatik-sprint", "konjunktiv-tempus", "komma-profi", "ausdruck-stil", "satzglieder-profi"].includes(game.id)
+      activeTrack === "b2c1"
+        ? game.id === "grammatik-sprint"
+        : ["grammatik-sprint", "konjunktiv-tempus", "komma-profi", "ausdruck-stil", "satzglieder-profi"].includes(game.id)
     );
     if (selectedTrainingModule) {
       const selected = modules.find((module) => module.id === selectedTrainingModule);
       if (selected) {
+        const selectedTrack = getTrainingTrackFromId(selected.id);
+        const trackMeta = getTrainingTrackMeta(selectedTrack);
+        const fullyPlanned = isTrainingModulePlanned(selected);
+        if (fullyPlanned) {
+          return `
+            <div class="training-module-heading">
+              <button type="button" class="duo-btn btn-outline btn-sm" onclick="selectTrainingModule('')">← Alle Module</button>
+              <h2>${esc(selected.title)}</h2>
+            </div>
+            <div class="empty-card training-planned-notice">
+              <span class="pill-badge pill-gray">${esc(trackMeta.label)} · In Vorbereitung</span>
+              <h2>${esc(`Modul ${selected.moduleNumber || "–"} · ${trackMeta.label} — Inhalte folgen in den nächsten Schritten.`)}</h2>
+              <button type="button" class="duo-btn btn-outline" onclick="selectTrainingModule('')">Zu den Modulen zurück</button>
+            </div>
+          `;
+        }
         return `
           <div class="training-module-heading">
             <button type="button" class="duo-btn btn-outline btn-sm" onclick="selectTrainingModule('')">← Alle Module</button>
             <h2>${esc(selected.title)}</h2>
           </div>
           <div class="games-grid">
-            ${(selected.subtopics || []).map((subtopic) => `
-              <article class="game-card game-launcher-card accent-grammar-topic" data-accent="grammar-topic" style="--card-accent: #38BDF8;" onclick="startExerciseSession('${esc(subtopic.id)}')">
-                <div class="game-card-top-row">
-                  <span class="game-card-tag">${isGrammarGradeSix(selected) ? "Klasse 6" : "Klasse 7"} · Grammatik</span>
-                  <span class="game-duration-badge tabular-nums">10 Fragen</span>
-                </div>
-                <div class="game-card-content">
-                  <h3 class="game-card-title">${esc(subtopic.title)}</h3>
-                  <p class="game-card-desc">${esc(subtopic.focus || subtopic.rule || "")}</p>
-                </div>
-                <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); startExerciseSession('${esc(subtopic.id)}')">Training starten ▶</button>
-              </article>
-            `).join("")}
+            ${(selected.subtopics || []).map((subtopic) => {
+              const planned = isTrainingSubtopicPlanned(subtopic);
+              const targetRounds = getTrainingSubtopicTargetRounds(subtopic);
+              return `
+                <article class="game-card game-launcher-card accent-grammar-topic grammar-topic-card ${planned ? "is-planned" : ""}" data-accent="grammar-topic" style="--card-accent: #38BDF8;">
+                  <div class="game-card-top-row">
+                    <span class="game-card-tag">${esc(trackMeta.label)} · Grammatik</span>
+                    <span class="game-duration-badge tabular-nums">${planned ? "Folgt" : `${targetRounds} ${targetRounds === 1 ? "Runde" : "Runden"}`}</span>
+                  </div>
+                  <div class="game-card-content">
+                    <h3 class="game-card-title">${selectedTrack === "b2c1" ? `Kap. ${esc(subtopic.chapterNumber)} · ` : ""}${esc(subtopic.title)}</h3>
+                    <p class="game-card-desc">${planned ? "Dieses Kapitel ist noch in Vorbereitung." : esc(subtopic.focus || subtopic.rule || "")}</p>
+                  </div>
+                  <button type="button" class="game-glass-cta" data-training-subtopic-id="${esc(subtopic.id)}" ${planned ? "disabled" : ""}>${planned ? "Folgt" : "Training starten ▶"}</button>
+                </article>
+              `;
+            }).join("")}
           </div>
         `;
       }
       selectedTrainingModule = null;
     }
     return `
-      <h2 class="training-subheading">Grammatik-Module · Klassen 6 & 7</h2>
+      <h2 class="training-subheading">${esc(getGrammarTrackCopy().heading)}</h2>
       <div class="games-grid">
-        ${modules.map((module) => `
-          <article class="game-card game-launcher-card grammar-module-card accent-module-${esc(module.id)} ${isGrammarGradeSix(module) ? "grade-kl6" : "grade-kl7"}" data-accent="module-${esc(module.id)}" style="--card-accent: ${GRAMMAR_MODULE_ART[module.id] ? GRAMMAR_MODULE_ART[module.id].accent : "#6366F1"};" onclick="selectTrainingModule('${esc(module.id)}')">
+        ${modules.map((module) => {
+          const track = getTrainingTrackFromId(module.id);
+          const trackMeta = getTrainingTrackMeta(track);
+          const subtopics = Array.isArray(module.subtopics) ? module.subtopics : [];
+          const readyCount = subtopics.filter((subtopic) => !isTrainingSubtopicPlanned(subtopic)).length;
+          const fullyPlanned = isTrainingModulePlanned(module);
+          const readinessLabel = fullyPlanned
+            ? "In Vorbereitung"
+            : readyCount === subtopics.length
+              ? "Bereit"
+              : `${readyCount} von ${subtopics.length} bereit`;
+          const art = getGrammarModuleArt(module);
+          return `
+          <article class="game-card game-launcher-card grammar-module-card accent-module-${esc(module.id)} grade-${esc(track)} ${fullyPlanned ? "is-planned" : ""}" data-accent="module-${esc(module.id)}" data-training-module-id="${esc(module.id)}" style="--card-accent:${art.accent};" role="button" tabindex="0" aria-label="${esc(module.title)} öffnen">
             <div class="game-card-top-row">
-              <span class="game-card-tag grade-tag">${isGrammarGradeSix(module) ? "Klasse 6" : "Klasse 7"} · ${esc(module.subtopics.length)} Themen</span>
+              <span class="game-card-tag grade-tag">${esc(trackMeta.label)} · ${subtopics.length} ${track === "b2c1" ? "Kapitel" : "Themen"}</span>
+              ${track === "b2c1" ? `<div class="grammar-module-badges"><span class="game-card-tag b2c1-cefr-tag">${esc(module.cefrRange || "B2/C1")}</span><span class="game-card-tag b2c1-status-tag ${fullyPlanned ? "is-planned" : readyCount === subtopics.length ? "is-ready" : "is-partial"}">${esc(readinessLabel)}</span></div>` : ""}
             </div>
             <div class="grammar-module-main">
               <div class="game-card-content grammar-module-copy">
@@ -912,9 +1111,10 @@
               </div>
               ${renderGrammarModuleArt(module)}
             </div>
-            <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); selectTrainingModule('${esc(module.id)}')">Themen ansehen →</button>
+            <button type="button" class="game-glass-cta" data-training-module-id="${esc(module.id)}">${fullyPlanned ? "Bald verfügbar" : track === "b2c1" ? "Kapitel ansehen →" : "Themen ansehen →"}</button>
           </article>
-        `).join("")}
+        `;
+        }).join("")}
         ${grammarGames.map(renderGameLauncherCard).join("")}
       </div>
     `;
@@ -937,10 +1137,32 @@
   // --------------------------------------------------------------------------
   // 5. Spiel-Generator (baut 8 Runden aus Wortschatz & Grammatik)
   // --------------------------------------------------------------------------
+  function renderGrammarPoolEmptyState(trackKey) {
+    gameState.activeGame = null;
+    gameState.rounds = [];
+    const track = getTrainingTrackMeta(trackKey).label;
+    const container = document.getElementById("main-view");
+    if (!container) return;
+    container.innerHTML = `
+      ${getTrainingToolbar("grammar")}
+      <div class="empty-card">
+        <h2>Noch keine Übungen bereit</h2>
+        <p>Für ${esc(track)} sind aktuell noch keine spielbaren Grammatikfragen freigeschaltet. Sobald Kapitel bereit sind, erscheinen sie automatisch hier.</p>
+      </div>
+    `;
+  }
+
   window.startMiniGame = function startMiniGame(gameId) {
     const meta = GAMES_CATALOG.find((g) => g.id === gameId);
     if (!meta) return;
     clearMemoryTimers();
+
+    const activeTrack = getActiveTrainingTrack();
+    const grammarGameIds = ["grammatik-sprint", "konjunktiv-tempus", "komma-profi", "ausdruck-stil", "satzglieder-profi"];
+    if (activeTrack === "b2c1" && grammarGameIds.includes(gameId) && gameId !== "grammatik-sprint") {
+      renderGrammarPoolEmptyState(activeTrack);
+      return;
+    }
 
     const vocab = getFullVocabPool();
     const vocabularyGameIds = ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"];
@@ -1096,7 +1318,7 @@
           };
         });
     } else if (gameId === "grammatik-sprint") {
-      rounds = shuffleArr(getCurriculumMcPool()).slice(0, 8);
+      rounds = shuffleArr(getCurriculumMcPool(activeTrack)).slice(0, 8);
     } else if (gameId === "konjunktiv-tempus") {
       rounds = shuffleArr(SPECIAL_BANKS.konjunktiv).slice(0, 8);
     } else if (gameId === "komma-profi") {
@@ -1125,7 +1347,8 @@
       return;
     }
     if (!rounds || rounds.length === 0) {
-      rounds = shuffleArr(SPECIAL_BANKS.konjunktiv).slice(0, 6);
+      renderGrammarPoolEmptyState(activeTrack);
+      return;
     }
 
     if (rounds.some((question) =>
@@ -1337,7 +1560,7 @@
         window.recordWeakness({
           topic: q.topic || title,
           subId,
-          classLevel: q.classLevel || (subId.startsWith("k6-") ? "k6" : subId.startsWith("k7-") ? "k7" : subId.startsWith("vocab:") ? "vocab" : undefined),
+          classLevel: q.classLevel || (subId.startsWith("vocab:") ? "vocab" : getTrainingClassLevel(subId)),
           source: q.source || "minigame",
           question: {
             id: q.id,
@@ -1541,5 +1764,15 @@
     if (event.target.closest(".game-stage-box") && window.canAdvanceFromInteraction?.(event)) {
       window.nextMiniGameStep();
     }
+  });
+
+  window.TrainingArenaPrompt3 = Object.freeze({
+    getActiveTrack: getActiveTrainingTrack,
+    getTrackFromId: getTrainingTrackFromId,
+    getClassLevelFromId: getTrainingClassLevel,
+    getModulesForTrack: getTrainingModulesForTrack,
+    getCurriculumPool: getCurriculumMcPool,
+    getModuleArt: getGrammarModuleArt,
+    isSubtopicPlanned: isTrainingSubtopicPlanned
   });
 })();
