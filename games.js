@@ -638,6 +638,9 @@
     completed: false,
     answeredAt: 0,
     lastAdvanceAt: 0,
+    startedAt: null,
+    roundToken: null,
+    activityLogged: false,
     resultsHtml: ""
   };
 
@@ -960,6 +963,9 @@
     gameState.score = 0;
     gameState.answered = false;
     gameState.chosen = null;
+    gameState.startedAt = new Date().toISOString();
+    gameState.roundToken = `minigame-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    gameState.activityLogged = false;
     window.resetTrainingRoundState?.(gameState);
 
     if (gameId === "wort-memory") {
@@ -1386,6 +1392,20 @@
         });
       }
       if (typeof window.awardXP === "function") window.awardXP(20, true);
+      if (!gameState.activityLogged) {
+        gameState.activityLogged = true;
+        window.ActivityTracker?.logCompletedActivity({
+          type: "minigame",
+          title: gameState.activeGame?.title || "Minispiel",
+          startedAt: gameState.startedAt,
+          endedAt: new Date(),
+          xpEarned: gameState.score * 10 + 20,
+          correct: gameState.score,
+          total: gameState.rounds.length,
+          mistakes: Math.max(0, gameState.rounds.length - gameState.score),
+          roundToken: gameState.roundToken
+        });
+      }
     }
 
     if (window.consumePendingCloudFullRender?.()) {
@@ -1468,6 +1488,20 @@
             });
           }
           if (typeof window.awardXP === "function") window.awardXP(0, true);
+          if (!gameState.activityLogged) {
+            gameState.activityLogged = true;
+            window.ActivityTracker?.logCompletedActivity({
+              type: "minigame",
+              title: gameState.activeGame?.title || "Wort-Memory",
+              startedAt: gameState.startedAt,
+              endedAt: new Date(),
+              xpEarned: gameState.memoryPairCount * 10,
+              correct: gameState.memoryPairCount,
+              total: gameState.memoryPairCount,
+              mistakes: 0,
+              roundToken: gameState.roundToken
+            });
+          }
           memoryMatchTimer = setTimeout(() => playSfx("complete"), 250);
         }
         renderActiveStageInPlace();

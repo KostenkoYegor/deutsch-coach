@@ -132,7 +132,7 @@
     }
   </style>
   <link rel="icon" type="image/png" href="assets/ball-classic.png" />
-  <link rel="stylesheet" href="styles.css?v=37" />
+  <link rel="stylesheet" href="styles.css?v=38" />
 </head>
 <body>
   <div id="app-splash" role="presentation">
@@ -300,6 +300,13 @@
           <span class="nav-label">Statistik</span>
         </button>
 
+        <button class="side-nav-item side-nav-activity" data-tab="activity" onclick="switchTab('activity')" hidden>
+          <span class="nav-svg-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#8B5CF6"/><path d="M12 7v5l3.5 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="1.8" fill="#fff"/></svg>
+          </span>
+          <span class="nav-label">Daniels Aktivität</span>
+        </button>
+
         <button class="side-nav-item" data-tab="arena" onclick="openDinoArena()">
           <span class="nav-dino-avatar"><img src="assets/dino-welcome.webp" alt="" onerror="this.hidden=true" /></span>
           <span class="nav-label">Dino-Arena</span>
@@ -463,6 +470,7 @@
         <button type="button" data-more-tab="theorie" onclick="openFromMobileMore('theorie')"><span><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="19" rx="3" fill="#FFF4D6"/><path fill="#FFC800" d="M14 8a4 4 0 1 0-6 3.5V14h4v-2.5A4 4 0 0 0 14 8z"/><path d="M7 17h10M8 20h8" stroke="#F59E0B" stroke-width="2" stroke-linecap="round"/></svg></span><b>Theorie</b></button>
         <button type="button" data-more-tab="kicoach" onclick="openFromMobileMore('kicoach')"><span><svg viewBox="0 0 24 24"><path fill="#14B8A6" d="M3 4h18v13H10l-7 5z"/><path d="M8 12c2.5 2 5.5 2 8 0" stroke="#fff" stroke-width="1.8" stroke-linecap="round" fill="none"/><path fill="#FFC800" d="m18 1 1.2 2.8L22 5l-2.8 1.2L18 9l-1.2-2.8L14 5l2.8-1.2z"/></svg></span><b>KI-Coach</b></button>
         <button type="button" data-more-tab="statistik" onclick="openFromMobileMore('statistik')"><span><svg viewBox="0 0 24 24"><rect x="2" y="13" width="5" height="8" rx="2" fill="#3B82F6"/><rect x="9.5" y="8" width="5" height="13" rx="2" fill="#22C55E"/><rect x="17" y="3" width="5" height="18" rx="2" fill="#FACC15"/></svg></span><b>Statistik</b></button>
+        <button type="button" data-more-tab="activity" onclick="openFromMobileMore('activity')" hidden><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#8B5CF6"/><path d="M12 7v5l3.5 2" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><b>Daniels Aktivität</b></button>
         <button type="button" data-more-tab="arena" onclick="openDinoArena();closeMobileMore(false)"><span class="sheet-dino-avatar"><img src="assets/dino-welcome.webp" alt="" onerror="this.hidden=true" /></span><b>Dino-Arena</b></button>
         <button type="button" data-more-tab="admin" onclick="openFromMobileMore('admin')" hidden><span><svg viewBox="0 0 24 24"><path fill="#7B8794" d="m10 2-1 3-3 1-2 3 2 3-1 4 3 2 3-1 2 2h4l1-3 3-1 1-4-2-2 1-3-3-2-3 1-2-3zm3 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></span><b>Admin</b></button>
       </div>
@@ -571,14 +579,15 @@
   <script src="wortschatz-part3.js?v=12"></script>
   <script src="wortschatz-part4.js?v=12"></script>
   <script src="wortschatz-part5.js?v=12"></script>
-  <script src="games.js?v=20"></script>
-  <script src="vocab-trainers.js?v=15"></script>
+  <script src="games.js?v=21"></script>
+  <script src="vocab-trainers.js?v=16"></script>
   <script src="dino-core.js?v=4"></script>
   <script src="lernpfad-map.js?v=2"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
-  <script src="auth.js?v=3"></script>
-  <script src="engine.js?v=34"></script>
+  <script src="auth.js?v=4"></script>
+  <script src="activity.js?v=1"></script>
+  <script src="engine.js?v=35"></script>
 </body>
 </html>

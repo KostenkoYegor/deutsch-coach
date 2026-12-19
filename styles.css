@@ -4555,6 +4555,326 @@ body.dark-mode .tetris-feedback.is-correct {
   }
 }
 
+/* Schritt 3: Aktivitätsansichten */
+.activity-view,
+.activity-admin-overview {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.activity-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.activity-section-head .page-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.activity-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.activity-kpi {
+  min-height: 112px;
+  gap: 5px;
+}
+
+.activity-kpi > span {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.activity-kpi > strong {
+  color: var(--text-main);
+  font-size: 21px;
+  line-height: 1.15;
+}
+
+.activity-kpi > small {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.activity-overview-card,
+.activity-feed-card,
+.activity-admin-overview {
+  min-width: 0;
+  margin-bottom: 14px;
+}
+
+.activity-week-bars {
+  height: 140px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(22px, 1fr));
+  align-items: end;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.activity-week-bar {
+  height: 100%;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.activity-week-bar span {
+  width: min(32px, 68%);
+  min-height: 5px;
+  display: block;
+  border-radius: 8px 8px 3px 3px;
+  background: var(--duo-blue);
+  transition: height .2s ease;
+}
+
+.activity-week-bar small {
+  color: var(--text-muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.activity-truncation-note {
+  margin: 8px 2px 14px;
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.activity-feed {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.activity-feed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.activity-feed-row:first-child {
+  border-top: 0;
+}
+
+.activity-feed-row.is-pre-reset {
+  background: color-mix(in srgb, var(--text-muted) 7%, transparent);
+}
+
+.activity-feed-main,
+.activity-feed-detail,
+.activity-account {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 9px;
+}
+
+.activity-feed-main > div,
+.activity-account > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.activity-feed-main strong,
+.activity-account strong {
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.activity-feed-main small,
+.activity-account small,
+.activity-admin-table td small {
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.activity-feed-detail {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.activity-empty {
+  min-height: 120px;
+  justify-content: center;
+  text-align: center;
+}
+
+.activity-empty strong {
+  color: var(--text-main);
+}
+
+.activity-empty p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+}
+
+.activity-admin-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.activity-admin-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--text-main);
+}
+
+.activity-admin-table th,
+.activity-admin-table td {
+  min-width: 110px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.activity-admin-table th {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.activity-admin-table td strong,
+.activity-admin-table td small {
+  display: block;
+}
+
+.activity-account {
+  min-width: 150px;
+}
+
+.activity-avatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 900;
+}
+
+.pill-purple {
+  background: rgba(139, 92, 246, .14);
+  color: #7c3aed;
+}
+
+.pill-coral {
+  background: rgba(244, 63, 94, .12);
+  color: #dc3552;
+}
+
+@media (max-width: 900px) {
+  .activity-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .activity-section-head {
+    align-items: flex-start;
+  }
+
+  .activity-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-kpi {
+    min-height: 82px;
+  }
+
+  .activity-feed-row {
+    grid-template-columns: 1fr;
+  }
+
+  .activity-feed-detail {
+    justify-content: flex-start;
+    text-align: left;
+  }
+
+  .activity-admin-table-wrap {
+    overflow: visible;
+  }
+
+  .activity-admin-table {
+    min-width: 0;
+  }
+
+  .activity-admin-table thead {
+    display: none;
+  }
+
+  .activity-admin-table,
+  .activity-admin-table tbody,
+  .activity-admin-table tr,
+  .activity-admin-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .activity-admin-table tr {
+    margin-bottom: 10px;
+    padding: 8px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+  }
+
+  .activity-admin-table td {
+    min-width: 0;
+    padding: 7px 4px;
+    border-bottom: 0;
+  }
+
+  .activity-admin-table td:nth-child(2)::before,
+  .activity-admin-table td:nth-child(3)::before,
+  .activity-admin-table td:nth-child(4)::before,
+  .activity-admin-table td:nth-child(5)::before,
+  .activity-admin-table td:nth-child(6)::before,
+  .activity-admin-table td:nth-child(7)::before,
+  .activity-admin-table td:nth-child(8)::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--text-muted);
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  .activity-admin-table td:nth-child(2)::before { content: "Status"; }
+  .activity-admin-table td:nth-child(3)::before { content: "Gesamt-XP & Liga"; }
+  .activity-admin-table td:nth-child(4)::before { content: "Streak"; }
+  .activity-admin-table td:nth-child(5)::before { content: "Letzte Aktivität"; }
+  .activity-admin-table td:nth-child(6)::before { content: "Sitzungen & Lernzeit"; }
+  .activity-admin-table td:nth-child(7)::before { content: "Offene Fehler"; }
+  .activity-admin-table td:nth-child(8)::before { content: "Fortschritt"; }
+}
+
 .sr-only {
   position: absolute !important;
   width: 1px !important;

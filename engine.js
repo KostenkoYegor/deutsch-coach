@@ -1731,6 +1731,13 @@ function switchTab(tabName, requestedTrainingSection = null) {
     showToast("Dieser Bereich ist nur für Admins verfügbar.", "info");
     return;
   }
+  if (tabName === "activity" &&
+      !(window.currentAuthProfile?.role !== "student" &&
+        typeof window.canViewProfile === "function" &&
+        window.canViewProfile("daniel"))) {
+    showToast("Dieser Bereich ist nicht für dieses Profil verfügbar.", "info");
+    return;
+  }
   playUiSound("click");
   setTrainingFocusMode(false);
   if (!document.getElementById("mobile-more-backdrop")?.classList.contains("hidden")) closeMobileMore(false);
@@ -1749,7 +1756,7 @@ function switchTab(tabName, requestedTrainingSection = null) {
       (!section || section === activeTrainingNavSection));
   });
   document.querySelectorAll(".mobile-nav-item").forEach((btn) => {
-    const moreTabs = ["wortschatz", "theorie", "kicoach", "statistik", "arena", "admin"];
+    const moreTabs = ["wortschatz", "theorie", "kicoach", "statistik", "arena", "admin", "activity"];
     btn.classList.toggle("active", btn.dataset.tab === "more" ? moreTabs.includes(tabName) : btn.dataset.tab === tabName);
   });
   if (tabName === "training" &&
@@ -1806,6 +1813,15 @@ function renderCurrentTab() {
       break;
     case "profil":
       renderProfil(container);
+      break;
+    case "activity":
+      if (window.currentAuthProfile?.role !== "student" &&
+          typeof window.canViewProfile === "function" &&
+          window.canViewProfile("daniel")) {
+        window.ActivityTracker?.renderDanielsActivity?.(container);
+      } else {
+        container.innerHTML = `<div class="section-head-card"><div><h1 class="page-heading">Daniels Aktivität</h1><p class="page-sub">Zugriff verweigert</p></div></div><div class="empty-state activity-empty"><strong>Nicht verfügbar</strong><p>Dieses Profil darf Daniels Aktivität nicht ansehen.</p></div>`;
+      }
       break;
     case "admin":
       renderAdmin(container);
@@ -3388,6 +3404,8 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
     badge,
     customQuestions,
     isRoundMistakeDrill: false,
+    startedAt: new Date().toISOString(),
+    roundToken: `exercise-${Date.now()}-${Math.random().toString(36).slice(2)}`,
     index: 0,
     streakCount: 0
   };
@@ -3803,6 +3821,9 @@ function launchExerciseSession(mode) {
   sessionState = {
     subId: pending.subId,
     roundNumber: pending.roundNumber,
+    startedAt: pending.startedAt || new Date().toISOString(),
+    roundToken: pending.roundToken || `exercise-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    activityLogged: false,
     isMistakeDrill: pending.isMistakeDrill,
     isMicroRound: pending.isMicroRound,
     isRoundMistakeDrill: pending.isRoundMistakeDrill,
@@ -4459,6 +4480,21 @@ function finishExerciseSession() {
   });
   window.awardXP(earnedXp, true);
   saveState(true);
+  if (!sessionState.activityLogged) {
+    sessionState.activityLogged = true;
+    window.ActivityTracker?.logCompletedActivity({
+      type: "exercise",
+      title: sessionState.title,
+      startedAt: sessionState.startedAt,
+      endedAt: new Date(),
+      xpEarned: earnedXp,
+      correct,
+      total,
+      mistakes: Array.isArray(sessionState.roundMistakes) ? sessionState.roundMistakes.length : Math.max(0, total - correct),
+      roundToken: sessionState.roundToken,
+      reviewMode: false
+    });
+  }
 
   const bar = document.getElementById("exercise-progress-bar");
   const counter = document.getElementById("exercise-counter");
@@ -5471,6 +5507,15 @@ function renderAdmin(container) {
     <div class="section-head-card">
       <div><h1 class="page-heading">Admin</h1><p class="page-sub">Systemeinstellungen · aktiver Code ${escapeHtml(appState.profileCode)}</p></div>
     </div>
+    <section class="widget-card activity-admin-overview" id="admin-profile-overview">
+      <div class="widget-header">
+        <div><h3>Profil-Übersicht (5 Konten)</h3><p class="widget-desc">Nur lesen · Übersicht über alle Profile</p></div>
+        <button type="button" class="duo-btn btn-outline" id="admin-profile-refresh">Aktualisieren</button>
+      </div>
+      <div id="admin-profile-overview-body">
+        <div class="empty-state activity-empty"><strong>Profile werden geladen…</strong></div>
+      </div>
+    </section>
     <div class="profile-grid admin-grid">
       <section class="widget-card" id="admin-cloud-card">
         <div class="widget-header"><h3>Cloud-Synchronisation</h3><span class="pill-badge pill-gray" id="sync-status-pill">• Lokal aktiv</span></div>
@@ -5493,6 +5538,7 @@ function renderAdmin(container) {
         </div>
       </section>
     </div>`;
+  window.ActivityTracker?.renderAdminOverview?.(container);
 }
 
 function saveSyncSettings() {
@@ -5832,6 +5878,7 @@ function initActiveStudyTimer() {
       today.activeSeconds += 1;
       if (today.activeSeconds % 60 === 0) getAchievementStatuses();
       if (today.activeSeconds % 60 === 0) saveState(true);
+      window.ActivityTracker?.tickActiveSeconds?.(1);
     }
     updateActiveTimeIndicator();
   }, 1000);
@@ -5968,9 +6015,29 @@ window.applyCloudStateUpdate = function (remoteState, schedule = false) {
   if (schedule) saveState(false);
 };
 
+window.resetActiveTabForProfile = function resetActiveTabForProfile(profile) {
+  let resetTab = false;
+  if (activeTab === "activity" &&
+      !(profile?.role !== "student" &&
+        typeof window.canViewProfile === "function" &&
+        window.canViewProfile("daniel"))) {
+    activeTab = "lernpfad";
+    resetTab = true;
+  }
+  if (activeTab === "admin" && profile?.role !== "admin") {
+    activeTab = "lernpfad";
+    resetTab = true;
+  }
+  if (resetTab) {
+    if (window.isCloudHydrated) renderCurrentTab();
+    resetAppScrollTop();
+  }
+};
+
 window.deactivateEngineProfile = function () {
   window.isCloudHydrated = false;
   activeProfileKey = null;
+  activeTab = "lernpfad";
   lastCloudQueuedSignature = null;
   activeSecondsAtLastCloudQueue = 0;
   awardNotificationQueue = [];

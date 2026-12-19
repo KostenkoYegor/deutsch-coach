@@ -194,6 +194,16 @@
       node.classList.toggle("hidden", !isAdmin);
       node.hidden = !isAdmin;
     });
+    const canViewActivity = profile.role !== "student" &&
+      typeof canViewProfile === "function" &&
+      canViewProfile("daniel");
+    document.querySelectorAll(".side-nav-activity, [data-more-tab='activity']").forEach((node) => {
+      node.classList.toggle("hidden", !canViewActivity);
+      node.hidden = !canViewActivity;
+    });
+    if (typeof window.resetActiveTabForProfile === "function") {
+      window.resetActiveTabForProfile(profile);
+    }
   }
 
   function clearProfileChrome() {
@@ -358,6 +368,10 @@
     detachStateListener();
     window.isCloudHydrated = false;
     window.currentAuthProfile = null;
+    window.ActivityTracker?.reset?.();
+    if (typeof window.resetActiveTabForProfile === "function") {
+      window.resetActiveTabForProfile(null);
+    }
     if (typeof window.deactivateEngineProfile === "function") window.deactivateEngineProfile();
   }
 
@@ -599,7 +613,10 @@
     const outgoingProfileKey = window.currentAuthProfile?.profileKey;
     if (window.isCloudHydrated && outgoingProfileKey) {
       if (typeof window.saveState === "function") window.saveState(true);
-      await flushPendingCloudSave(2500);
+      await Promise.allSettled([
+        flushPendingCloudSave(2500),
+        window.ActivityTracker?.flush?.(2000, 10) || Promise.resolve(false)
+      ]);
     }
     clearSessionState();
     clearProfileChrome();

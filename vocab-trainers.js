@@ -300,6 +300,9 @@
     completed: false,
     answeredAt: 0,
     lastAdvanceAt: 0,
+    startedAt: null,
+    roundToken: null,
+    activityLogged: false,
     resultsHtml: ""
   };
 
@@ -356,6 +359,9 @@
     correctCount = 0;
     answered = false;
     selectedTrainerAnswers = {};
+    trainerRoundState.startedAt = new Date().toISOString();
+    trainerRoundState.roundToken = `vocab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    trainerRoundState.activityLogged = false;
     window.resetTrainingRoundState?.(trainerRoundState);
     window.setTrainingFocusMode?.(true);
     render();
@@ -756,6 +762,9 @@
       tetrisSelectedColumn = 0;
       tetrisFeedback = null;
       tetrisAwarded = false;
+      trainerRoundState.startedAt = new Date().toISOString();
+      trainerRoundState.roundToken = `vocab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      trainerRoundState.activityLogged = false;
       window.resetTrainingRoundState?.(trainerRoundState);
       window.setTrainingFocusMode?.(true);
       trainerMode = "irregular-tetris";
@@ -905,6 +914,20 @@
         }
         if (typeof window.awardXP === "function") window.awardXP(bonus);
         tetrisAwarded = true;
+      }
+      if (!trainerRoundState.activityLogged) {
+        trainerRoundState.activityLogged = true;
+        window.ActivityTracker?.logCompletedActivity({
+          type: "vocab",
+          title: "Unregelmäßige Verben · Tetris",
+          startedAt: trainerRoundState.startedAt,
+          endedAt: new Date(),
+          xpEarned: 20 + tetrisCorrectCount * 2,
+          correct: tetrisCorrectCount,
+          total: tetrisQuestions.length,
+          mistakes: Math.max(0, tetrisQuestions.length - tetrisCorrectCount),
+          roundToken: trainerRoundState.roundToken
+        });
       }
       trainerMode = "irregular-tetris-complete";
       container.innerHTML = `
@@ -1142,6 +1165,20 @@
       });
     }
     if (typeof window.awardXP === "function") window.awardXP(bonus);
+    if (!trainerRoundState.activityLogged) {
+      trainerRoundState.activityLogged = true;
+      window.ActivityTracker?.logCompletedActivity({
+        type: "vocab",
+        title: title || "Wortschatz-Training",
+        startedAt: trainerRoundState.startedAt,
+        endedAt: new Date(),
+        xpEarned: correctCount * 10 + bonus,
+        correct: correctCount,
+        total: questions.length,
+        mistakes: Math.max(0, questions.length - correctCount),
+        roundToken: trainerRoundState.roundToken
+      });
+    }
     trainerMode = "menu";
     container.innerHTML = `
       ${toolbar}
