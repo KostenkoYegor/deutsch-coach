@@ -46,6 +46,12 @@
   --radius-md: 14px;
   --radius-lg: 18px;
   --radius-xl: 22px;
+
+  --tr-accent: #1CB0F6;
+  --tr-accent-dark: #0B74B8;
+  --tr-accent-tint: rgba(28, 176, 246, 0.10);
+  --tr-accent-text: #075985;
+  --tr-accent-cta-text: #111814;
 }
 
 /* =========================================================
@@ -76,6 +82,9 @@ body.dark-mode {
   --duo-purple-bg: rgba(99, 102, 241, 0.16);
   --duo-orange-bg: rgba(245, 158, 11, 0.14);
   --duo-red-bg: rgba(244, 63, 94, 0.14);
+
+  --tr-accent-tint: rgba(28, 176, 246, 0.10);
+  --tr-accent-text: #7DD3FC;
 }
 
 *,
@@ -11684,5 +11693,831 @@ body.dark-mode .theory-studio .theory-merksatz {
 @media (min-width: 641px) and (max-width: 1099px) {
   .lp-page .lp-dino {
     display: grid;
+  }
+}
+
+/* =========================================================
+   DANIEL DEUTSCHCOACH · TRAINING REDESIGN
+   ========================================================= */
+
+:root {
+  --training-correct: #58CC02;
+  --training-correct-dark: #2E8500;
+  --training-wrong: #FF5A65;
+  --training-wrong-dark: #A82732;
+  --training-selected: #1CB0F6;
+  --training-selected-dark: #0B74B8;
+}
+
+/* Seven bright family accents. Light and dark keep separate AA-safe tint text. */
+[data-accent="artikel-blitz"],
+[data-accent="konjunktiv-tempus"],
+[data-accent="prep-context"],
+[data-accent="prepositions"],
+[data-accent="lueckentext-meister"],
+.accent-artikel-blitz,
+.accent-konjunktiv-tempus,
+.accent-prep-context,
+.accent-prepositions,
+.accent-lueckentext-meister {
+  --tr-accent: #1CB0F6;
+  --tr-accent-dark: #0B74B8;
+  --tr-accent-tint: rgba(28, 176, 246, 0.10);
+  --tr-accent-text: #075985;
+  --tr-accent-cta-text: #111814;
+}
+
+[data-accent="wortarten-jaeger"],
+[data-accent="prep-pronominal"],
+[data-accent="irregular-tetris"],
+[data-accent="grammatik-sprint"],
+[data-accent="mode-sentence"],
+[data-accent^="module-"],
+.accent-wortarten-jaeger,
+.accent-prep-pronominal,
+.accent-irregular-tetris,
+.accent-grammatik-sprint,
+.accent-mode-sentence,
+.accent-grammar-topic {
+  --tr-accent: #6342D6;
+  --tr-accent-dark: #4A33A7;
+  --tr-accent-tint: rgba(99, 66, 214, 0.10);
+  --tr-accent-text: #4C35A4;
+  --tr-accent-cta-text: #FFFFFF;
+}
+
+[data-accent="irregular-verbs"],
+[data-accent="synonym-antonym"],
+.accent-irregular-verbs,
+.accent-synonym-antonym {
+  --tr-accent: #58CC02;
+  --tr-accent-dark: #2E8500;
+  --tr-accent-tint: rgba(88, 204, 2, 0.10);
+  --tr-accent-text: #245E00;
+  --tr-accent-cta-text: #111814;
+}
+
+[data-accent="satzglieder-profi"],
+[data-accent="mode-standard"],
+.accent-satzglieder-profi,
+.accent-mode-standard {
+  --tr-accent: #1CB0F6;
+  --tr-accent-dark: #0B74B8;
+  --tr-accent-tint: rgba(28, 176, 246, 0.10);
+  --tr-accent-text: #075985;
+  --tr-accent-cta-text: #111814;
+}
+
+[data-accent="wahr-oder-falsch"],
+[data-accent="komma-profi"],
+[data-accent="vokabel-duell"],
+[data-accent="irregular-drill"],
+[data-accent="mode-quick"],
+.accent-wahr-oder-falsch,
+.accent-komma-profi,
+.accent-vokabel-duell,
+.accent-irregular-drill,
+.accent-mode-quick {
+  --tr-accent: #F5A623;
+  --tr-accent-dark: #B56A00;
+  --tr-accent-tint: rgba(245, 166, 35, 0.10);
+  --tr-accent-text: #7A4A00;
+  --tr-accent-cta-text: #111814;
+}
+
+[data-accent="irregular-tempus"],
+.accent-irregular-tempus {
+  --tr-accent: #F27E24;
+  --tr-accent-dark: #A64A0A;
+  --tr-accent-tint: rgba(242, 126, 36, 0.10);
+  --tr-accent-text: #8A3F0A;
+  --tr-accent-cta-text: #111814;
+}
+
+[data-accent="wort-memory"],
+[data-accent="ausdruck-stil"],
+[data-accent="mode-detective"],
+.accent-wort-memory,
+.accent-ausdruck-stil,
+.accent-mode-detective {
+  --tr-accent: #EC4899;
+  --tr-accent-dark: #BE185D;
+  --tr-accent-tint: rgba(236, 72, 153, 0.10);
+  --tr-accent-text: #9D174D;
+  --tr-accent-cta-text: #111814;
+}
+
+html.dark [data-accent="artikel-blitz"],
+html.dark [data-accent="konjunktiv-tempus"],
+html.dark [data-accent="prep-context"],
+html.dark [data-accent="prepositions"],
+html.dark [data-accent="lueckentext-meister"],
+html.dark .accent-artikel-blitz,
+html.dark .accent-konjunktiv-tempus,
+html.dark .accent-prep-context,
+html.dark .accent-prepositions,
+html.dark .accent-lueckentext-meister,
+body.dark-mode [data-accent="artikel-blitz"],
+body.dark-mode [data-accent="konjunktiv-tempus"],
+body.dark-mode [data-accent="prep-context"],
+body.dark-mode [data-accent="prepositions"],
+body.dark-mode [data-accent="lueckentext-meister"],
+body.dark-mode .accent-artikel-blitz,
+body.dark-mode .accent-konjunktiv-tempus,
+body.dark-mode .accent-prep-context,
+body.dark-mode .accent-prepositions,
+body.dark-mode .accent-lueckentext-meister {
+  --tr-accent-tint: rgba(28, 176, 246, 0.10);
+  --tr-accent-text: #7DD3FC;
+}
+
+html.dark [data-accent="wortarten-jaeger"],
+html.dark [data-accent="prep-pronominal"],
+html.dark [data-accent="irregular-tetris"],
+html.dark [data-accent="grammatik-sprint"],
+html.dark [data-accent="mode-sentence"],
+html.dark [data-accent^="module-"],
+html.dark .accent-wortarten-jaeger,
+html.dark .accent-prep-pronominal,
+html.dark .accent-irregular-tetris,
+html.dark .accent-grammatik-sprint,
+html.dark .accent-mode-sentence,
+html.dark .accent-grammar-topic,
+body.dark-mode [data-accent="wortarten-jaeger"],
+body.dark-mode [data-accent="prep-pronominal"],
+body.dark-mode [data-accent="irregular-tetris"],
+body.dark-mode [data-accent="grammatik-sprint"],
+body.dark-mode [data-accent="mode-sentence"],
+body.dark-mode [data-accent^="module-"],
+body.dark-mode .accent-wortarten-jaeger,
+body.dark-mode .accent-prep-pronominal,
+body.dark-mode .accent-irregular-tetris,
+body.dark-mode .accent-grammatik-sprint,
+body.dark-mode .accent-mode-sentence,
+body.dark-mode .accent-grammar-topic {
+  --tr-accent-tint: rgba(99, 66, 214, 0.10);
+  --tr-accent-text: #C4B5FD;
+}
+
+html.dark [data-accent="irregular-verbs"],
+html.dark [data-accent="synonym-antonym"],
+html.dark .accent-irregular-verbs,
+html.dark .accent-synonym-antonym,
+body.dark-mode [data-accent="irregular-verbs"],
+body.dark-mode [data-accent="synonym-antonym"],
+body.dark-mode .accent-irregular-verbs,
+body.dark-mode .accent-synonym-antonym {
+  --tr-accent-tint: rgba(88, 204, 2, 0.10);
+  --tr-accent-text: #A3E635;
+}
+
+html.dark [data-accent="satzglieder-profi"],
+html.dark [data-accent="mode-standard"],
+html.dark .accent-satzglieder-profi,
+html.dark .accent-mode-standard,
+body.dark-mode [data-accent="satzglieder-profi"],
+body.dark-mode [data-accent="mode-standard"],
+body.dark-mode .accent-satzglieder-profi,
+body.dark-mode .accent-mode-standard {
+  --tr-accent-tint: rgba(28, 176, 246, 0.10);
+  --tr-accent-text: #7DD3FC;
+}
+
+html.dark [data-accent="wahr-oder-falsch"],
+html.dark [data-accent="komma-profi"],
+html.dark [data-accent="vokabel-duell"],
+html.dark [data-accent="irregular-drill"],
+html.dark [data-accent="mode-quick"],
+html.dark .accent-wahr-oder-falsch,
+html.dark .accent-komma-profi,
+html.dark .accent-vokabel-duell,
+html.dark .accent-irregular-drill,
+html.dark .accent-mode-quick,
+body.dark-mode [data-accent="wahr-oder-falsch"],
+body.dark-mode [data-accent="komma-profi"],
+body.dark-mode [data-accent="vokabel-duell"],
+body.dark-mode [data-accent="irregular-drill"],
+body.dark-mode [data-accent="mode-quick"],
+body.dark-mode .accent-wahr-oder-falsch,
+body.dark-mode .accent-komma-profi,
+body.dark-mode .accent-vokabel-duell,
+body.dark-mode .accent-irregular-drill,
+body.dark-mode .accent-mode-quick {
+  --tr-accent-tint: rgba(245, 166, 35, 0.10);
+  --tr-accent-text: #FCD34D;
+}
+
+html.dark [data-accent="irregular-tempus"],
+html.dark .accent-irregular-tempus,
+body.dark-mode [data-accent="irregular-tempus"],
+body.dark-mode .accent-irregular-tempus {
+  --tr-accent-tint: rgba(242, 126, 36, 0.10);
+  --tr-accent-text: #FDBA74;
+}
+
+html.dark [data-accent="wort-memory"],
+html.dark [data-accent="ausdruck-stil"],
+html.dark [data-accent="mode-detective"],
+html.dark .accent-wort-memory,
+html.dark .accent-ausdruck-stil,
+html.dark .accent-mode-detective,
+body.dark-mode [data-accent="wort-memory"],
+body.dark-mode [data-accent="ausdruck-stil"],
+body.dark-mode [data-accent="mode-detective"],
+body.dark-mode .accent-wort-memory,
+body.dark-mode .accent-ausdruck-stil,
+body.dark-mode .accent-mode-detective {
+  --tr-accent-tint: rgba(236, 72, 153, 0.10);
+  --tr-accent-text: #F9A8D4;
+}
+
+/* Category and exercise-mode cards */
+.game-launcher-card,
+.game-card,
+.trainer-mode-card,
+.training-mode-card {
+  border-top: 4px solid var(--tr-accent, #1CB0F6);
+  border-bottom: 5px solid var(--tr-accent-dark, #0B74B8);
+  background:
+    linear-gradient(135deg, var(--tr-accent-tint, rgba(28, 176, 246, 0.10)), transparent 64%),
+    var(--bg-card);
+  transition: transform 160ms ease, border-color 160ms ease, opacity 160ms ease;
+}
+
+.game-launcher-card[data-accent],
+.game-card[data-accent],
+.trainer-mode-card[data-accent],
+.training-mode-card[data-accent],
+.grammar-module-card[data-accent],
+.grammar-module-card:has([data-accent]) {
+  border-left: 4px solid var(--tr-accent);
+}
+
+.game-launcher-card .game-card-tag,
+.game-card .game-card-tag,
+.trainer-mode-card .exercise-mode-label,
+.training-mode-card .exercise-mode-label {
+  background: var(--tr-accent-tint);
+  color: var(--tr-accent-text);
+  border: 1px solid transparent;
+  font-weight: 900;
+}
+
+.game-duration-badge {
+  border: 1px solid var(--border-color);
+  background: var(--tr-accent-tint);
+  color: var(--tr-accent-text);
+  font-weight: 900;
+}
+
+.trainer-svg-icon {
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--tr-accent-dark);
+  background: var(--tr-accent-tint);
+  color: var(--tr-accent);
+  box-shadow: 0 4px 0 var(--tr-accent-dark);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.20);
+}
+
+.game-glass-cta,
+.game-card-cta,
+.trainer-mode-card .duo-btn,
+.training-mode-card .duo-btn {
+  min-height: 44px;
+  border: 2px solid var(--tr-accent);
+  border-bottom: 4px solid var(--tr-accent-dark);
+  background: var(--tr-accent);
+  color: var(--tr-accent-cta-text);
+  box-shadow: none;
+  font-weight: 900;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.game-glass-cta:active,
+.game-card-cta:active,
+.trainer-mode-card .duo-btn:active,
+.training-mode-card .duo-btn:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+.trainer-mode-card,
+.training-mode-card,
+.game-launcher-card {
+  border-radius: var(--radius-lg);
+}
+
+.training-mode-card.is-last-used {
+  border-color: var(--training-correct-dark);
+}
+
+/* Section switch */
+.training-section-switch {
+  padding: 5px;
+  border: 2px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.training-segment-slider {
+  border: 0;
+  border-bottom: 4px solid var(--tr-accent-dark);
+  background: var(--tr-accent);
+}
+
+.training-section-tab.active {
+  background: transparent;
+  color: var(--tr-accent-cta-text);
+  font-weight: 900;
+}
+
+.training-section-tab:not(.active) {
+  color: var(--text-muted);
+}
+
+/* Active training surfaces */
+.training-compact-header {
+  padding: 4px 6px;
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--tr-accent);
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--tr-accent-tint), transparent 70%), var(--bg-card);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+}
+
+.training-segmented-progress {
+  padding: 3px 4px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+}
+
+.training-progress-segment span {
+  height: 12px;
+  background: var(--border-strong);
+  opacity: 1;
+}
+
+.training-progress-segment.is-correct span {
+  background: var(--training-correct);
+  box-shadow: 0 2px 0 var(--training-correct-dark);
+}
+
+.training-progress-segment.is-wrong span {
+  background: var(--training-wrong);
+  box-shadow: 0 2px 0 var(--training-wrong-dark);
+}
+
+.training-progress-segment.is-frontier span {
+  border-color: var(--training-selected);
+  background: color-mix(in srgb, var(--training-selected) 22%, var(--bg-card));
+  box-shadow: 0 2px 0 var(--training-selected-dark);
+}
+
+.training-module-title {
+  color: var(--text-main);
+  font-weight: 900;
+  text-shadow: 0 1px 0 var(--bg-card);
+}
+
+.training-review-bar,
+.training-review-card {
+  border-radius: 14px;
+  background: var(--tr-accent-tint);
+  color: var(--text-main);
+}
+
+.training-review-bar {
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-color);
+}
+
+.training-review-card {
+  padding: 14px;
+  border: 2px solid var(--tr-accent-dark);
+  border-bottom-width: 5px;
+}
+
+.training-review-verdict {
+  background: #DCFCE7;
+  color: #235700;
+  border: 1px solid #4D9A00;
+}
+
+html.dark .training-review-verdict,
+body.dark-mode .training-review-verdict {
+  background: rgba(88, 204, 2, 0.18);
+  color: #B7F397;
+  border-color: #58CC02;
+}
+
+.training-review-verdict.is-wrong {
+  background: #FFE1E1;
+  color: #9F1239;
+  border: 1px solid #D93636;
+}
+
+html.dark .training-review-verdict.is-wrong,
+body.dark-mode .training-review-verdict.is-wrong {
+  background: rgba(255, 90, 101, 0.18);
+  color: #FFB4B4;
+  border-color: #FF6B75;
+}
+
+.training-advance-hint {
+  color: var(--text-muted);
+  font-weight: 900;
+}
+
+.training-audio-button {
+  min-height: 44px;
+  padding: 8px 13px;
+  border: 2px solid #0783BD;
+  border-bottom: 4px solid #075985;
+  border-radius: 999px;
+  background: #1CB0F6;
+  color: #111814;
+  box-shadow: none;
+  font-weight: 900;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.training-audio-button:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+/* Answer tiles and state colors */
+.mc-option-btn,
+.game-option-btn,
+.trainer-option,
+.theory-check-option {
+  min-height: 48px;
+  border-bottom-width: 4px;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.mc-option-btn.selected,
+.mc-option-btn.is-selected,
+.game-option-btn.selected,
+.game-option-btn.is-selected,
+.trainer-option.is-selected,
+.trainer-option.selected,
+.theory-check-option.is-selected {
+  border-color: var(--training-selected);
+  border-bottom-color: var(--training-selected-dark);
+  background: color-mix(in srgb, var(--training-selected) 16%, var(--bg-card));
+  color: var(--text-main);
+  box-shadow: 0 4px 0 var(--training-selected-dark);
+}
+
+.mc-option-btn.is-correct,
+.mc-option-btn.correct,
+.game-option-btn.is-correct,
+.game-option-btn.correct,
+.trainer-option.is-correct,
+.trainer-option.correct,
+.theory-check-option.is-correct {
+  border-color: var(--training-correct-dark) !important;
+  border-bottom-color: #245B00 !important;
+  background: #DCFCE7 !important;
+  color: #235700 !important;
+  box-shadow: 0 4px 0 var(--training-correct-dark) !important;
+}
+
+html.dark .mc-option-btn.is-correct,
+html.dark .mc-option-btn.correct,
+html.dark .game-option-btn.is-correct,
+html.dark .game-option-btn.correct,
+html.dark .trainer-option.is-correct,
+html.dark .trainer-option.correct,
+html.dark .theory-check-option.is-correct,
+body.dark-mode .mc-option-btn.is-correct,
+body.dark-mode .mc-option-btn.correct,
+body.dark-mode .game-option-btn.is-correct,
+body.dark-mode .game-option-btn.correct,
+body.dark-mode .trainer-option.is-correct,
+body.dark-mode .trainer-option.correct,
+body.dark-mode .theory-check-option.is-correct {
+  background: rgba(88, 204, 2, 0.18) !important;
+  color: #B7F397 !important;
+  border-color: #58CC02 !important;
+  border-bottom-color: #2E8500 !important;
+}
+
+.mc-option-btn.is-wrong,
+.mc-option-btn.wrong,
+.game-option-btn.is-wrong,
+.game-option-btn.wrong,
+.trainer-option.is-wrong,
+.trainer-option.wrong,
+.theory-check-option.is-wrong {
+  border-color: var(--training-wrong) !important;
+  border-bottom-color: var(--training-wrong-dark) !important;
+  background: #FFE1E1 !important;
+  color: #9F1239 !important;
+  box-shadow: 0 4px 0 var(--training-wrong-dark) !important;
+}
+
+html.dark .mc-option-btn.is-wrong,
+html.dark .mc-option-btn.wrong,
+html.dark .game-option-btn.is-wrong,
+html.dark .game-option-btn.wrong,
+html.dark .trainer-option.is-wrong,
+html.dark .trainer-option.wrong,
+html.dark .theory-check-option.is-wrong,
+body.dark-mode .mc-option-btn.is-wrong,
+body.dark-mode .mc-option-btn.wrong,
+body.dark-mode .game-option-btn.is-wrong,
+body.dark-mode .game-option-btn.wrong,
+body.dark-mode .trainer-option.is-wrong,
+body.dark-mode .trainer-option.wrong,
+body.dark-mode .theory-check-option.is-wrong {
+  background: rgba(255, 90, 101, 0.18) !important;
+  color: #FFB4B4 !important;
+  border-color: #FF6B75 !important;
+  border-bottom-color: #A82732 !important;
+}
+
+.mc-key,
+.trainer-choice-label {
+  border: 2px solid var(--border-strong);
+  background: var(--tr-accent-tint);
+  color: var(--tr-accent-text);
+  box-shadow: 0 2px 0 var(--tr-accent-dark);
+}
+
+.exercise-feedback.ok,
+.exercise-feedback.is-correct,
+.trainer-feedback.is-correct {
+  background: #DCFCE7;
+  color: #235700;
+  border-color: #58CC02;
+  border-bottom-color: #2E8500;
+}
+
+.exercise-feedback.err,
+.exercise-feedback.is-wrong,
+.trainer-feedback.is-wrong {
+  background: #FFE1E1;
+  color: #9F1239;
+  border-color: #FF6B75;
+  border-bottom-color: #A82732;
+}
+
+/* Stammformen-Drill and Tempus-Werkstatt */
+.trainer-form-grid-drill label,
+.trainer-form-grid-tempus label {
+  padding: 8px 10px 10px;
+  border: 2px solid var(--border-color);
+  border-top-width: 4px;
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.trainer-form-grid-drill label:nth-child(1),
+.trainer-form-grid-tempus label:nth-child(1) {
+  border-top-color: #0B74B8;
+  color: #075985;
+  background: rgba(28, 176, 246, 0.10);
+}
+
+.trainer-form-grid-drill label:nth-child(2),
+.trainer-form-grid-tempus label:nth-child(2) {
+  border-top-color: #6342D6;
+  color: #4C35A4;
+  background: rgba(99, 66, 214, 0.10);
+}
+
+.trainer-form-grid-drill label:nth-child(3),
+.trainer-form-grid-tempus label:nth-child(3) {
+  border-top-color: #B56A00;
+  color: #7A4A00;
+  background: rgba(245, 166, 35, 0.10);
+}
+
+html.dark .trainer-form-grid-drill label:nth-child(1),
+html.dark .trainer-form-grid-tempus label:nth-child(1),
+body.dark-mode .trainer-form-grid-drill label:nth-child(1),
+body.dark-mode .trainer-form-grid-tempus label:nth-child(1) {
+  color: #7DD3FC;
+  border-top-color: #1CB0F6;
+}
+
+html.dark .trainer-form-grid-drill label:nth-child(2),
+html.dark .trainer-form-grid-tempus label:nth-child(2),
+body.dark-mode .trainer-form-grid-drill label:nth-child(2),
+body.dark-mode .trainer-form-grid-tempus label:nth-child(2) {
+  color: #C4B5FD;
+  border-top-color: #6342D6;
+}
+
+html.dark .trainer-form-grid-drill label:nth-child(3),
+html.dark .trainer-form-grid-tempus label:nth-child(3),
+body.dark-mode .trainer-form-grid-drill label:nth-child(3),
+body.dark-mode .trainer-form-grid-tempus label:nth-child(3) {
+  color: #FCD34D;
+  border-top-color: #F5A623;
+}
+
+.trainer-option.is-selected,
+.trainer-option.selected {
+  box-shadow: 0 4px 0 var(--training-selected-dark);
+}
+
+.trainer-answer-row .duo-btn,
+.training-stage-actions .duo-btn,
+.trainer-stage-actions .duo-btn {
+  min-height: 44px;
+  border: 2px solid var(--training-correct-dark);
+  border-bottom: 4px solid #245B00;
+  background: var(--training-correct);
+  color: #111814;
+  font-weight: 900;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.trainer-answer-row .duo-btn:active,
+.training-stage-actions .duo-btn:active,
+.trainer-stage-actions .duo-btn:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+/* Help pills in Schnell-Check */
+.exercise-footer-tools .duo-btn:nth-child(1),
+.exercise-footer-tools button:nth-child(1) {
+  border: 2px solid #B56A00;
+  border-bottom: 4px solid #7A4A00;
+  background: #F5A623;
+  color: #111814;
+  font-weight: 900;
+}
+
+.exercise-footer-tools .duo-btn:nth-child(2),
+.exercise-footer-tools button:nth-child(2) {
+  border: 2px solid #0783BD;
+  border-bottom: 4px solid #075985;
+  background: #1CB0F6;
+  color: #111814;
+  font-weight: 900;
+}
+
+.q-hint-box,
+.target-word-highlight,
+.trainer-gap,
+.lueckentext-gap,
+[class*="gap-highlight"],
+[class*="blank-highlight"] {
+  border: 2px solid #0B74B8;
+  background: rgba(28, 176, 246, 0.14);
+  color: var(--text-main);
+  font-weight: 900;
+}
+
+html.dark .q-hint-box,
+html.dark .target-word-highlight,
+html.dark .trainer-gap,
+html.dark .lueckentext-gap,
+html.dark [class*="gap-highlight"],
+html.dark [class*="blank-highlight"],
+body.dark-mode .q-hint-box,
+body.dark-mode .target-word-highlight,
+body.dark-mode .trainer-gap,
+body.dark-mode .lueckentext-gap,
+body.dark-mode [class*="gap-highlight"],
+body.dark-mode [class*="blank-highlight"] {
+  border-color: #1CB0F6;
+  background: rgba(28, 176, 246, 0.16);
+  color: #EAF8FF;
+}
+
+.training-review-return,
+.training-exit-button,
+.trainer-back-button,
+.training-back-button,
+.exercise-back-button {
+  border: 2px solid var(--tr-accent-dark);
+  border-bottom-width: 4px;
+  border-radius: 999px;
+  background: var(--tr-accent-tint);
+  color: var(--tr-accent-text);
+  font-weight: 900;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.training-review-return:active,
+.training-exit-button:active,
+.trainer-back-button:active,
+.training-back-button:active,
+.exercise-back-button:active {
+  transform: translateY(3px);
+  border-bottom-width: 1px;
+}
+
+/* True/false keeps a neutral pre-answer state. */
+.game-card[data-accent="wahr-oder-falsch"] .game-option-btn:not(.is-correct):not(.is-wrong):not(.correct):not(.wrong),
+[data-accent="wahr-oder-falsch"] .game-option-btn:not(.is-correct):not(.is-wrong):not(.correct):not(.wrong) {
+  background: var(--bg-card);
+  border-color: var(--border-strong);
+  color: var(--text-main);
+  box-shadow: 0 4px 0 var(--border-strong);
+}
+
+/* Keyboard and touch-safe interaction states */
+.game-glass-cta:focus-visible,
+.game-card-cta:focus-visible,
+.mc-option-btn:focus-visible,
+.game-option-btn:focus-visible,
+.trainer-option:focus-visible,
+.theory-check-option:focus-visible,
+.training-section-tab:focus-visible,
+.training-progress-segment:focus-visible,
+.training-audio-button:focus-visible,
+.trainer-back-button:focus-visible,
+.training-back-button:focus-visible,
+.exercise-back-button:focus-visible,
+.training-review-step:focus-visible,
+.training-review-return:focus-visible {
+  outline: 3px solid #0B74B8;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(28, 176, 246, 0.22);
+}
+
+@media (hover: hover) {
+  .game-launcher-card:hover,
+  .game-card:hover,
+  .trainer-mode-card:hover,
+  .training-mode-card:hover,
+  .grammar-module-card:hover {
+    transform: translateY(-3px);
+  }
+
+  .game-glass-cta:hover,
+  .game-card-cta:hover,
+  .training-audio-button:hover,
+  .trainer-answer-row .duo-btn:hover,
+  .training-stage-actions .duo-btn:hover,
+  .trainer-stage-actions .duo-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .mc-option-btn:hover,
+  .game-option-btn:hover,
+  .trainer-option:hover,
+  .theory-check-option:hover,
+  .training-progress-segment:hover {
+    transform: translateY(-1px);
+  }
+}
+
+@media (hover: none) {
+  .game-launcher-card:hover,
+  .game-card:hover,
+  .trainer-mode-card:hover,
+  .training-mode-card:hover,
+  .grammar-module-card:hover,
+  .mc-option-btn:hover,
+  .game-option-btn:hover,
+  .trainer-option:hover,
+  .theory-check-option:hover,
+  .training-progress-segment:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .mc-option-btn,
+  .game-option-btn,
+  .trainer-option,
+  .theory-check-option {
+    min-height: 44px;
+  }
+
+  .training-compact-header {
+    padding-inline: 4px;
+  }
+
+  .training-review-bar {
+    margin-left: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-launcher-card,
+  .game-card,
+  .trainer-mode-card,
+  .training-mode-card,
+  .game-glass-cta,
+  .game-card-cta,
+  .training-audio-button,
+  .mc-option-btn,
+  .game-option-btn,
+  .trainer-option,
+  .theory-check-option,
+  .training-progress-segment {
+    transition: none !important;
   }
 }
