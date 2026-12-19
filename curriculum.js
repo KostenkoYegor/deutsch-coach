@@ -179,10 +179,15 @@ const MODULES = [
         title: 'Kombinationen & Fallen in Satzgefügen',
         subtitle: 'Sätze mit „das, dass“ direkt hintereinander lösen',
         theory: {
-          rule: 'In komplexen Sätzen stehen „das“ und „dass“ oft direkt hintereinander. Prüfe jedes Wort einzeln mit der Ersatzprobe!',
+          rule: 'In Satzgefügen stehen „das“ und „dass“ oft direkt hintereinander. „dass“ ist immer eine Konjunktion, „das“ dagegen Artikel, Pronomen oder Relativpronomen.',
           merksatz: 'Bei zwei „das/dass“ hintereinander jedes Wort einzeln testen!',
+          probe: 'Ersatzprobe: Lässt sich das Wort durch „welches“ ersetzen, schreibe „das“. Sonst – als Verbindung zweier Sätze – „dass“.',
+          signalWords: 'dass nach: es freut mich, ich hoffe, er sagt · das nach: Artikel vor Nomen (das Geschenk), Relativ: das Buch, das ich lese',
+          typicalTrap: 'Bei zwei Wörtern hintereinander zuerst die Konjunktion „dass“ bestimmen, dann den Artikel „das“ prüfen.',
           examples: [
-            { ok: 'Es freut mich, dass dir das Geschenk gefällt.', bad: 'Es freut mich, das dir dass Geschenk gefällt.', why: '1. Konjunktion (dass), 2. Artikel vor „Geschenk“ (das).' }
+            { ok: 'Es freut mich, dass dir das Geschenk gefällt.', bad: 'Es freut mich, das dir das Geschenk gefällt.', why: 'Nach „es freut mich“ steht die Konjunktion „dass“; „das“ ist nur der Artikel vor „Geschenk“.' },
+            { ok: 'Ich hoffe, dass die Note gut ist.', bad: 'Ich hoffe, das die Note gut ist.', why: 'Inhaltssatz nach „hoffen“ → Konjunktion „dass“, nicht „das“.' },
+            { ok: 'Das Buch, das ich lese, ist spannend.', bad: 'Das Buch, dass ich lese, ist spannend.', why: 'Relativpronomen „das“ (ersetzbar durch „welches“), nicht die Konjunktion „dass“.' }
           ]
         },
         seedQuestions: [
@@ -794,10 +799,15 @@ const MODULES = [
         title: 'Adjektive vs. Adverbien',
         subtitle: 'Deklinierbar vs. unveränderlich',
         theory: {
-          rule: 'Adjektive sind deklinierbar („der schnelle Läufer“). Adverbien (heute, dort, gern, deshalb) sind unveränderlich.',
-          merksatz: 'Passt das Wort zwischen Artikel und Nomen (der ___ Mann)? Ja = Adjektiv. Nein = Adverb!',
+          rule: 'Adjektive stehen bei Nomen und werden dekliniert („ein schneller Läufer“). Adverbien beschreiben Verb, Adjektiv oder Satz und bleiben unveränderlich.',
+          merksatz: 'Passt das Wort zwischen Artikel und Nomen, ist es ein Adjektiv – sonst ein Adverb!',
+          probe: 'Ersatzprobe: Passt das Wort zwischen Artikel und Nomen („der ___ Mann“)? Dann ist es ein Adjektiv mit Endung. Passt es nicht, ist es ein Adverb ohne Endung.',
+          signalWords: 'Adverbien: heute, gestern, dort, gern, deshalb, sehr, schnell (beim Verb)',
+          typicalTrap: 'Adverbien haben keine Endungen: nicht „gesterns“ oder „heutige“, sondern „gestern“ und „heute“.',
           examples: [
-            { ok: 'Gestern regnete es stark. (Adverb)', bad: 'Gestern regnete es stark. (Adjektiv)', why: '„gestern“ ist nicht deklinierbar.' }
+            { ok: 'Er läuft schnell zur Schule.', bad: 'Er läuft schnelle zur Schule.', why: 'Das Adverb „schnell“ beschreibt das Verb und bleibt unverändert.' },
+            { ok: 'Der schnelle Läufer gewinnt.', bad: 'Der schnell Läufer gewinnt.', why: 'Vor dem Nomen steht ein Adjektiv, das die Endung -e braucht.' },
+            { ok: 'Gestern regnete es sehr stark.', bad: 'Gesterns regnete es sehr stark.', why: 'Adverbien sind unveränderlich; „gestern“ bekommt kein -s.' }
           ]
         },
         seedQuestions: [
@@ -834,10 +844,15 @@ const MODULES = [
         title: 'Präpositionen mit Genitiv (wegen, trotz, während, aufgrund)',
         subtitle: 'Standardsprachlicher Ausdruck im Gymnasium',
         theory: {
-          rule: 'Die Präpositionen „wegen, trotz, während, aufgrund, anstelle, innerhalb, außerhalb“ verlangen standardsprachlich den Genitiv.',
-          merksatz: '„wegen, trotz, während, aufgrund“ + Genitiv (des / der)!',
+          rule: 'Die Präpositionen „wegen, trotz, während, aufgrund“ und weitere verlangen in der Standardsprache den Genitiv.',
+          merksatz: '„wegen, trotz, während, aufgrund“ + Genitiv – „des“ oder „der“!',
+          probe: 'Fragenprobe: Frage nach dem Nomen mit „Wessen?“. Lautet die Form „des“ oder „der“ mit Genitivendung, ist der Genitiv richtig.',
+          signalWords: 'Genitiv-Präpositionen: wegen, trotz, während, aufgrund, anstelle, innerhalb, außerhalb',
+          typicalTrap: 'Umgangssprachlich wird oft „wegen dem“ gesagt; in der Klassenarbeit steht standardsprachlich „wegen des“.',
           examples: [
-            { ok: 'Wegen des starken Regens fiel das Spiel aus.', bad: 'Wegen dem starken Regen fiel das Spiel aus.', why: '„wegen“ verlangt den Genitiv.' }
+            { ok: 'Wegen des starken Regens fiel das Spiel aus.', bad: 'Wegen dem starken Regen fiel das Spiel aus.', why: 'Nach „wegen“ steht der Genitiv „des Regens“, nicht der Dativ.' },
+            { ok: 'Trotz des schlechten Wetters kamen alle Gäste.', bad: 'Trotz des schlechten Wetter kamen alle Gäste.', why: 'Der Genitiv Singular von „Wetter“ braucht die Endung -s: „des Wetters“.' },
+            { ok: 'Während des Unterrichts schweigen wir.', bad: 'Während dem Unterricht schweigen wir.', why: 'Standardsprachlich verlangt „während“ den Genitiv „des Unterrichts“.' }
           ]
         },
         seedQuestions: [
@@ -895,10 +910,15 @@ const MODULES = [
         title: 'Objekte (Genitiv-, Dativ-, Akkusativ- & Präpositionalobjekt)',
         subtitle: 'Ergänzungen des Verbs sicher unterscheiden',
         theory: {
-          rule: 'Akkusativobjekt (Wen oder was?), Dativobjekt (Wem?), Genitivobjekt (Wessen?), Präpositionalobjekt (feste Präposition des Verbs, z. B. „warten auf“).',
-          merksatz: 'Wird die Präposition vom Verb fest vorgeschrieben (warten AUF) → Präpositionalobjekt!',
+          rule: 'Objekte ergänzen das Verb im Kasus, den es verlangt (Akkusativ: Wen oder was?, Dativ: Wem?, Genitiv: Wessen?). Ein Präpositionalobjekt hängt an einer festen Präposition des Verbs („warten auf“).',
+          merksatz: 'Wird die Präposition vom Verb fest vorgeschrieben (warten AUF), ist es ein Präpositionalobjekt!',
+          probe: 'Ersatzprobe mit Pronomen: ihn (Akkusativ), ihm (Dativ), seiner (Genitiv). Bei festen Präpositionen ersetzt man durch „auf ihn“ oder „darauf“.',
+          signalWords: 'Akkusativ: loben, sehen, kaufen · Dativ: helfen, danken, gehören · Präpositionalobjekt: warten auf, denken an, sich freuen über',
+          typicalTrap: 'Dativverben bekommen kein Akkusativobjekt: nicht „Ich helfe den Nachbarn“, sondern „Ich helfe dem Nachbarn“.',
           examples: [
-            { ok: 'Die Lehrerin lobt den fleißigen Schüler. (Akkusativobjekt)', bad: 'Die Lehrerin lobt den fleißigen Schüler. (Dativobjekt)', why: 'Wen oder was lobt sie? → Akkusativobjekt.' }
+            { ok: 'Die Lehrerin lobt den fleißigen Schüler.', bad: 'Die Lehrerin lobt dem fleißigen Schüler.', why: 'Wen oder was lobt sie? → Akkusativobjekt „den Schüler“, nicht Dativ.' },
+            { ok: 'Der Schüler hilft dem Nachbarn.', bad: 'Der Schüler hilft den Nachbarn.', why: '„helfen“ verlangt ein Dativobjekt (Wem?) → „dem Nachbarn“.' },
+            { ok: 'Ich warte auf den Bus.', bad: 'Ich warte an den Bus.', why: '„warten“ verlangt die feste Präposition „auf“ (Präpositionalobjekt).' }
           ]
         },
         seedQuestions: [
@@ -910,10 +930,15 @@ const MODULES = [
         title: 'Adverbiale Bestimmungen (Temporal, Lokal, Modal, Kausal)',
         subtitle: 'Umstandsbestimmungen von Zeit, Ort, Art & Grund',
         theory: {
-          rule: 'Temporaladverbiale (Wann?), Lokaladverbiale (Wo? Wohin?), Modaladverbiale (Wie?), Kausaladverbiale (Warum?).',
-          merksatz: 'Wann? (Temporal) – Wo? (Lokal) – Wie? (Modal) – Warum? (Kausal)!',
+          rule: 'Adverbiale Bestimmungen nennen Umstände wie Zeit, Ort, Art oder Grund und lassen sich weglassen, ohne dass der Satz grammatisch unvollständig wird.',
+          merksatz: 'Wann? – Wo? – Wie? – Warum? → Umstandsbestimmung, und sie ist weglassbar!',
+          probe: 'Weglassprobe: Bleibt der Satz vollständig, wenn das Satzglied fehlt? Frageprobe: Wann? (temporal), Wo? (lokal), Wie? (modal), Warum? (kausal).',
+          signalWords: 'Temporal: am Abend, nach der Schule · Lokal: im Park, nach Berlin · Modal: mit Freude, schnell · Kausal: wegen des Regens',
+          typicalTrap: 'Wo? und Wohin? werden oft verwechselt: „im Park“ (Wo?) ist lokal, „in den Park“ (Wohin?) beschreibt eine Bewegung.',
           examples: [
-            { ok: 'Nach der Schule spielt Tim Fußball. (Temporaladverbiale)', bad: 'Nach der Schule spielt Tim Fußball. (Lokaladverbiale)', why: 'Frage: „Wann?“ → Temporaladverbiale.' }
+            { ok: 'Tim spielt nach der Schule im Park.', bad: 'Tim spielt nach der Schule in den Park.', why: 'Wo spielt Tim? → „im Park“ (Dativ). „in den Park“ beantwortet die Frage „Wohin?“.' },
+            { ok: 'Sie singt mit Freude.', bad: 'Sie singt mit freude.', why: 'Nach „mit“ steht ein Nomen im Dativ; Nomen werden großgeschrieben.' },
+            { ok: 'Am Abend schreiben wir den Brief.', bad: 'Am abend schreiben wir den Brief.', why: 'Das Nomen „Abend“ nach „am“ (Zeitangabe) wird großgeschrieben.' }
           ]
         },
         seedQuestions: [
@@ -972,12 +997,15 @@ const MODULES = [
         title: 'Futur I und Futur II',
         subtitle: 'Zukunft, Absichten und Vermutungen ausdrücken',
         theory: {
-          rule: 'Futur I = werden + Infinitiv. Futur II = werden + Partizip II + haben/sein. Futur II bezeichnet eine bis zu einem zukünftigen Zeitpunkt abgeschlossene Handlung oder eine Vermutung über die Vergangenheit.',
-          merksatz: 'Futur I = werden + Infinitiv; Futur II = werden + Partizip II + haben/sein.',
+          rule: 'Futur I = werden + Infinitiv und drückt Zukünftiges aus. Futur II = werden + Partizip II + haben/sein und drückt eine bis zu einem Zeitpunkt abgeschlossene Handlung oder eine Vermutung aus.',
+          merksatz: 'Futur I = werden + Infinitiv; Futur II = werden + Partizip II + haben/sein!',
+          probe: 'Formprobe: Endet der Satz mit einem Infinitiv, ist es Futur I. Endet er mit „haben“ oder „sein“ nach einem Partizip II, ist es Futur II.',
+          signalWords: 'Futur I: morgen, bald, nächste Woche · Futur II: bis morgen, bis dahin, wohl (Vermutung)',
+          typicalTrap: 'Im Futur II steht das Partizip II vor haben/sein („geschrieben haben“), nicht der Infinitiv: nicht „schreiben haben“.',
           examples: [
-            { ok: 'Morgen werden wir einen Vokabeltest schreiben.', bad: 'Morgen wurden wir einen Vokabeltest schreiben.', why: 'Futur I: Präsens von „werden“ + Infinitiv.' },
-            { ok: 'Bis morgen wird Mia den Brief geschrieben haben.', bad: 'Bis morgen wird Mia den Brief schreiben haben.', why: 'Futur II: werden + Partizip II + haben; die Handlung ist bis morgen abgeschlossen.' },
-            { ok: 'Lena wird den Zug wohl verpasst haben.', bad: 'Lena wird den Zug wohl verpassen haben.', why: 'Futur II kann eine Vermutung über ein vergangenes Ereignis ausdrücken.' }
+            { ok: 'Morgen werden wir einen Vokabeltest schreiben.', bad: 'Morgen werden wir einen Vokabeltest geschrieben.', why: 'Futur I braucht den Infinitiv „schreiben“, nicht das Partizip „geschrieben“.' },
+            { ok: 'Bis morgen wird Mia den Brief geschrieben haben.', bad: 'Bis morgen wird Mia den Brief schreiben haben.', why: 'Futur II: Partizip II „geschrieben“ + „haben“, weil die Handlung bis morgen abgeschlossen ist.' },
+            { ok: 'Lena wird den Zug wohl verpasst haben.', bad: 'Lena wird den Zug wohl verpassen haben.', why: 'Futur II drückt eine Vermutung über ein Vergangenes aus: „verpasst haben“.' }
           ]
         },
         seedQuestions: [
@@ -1305,10 +1333,14 @@ const MODULES = [
         title: 'Wortfamilien und Wortfelder',
         subtitle: 'Gemeinsamer Wortstamm vs. gemeinsame Bedeutung',
         theory: {
-          rule: 'Eine Wortfamilie verbindet Wörter mit demselben Wortstamm (fahren, Fahrer, Abfahrt). Ein Wortfeld sammelt bedeutungsverwandte Wörter zu einem Thema (gehen, laufen, wandern, schreiten).',
-          merksatz: 'Wortstamm = Wortfamilie. Bedeutung/Thema = Wortfeld.',
+          rule: 'Wörter einer Wortfamilie haben denselben Wortstamm (fahren, Fahrer, Abfahrt). Wörter eines Wortfeldes sind bedeutungsverwandt und gehören zu einem Thema (gehen, laufen, wandern).',
+          merksatz: 'Gleicher Stamm = Wortfamilie. Gleiches Thema = Wortfeld.',
+          probe: 'Stammprobe: Gibt es einen gemeinsamen Wortstamm (fahr-)? Bedeutungsprobe: Passen die Wörter zu einem Thema (Bewegung)? Dann ist es ein Wortfeld.',
+          signalWords: 'Wortfamilie: gleicher Stamm (fahr-, schreib-) · Wortfeld: gleiches Thema (Bewegung: gehen, laufen, schreiten)',
+          typicalTrap: 'Gleicher Anfangsbuchstabe reicht nicht: „Fenster“ gehört nicht zu „fahren“, auch wenn beide mit F beginnen.',
           examples: [
-            { ok: 'fahren, Fahrer, Abfahrt, Einfahrt', bad: 'Buch, laufen, freundlich, Fenster', why: 'Die erste Gruppe gehört zur Wortfamilie fahren; die zweite mischt Nomen, Verb und Adjektiv ohne gemeinsames Thema.' }
+            { ok: 'Wortfamilie „fahren“: Fahrer, Abfahrt', bad: 'Wortfamilie „fahren“: Fahrer, Abfahrt, Lehrer', why: '„Lehrer“ hat den Stamm „lehr-“ und gehört nicht zu „fahren“.' },
+            { ok: 'Wortfeld „Bewegung“: gehen, laufen, wandern', bad: 'Wortfeld „Bewegung“: gehen, laufen, Buch', why: '„Buch“ passt thematisch nicht zum Wortfeld Bewegung.' }
           ]
         },
         seedQuestions: [
@@ -1327,10 +1359,14 @@ const MODULES = [
         title: 'Fabeln und Kurzgeschichten',
         subtitle: 'Merkmale und Lehre erkennen',
         theory: {
-          rule: 'Eine Fabel ist eine kurze, meist tierische Geschichte mit einer allgemeinen Lehre. Eine Kurzgeschichte erzählt eine Alltagssituation verdichtet, oft mit Wendepunkt oder offenem Ende.',
-          merksatz: 'Fabel = Tiere + Lehre. Kurzgeschichte = verdichtete Handlung + Wendepunkt.',
+          rule: 'Eine Fabel ist eine kurze, meist tierische Geschichte mit einer allgemeinen Lehre am Ende. Eine Kurzgeschichte erzählt ein Alltagsereignis knapp, oft mit offenem Schluss.',
+          merksatz: 'Fabel = Tiere + Lehre. Kurzgeschichte = Alltag + offener Schluss.',
+          probe: 'Lehrprobe: Steht am Ende eine allgemeingültige Lebensweisheit? Dann ist es eine Fabel. Schlussprobe: Endet der Text offen oder überraschend, spricht das für eine Kurzgeschichte.',
+          signalWords: 'Fabel: Tiere als Figuren, Moral am Schluss · Kurzgeschichte: Alltag, wenige Figuren, Wendepunkt',
+          typicalTrap: 'Die Lehre einer Fabel ist allgemeingültig. Die reine Nacherzählung („der Fuchs war schlau“) reicht nicht als Deutung.',
           examples: [
-            { ok: 'Fuchs und Rabe liefern eine Lebensweisheit.', bad: 'Eine Fabel ist eine mathematische Tabelle.', why: 'Fabeln setzen Figuren und Handlungen in den Dienst einer Lehre.' }
+            { ok: 'Die Fabel endet mit einer allgemeinen Lehre.', bad: 'Die Kurzgeschichte endet mit einer allgemeinen Lehre.', why: 'Eine allgemeine Lehre am Schluss ist typisch für die Fabel.' },
+            { ok: 'Die Kurzgeschichte endet mit einem offenen Schluss.', bad: 'Die Fabel endet mit einem offenen Schluss.', why: 'Ein offener Schluss ist typisch für die Kurzgeschichte, nicht für die Fabel.' }
           ]
         },
         seedQuestions: [
@@ -1342,10 +1378,15 @@ const MODULES = [
         title: 'Eine Erzählung verfassen',
         subtitle: 'Spannungsbogen, Präteritum und wörtliche Rede',
         theory: {
-          rule: 'Eine Erzählung ist chronologisch aufgebaut: Einleitung, Spannungsaufbau, Höhepunkt, Lösung und Schluss. Die Erzählzeit ist meist das Präteritum.',
-          merksatz: 'Einleitung → Höhepunkt → Lösung mit treffenden Verben.',
+          rule: 'Eine Erzählung schildert Ereignisse chronologisch: Einleitung, Spannungsaufbau, Höhepunkt, Lösung und Schluss. Die Erzählzeit ist das Präteritum.',
+          merksatz: 'Einleitung → Spannung → Höhepunkt → Lösung, und alles im Präteritum!',
+          probe: 'Zeitprobe: Stehen alle Erzählverben im Präteritum (ging, sah, lief)? Ein Wechsel ins Präsens bricht die Erzählzeit.',
+          signalWords: 'Zeitangaben: zuerst, plötzlich, danach, schließlich, am Ende · Spannung: kurze Sätze, Fragen',
+          typicalTrap: 'Starke Verben haben im Präteritum einen Vokalwechsel: nicht „laufte“, sondern „lief“.',
           examples: [
-            { ok: 'Am Morgen erreichte Mia den Bahnhof. Plötzlich klingelte ihr Handy.', bad: 'Am Morgen wird Mia den Bahnhof erreichen. Dann klingelt ihr Handy.', why: 'Erzählende Texte stehen überwiegend im Präteritum.' }
+            { ok: 'Am Morgen erreichte Mia den Bahnhof.', bad: 'Am Morgen erreicht Mia den Bahnhof.', why: 'Erzählende Texte bleiben im Präteritum; „erreicht“ wäre ein Zeitbruch.' },
+            { ok: 'Mia lief schnell los.', bad: 'Mia laufte schnell los.', why: 'Das starke Verb „laufen“ bildet das Präteritum „lief“, nicht „laufte“.' },
+            { ok: 'Plötzlich klingelte ihr Handy.', bad: 'Plötzlich klingelt ihr Handy.', why: 'Auch der Höhepunkt wird im Präteritum erzählt: „klingelte“.' }
           ]
         },
         seedQuestions: [
@@ -1357,10 +1398,15 @@ const MODULES = [
         title: 'Sachlich berichten',
         subtitle: 'W-Fragen, Neutralität und klarer Ablauf',
         theory: {
-          rule: 'Ein Bericht informiert sachlich, neutral und chronologisch über ein reales Ereignis. Die W-Fragen Wer, Was, Wann, Wo, Warum und Wie strukturieren Einleitung und Hauptteil.',
-          merksatz: 'Sachlich – neutral – chronologisch – W-Fragen!',
+          rule: 'Ein Bericht informiert sachlich, neutral und chronologisch über ein reales Ereignis. Er beantwortet die W-Fragen (Wer, Was, Wann, Wo, Warum, Wie) ohne persönliche Wertung.',
+          merksatz: 'Sachlich – neutral – chronologisch – Fakten statt Meinung!',
+          probe: 'W-Fragen-Probe: Beantwortet der Satz eine W-Frage mit einem überprüfbaren Fakt? Wertungsprobe: Enthält er Wörter wie „super“ oder „langweilig“, gehört er nicht in den Bericht.',
+          signalWords: 'Sachlich: am Freitag, um 10 Uhr, laut Angaben · Wertend (vermeiden): super, toll, langweilig, schlecht',
+          typicalTrap: 'Berichte stehen meist im Präteritum oder Perfekt („fand … statt“), nicht im Präsens. Wertungen gehören in einen Kommentar.',
           examples: [
-            { ok: 'Am Freitag fand auf dem Schulhof ein Sportturnier statt.', bad: 'Das Turnier war total langweilig und die Lehrer waren schlecht.', why: 'Ein Bericht enthält überprüfbare Fakten ohne persönliche Wertung.' }
+            { ok: 'Das Turnier war für alle Klassen geplant.', bad: 'Das Turnier war für alle Klassen super.', why: 'Das Wort „super“ ist eine persönliche Wertung; der Bericht nennt nur Fakten.' },
+            { ok: 'Am Freitag fand ein Sportturnier statt.', bad: 'Am Freitag findet ein Sportturnier statt.', why: 'Berichte stehen meist im Präteritum: „fand … statt“.' },
+            { ok: 'Laut Angaben der Schulleitung begann das Turnier um 10 Uhr.', bad: 'Laut Meinung der Schulleitung begann das Turnier um 10 Uhr.', why: 'Ein sachlicher Bericht stützt sich auf Angaben und Fakten, nicht auf Meinungen.' }
           ]
         },
         seedQuestions: [
