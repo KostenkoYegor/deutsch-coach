@@ -978,10 +978,15 @@ const MODULES = [
         title: 'Ausnahmeregel: Nach l, m, n, r steht nie tz und nie ck!',
         subtitle: 'Konsonantenhäufung vermeiden',
         theory: {
-          rule: 'Nach Konsonanten (l, m, n, r) steht niemals ck oder tz (Herz, Wolke, Bank, tanzen).',
+          rule: 'Nach den Konsonanten l, m, n, r steht nie „ck“ oder „tz“, sondern einfaches „k“ bzw. „z“ (Herz, Wolke, tanzen, Holz).',
           merksatz: 'Nach l, m, n, r – das merke ja – steht nie tz und nie ck!',
+          probe: 'Buchstabenprobe: Steht vor dem k oder z ein l, m, n oder r? Dann nur einfaches „k“ bzw. „z“.',
+          signalWords: 'Herz, Wolke, Holz, Pelz, Sturz, Schmerz, tanzen',
+          typicalTrap: 'Typischer Fehler: „Schmertz“ statt „Schmerz“ – vor dem z steht ein r, also nur einfaches z!',
           examples: [
-            { ok: 'das Herz & die Wolke', bad: 'das Hertz & die Wolcke', why: 'Nach r und l steht einfaches z bzw. k.' }
+            { ok: 'die Wolke am Himmel', bad: 'die Wolcke am Himmel', why: 'Nach l steht kein ck, sondern einfaches k in „Wolke“.' },
+            { ok: 'Der Sturz war hart.', bad: 'Der Sturtz war hart.', why: 'Nach r steht einfaches z: „Sturz“ statt „Sturtz“.' },
+            { ok: 'Das Holz und der Pelz', bad: 'Das Holtz und der Pelz', why: 'Nach l steht einfaches z in „Holz“ und „Pelz“.' }
           ]
         },
         seedQuestions: [
@@ -1030,10 +1035,15 @@ const MODULES = [
         title: 'Kurzer Vokal → „ss“',
         subtitle: 'Fluss, Kuss, müssen, er floss',
         theory: {
-          rule: 'Scharfes s nach kurzem Vokal schreibt man „ss“ (Fluss, Kuss, Schloss, er floss).',
+          rule: 'Steht scharfes s nach einem kurzen Vokal, schreibt man „ss“ (Fluss, Kuss, müssen, er floss) – nie „ß“.',
           merksatz: 'Scharfes s nach kurzem Vokal = „ss“!',
+          probe: 'Sprechprobe: Klingt der Vokal vor dem s kurz (Kuss, Fluss, Schloss), steht „ss“. Bei langem Vokal oder ei/au/eu/äu steht „ß“.',
+          signalWords: 'kurzer Vokal vor dem s: a, e, i, o, u, ö, ü – z. B. Fluss, Kuss, Schloss, Biss, müssen, er floss',
+          typicalTrap: 'Nicht nach dem Klang der Endung raten: „Fuß“ (langes u) → ß, aber „Fluss“ (kurzes u) → ss!',
           examples: [
-            { ok: 'Der Bach floss schnell den Berg hinab.', bad: 'Der Bach floß schnell den Berg hinab.', why: 'Kurzes o in „floss“ → Doppel-s.' }
+            { ok: 'Der Bach floss schnell den Berg hinab.', bad: 'Der Bach floß schnell den Berg hinab.', why: 'Kurzes o in „floss“ → Doppel-s, nicht „ß“.' },
+            { ok: 'Wir müssen den Fluss überqueren.', bad: 'Wir müssen den Fluß überqueren.', why: 'Kurzes u in „Fluss“ verlangt „ss“.' },
+            { ok: 'Der Kuss auf dem Schloss war ein Geheimnis.', bad: 'Der Kuß auf dem Schloss war ein Geheimnis.', why: 'Kurzes u in „Kuss“ → „ss“, kein „ß“.' }
           ]
         },
         seedQuestions: [
@@ -1134,10 +1144,15 @@ const MODULES = [
         title: 'Relativpronomen im Dativ (dem, der, denen)',
         subtitle: 'Besonders Plural Dativ „denen“ sicher anwenden',
         theory: {
-          rule: 'Im Dativ: Maskulinum „dem“, Femininum „der“, Neutrum „dem“, Plural „denen“.',
+          rule: 'Verlangt das Verb im Relativsatz den Dativ (helfen, danken, gefallen), lautet das Pronomen: m/n „dem“, f „der“, Plural „denen“.',
           merksatz: 'Plural Dativ beim Relativpronomen heißt immer „denen“ (Die Schüler, denen...)!',
+          probe: 'Ersatzprobe: Ersetze das Pronomen durch „ihm“ (m/n), „ihr“ (f) oder „ihnen“ (Plural). Passt es, ist der Dativ richtig.',
+          signalWords: 'Dativ-Verben: helfen, danken, gefallen, gehören, Spaß machen, schmecken, zuhören',
+          typicalTrap: 'Maskulinum im Dativ heißt „dem“, nicht „den“ – „den“ ist Akkusativ. Der Plural im Dativ ist nie „die“!',
           examples: [
-            { ok: 'Die Schüler, denen das Projekt Spaß machte, präsentierten stolz.', bad: 'Die Schüler, den das Projekt Spaß machte, präsentierten stolz.', why: 'Plural Dativ → „denen“.' }
+            { ok: 'Die Schüler, denen das Projekt Spaß machte, präsentierten stolz.', bad: 'Die Schüler, den das Projekt Spaß machte, präsentierten stolz.', why: '„Spaß machen“ verlangt den Dativ („den Schülern“) → Plural „denen“.' },
+            { ok: 'Der Hund, dem ich geholfen habe, ist jetzt gesund.', bad: 'Der Hund, den ich geholfen habe, ist jetzt gesund.', why: '„helfen“ verlangt den Dativ („dem Hund“) → Maskulinum „dem“, nicht „den“.' },
+            { ok: 'Die Lehrerin, der ich danke, erklärt sehr gut.', bad: 'Die Lehrerin, die ich danke, erklärt sehr gut.', why: '„danken“ verlangt den Dativ („der Lehrerin“) → Femininum „der“.' }
           ]
         },
         seedQuestions: [
@@ -1149,10 +1164,15 @@ const MODULES = [
         title: 'Relativpronomen im Genitiv (dessen, deren)',
         subtitle: 'Besitzverhältnisse im Relativsatz ausdrücken',
         theory: {
-          rule: 'Maskulinum/Neutrum Singular = „dessen“; Femininum Singular & Plural = „deren“.',
+          rule: 'Der Genitiv zeigt einen Besitz an: „dessen“ (Maskulinum/Neutrum Singular), „deren“ (Femininum Singular und Plural). Genus und Numerus richten sich nach dem Bezugswort, nicht nach dem Besitz.',
           merksatz: 'Maskulin / Neutrum Singular = „dessen“. Feminin Singular & Plural = „deren“!',
+          probe: 'Frageprobe: Frage „Wessen …?“ – die Form passt zum Bezugswort (der Autor, das Buch), nicht zum Besitz (Buch, Seiten).',
+          signalWords: 'Ersatzprobe für „sein/seine“ oder „ihr/ihre“: „dessen Buch“ = „sein Buch“, „deren Buch“ = „ihr Buch“',
+          typicalTrap: 'Nicht nach dem Besitz (Buch, Seiten) entscheiden, sondern nach dem Bezugswort!',
           examples: [
-            { ok: 'Der Autor, dessen Buch wir lesen, kommt an unsere Schule.', bad: 'Der Autor, deren Buch wir lesen, kommt an unsere Schule.', why: 'Maskulinum Singular → „dessen“.' }
+            { ok: 'Der Autor, dessen Buch wir lesen, kommt an unsere Schule.', bad: 'Der Autor, deren Buch wir lesen, kommt an unsere Schule.', why: 'Bezugswort „der Autor“ ist maskulin Singular → „dessen“.' },
+            { ok: 'Das Buch, dessen Seiten vergilbt sind, ist sehr alt.', bad: 'Das Buch, deren Seiten vergilbt sind, ist sehr alt.', why: 'Bezugswort „das Buch“ ist Neutrum → „dessen“, obwohl „Seiten“ im Plural steht.' },
+            { ok: 'Die Schülerinnen, deren Projekt gewonnen hat, freuen sich.', bad: 'Die Schülerinnen, dessen Projekt gewonnen hat, freuen sich.', why: 'Bezugswort ist Plural → „deren“, nicht „dessen“.' }
           ]
         },
         seedQuestions: [
