@@ -2150,12 +2150,86 @@ body.dark-mode .game-option-btn.wrong {
   font-weight: 700;
   color: var(--text-main);
   flex: 1;
-  min-width: 220px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .bad-text {
-  text-decoration: line-through;
-  opacity: 0.82;
+  text-decoration: none;
+}
+
+.diff-text {
+  display: inline;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.diff-space {
+  white-space: pre-wrap;
+}
+
+.diff-nowrap {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+.diff-wrap-long {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.diff-token {
+  display: inline;
+  border-radius: 6px;
+  padding: 1px 4px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.diff-bad.diff-replace,
+.diff-bad.diff-extra,
+.diff-bad.diff-case,
+.diff-bad.diff-missing {
+  background: #ffe1e3;
+  color: #9f1239;
+}
+
+.diff-bad.diff-replace,
+.diff-bad.diff-extra,
+.diff-bad.diff-case {
+  text-decoration-line: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
+}
+
+.diff-good.diff-replace,
+.diff-good.diff-insert,
+.diff-good.diff-case {
+  background: #dff7e8;
+  color: #166534;
+  font-weight: 900;
+}
+
+.diff-bad.diff-missing {
+  border: 1px dashed #9f1239;
+  border-radius: 999px;
+  padding: 0 4px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.diff-char-hit {
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 3px;
+  font-weight: 950;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
 }
 
 .ex-why {
@@ -2170,10 +2244,31 @@ body.dark-mode .game-option-btn.wrong {
 .why-badge {
   font-size: 11px;
   font-weight: 800;
-  background: rgba(255, 200, 0, 0.2);
-  color: #92400e;
+  background: #fff4d6;
+  color: #7a4e00;
   padding: 2px 7px;
   border-radius: 6px;
+}
+
+html.dark .why-badge,
+body.dark-mode .why-badge {
+  background: #3b3020;
+  color: #ffd166;
+}
+
+.theory-extra-fields {
+  display: grid;
+  gap: 7px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+  color: var(--text-main);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.theory-extra-fields p {
+  margin: 0;
 }
 
 /* Color Coding for Highlights inside Grammar Rules & Examples */
@@ -2210,6 +2305,28 @@ html.dark .pill-bad, body.dark-mode .pill-bad {
   background: rgba(255, 75, 75, 0.22);
   color: #ff8585;
   border-color: rgba(255, 75, 75, 0.4);
+}
+
+html.dark .diff-bad.diff-replace,
+html.dark .diff-bad.diff-extra,
+html.dark .diff-bad.diff-case,
+html.dark .diff-bad.diff-missing,
+body.dark-mode .diff-bad.diff-replace,
+body.dark-mode .diff-bad.diff-extra,
+body.dark-mode .diff-bad.diff-case,
+body.dark-mode .diff-bad.diff-missing {
+  background: rgba(255, 75, 75, 0.24);
+  color: #ffd0d0;
+}
+
+html.dark .diff-good.diff-replace,
+html.dark .diff-good.diff-insert,
+html.dark .diff-good.diff-case,
+body.dark-mode .diff-good.diff-replace,
+body.dark-mode .diff-good.diff-insert,
+body.dark-mode .diff-good.diff-case {
+  background: rgba(52, 211, 153, 0.20);
+  color: #9ff0c8;
 }
 
 html.dark .theory-block-rule, body.dark-mode .theory-block-rule {
@@ -2474,6 +2591,41 @@ html.dark .theory-block-merksatz, body.dark-mode .theory-block-merksatz {
   justify-content: flex-end;
   gap: 10px;
   padding-top: 8px;
+}
+
+#theory-modal .modal-footer {
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+#theory-modal .modal-footer .btn-outline {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#theory-start-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  #theory-modal .modal-footer {
+    gap: 6px;
+  }
+
+  #theory-modal .modal-footer .duo-btn {
+    min-height: 44px;
+    padding: 9px 8px;
+    font-size: 14px;
+  }
+
+  .diff-nowrap.diff-wrap-long {
+    white-space: normal;
+  }
 }
 
 .exercise-top-bar {

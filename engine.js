@@ -1166,6 +1166,9 @@ function toggleSoundEffects() {
   showToast(soundEnabled ? "Soundeffekte eingeschaltet 🔊" : "Soundeffekte stummgeschaltet 🔇", "info");
 }
 
+window.toggleDarkMode = toggleDarkMode;
+window.toggleSoundEffects = toggleSoundEffects;
+
 function playUiSound(kind) {
   if (!soundEnabled) return;
   try {
@@ -1760,10 +1763,309 @@ function formatGrammarText(str) {
   return text;
 }
 
+const LCS_DIFF_PUNCTUATION = new Set([",", ".", ";", ":", "!", "?", "„", "“", "\"", "(", ")", "-", "–", "—"]);
+
+function isLcsWordChar(char) {
+  return /^[\p{L}\p{N}_]$/u.test(String(char || ""));
+}
+
+function tokenizeLcsText(text) {
+  const chars = Array.from(String(text || ""));
+  const tokens = [];
+  let index = 0;
+  while (index < chars.length) {
+    const char = chars[index];
+    if (/^\s$/u.test(char)) {
+      let whitespace = "";
+      while (index < chars.length && /^\s$/u.test(chars[index])) {
+        whitespace += chars[index];
+        index += 1;
+      }
+      tokens.push({ text: whitespace, type: "space" });
+      continue;
+    }
+    if (LCS_DIFF_PUNCTUATION.has(char) && char !== "-" && char !== "—" && char !== "–") {
+      tokens.push({ text: char, type: "punct" });
+      index += 1;
+      continue;
+    }
+    if (char === "-" && !(index > 0 && index + 1 < chars.length && isLcsWordChar(chars[index - 1]) && isLcsWordChar(chars[index + 1]))) {
+      tokens.push({ text: char, type: "punct" });
+      index += 1;
+      continue;
+    }
+    if (char === "–" || char === "—") {
+      tokens.push({ text: char, type: "punct" });
+      index += 1;
+      continue;
+    }
+    if (isLcsWordChar(char)) {
+      let word = "";
+      while (index < chars.length) {
+        if (isLcsWordChar(chars[index])) {
+          word += chars[index];
+          index += 1;
+        } else if ((chars[index] === "'" || chars[index] === "’") && (word.length > 0) &&
+          (index + 1 >= chars.length || isLcsWordChar(chars[index + 1]) || /^\s$/u.test(chars[index + 1]) || LCS_DIFF_PUNCTUATION.has(chars[index + 1]))) {
+          word += chars[index];
+          index += 1;
+        } else if (chars[index] === "-" && index > 0 && index + 1 < chars.length &&
+          isLcsWordChar(chars[index - 1]) && isLcsWordChar(chars[index + 1])) {
+          word += chars[index];
+          index += 1;
+        } else {
+          break;
+        }
+      }
+      tokens.push({ text: word, type: "word" });
+      continue;
+    }
+    if (char === "'" || char === "’") {
+      if (index + 1 < chars.length && isLcsWordChar(chars[index + 1])) {
+        let word = char;
+        index += 1;
+        while (index < chars.length && isLcsWordChar(chars[index])) {
+          word += chars[index];
+          index += 1;
+        }
+        tokens.push({ text: word, type: "word" });
+      } else {
+        tokens.push({ text: char, type: "punct" });
+        index += 1;
+      }
+      continue;
+    }
+    let word = char;
+    index += 1;
+    while (index < chars.length && !/^\s$/u.test(chars[index]) && !LCS_DIFF_PUNCTUATION.has(chars[index])) {
+      word += chars[index];
+      index += 1;
+    }
+    tokens.push({ text: word, type: "word" });
+  }
+  return tokens;
+}
+
+function getNonWhitespaceLcsTokens(tokens) {
+  return tokens.filter((token) => token.type !== "space");
+}
+
+function buildLcsPairs(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = 1; i <= a.length; i += 1) {
+    for (let j = 1; j <= b.length; j += 1) {
+      const strictCaseMatch = a[i - 1].type === "word" && b[j - 1].type === "word" &&
+        a[i - 1].text.toLowerCase() === b[j - 1].text.toLowerCase() &&
+        a[i - 1].text !== b[j - 1].text &&
+        a[i - 1].text.length === b[j - 1].text.length;
+      dp[i][j] = a[i - 1].text === b[j - 1].text || strictCaseMatch
+        ? dp[i - 1][j - 1] + 1
+        : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+
+  const pairs = [];
+  let i = a.length;
+  let j = b.length;
+  while (i > 0 && j > 0) {
+    const strictCaseMatch = a[i - 1].type === "word" && b[j - 1].type === "word" &&
+      a[i - 1].text.toLowerCase() === b[j - 1].text.toLowerCase() &&
+      a[i - 1].text !== b[j - 1].text &&
+      a[i - 1].text.length === b[j - 1].text.length;
+    if (a[i - 1].text === b[j - 1].text || strictCaseMatch) {
+      pairs.push([i - 1, j - 1]);
+      i -= 1;
+      j -= 1;
+    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+      i -= 1;
+    } else {
+      j -= 1;
+    }
+  }
+  pairs.reverse();
+  return { pairs, matchCount: dp[a.length][b.length] };
+}
+
+function renderLcsCaseChange(wordA, wordB, side) {
+  const charsA = Array.from(wordA);
+  const charsB = Array.from(wordB);
+  const chars = side === "bad" ? charsA : charsB;
+  const other = side === "bad" ? charsB : charsA;
+  const className = side === "bad" ? "diff-token diff-case diff-bad" : "diff-token diff-case diff-good";
+  return `<span class="${className}">${chars.map((char, index) => {
+    const differs = char.toLowerCase() !== String(other[index] || "").toLowerCase();
+    return differs ? `<span class="diff-char-hit">${escapeHtml(char)}</span>` : escapeHtml(char);
+  }).join("")}</span>`;
+}
+
+function renderLcsReplacementToken(token, counterpart, side) {
+  if (token.type === "word" && counterpart && counterpart.type === "word") {
+    if (token.text.toLowerCase() === counterpart.text.toLowerCase() &&
+      token.text !== counterpart.text &&
+      token.text.length === counterpart.text.length) {
+      return renderLcsCaseChange(token.text, counterpart.text, side);
+    }
+  }
+  const className = side === "bad"
+    ? "diff-token diff-replace diff-bad"
+    : "diff-token diff-replace diff-good";
+  return `<span class="${className}">${escapeHtml(token.text)}</span>`;
+}
+
+function renderLcsDiffText(badText, goodText, side) {
+  const badTokens = tokenizeLcsText(badText);
+  const goodTokens = tokenizeLcsText(goodText);
+  const badNoSpace = getNonWhitespaceLcsTokens(badTokens);
+  const goodNoSpace = getNonWhitespaceLcsTokens(goodTokens);
+  const { pairs, matchCount } = buildLcsPairs(badNoSpace, goodNoSpace);
+  const denominator = Math.max(badNoSpace.length, goodNoSpace.length);
+  const isSingleWordReplacement = badNoSpace.length === 1 && goodNoSpace.length === 1;
+  if (denominator === 0 || (!isSingleWordReplacement && matchCount / denominator < 0.4)) {
+    return escapeHtml(side === "bad" ? String(badText || "") : String(goodText || ""));
+  }
+
+  const badMarks = new Map();
+  const goodMarks = new Map();
+  const badInsertBefore = new Map();
+  const badInsertAfter = new Map();
+  let badCursor = 0;
+  let goodCursor = 0;
+
+  const processGap = (badEnd, goodEnd) => {
+    const badGap = [];
+    const goodGap = [];
+    for (let i = badCursor; i < badEnd; i += 1) badGap.push(i);
+    for (let i = goodCursor; i < goodEnd; i += 1) goodGap.push(i);
+    const pairCount = Math.min(badGap.length, goodGap.length);
+
+    for (let index = 0; index < pairCount; index += 1) {
+      badMarks.set(badGap[index], { kind: "replace", counterpart: goodNoSpace[goodGap[index]] });
+      goodMarks.set(goodGap[index], { kind: "replace", counterpart: badNoSpace[badGap[index]] });
+    }
+    for (let index = pairCount; index < badGap.length; index += 1) {
+      badMarks.set(badGap[index], { kind: "extra" });
+    }
+    for (let index = pairCount; index < goodGap.length; index += 1) {
+      goodMarks.set(goodGap[index], { kind: "insert" });
+      if (badCursor > 0) {
+        const afterIndex = badCursor - 1;
+        badInsertAfter.set(afterIndex, (badInsertAfter.get(afterIndex) || 0) + 1);
+      } else {
+        badInsertBefore.set(0, (badInsertBefore.get(0) || 0) + 1);
+      }
+    }
+  };
+
+  pairs.forEach(([badIndex, goodIndex]) => {
+    processGap(badIndex, goodIndex);
+    if (badNoSpace[badIndex].text !== goodNoSpace[goodIndex].text &&
+      badNoSpace[badIndex].type === "word" &&
+      goodNoSpace[goodIndex].type === "word" &&
+      badNoSpace[badIndex].text.toLowerCase() === goodNoSpace[goodIndex].text.toLowerCase() &&
+      badNoSpace[badIndex].text.length === goodNoSpace[goodIndex].text.length) {
+      badMarks.set(badIndex, { kind: "replace", counterpart: goodNoSpace[goodIndex] });
+      goodMarks.set(goodIndex, { kind: "replace", counterpart: badNoSpace[badIndex] });
+    }
+    badCursor = badIndex + 1;
+    goodCursor = goodIndex + 1;
+  });
+  processGap(badNoSpace.length, goodNoSpace.length);
+
+  const sourceTokens = side === "bad" ? badTokens : goodTokens;
+  const sourceNoSpace = side === "bad" ? badNoSpace : goodNoSpace;
+  const marks = side === "bad" ? badMarks : goodMarks;
+  let nonSpaceIndex = 0;
+  let html = "";
+
+  if (side === "bad" && (badInsertBefore.get(0) || 0) > 0) {
+    for (let i = 0; i < badInsertBefore.get(0); i += 1) {
+      html += `<span class="diff-token diff-missing diff-bad" aria-hidden="true">∅</span>`;
+    }
+  }
+
+  for (let tokenIndex = 0; tokenIndex < sourceTokens.length; tokenIndex += 1) {
+    const token = sourceTokens[tokenIndex];
+    if (token.type === "space") {
+      html += `<span class="diff-space">${escapeHtml(token.text)}</span>`;
+      continue;
+    }
+
+    const mark = marks.get(nonSpaceIndex);
+    const nextToken = sourceTokens[tokenIndex + 1];
+    if (token.type === "word" && nextToken && nextToken.type === "punct") {
+      const nextMark = marks.get(nonSpaceIndex + 1);
+      let leftHtml;
+      let rightHtml = escapeHtml(nextToken.text);
+      if (mark?.kind === "replace") leftHtml = renderLcsReplacementToken(token, mark.counterpart, side);
+      else if (mark?.kind === "extra") leftHtml = `<span class="diff-token diff-extra diff-bad" aria-hidden="true">${escapeHtml(token.text)}</span>`;
+      else leftHtml = escapeHtml(token.text);
+
+      if (side === "bad" && nextMark?.kind === "extra") {
+        rightHtml = `<span class="diff-token diff-extra diff-bad" aria-hidden="true">${escapeHtml(nextToken.text)}</span>`;
+      } else if (side === "bad" && nextMark?.kind === "replace") {
+        rightHtml = renderLcsReplacementToken(nextToken, nextMark.counterpart, "bad");
+      } else if (side === "good" && nextMark?.kind === "replace") {
+        rightHtml = renderLcsReplacementToken(nextToken, nextMark.counterpart, "good");
+      } else if (side === "good" && nextMark?.kind === "insert") {
+        rightHtml = `<span class="diff-token diff-insert diff-good">${escapeHtml(nextToken.text)}</span>`;
+      }
+
+      const isLong = Array.from(token.text).length >= 28;
+      if (side === "bad" && (badInsertAfter.get(nonSpaceIndex) || 0) > 0) {
+        let missingHtml = "";
+        for (let i = 0; i < badInsertAfter.get(nonSpaceIndex); i += 1) {
+          missingHtml += `<span class="diff-token diff-missing diff-bad" aria-hidden="true">∅</span>`;
+        }
+        html += `<span class="diff-nowrap${isLong ? " diff-wrap-long" : ""}">${leftHtml}${rightHtml}${missingHtml}</span>`;
+      } else {
+        html += `<span class="diff-nowrap${isLong ? " diff-wrap-long" : ""}">${leftHtml}${rightHtml}</span>`;
+      }
+      nonSpaceIndex += 2;
+      tokenIndex += 1;
+      continue;
+    }
+
+    let currentHtml;
+    if (mark?.kind === "replace") {
+      currentHtml = renderLcsReplacementToken(token, mark.counterpart, side);
+    } else if (mark?.kind === "extra" && side === "bad") {
+      currentHtml = `<span class="diff-token diff-extra diff-bad" aria-hidden="true">${escapeHtml(token.text)}</span>`;
+    } else if (mark?.kind === "insert" && side === "good") {
+      currentHtml = `<span class="diff-token diff-insert diff-good">${escapeHtml(token.text)}</span>`;
+    } else {
+      currentHtml = escapeHtml(token.text);
+    }
+    if (side === "bad" && (badInsertAfter.get(nonSpaceIndex) || 0) > 0) {
+      let missingHtml = "";
+      for (let i = 0; i < badInsertAfter.get(nonSpaceIndex); i += 1) {
+        missingHtml += `<span class="diff-token diff-missing diff-bad" aria-hidden="true">∅</span>`;
+      }
+      const isLong = Array.from(token.text).length >= 28;
+      html += `<span class="diff-nowrap${isLong ? " diff-wrap-long" : ""}">${currentHtml}${missingHtml}</span>`;
+    } else {
+      html += currentHtml;
+    }
+    nonSpaceIndex += 1;
+  }
+
+  return html;
+}
+
+function renderLcsDiffBlock(badText, goodText, side) {
+  const bad = String(badText || "");
+  const good = String(goodText || "");
+  const label = side === "bad" ? "Gelbe Karte" : "Richtig";
+  const source = side === "bad" ? bad : good;
+  return `<span class="diff-text diff-text-${side}" aria-label="${escapeHtml(label + ": " + source)}">${renderLcsDiffText(bad, good, side)}</span>`;
+}
+
 function getSubtopicTheoryData(sub, mod) {
   const t = sub.theory || {};
   const rule = t.rule || sub.rule || mod?.theorySummary || sub.focus || "";
   const merksatz = t.merksatz || sub.merksatz || "";
+  const probe = t.probe || t.practice || t.trial || sub.probe || sub.practice || sub.trial || "";
+  const signalWords = t.signalWords || t.signals || sub.signalWords || sub.signals || [];
+  const typicalTrap = t.typicalTrap || t.trap || sub.typicalTrap || sub.trap || "";
   let examples = [];
   if (Array.isArray(t.examples) && t.examples.length > 0) {
     examples = t.examples;
@@ -1772,7 +2074,14 @@ function getSubtopicTheoryData(sub, mod) {
   } else if (sub.example) {
     examples = [{ ok: sub.example }];
   }
-  return { rule, merksatz, examples };
+  return {
+    rule,
+    merksatz,
+    examples,
+    probe: String(probe || ""),
+    signalWords: Array.isArray(signalWords) ? signalWords.map((item) => String(item)).filter(Boolean) : String(signalWords).split(/[;,|]/).map((item) => item.trim()).filter(Boolean),
+    typicalTrap: String(typicalTrap || "")
+  };
 }
 
 function getTheoryTheme(mod) {
@@ -2703,7 +3012,7 @@ function renderTheoryStudio(container, mod) {
     container.innerHTML = `<div class="empty-state">Für dieses Modul sind noch keine Regeln verfügbar.</div>`;
     return;
   }
-  const { rule, merksatz, examples } = getSubtopicTheoryData(sub, mod);
+  const { rule, merksatz, examples, probe, signalWords, typicalTrap } = getSubtopicTheoryData(sub, mod);
   const rec = getNextRecommendedRound(sub.id);
   const count = getSubtopicTrainingCount(sub.id);
   const checkQuestions = getTheoryCheckQuestions(sub);
@@ -2747,13 +3056,20 @@ function renderTheoryStudio(container, mod) {
         <h2>${escapeHtml(sub.title)}</h2>
         ${shortRule ? `<section class="theory-merksatz"><span>💡 Merksatz</span><p>${formatGrammarText(shortRule)}</p></section>` : ""}
         ${rule && merksatz ? `<section class="theory-rule-copy"><h3>Regel &amp; Formel</h3>${renderTheoryRule(rule)}</section>` : ""}
+        ${probe || signalWords.length || typicalTrap ? `
+          <section class="theory-extra-fields">
+            ${probe ? `<p class="theory-extra-probe"><b>Probe:</b> ${formatGrammarText(probe)}</p>` : ""}
+            ${signalWords.length ? `<p class="theory-extra-signals"><b>Signalwörter:</b> ${signalWords.map((word) => `<span>${formatGrammarText(word)}</span>`).join(" · ")}</p>` : ""}
+            ${typicalTrap ? `<p class="theory-extra-trap"><b>Typische Falle:</b> ${formatGrammarText(typicalTrap)}</p>` : ""}
+          </section>
+        ` : ""}
         <section class="theory-signals">
           <h3>Beispiele &amp; Stolperfallen</h3>
           <div class="theory-example-list">
             ${examples.map((item) => `<article class="theory-example-card">
               <div class="theory-example-copy">
-                <div class="theory-example-choice is-right"><strong>✓ Richtig</strong><p>${formatGrammarText(item.ok || "")}</p></div>
-                ${item.bad ? `<div class="theory-example-choice is-wrong"><strong>✗ Gelbe Karte!</strong><p>${formatGrammarText(item.bad)}</p></div>` : ""}
+                <div class="theory-example-choice is-right"><strong>✓ Richtig</strong><p>${renderLcsDiffBlock(item.bad || "", item.ok || "", "good")}</p></div>
+                ${item.bad ? `<div class="theory-example-choice is-wrong"><strong>✗ Gelbe Karte!</strong><p>${renderLcsDiffBlock(item.bad, item.ok || "", "bad")}</p></div>` : ""}
                 ${item.why ? `<p class="theory-example-why"><b>Warum?</b> ${formatGrammarText(item.why)}</p>` : ""}
               </div>
               <button type="button" class="audio-mini-btn theory-example-audio" data-speak="${escapeHtml(item.ok || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
@@ -2853,7 +3169,7 @@ function openTheoryModal(subId, roundNumber = null) {
     `;
   }).join("");
 
-  const { rule, merksatz, examples } = getSubtopicTheoryData(sub, mod);
+  const { rule, merksatz, examples, probe, signalWords, typicalTrap } = getSubtopicTheoryData(sub, mod);
 
   if (body) {
     body.innerHTML = `
@@ -2864,6 +3180,13 @@ function openTheoryModal(subId, roundNumber = null) {
             <span class="theory-block-title">Regel & Formel</span>
           </div>
           ${renderTheoryRule(rule)}
+          ${probe || signalWords.length || typicalTrap ? `
+            <div class="theory-extra-fields">
+              ${probe ? `<p class="theory-extra-probe"><b>Probe:</b> ${formatGrammarText(probe)}</p>` : ""}
+              ${signalWords.length ? `<p class="theory-extra-signals"><b>Signalwörter:</b> ${signalWords.map((word) => `<span>${formatGrammarText(word)}</span>`).join(" · ")}</p>` : ""}
+              ${typicalTrap ? `<p class="theory-extra-trap"><b>Typische Falle:</b> ${formatGrammarText(typicalTrap)}</p>` : ""}
+            </div>
+          ` : ""}
         </div>
       ` : ""}
 
@@ -2878,13 +3201,13 @@ function openTheoryModal(subId, roundNumber = null) {
               <div class="example-card-item">
                 <div class="ex-row ex-ok">
                   <span class="ex-pill pill-ok">✅ Richtig</span>
-                  <span class="ex-de-text">${formatGrammarText(ex.ok)}</span>
-                  <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(ex.ok)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Satz anhören" aria-label="Satz anhören">🔊 Anhören</button>
+                  <span class="ex-de-text">${renderLcsDiffBlock(ex.bad || "", ex.ok, "good")}</span>
+                  ${speakerButton(ex.ok, "Satz anhören", "audio-mini-btn")}
                 </div>
                 ${ex.bad ? `
                   <div class="ex-row ex-bad">
                     <span class="ex-pill pill-bad">✗ Gelbe Karte!</span>
-                    <span class="ex-de-text bad-text">${formatGrammarText(ex.bad)}</span>
+                    <span class="ex-de-text">${renderLcsDiffBlock(ex.bad, ex.ok, "bad")}</span>
                   </div>
                 ` : ""}
                 ${ex.why ? `
@@ -2918,6 +3241,7 @@ function openTheoryModal(subId, roundNumber = null) {
       </div>
       <p class="theory-tip">Jedes Training umfasst 10 Fragen. Nach allen 30 Trainings in jedem Thema eines Moduls winkt der Pokal 🏆.</p>
     `;
+    body.scrollTop = 0;
   }
 
   if (startBtn) {
@@ -2930,12 +3254,18 @@ function openTheoryModal(subId, roundNumber = null) {
     };
   }
 
-  if (modal) modal.classList.remove("hidden");
+  if (modal) {
+    modal.classList.remove("hidden");
+    const content = modal.querySelector(".theory-modal-content");
+    if (content) content.scrollTop = 0;
+  }
 }
 
 function selectModalRound(subId, roundNum) {
   playUiSound("click");
   const startBtn = document.getElementById("theory-start-btn");
+  const theoryBody = document.getElementById("theory-modal-body");
+  if (theoryBody) theoryBody.scrollTop = 0;
   if (startBtn) {
     startBtn.dataset.selectedRound = String(roundNum);
     startBtn.textContent = `Training ${roundNum}/30 starten ▶`;
@@ -3780,8 +4110,9 @@ function getExerciseFormulaHtml() {
   const found = findSubtopicById(sessionState.subId);
   if (!found) return "<strong>Prüfe die Regel aus dem aktuellen Thema.</strong>";
   const theory = found.sub.theory || {};
+  const theoryData = getSubtopicTheoryData(found.sub, found.mod);
   const formula = String(theory.merksatz || theory.rule || found.sub.subtitle || "").split(/[.!?]\s/)[0];
-  const signals = [];
+  let signals = theoryData.signalWords.slice();
   const signalRegex = /[„"]([^„“”"]{1,40})[“”"]/g;
   let signalMatch;
   while ((signalMatch = signalRegex.exec(String(theory.rule || ""))) !== null && signals.length < 4) {
@@ -3796,6 +4127,8 @@ function getExerciseFormulaHtml() {
     <div class="formula-card-heading">💡 Formel</div>
     <div class="formula-card-rule">${formatGrammarText(formula || found.sub.title)}</div>
     ${signals.length ? `<div class="formula-signals"><strong>Signalwörter:</strong> ${signals.map(escapeHtml).join(" · ")}</div>` : ""}
+    ${theoryData.probe ? `<div class="formula-probe"><strong>Probe:</strong> ${formatGrammarText(theoryData.probe)}</div>` : ""}
+    ${theoryData.typicalTrap ? `<div class="formula-trap"><strong>Typische Falle:</strong> ${formatGrammarText(theoryData.typicalTrap)}</div>` : ""}
     ${examples.length ? `<div class="formula-examples">${examples.map((example) => `
       <div><span class="formula-example-label">✓</span> ${formatGrammarText(example.ok)}${example.bad ? `<div class="formula-example-bad">✗ ${formatGrammarText(example.bad)}</div>` : ""}</div>
     `).join("")}</div>` : ""}
