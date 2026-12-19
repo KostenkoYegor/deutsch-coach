@@ -934,8 +934,13 @@ const MODULES = [
         theory: {
           rule: 'Schwache Verben: -te (lernte). Starke Verben: Stammvokalwechsel (Ablaut) ohne -e in 1./3. Person Singular (schwamm, ging, las).',
           merksatz: 'Starke Verben wechseln den Vokal und haben bei „ich / er“ im Präteritum KEIN -e am Ende!',
+          probe: 'Partizipprobe: Endet das Partizip II auf -en (gegangen, gefangen), ist das Verb stark – dann hat das Präteritum keine -te-Endung.',
+          signalWords: 'Typische starke Verben: gehen, fahren, schwimmen, fangen, singen, sprechen, nehmen, sehen',
+          typicalTrap: 'Schwache Verben haben -te (lernte, machte); starke Verben nie: nicht „gehte“, sondern „ging“.',
           examples: [
-            { ok: 'Er schwamm schnell ans Ufer.', bad: 'Er schwimmte schnell ans Ufer.', why: 'Starkes Verb: schwimmen – schwamm – geschwommen.' }
+            { ok: 'Er schwamm schnell ans Ufer.', bad: 'Er schwimmte schnell ans Ufer.', why: 'Starkes Verb: schwimmen – schwamm – geschwommen, ohne -te.' },
+            { ok: 'Sie ging nach Hause.', bad: 'Sie gehte nach Hause.', why: 'gehen – ging – gegangen: starkes Verb mit Vokalwechsel, kein -te.' },
+            { ok: 'Er fing an zu lachen.', bad: 'Er fangte an zu lachen.', why: 'fangen – fing – gefangen: Vokalwechsel a → i.' }
           ]
         },
         seedQuestions: [
@@ -948,9 +953,14 @@ const MODULES = [
         subtitle: 'Hilfsverb „haben“ oder „sein“ richtig wählen',
         theory: {
           rule: 'Perfekt = Präsens von haben/sein + Partizip II. Plusquamperfekt = Präteritum von haben/sein + Partizip II (hatte gemacht, war gelaufen).',
-          merksatz: 'Nach „nachdem“ + Präteritum im Hauptsatz folgt immer das Plusquamperfekt!',
+          merksatz: 'Vorvergangenheit = hatte/war + Partizip II – für die Handlung, die vor einer anderen Vergangenheit geschah!',
+          probe: 'Frageprobe: Was war schon vorher passiert? Die Antwort mit „hatte/war + Partizip II“ zeigt das Plusquamperfekt.',
+          signalWords: 'nachdem, bevor, als (vorzeitig), schon, bereits',
+          typicalTrap: 'Mit sein gebildet: gehen, fahren, kommen, werden, sein, bleiben → „war“, nicht „hatte“.',
           examples: [
-            { ok: 'Nachdem er die Aufgaben gemacht hatte, ging er raus.', bad: 'Nachdem er die Aufgaben gemacht hat, ging er raus.', why: 'Vorzeitigkeit zum Präteritum „ging“ → Plusquamperfekt.' }
+            { ok: 'Nachdem er die Aufgaben gemacht hatte, ging er raus.', bad: 'Nachdem er die Aufgaben gemacht hat, ging er raus.', why: 'Vorzeitigkeit zum Präteritum „ging“ → Plusquamperfekt „hatte gemacht“.' },
+            { ok: 'Er war schon gegangen, als ich ankam.', bad: 'Er hatte schon gegangen, als ich ankam.', why: 'gehen bildet das Plusquamperfekt mit sein: „war gegangen“.' },
+            { ok: 'Als wir ankamen, hatte der Film schon begonnen.', bad: 'Als wir ankamen, hat der Film schon begonnen.', why: 'Vorzeitigkeit zum Präteritum „kamen“ → Plusquamperfekt.' }
           ]
         },
         seedQuestions: [
@@ -1028,10 +1038,15 @@ const MODULES = [
         title: 'Kennzeichnung langer Vokale (ie, Doppelvokal, Dehnungs-h)',
         subtitle: 'Wann steht ein Dehnungs-h?',
         theory: {
-          rule: 'Das Dehnungs-h steht fast immer vor den vier klingenden Konsonanten l, m, n, r (Stuhl, nehmen, Sohn, fahren).',
-          merksatz: 'Das Dehnungs-h steht fast nur vor l, m, n, r!',
+          rule: 'Ein langer Vokal wird durch Dehnungs-h (meist vor l, m, n, r: Sohn, fahren), Doppelvokal (Boot) oder „ie“ (Brief) gekennzeichnet.',
+          merksatz: 'ie klingt immer lang – und das Dehnungs-h steht meist vor l, m, n, r!',
+          probe: 'Wortfamilienprobe: Ein verwandtes Wort mit gleichem Stamm zeigt die Schreibung: fahren → Fahrer, lehren → Lehrer.',
+          signalWords: 'ie bei langem i (Brief, Liebe, viel); Dehnungs-h vor l, m, n, r (Sohn, nehmen, Uhr, Stuhl)',
+          typicalTrap: '„ihm“ und „ihn“ haben ein Dehnungs-h; die Präposition „im“ (in dem) nicht – nicht verwechseln!',
           examples: [
-            { ok: 'Stuhl, nehmen, Sohn, fahren', bad: 'Stul, nemen, Son, faren', why: 'Langer Vokal + Dehnungs-h vor l, m, n, r.' }
+            { ok: 'Der Sohn fährt zur Schule.', bad: 'Der Son fährt zur Schule.', why: 'Langer Vokal vor n: Dehnungs-h in „Sohn“.' },
+            { ok: 'Der Brief liegt auf dem Tisch.', bad: 'Der Brif liegt auf dem Tisch.', why: 'Langes i wird mit „ie“ geschrieben.' },
+            { ok: 'Ich gebe ihm den Stift.', bad: 'Ich gebe im den Stift.', why: 'Das Pronomen „ihm“ hat ein Dehnungs-h; „im“ ist die Verschmelzung von in + dem.' }
           ]
         },
         seedQuestions: [
@@ -1091,8 +1106,13 @@ const MODULES = [
         theory: {
           rule: 'Scharfes s nach langem Vokal (Straße, Fuß, süß) oder nach ei, au, eu, äu (heißen, draußen) schreibt man „ß“.',
           merksatz: 'Scharfes s nach langem Vokal oder nach ei, au, eu, äu = „ß“!',
+          probe: 'Sprechprobe mit Vergleichswort: Ist der Vokal davor lang (Fuß, Straße), steht „ß“; ist er kurz (Fluss, Kuss), steht „ss“.',
+          signalWords: 'langer Vokal oder Diphthong davor: a, o, u, i, ü, ö, ei, au, eu, äu (Fuß, süß, heißen, draußen)',
+          typicalTrap: 'Nach kurzem Vokal immer „ss“ (Fluss, nass); die Konjunktion heißt „dass“, nicht „daß“.',
           examples: [
-            { ok: 'Erdbeeren mit süßer Sahne', bad: 'Erdbeeren mit süsser Sahne', why: 'Langes ü in „süß“ → „ß“.' }
+            { ok: 'Erdbeeren mit süßer Sahne', bad: 'Erdbeeren mit süsser Sahne', why: 'Langes ü in „süß“ → „ß“.' },
+            { ok: 'Die Straße ist breit.', bad: 'Die Strasse ist breit.', why: 'Langes a in „Straße“ → „ß“.' },
+            { ok: 'Ich heiße Mia.', bad: 'Ich heisse Mia.', why: 'Diphthong „ei“ → „ß“, nicht „ss“.' }
           ]
         },
         seedQuestions: [
@@ -1113,8 +1133,13 @@ const MODULES = [
         theory: {
           rule: 'Begleitsatz vorne endet mit Doppelpunkt; Satzzeichen der Rede stehen vor den oberen Anführungszeichen.',
           merksatz: 'Begleitsatz vorne → Doppelpunkt → „Rede!“',
+          probe: 'Umstellprobe: Steht der Begleitsatz vorne, folgt direkt ein Doppelpunkt; die Rede steht danach in „…“ mit ihren Satzzeichen innen.',
+          signalWords: 'Begleitsatz vorne: „sagte:“, „fragte:“, „rief:“, „antwortete:“ – der Doppelpunkt kündigt die Rede an.',
+          typicalTrap: 'Kein Komma nach dem vorangestellten Begleitsatz – der Doppelpunkt ersetzt es.',
           examples: [
-            { ok: 'Der Lehrer rief: „Bitte schlagt Seite 42 auf!“', bad: 'Der Lehrer rief, „Bitte schlagt Seite 42 auf“!', why: 'Doppelpunkt nach Begleitsatz.' }
+            { ok: 'Der Lehrer rief: „Bitte schlagt Seite 42 auf!“', bad: 'Der Lehrer rief, „Bitte schlagt Seite 42 auf!“', why: 'Nach vorangestelltem Begleitsatz steht ein Doppelpunkt, kein Komma.' },
+            { ok: 'Mia fragte: „Kommst du mit?“', bad: 'Mia fragte: „Kommst du mit.“', why: 'Eine Frage bleibt eine Frage: Das Fragezeichen steht innerhalb der Anführungszeichen.' },
+            { ok: 'Die Mutter antwortete: „Nein.“', bad: 'Die Mutter antwortete. „Nein.“', why: 'Der Begleitsatz ist unvollständig und wird mit Doppelpunkt an die Rede angeschlossen.' }
           ]
         },
         seedQuestions: [
@@ -1128,8 +1153,13 @@ const MODULES = [
         theory: {
           rule: 'Bei Aussagesätzen entfällt der Punkt in der Rede; ? und ! bleiben stehen. Nach den Anführungszeichen folgt ein Komma.',
           merksatz: 'Punkt fällt weg, ? und ! bleiben – und NACH den Anführungszeichen kommt immer ein Komma!',
+          probe: 'Weglassprobe: Ohne Begleitsatz steht die Rede allein. Endet sie mit ? oder !, bleibt das Zeichen; endet sie mit einem Punkt, entfällt er.',
+          signalWords: 'sagte Mia, fragte er, rief sie – nach den Anführungszeichen, mit Komma davor',
+          typicalTrap: 'Nach schließenden Anführungszeichen steht ein Komma – nie ein Punkt oder gar nichts.',
           examples: [
-            { ok: '„Kommst du heute mit ins Schwimmbad?“, fragte Mia.', bad: '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.', why: 'Fragezeichen innen + Komma außen.' }
+            { ok: '„Kommst du heute mit ins Schwimmbad?“, fragte Mia.', bad: '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.', why: 'Nach den Anführungszeichen steht vor dem Begleitsatz immer ein Komma.' },
+            { ok: '„Ich komme morgen“, sagte Mia.', bad: '„Ich komme morgen.“, sagte Mia.', why: 'Bei Aussagesätzen entfällt der Punkt innerhalb der Rede.' },
+            { ok: '„Komm schnell!“, rief Mia.', bad: '„Komm schnell.“, rief Mia.', why: 'Das Ausrufezeichen der Rede bleibt erhalten.' }
           ]
         },
         seedQuestions: [
@@ -1143,8 +1173,13 @@ const MODULES = [
         theory: {
           rule: 'Vor und nach dem eingeschobenen Begleitsatz steht ein Komma; der zweite Teil der Rede geht klein weiter.',
           merksatz: 'Wird ein Satz geteilt, steht um den Begleitsatz herum jeweils ein Komma und es geht klein weiter!',
+          probe: 'Weglassprobe: Ohne Begleitsatz ergibt die Rede einen Satz („Morgen fahren wir endlich los.“) – die Fortsetzung bleibt klein.',
+          signalWords: 'erklärte Tom, sagte er, fragte sie – mitten in der Rede, mit Komma davor und danach',
+          typicalTrap: 'Großschreibung nur nach Punkt: Läuft die Rede als ein Satz weiter, schreibt man klein – auch nach dem Begleitsatz.',
           examples: [
-            { ok: '„Morgen“, erklärte Tom, „fahren wir endlich los.“', bad: '„Morgen“, erklärte Tom, „Fahren wir endlich los.“', why: 'Kleingeschriebene Fortsetzung.' }
+            { ok: '„Morgen“, erklärte Tom, „fahren wir endlich los.“', bad: '„Morgen“, erklärte Tom, „Fahren wir endlich los.“', why: 'Derselbe Satz geht weiter, daher kleiner Anfang nach dem Begleitsatz.' },
+            { ok: '„Morgen“, erklärte Tom, „fahren wir.“', bad: '„Morgen“, erklärte Tom „fahren wir.“', why: 'Auch vor dem zweiten Redeteil steht ein Komma.' },
+            { ok: '„Ich komme“, sagte er, „sofort.“', bad: '„Ich komme“, sagte er. „sofort.“', why: 'Ein Punkt würde den Satz trennen; die Rede läuft als ein Satz weiter.' }
           ]
         },
         seedQuestions: [
@@ -1165,8 +1200,13 @@ const MODULES = [
         theory: {
           rule: 'Genus und Numerus richten sich nach dem Bezugswort, der Kasus nach dem Verb im Relativsatz.',
           merksatz: 'Geschlecht & Zahl vom Bezugswort – der Fall vom Verb im Relativsatz!',
+          probe: 'Ersatzprobe: Ersetze das Relativpronomen durch „er/sie/es“ (Subjekt → Nominativ) oder „ihn/sie/es“ (Objekt → Akkusativ) – der passende Fall entscheidet.',
+          signalWords: 'Nominativ: Relativsatz mit Subjekt (der wohnt, die kommt, das stattfand); Akkusativ: Objekt (den du kennst)',
+          typicalTrap: '„den“ nur bei maskulinem Bezugswort im Akkusativ; im Nominativ heißt es immer „der“, nie „den“.',
           examples: [
-            { ok: 'Das Konzert, das gestern stattfand, war ausverkauft.', bad: 'Das Konzert, was gestern stattfand, war ausverkauft.', why: 'Bezugswort „das Konzert“ → „das“.' }
+            { ok: 'Das Konzert, das gestern stattfand, war ausverkauft.', bad: 'Das Konzert, was gestern stattfand, war ausverkauft.', why: 'Bezugswort „das Konzert“ → „das“; „was“ bezieht sich nur auf alles, etwas oder nichts.' },
+            { ok: 'Die Frau, die dort wohnt, ist Lehrerin.', bad: 'Die Frau, den dort wohnt, ist Lehrerin.', why: 'Feminines Bezugswort im Nominativ (Subjekt „wohnt“) → „die“.' },
+            { ok: 'Ich sehe den Mann, den du kennst.', bad: 'Ich sehe den Mann, der du kennst.', why: '„du kennst“ verlangt den Akkusativ: „den“ bei maskulinem „Mann“.' }
           ]
         },
         seedQuestions: [
@@ -1225,10 +1265,15 @@ const MODULES = [
         title: 'Nomen durch Nachsilben bilden',
         subtitle: '-ung, -heit, -keit, -schaft',
         theory: {
-          rule: 'Nachsilben wie -ung, -heit, -keit und -schaft bilden häufig Nomen. Die Nachsilbe bestimmt oft das grammatische Geschlecht: -ung, -heit, -keit und -schaft bilden meist feminine Nomen.',
+          rule: 'Die Nachsilben -ung, -heit, -keit und -schaft bilden Nomen, die fast immer feminin sind (die Zeitung, die Freiheit).',
           merksatz: 'Nachsilbe erkennen → Wortart und Artikel bestimmen!',
+          probe: 'Artikelprobe: Setze „die“ vor das Wort – bei -ung, -heit, -keit und -schaft klingt es fast immer richtig. Stammwort suchen: Freund → Freundschaft, frei → Freiheit.',
+          signalWords: '-ung, -heit, -keit, -schaft (feminin); -chen, -lein (neutral); -er, -ling (meist maskulin)',
+          typicalTrap: 'Nicht jedes Wort auf -ung ist feminin: der Schwung, der Sprung sind maskulin.',
           examples: [
-            { ok: 'die Freundschaft, die Hoffnung, die Möglichkeit', bad: 'der Freundschaft, der Hoffnung, der Möglichkeit', why: 'Diese Nachsilben bilden meist feminine Nomen.' }
+            { ok: 'Die Freundschaft ist wichtig.', bad: 'Das Freundschaft ist wichtig.', why: '-schaft ist feminin: die Freundschaft.' },
+            { ok: 'Die Freiheit ist kostbar.', bad: 'Das Freiheit ist kostbar.', why: '-heit ist feminin: die Freiheit.' },
+            { ok: 'Die Zeitung liegt auf dem Tisch.', bad: 'Das Zeitung liegt auf dem Tisch.', why: '-ung ist feminin: die Zeitung.' }
           ]
         },
         seedQuestions: [
@@ -1242,8 +1287,13 @@ const MODULES = [
         theory: {
           rule: 'Nachsilben wie -lich, -ig, -bar und -los bilden Adjektive und geben dem Wort eine neue Bedeutung.',
           merksatz: 'Endung -lich, -ig, -bar oder -los → meist ein Adjektiv!',
+          probe: 'Stammprobe: Stammwort und Nachsilbe verbinden (Freund → freundlich, Hoffnung → hoffnungslos) – so erkennst du auch Fugen-Laute wie das -s-.',
+          signalWords: '-ig (mutig, windig), -lich (freundlich, kindlich), -bar (sichtbar, lesbar), -los (sorglos, hoffnungslos)',
+          typicalTrap: 'Nur eine Nachsilbe anhängen (sichtbar, nicht sichtbarlich) und das Fugen-s nicht vergessen (hoffnungslos).',
           examples: [
-            { ok: 'freundlich, mutig, sichtbar, schmerzlos', bad: 'Freundlichheit, Mutheit, Sichtheit, Schmerzigkeit', why: 'Die Beispiele sind korrekt gebildete Adjektive.' }
+            { ok: 'Er war sehr freundlich.', bad: 'Er war sehr freundig.', why: 'Freund + -lich = freundlich; „freundig“ gibt es nicht.' },
+            { ok: 'Die Lage war hoffnungslos.', bad: 'Die Lage war hoffnunglos.', why: 'Fugen-s: Hoffnung + -los = hoffnungslos.' },
+            { ok: 'Die Schrift ist sichtbar.', bad: 'Die Schrift ist sichtbarlich.', why: 'Nur eine Nachsilbe: -bar bildet das Adjektiv, kein zweites -lich.' }
           ]
         },
         seedQuestions: [
