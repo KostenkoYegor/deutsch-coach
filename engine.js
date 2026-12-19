@@ -2,10 +2,8 @@
 // Daniel DeutschCoach · Lern-Engine, 30 Trainings pro Thema & Cloud-Sync
 // ============================================================================
 
-const STORAGE_PREFIX = "daniel_deutschcoach_v6_";
-const SOUND_PREF_KEY = "daniel_deutschcoach_sound_v1";
+const STORAGE_PREFIX = "deutschcoach_v6_";
 const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
-const LAST_TRAINING_MODE_KEY = "daniel_deutschcoach_training_mode_v1";
 const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
 const VOCAB_THEME_CATEGORIES = [
   "Schule & Bildung",
@@ -56,8 +54,8 @@ const DEFAULT_SYNC_CONFIG = {
 };
 
 let appState = {
-  profileCode: "SCHUELER-7G",
-  studentName: "Daniel",
+  profileCode: "NO_PROFILE",
+  studentName: "",
   gradeFocus: "kl7",
   xp: 0,
   streak: 1,
@@ -103,6 +101,14 @@ let sessionState = null;
 let pendingTrainingSession = null;
 let lastUserActionAt = 0;
 let studyTimer = null;
+let engineInitialized = false;
+let engineLifecycleInitialized = false;
+let engineResizeInitialized = false;
+let activeProfileKey = null;
+let engineStudyListenersInitialized = false;
+
+window.isCloudHydrated = false;
+window.currentAuthProfile = null;
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
@@ -332,7 +338,8 @@ function touchDino() {
 
 function showFreezeSavedBanner(date) {
   if (!date) return;
-  const key = `daniel_dino_freeze_saved_${appState.profileCode}_${date}`;
+  const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+  const key = `deutschcoach_dino_freeze_saved_${profileKey}_${date}`;
   try {
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, "1");
@@ -813,7 +820,7 @@ function renderDinoArena(container) {
     <section class="arena-shell">
       <div class="section-head-card arena-heading">
         <div>
-          <span class="arena-eyebrow">DANIELS CLUB</span>
+          <span class="arena-eyebrow">${escapeHtml(window.currentAuthProfile?.displayName || appState.studentName || "")}S CLUB</span>
           <h1 class="page-heading">Dino-Arena — in Entwicklung</h1>
           <p class="page-sub">Dein Lernfortschritt bleibt vollständig aktiv.</p>
         </div>
@@ -877,6 +884,10 @@ function closeDailyGreeting() {
 }
 
 function showDailyGreeting(force = false) {
+  if (!window.isCloudHydrated || !window.currentAuthProfile) {
+    if (typeof window.hideAppSplash === "function") window.hideAppSplash();
+    return;
+  }
   try {
     const today = DinoCore.localDate();
     if (!force && appState.dino.lastGreetingDate === today) return;
@@ -889,11 +900,12 @@ function showDailyGreeting(force = false) {
     const league = FOOTBALL_LEAGUES[DinoCore.currentLeagueTier(appState.xp)];
     const modal = document.getElementById("daily-greeting-modal");
     if (!modal) return;
+    const displayName = window.currentAuthProfile.displayName || appState.studentName || "";
     modal.innerHTML = `<div class="modal-card daily-greeting-card">
       <img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)">
       <div>
         <span class="arena-eyebrow">ANSTOSS</span>
-        <h2 id="daily-greeting-title">Hallo, Daniel! Bereit für den Anstoß?</h2>
+        <h2 id="daily-greeting-title">Hallo, ${escapeHtml(displayName)}! Bereit für den Anstoß?</h2>
         <p class="greeting-status"><span>🔥 ${formatDayCount(appState.streak)}</span><span>🛡 ${escapeHtml(league.name)}</span><span>${due} Fehler heute fällig</span></p>
         <div class="greeting-actions">
           <button type="button" class="duo-btn btn-green" onclick="closeDailyGreeting();switchTab('lernpfad')">Los geht’s (Lernpfad)</button>
@@ -1120,7 +1132,9 @@ window.speakGermanWord = (text, button = null) => {
 // --------------------------------------------------------------------------
 function loadPreferences() {
   try {
-    const savedSound = localStorage.getItem(SOUND_PREF_KEY);
+    const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey;
+    const soundKey = profileKey ? `deutschcoach_sound_v1_${profileKey}` : null;
+    const savedSound = soundKey ? localStorage.getItem(soundKey) : null;
     if (savedSound !== null) soundEnabled = savedSound === "true";
     const savedTheme = localStorage.getItem(THEME_PREF_KEY);
     if (savedTheme !== null) darkModeEnabled = savedTheme === "true";
@@ -1163,7 +1177,8 @@ function updateSoundButtons() {
 function toggleSoundEffects() {
   soundEnabled = !soundEnabled;
   try {
-    localStorage.setItem(SOUND_PREF_KEY, String(soundEnabled));
+    const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey;
+    if (profileKey) localStorage.setItem(`deutschcoach_sound_v1_${profileKey}`, String(soundEnabled));
   } catch (_) {}
   updateSoundButtons();
   if (soundEnabled) playUiSound("correct");
@@ -1277,7 +1292,7 @@ function sanitizeProfileCode(raw) {
 }
 
 function storageKeyFor(code) {
-  return `${STORAGE_PREFIX}${sanitizeProfileCode(code)}`;
+  return `${STORAGE_PREFIX}${String(code || "").toLowerCase().replace(/[^a-z0-9_-]/g, "")}`;
 }
 
 function migrateCompletedTrainings(rawCompleted, rawStars) {
@@ -1299,12 +1314,18 @@ function migrateCompletedTrainings(rawCompleted, rawStars) {
   return migrated;
 }
 
-function loadStateForProfile(code) {
-  const safeCode = sanitizeProfileCode(code);
+function loadStateForProfile(profileKey, remoteState = null, legacyData = null) {
+  const safeProfileKey = String(profileKey || "").toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  if (!safeProfileKey) return false;
+  activeProfileKey = safeProfileKey;
+  const profile = window.PROFILE_ACCOUNTS?.[safeProfileKey] || window.currentAuthProfile;
+  const safeCode = safeProfileKey === "daniel"
+    ? "SCHUELER-7G"
+    : sanitizeProfileCode(profile?.displayName || safeProfileKey);
   const fresh = {
     profileCode: safeCode,
-    studentName: safeCode.includes("6") ? "Lukas" : "Daniel",
-    gradeFocus: safeCode.includes("6") ? "kl6" : "kl7",
+    studentName: profile?.displayName || "",
+    gradeFocus: "kl7",
     xp: 0,
     streak: 1,
     dailyGoalXp: 60,
@@ -1327,81 +1348,101 @@ function loadStateForProfile(code) {
 
   let hadStoredState = false;
   let storedDino = null;
+  let parsed = null;
   try {
-    const raw = localStorage.getItem(storageKeyFor(safeCode));
-    if (raw) {
-      const parsed = JSON.parse(raw);
+    const namespacedRaw = localStorage.getItem(storageKeyFor(safeProfileKey));
+    if (namespacedRaw) {
+      parsed = JSON.parse(namespacedRaw);
       hadStoredState = true;
       storedDino = parsed.dino || null;
-      appState = {
-        ...fresh,
-        ...parsed,
-        profileCode: safeCode,
-        syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
-        subtopicStars: parsed.subtopicStars || {},
-        claimedPathChests: [...new Set(Array.isArray(parsed.claimedPathChests)
-          ? parsed.claimedPathChests.filter((id) => typeof id === "string" && /^k[67]:/.test(id))
-          : [])],
-        mistakes: normalizeMistakes(parsed.mistakes),
-        chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
-        dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {},
-        perfectRounds: Number.isFinite(parsed.perfectRounds) ? parsed.perfectRounds : 0,
-        achievementDates: parsed.achievementDates && typeof parsed.achievementDates === "object" ? parsed.achievementDates : {}
-      };
-      appState.completedTrainings = migrateCompletedTrainings(parsed.completedTrainings, appState.subtopicStars);
-    } else {
-      appState = fresh;
+    } else if (legacyData?.appState && safeProfileKey === "daniel") {
+      parsed = legacyData.appState;
+      hadStoredState = true;
+      storedDino = parsed.dino || null;
     }
   } catch (_) {
-    appState = fresh;
+    parsed = null;
+  }
+
+  appState = fresh;
+  if (parsed) {
+    appState = {
+      ...fresh,
+      ...parsed,
+      profileCode: safeCode,
+      studentName: profile?.displayName || parsed.studentName || "",
+      syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
+      subtopicStars: parsed.subtopicStars || {},
+      claimedPathChests: [...new Set(Array.isArray(parsed.claimedPathChests)
+        ? parsed.claimedPathChests.filter((id) => typeof id === "string" && /^k[67]:/.test(id))
+        : [])],
+      mistakes: normalizeMistakes(parsed.mistakes),
+      chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
+      dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {},
+      perfectRounds: Number.isFinite(parsed.perfectRounds) ? parsed.perfectRounds : 0,
+      achievementDates: parsed.achievementDates && typeof parsed.achievementDates === "object" ? parsed.achievementDates : {}
+    };
+    appState.completedTrainings = migrateCompletedTrainings(parsed.completedTrainings, appState.subtopicStars);
+  }
+
+  if (remoteState && typeof remoteState === "object") {
+    const localConfig = appState.syncConfig;
+    appState = DinoCore.mergeResetAware(appState, remoteState);
+    appState.profileCode = safeCode;
+    appState.studentName = profile?.displayName || appState.studentName || "";
+    appState.syncConfig = localConfig;
+    appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
   }
 
   appState.resetAt = Math.max(0, Number(appState.resetAt) || 0);
   const quietAchievementMigration = hadStoredState && storedDino?.achievementsMigrated !== true;
-  appState.dino = DinoCore.migrateDino(appState.xp, hadStoredState ? storedDino || {} : undefined, getAchievementMetricValues());
+  appState.dino = DinoCore.migrateDino(appState.xp, appState.dino || (hadStoredState ? storedDino || {} : undefined), getAchievementMetricValues());
   const today = getTodayStr();
-  if (reconcileStreak(false)) saveState(false);
+  if (reconcileStreak(false)) {}
   if (appState.lastActiveDate !== today) appState.todayXp = 0;
   if (quietAchievementMigration) {
     appState.dino.updatedAt = 0;
-    saveState(false);
   }
 
+  loadPreferences();
   try {
-    localStorage.setItem(`${STORAGE_PREFIX}active_profile`, safeCode);
+    localStorage.setItem(storageKeyFor(safeProfileKey), JSON.stringify(appState));
   } catch (_) {}
+  if (safeProfileKey === "daniel" && legacyData?.favorites !== undefined) {
+    try { localStorage.setItem(`deutschcoach_vocab_favorites_v1_${safeProfileKey}`, String(legacyData.favorites)); } catch (_) {}
+  }
+  if (legacyData?.trainingMode !== undefined) {
+    try { localStorage.setItem(`deutschcoach_training_mode_v1_${safeProfileKey}`, String(legacyData.trainingMode)); } catch (_) {}
+  }
+  if (legacyData?.sound !== undefined) {
+    try { localStorage.setItem(`deutschcoach_sound_v1_${safeProfileKey}`, String(legacyData.sound)); } catch (_) {}
+  }
+  return true;
 }
 
 function saveState(triggerCloud = true) {
+  if (!window.isCloudHydrated || !window.currentAuthProfile) return;
+  const profileKey = window.currentAuthProfile.profileKey;
   try {
-    localStorage.setItem(storageKeyFor(appState.profileCode), JSON.stringify(appState));
+    localStorage.setItem(storageKeyFor(profileKey), JSON.stringify(appState));
   } catch (_) {}
   updateShellStats();
   document.dispatchEvent(new CustomEvent("DinoStateChanged"));
-  if (triggerCloud && appState.syncConfig && appState.syncConfig.autoSync && appState.syncConfig.endpoint) {
-    syncNow(true);
+  if (typeof window.scheduleProfileCloudSave === "function") {
+    window.scheduleProfileCloudSave(appState);
   }
 }
 
 function switchProfileCode(newCode) {
-  const safe = sanitizeProfileCode(newCode);
-  if (!safe) return;
-  saveState(false);
-  loadStateForProfile(safe);
-  activePathGrade = appState.gradeFocus || "kl7";
-  activeTheoryGrade = appState.gradeFocus || "kl7";
-  activeInhaltGrade = appState.gradeFocus || "kl7";
-  saveState(false);
-  renderCurrentTab();
-  showToast(`Profil „${safe}“ geladen`, "success");
+  showToast("Der Profilwechsel erfolgt über Abmelden / Profil wechseln.", "info");
 }
 
 function listKnownProfiles() {
-  const codes = new Set(["SCHUELER-7G", "SCHUELER-6G", appState.profileCode]);
+  const codes = new Set([appState.profileCode]);
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(STORAGE_PREFIX) && k !== `${STORAGE_PREFIX}active_profile`) {
+      if (k && k.startsWith(STORAGE_PREFIX)) {
         codes.add(k.slice(STORAGE_PREFIX.length));
       }
     }
@@ -1413,6 +1454,7 @@ function listKnownProfiles() {
 // Cloud-Synchronisation (Supabase REST / Custom Webhook)
 // --------------------------------------------------------------------------
 async function syncNow(silent = false, directOverwrite = false) {
+  if (!window.isCloudHydrated || !window.currentAuthProfile) return;
   const cfg = appState.syncConfig || DEFAULT_SYNC_CONFIG;
   const pill = document.getElementById("sync-status-pill");
   const sideLabel = document.getElementById("sidebar-sync-label");
@@ -1490,7 +1532,8 @@ async function syncNow(silent = false, directOverwrite = false) {
     appState.lastSyncAt = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
     appState.lastSyncStatus = "synced";
     try {
-      localStorage.setItem(storageKeyFor(appState.profileCode), JSON.stringify(appState));
+      const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+      localStorage.setItem(storageKeyFor(profileKey), JSON.stringify(appState));
     } catch (_) {}
 
     if (pill) {
@@ -1555,7 +1598,9 @@ function updateShellStats() {
   const league = FOOTBALL_LEAGUES[leagueIndex];
   const nextLeague = FOOTBALL_LEAGUES[leagueIndex + 1];
   const leagueElements = document.querySelectorAll(".league-chip");
-  const shield = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3Z" fill="currentColor"/><text x="11.5" y="15" text-anchor="middle" font-size="9" font-weight="900" fill="var(--bg-card)">D</text><circle cx="17.5" cy="17.5" r="3" fill="var(--bg-card)"/><polygon points="17.5,15.9 18.8,16.9 18.3,18.3 16.7,18.3 16.2,16.9" fill="currentColor"/></svg>';
+  const profile = window.currentAuthProfile;
+  const shieldLetter = profile?.avatarLetter || "";
+  const shield = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 5v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3Z" fill="${profile?.avatarColor || "currentColor"}"/><text x="11.5" y="15" text-anchor="middle" font-size="9" font-weight="900" fill="${profile?.avatarTextColor || "#111814"}">${escapeHtml(shieldLetter)}</text><circle cx="17.5" cy="17.5" r="3" fill="var(--bg-card)"/><polygon points="17.5,15.9 18.8,16.9 18.3,18.3 16.7,18.3 16.2,16.9" fill="currentColor"/></svg>`;
   leagueElements.forEach((element) => {
     element.innerHTML = `${shield}<span>${escapeHtml(league.name)}</span>`;
   });
@@ -1669,6 +1714,10 @@ function syncTrainingNavigation() {
 }
 
 function switchTab(tabName, requestedTrainingSection = null) {
+  if (tabName === "admin" && window.currentAuthProfile?.role !== "admin") {
+    showToast("Dieser Bereich ist nur für Admins verfügbar.", "info");
+    return;
+  }
   playUiSound("click");
   setTrainingFocusMode(false);
   if (!document.getElementById("mobile-more-backdrop")?.classList.contains("hidden")) closeMobileMore(false);
@@ -2532,13 +2581,13 @@ const POS_METADATA = {
 const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ"];
 const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗" };
 const VOCAB_THEME_ICONS = ["🏫", "📖", "💡", "💛", "🏛️", "💼", "🌿", "💻", "🏃", "🏠", "🧭", "🎭", "⏳", "🧩"];
-const VOCAB_FAVORITES_KEY = "daniel_deutschcoach_vocab_favorites_v1";
 let vocabFavorites = null;
 
 function getVocabFavorites() {
   if (vocabFavorites) return vocabFavorites;
   try {
-    const stored = JSON.parse(localStorage.getItem(VOCAB_FAVORITES_KEY) || "[]");
+    const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+    const stored = JSON.parse(localStorage.getItem(`deutschcoach_vocab_favorites_v1_${profileKey}`) || "[]");
     vocabFavorites = new Set(Array.isArray(stored) ? stored.map(String) : []);
   } catch (_) {
     vocabFavorites = new Set();
@@ -2552,7 +2601,8 @@ function toggleVocabFavorite(button) {
   if (favorites.has(term)) favorites.delete(term);
   else favorites.add(term);
   try {
-    localStorage.setItem(VOCAB_FAVORITES_KEY, JSON.stringify([...favorites]));
+    const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+    localStorage.setItem(`deutschcoach_vocab_favorites_v1_${profileKey}`, JSON.stringify([...favorites]));
   } catch (_) {}
   const isFavorite = favorites.has(term);
   button.textContent = isFavorite ? "★" : "☆";
@@ -3332,7 +3382,8 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
   if (modal) {
     let lastMode = "standard";
     try {
-      lastMode = localStorage.getItem(LAST_TRAINING_MODE_KEY) || lastMode;
+      const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+      lastMode = localStorage.getItem(`deutschcoach_training_mode_v1_${profileKey}`) || lastMode;
     } catch (_) {}
     modal.querySelectorAll(".training-mode-card").forEach((card) => {
       card.classList.toggle("is-last-used", card.dataset.mode === lastMode);
@@ -3356,7 +3407,8 @@ function chooseTrainingMode(mode) {
   const validModes = ["standard", "satzbau", "schnell", "detektiv"];
   const selectedMode = validModes.includes(mode) ? mode : "standard";
   try {
-    localStorage.setItem(LAST_TRAINING_MODE_KEY, selectedMode);
+    const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+    localStorage.setItem(`deutschcoach_training_mode_v1_${profileKey}`, selectedMode);
   } catch (_) {}
   const modal = document.getElementById("mode-selection-modal");
   if (modal) modal.classList.add("hidden");
@@ -5284,15 +5336,43 @@ function renderProfil(container) {
   const stars = DinoCore.championStars(appState.xp);
   const trophies = appState.dino.unlocked.trophies.length;
   const joker = appState.dino.streakFreeze.count;
+  const profile = window.currentAuthProfile;
+  const displayName = profile?.displayName || appState.studentName || "";
+  const roleBadge = profile?.badge || "";
+  const adminButton = profile?.role === "admin"
+    ? `<button type="button" class="duo-btn btn-outline" onclick="switchTab('admin')">⚙ Admin</button>`
+    : "";
 
   container.innerHTML = `
     <div class="section-head-card">
       <div>
         <h1 class="page-heading">Profil</h1>
-        <p class="page-sub">Hallo, Daniel! ${appState.xp} XP · ${formatDayCount(appState.streak)} Serie</p>
+        <p class="page-sub">Hallo, ${escapeHtml(displayName)}! ${appState.xp} XP · ${formatDayCount(appState.streak)} Serie</p>
       </div>
-      <button type="button" class="duo-btn btn-outline" onclick="switchTab('admin')">⚙ Admin</button>
+      ${adminButton}
     </div>
+
+    <section class="widget-card profile-account-card">
+      <div class="profile-account-head">
+        <span class="profile-account-avatar" style="background:${profile?.avatarColor || "#22c55e"};color:${profile?.avatarTextColor || "#111814"}">${escapeHtml(profile?.avatarLetter || "")}</span>
+        <div>
+          <span class="profile-account-name">${escapeHtml(displayName)}</span>
+          <span class="pill-badge pill-gray">${escapeHtml(roleBadge)}</span>
+        </div>
+      </div>
+      <button type="button" class="duo-btn btn-outline" onclick="window.logoutUser()">Abmelden / Profil wechseln</button>
+      <form id="change-password-form" class="auth-password-form form-stack" autocomplete="off">
+        <h3>Passwort ändern</h3>
+        <label class="form-label" for="change-password-current">Aktuelles Passwort</label>
+        <input id="change-password-current" type="password" class="gap-text-input" autocomplete="current-password" required />
+        <label class="form-label" for="change-password-new">Neues Passwort</label>
+        <input id="change-password-new" type="password" class="gap-text-input" autocomplete="new-password" minlength="6" required />
+        <label class="form-label" for="change-password-confirm">Neues Passwort bestätigen</label>
+        <input id="change-password-confirm" type="password" class="gap-text-input" autocomplete="new-password" minlength="6" required />
+        <div id="change-password-feedback" class="auth-error-banner" role="status" hidden></div>
+        <button type="submit" class="duo-btn btn-blue">Passwort speichern</button>
+      </form>
+    </section>
 
     <section class="player-profile-card">
       <div class="player-card-portrait"><img src="assets/dino-welcome.webp" alt="Dino" onerror="replaceDinoImage(this)" /></div>
@@ -5346,6 +5426,28 @@ function renderProfil(container) {
       <button type="button" class="duo-btn btn-outline" onclick="showDailyGreeting(true)">Anstoß wieder zeigen</button>
     </section>
   `;
+  const passwordForm = document.getElementById("change-password-form");
+  if (passwordForm) {
+    passwordForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const current = document.getElementById("change-password-current");
+      const newPassword = document.getElementById("change-password-new");
+      const confirmPassword = document.getElementById("change-password-confirm");
+      const feedback = document.getElementById("change-password-feedback");
+      if (typeof window.changePassword !== "function") return;
+      const error = await window.changePassword(current?.value || "", newPassword?.value || "", confirmPassword?.value || "");
+      if (feedback) {
+        feedback.hidden = false;
+        feedback.textContent = error || "Passwort wurde erfolgreich geändert.";
+        feedback.classList.toggle("auth-success-banner", !error);
+      }
+      if (!error) {
+        if (current) current.value = "";
+        if (newPassword) newPassword.value = "";
+        if (confirmPassword) confirmPassword.value = "";
+      }
+    });
+  }
 }
 
 function renderAdmin(container) {
@@ -5356,14 +5458,6 @@ function renderAdmin(container) {
       <div><h1 class="page-heading">Admin</h1><p class="page-sub">Systemeinstellungen · aktiver Code ${escapeHtml(appState.profileCode)}</p></div>
     </div>
     <div class="profile-grid admin-grid">
-      <section class="widget-card">
-        <h3>Schüler-Code wechseln oder anlegen</h3>
-        <div class="profile-switch-row">
-          <input type="text" id="profile-code-input" class="gap-text-input" value="${escapeHtml(appState.profileCode)}" />
-          <button type="button" class="duo-btn btn-green" onclick="switchProfileCode(document.getElementById('profile-code-input').value)">Laden / Wechseln</button>
-        </div>
-        <div class="known-profiles-row">${known.map((c) => `<button type="button" class="cat-chip ${c === appState.profileCode ? "active" : ""}" onclick="switchProfileCode('${escapeHtml(c)}')">${escapeHtml(c)}</button>`).join("")}</div>
-      </section>
       <section class="widget-card" id="admin-cloud-card">
         <div class="widget-header"><h3>Cloud-Synchronisation</h3><span class="pill-badge pill-gray" id="sync-status-pill">• Lokal aktiv</span></div>
         <p class="widget-desc">REST-/Webhook-Endpunkt und sicherer Abgleich für ${escapeHtml(appState.profileCode)}.</p>
@@ -5530,17 +5624,23 @@ function importProgressJson(file) {
     imported.resetAt = DinoCore.prepareImportState(appState, imported, Date.now()).resetAt;
     imported.dino = DinoCore.migrateDino(imported.xp, imported.dino);
     try {
-      localStorage.setItem(storageKeyFor(imported.profileCode), JSON.stringify(imported));
+      const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey || "none";
+      localStorage.setItem(storageKeyFor(profileKey), JSON.stringify(imported));
     } catch (error) {
       showToast(`Import fehlgeschlagen: lokaler Speicher nicht verfügbar (${error.message}).`, "error");
       return;
     }
     appState = imported;
+    imported.profileCode = window.currentAuthProfile?.profileKey === "daniel"
+      ? "SCHUELER-7G"
+      : sanitizeProfileCode(imported.profileCode);
+    appState.studentName = window.currentAuthProfile?.displayName || appState.studentName || "";
     activePathGrade = appState.gradeFocus || "kl7";
     activeTheoryGrade = appState.gradeFocus || "kl7";
     activeInhaltGrade = appState.gradeFocus || "kl7";
     updateShellStats();
     renderCurrentTab();
+    saveState(true);
     syncNow(true, true);
     showToast("Fortschritt wurde sicher importiert.", "success");
   };
@@ -5550,13 +5650,14 @@ function importProgressJson(file) {
 function resetCurrentProfile() {
   if (!confirm(`Möchtest du den gesamten Fortschritt für „${appState.profileCode}“ wirklich zurücksetzen?`)) return;
   if (!confirm("Letzte Sicherheitsabfrage: Wirklich löschen und den leeren Stand in die Cloud überschreiben?")) return;
-  const code = appState.profileCode;
+  const code = window.currentAuthProfile?.profileKey || appState.profileCode;
+  const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey;
   try {
-    localStorage.removeItem(storageKeyFor(code));
+    if (profileKey) localStorage.removeItem(storageKeyFor(profileKey));
   } catch (_) {}
-  loadStateForProfile(code);
+  loadStateForProfile(profileKey);
   appState.resetAt = Date.now();
-  saveState(false);
+  saveState(true);
   renderCurrentTab();
   syncNow(true, true);
   showToast(`Profil „${code}“ wurde zurückgesetzt.`, "info");
@@ -5696,16 +5797,22 @@ function initModalKeyboardNavigation() {
 
 function initActiveStudyTimer() {
   const markActive = () => {
+    if (!window.isCloudHydrated || !window.currentAuthProfile) return;
     lastUserActionAt = Date.now();
     updateActiveTimeIndicator();
   };
-  ["pointerdown", "touchstart", "click", "keydown", "input"].forEach((eventName) => {
-    document.addEventListener(eventName, markActive, { passive: true, capture: true });
-  });
-  document.addEventListener("visibilitychange", updateActiveTimeIndicator);
-  window.addEventListener("focus", updateActiveTimeIndicator);
-  window.addEventListener("blur", updateActiveTimeIndicator);
+  if (!engineStudyListenersInitialized) {
+    ["pointerdown", "touchstart", "click", "keydown", "input"].forEach((eventName) => {
+      document.addEventListener(eventName, markActive, { passive: true, capture: true });
+    });
+    document.addEventListener("visibilitychange", updateActiveTimeIndicator);
+    window.addEventListener("focus", updateActiveTimeIndicator);
+    window.addEventListener("blur", updateActiveTimeIndicator);
+    engineStudyListenersInitialized = true;
+  }
+  if (studyTimer) clearInterval(studyTimer);
   studyTimer = window.setInterval(() => {
+    if (!window.isCloudHydrated || !window.currentAuthProfile) return;
     if (isStudyActive()) {
       const today = getDailyStats();
       today.activeSeconds += 1;
@@ -5719,7 +5826,9 @@ function initActiveStudyTimer() {
 // --------------------------------------------------------------------------
 // Initialisierung
 // --------------------------------------------------------------------------
-document.addEventListener("DOMContentLoaded", () => {
+function initEngineDomOnce() {
+  if (engineInitialized) return;
+  engineInitialized = true;
   document.addEventListener("click", (event) => {
     if (!event.target.closest(".training-section-tab") || activeTab !== "training") return;
     const selected = document.querySelector(".training-section-tab.active");
@@ -5729,32 +5838,124 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   loadPreferences();
   initModalKeyboardNavigation();
-  initActiveStudyTimer();
   const importInput = document.getElementById("progress-import-file");
   if (importInput) importInput.addEventListener("change", () => {
+    if (!window.isCloudHydrated || !window.currentAuthProfile) return;
     importProgressJson(importInput.files && importInput.files[0]);
     importInput.value = "";
   });
-  let initialCode = "SCHUELER-7G";
-  try {
-    const savedActive = localStorage.getItem(`${STORAGE_PREFIX}active_profile`);
-    if (savedActive) initialCode = savedActive;
-  } catch (_) {}
-  loadStateForProfile(initialCode);
+  if (!engineResizeInitialized) {
+    engineResizeInitialized = true;
+    window.addEventListener("resize", () => {
+      clearTimeout(lernpfadResizeTimer);
+      lernpfadResizeTimer = window.setTimeout(() => {
+        if (window.isCloudHydrated && activeTab === "lernpfad") {
+          renderLernpfad(document.getElementById("main-view"));
+        }
+      }, 120);
+    });
+  }
+}
+
+function initEngineLifecycleOnce() {
+  if (engineLifecycleInitialized) return;
+  engineLifecycleInitialized = true;
+  const flushLifecycleSave = () => {
+    if (!window.isCloudHydrated || !window.currentAuthProfile) return;
+    saveState(false);
+    if (typeof window.flushPendingCloudSave === "function") window.flushPendingCloudSave(2500).catch(() => {});
+  };
+  window.addEventListener("beforeunload", flushLifecycleSave);
+  window.addEventListener("pagehide", flushLifecycleSave);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushLifecycleSave();
+  });
+}
+
+window.activateEngineProfile = async function (profile, remoteState, options = {}) {
+  initEngineDomOnce();
+  initEngineLifecycleOnce();
+  window.currentAuthProfile = profile;
+  window.isCloudHydrated = false;
+  activeProfileKey = profile.profileKey;
+  const loaded = loadStateForProfile(profile.profileKey, remoteState, options.legacyData || null);
+  if (!loaded) return false;
   getAchievementStatuses();
   activePathGrade = appState.gradeFocus || "kl7";
   activeTheoryGrade = appState.gradeFocus || "kl7";
   activeInhaltGrade = appState.gradeFocus || "kl7";
-  saveState(false);
+  window.isCloudHydrated = true;
+  if (typeof window.scheduleProfileCloudSave === "function") {
+    window.scheduleProfileCloudSave(appState);
+  }
+  initActiveStudyTimer();
   renderCurrentTab();
   window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
-  window.addEventListener("resize", () => {
-    clearTimeout(lernpfadResizeTimer);
-    lernpfadResizeTimer = window.setTimeout(() => {
-      if (activeTab === "lernpfad") {
-        renderLernpfad(document.getElementById("main-view"));
-      }
-    }, 120);
-  });
-  setTimeout(() => showDailyGreeting(false), 350);
+  window.setTimeout(() => showDailyGreeting(false), 350);
+  return true;
+};
+
+window.applyCloudStateUpdate = function (remoteState, schedule = false) {
+  if (!window.isCloudHydrated || !window.currentAuthProfile || !remoteState || typeof remoteState !== "object") return;
+  const localConfig = appState.syncConfig;
+  appState = DinoCore.mergeResetAware(appState, remoteState);
+  appState.profileCode = window.currentAuthProfile.profileKey === "daniel"
+    ? "SCHUELER-7G"
+    : sanitizeProfileCode(window.currentAuthProfile.displayName || window.currentAuthProfile.profileKey);
+  appState.studentName = window.currentAuthProfile.displayName || appState.studentName || "";
+  appState.syncConfig = localConfig;
+  appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
+  try {
+    localStorage.setItem(storageKeyFor(window.currentAuthProfile.profileKey), JSON.stringify(appState));
+  } catch (_) {}
+  updateShellStats();
+  renderCurrentTab();
+  if (schedule) saveState(false);
+};
+
+window.deactivateEngineProfile = function () {
+  window.isCloudHydrated = false;
+  activeProfileKey = null;
+  awardNotificationQueue = [];
+  if (awardNotificationTimer) clearTimeout(awardNotificationTimer);
+  awardNotificationTimer = null;
+  activeAwardNotification = null;
+  const awardRoot = document.getElementById("award-notification-root");
+  if (awardRoot) awardRoot.innerHTML = "";
+  document.body.classList.remove("has-award-toast");
+  if (studyTimer) {
+    clearInterval(studyTimer);
+    studyTimer = null;
+  }
+  sessionState = null;
+  pendingTrainingSession = null;
+  appState = {
+    profileCode: "NO_PROFILE",
+    studentName: "",
+    gradeFocus: "kl7",
+    xp: 0,
+    streak: 1,
+    dailyGoalXp: 60,
+    todayXp: 0,
+    lastActiveDate: getTodayStr(),
+    dailyStats: {},
+    perfectRounds: 0,
+    achievementDates: {},
+    completedTrainings: {},
+    subtopicStars: {},
+    claimedPathChests: [],
+    mistakes: {},
+    chatHistory: [],
+    syncConfig: { ...DEFAULT_SYNC_CONFIG },
+    lastSyncAt: null,
+    lastSyncStatus: "local",
+    resetAt: 0,
+    dino: DinoCore.defaultDino()
+  };
+  const container = document.getElementById("main-view");
+  if (container) container.innerHTML = "";
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  loadPreferences();
 });

@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "roles": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).child('role').val() === 'admin'",
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "canView": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).child('role').val() === 'admin'",
+      ".write": false,
+      "$viewerKey": {
+        ".read": "auth != null && root.child('roles').child(auth.uid).child('profileKey').isString() && root.child('roles').child(auth.uid).child('profileKey').val() === $viewerKey",
+        ".write": false
+      }
+    },
+    "users": {
+      "$profileKey": {
+        ".read": "auth != null && (root.child('roles').child(auth.uid).child('role').val() === 'admin' || (root.child('roles').child(auth.uid).child('profileKey').isString() && (root.child('roles').child(auth.uid).child('profileKey').val() === $profileKey || root.child('canView').child(root.child('roles').child(auth.uid).child('profileKey').val()).child($profileKey).val() === true)))",
+        ".write": "auth != null && (root.child('roles').child(auth.uid).child('role').val() === 'admin' || (root.child('roles').child(auth.uid).child('profileKey').isString() && root.child('roles').child(auth.uid).child('profileKey').val() === $profileKey))"
+      }
+    }
+  }
+}
