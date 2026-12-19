@@ -1,15 +1,20 @@
 :root {
-  --bg-page: #f8fafc;
-  --bg-subtle: #f1f5f9;
-  --bg-card: #ffffff;
-  --bg-hover: #e8eef5;
-  --bg-input: #f1f5f9;
-  --border-color: rgba(15, 23, 42, 0.10);
-  --border-strong: rgba(15, 23, 42, 0.18);
+  --theme-dark: #131f24;
+  --theme-light: #ffffff;
+  --theme-color-scheme: dark;
+  color-scheme: dark;
+  font-family: Nunito, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg-page: #131f24;
+  --bg-subtle: #20333c;
+  --bg-card: #1a2b32;
+  --bg-hover: #283f4b;
+  --bg-input: #20333c;
+  --border-color: #37464f;
+  --border-strong: #52646e;
 
-  --text-main: #0f172a;
-  --text-muted: #475569;
-  --text-light: #64748b;
+  --text-main: #e8eef2;
+  --text-muted: #dce6ec;
+  --text-light: #dce6ec;
 
   --duo-green: #10b981;
   --duo-green-dark: #059669;
@@ -58,6 +63,8 @@
    DUNKELMODUS (Anti-Halation, Discord / Linear Aesthetic)
    ========================================================= */
 html.dark,
+html.dark-mode,
+body.dark,
 body.dark-mode {
   --bg-page: #1a1d24;
   --bg-subtle: #2b313e;
@@ -9547,7 +9554,8 @@ body:not(.dark-mode) .game-launcher-card:hover .game-glass-cta {
 }
 
 /* Duolingo palette and tactile surfaces */
-:root {
+html[data-theme="light"],
+body.light-mode {
   --bg-page: #ffffff;
   --bg-subtle: #f7f7f7;
   --bg-card: #ffffff;
@@ -9580,11 +9588,16 @@ body:not(.dark-mode) .game-launcher-card:hover .game-glass-cta {
   --duo-red-bg: rgba(255, 75, 75, 0.14);
   --accent-indigo: #9b6dff;
   --duo-green-text: #328000;
-  font-family: Nunito, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --theme-color-scheme: light;
+  color-scheme: light;
 }
 
 html.dark,
+html.dark-mode,
+body.dark,
 body.dark-mode {
+  --theme-color-scheme: dark;
+  color-scheme: dark;
   --bg-page: #131f24;
   --bg-subtle: #20333c;
   --bg-card: #1a2b32;
@@ -9595,6 +9608,29 @@ body.dark-mode {
   --text-main: #e8eef2;
   --text-muted: #dce6ec;
   --text-light: #dce6ec;
+  --duo-green: #10b981;
+  --duo-green-dark: #059669;
+  --duo-green-soft: rgba(16, 185, 129, 0.14);
+  --duo-green-border: rgba(16, 185, 129, 0.35);
+  --duo-blue: #38bdf8;
+  --duo-blue-dark: #0284c7;
+  --duo-blue-soft: rgba(56, 189, 248, 0.12);
+  --duo-blue-border: rgba(56, 189, 248, 0.35);
+  --duo-orange: #f59e0b;
+  --duo-orange-dark: #d97706;
+  --duo-orange-soft: rgba(245, 158, 11, 0.14);
+  --duo-red: #f43f5e;
+  --duo-red-dark: #e11d48;
+  --duo-purple: #6366f1;
+  --duo-purple-dark: #4f46e5;
+  --duo-purple-bg: rgba(99, 102, 241, 0.16);
+  --duo-gold: #f59e0b;
+  --duo-gold-dark: #d97706;
+  --duo-blue-bg: rgba(56, 189, 248, 0.14);
+  --duo-green-bg: rgba(16, 185, 129, 0.14);
+  --duo-orange-bg: rgba(245, 158, 11, 0.14);
+  --duo-red-bg: rgba(244, 63, 94, 0.14);
+  --accent-indigo: #6366f1;
   --duo-green-text: #8be34d;
 }
 

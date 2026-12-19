@@ -78,7 +78,7 @@ let appState = {
 };
 
 let soundEnabled = true;
-let darkModeEnabled = false;
+let darkModeEnabled = true;
 let audioCtx = null;
 
 let activeTab = "lernpfad";
@@ -1139,14 +1139,37 @@ function loadPreferences() {
     const savedSound = soundKey ? localStorage.getItem(soundKey) : null;
     if (savedSound !== null) soundEnabled = savedSound === "true";
     const savedTheme = localStorage.getItem(THEME_PREF_KEY);
-    if (savedTheme !== null) darkModeEnabled = savedTheme === "true";
-  } catch (_) {}
+    if (savedTheme === "light" || savedTheme === "false") darkModeEnabled = false;
+    else if (savedTheme === "dark" || savedTheme === "true") darkModeEnabled = true;
+    else darkModeEnabled = true;
+  } catch (_) {
+    darkModeEnabled = true;
+  }
   applyTheme();
   updateSoundButtons();
 }
 
 function applyTheme() {
-  document.body.classList.toggle("dark-mode", darkModeEnabled);
+  const root = document.documentElement;
+  const themeName = darkModeEnabled ? "dark" : "light";
+  root.classList.toggle("dark-mode", darkModeEnabled);
+  root.classList.toggle("dark", darkModeEnabled);
+  root.classList.toggle("light-mode", !darkModeEnabled);
+  root.setAttribute("data-theme", themeName);
+  root.style.colorScheme = themeName;
+  if (document.body) {
+    document.body.classList.toggle("dark-mode", darkModeEnabled);
+    document.body.classList.toggle("dark", darkModeEnabled);
+    document.body.classList.toggle("light-mode", !darkModeEnabled);
+    document.body.setAttribute("data-theme", themeName);
+    document.body.style.colorScheme = themeName;
+  }
+  const rootStyles = getComputedStyle(root);
+  const themeHex = darkModeEnabled
+    ? (rootStyles.getPropertyValue("--theme-dark").trim() || "#131f24")
+    : (rootStyles.getPropertyValue("--theme-light").trim() || "#ffffff");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute("content", themeHex);
   const iconEl = document.getElementById("sidebar-theme-icon");
   const labelEl = document.getElementById("sidebar-theme-label");
   if (iconEl) iconEl.textContent = darkModeEnabled ? "☀️" : "🌙";
@@ -1154,12 +1177,17 @@ function applyTheme() {
   document.querySelectorAll(".mobile-theme-icon").forEach((el) => {
     el.textContent = darkModeEnabled ? "☀️" : "🌙";
   });
+  document.querySelectorAll("#sidebar-theme-btn, .mobile-utility-button[onclick*=\"toggleDarkMode\"], [data-theme-toggle]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(darkModeEnabled));
+    button.setAttribute("aria-label", darkModeEnabled ? "Hellmodus aktivieren" : "Dunkelmodus aktivieren");
+    button.setAttribute("title", darkModeEnabled ? "Hellmodus aktivieren" : "Dunkelmodus aktivieren");
+  });
 }
 
 function toggleDarkMode() {
   darkModeEnabled = !darkModeEnabled;
   try {
-    localStorage.setItem(THEME_PREF_KEY, String(darkModeEnabled));
+    localStorage.setItem(THEME_PREF_KEY, darkModeEnabled ? "dark" : "light");
   } catch (_) {}
   applyTheme();
   playUiSound("click");

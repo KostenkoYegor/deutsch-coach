@@ -1,23 +1,27 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" class="dark-mode dark" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#131f24" />
   <title>DeutschCoach · Gymnasium Kl. 6 & 7</title>
   <link rel="preload" as="image" href="assets/ball-classic.png" fetchpriority="high" />
   <script>
     (function () {
+      var darkMode = true;
       try {
         var savedTheme = localStorage.getItem("daniel_deutschcoach_theme_v1");
-        var darkMode = savedTheme !== null
-          ? savedTheme === "true"
-          : window.matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.classList.toggle("dark-mode", darkMode);
-      } catch (_) {
-        if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
-          document.documentElement.classList.add("dark-mode");
-        }
-      }
+        if (savedTheme === "light" || savedTheme === "false") darkMode = false;
+        else if (savedTheme === "dark" || savedTheme === "true") darkMode = true;
+      } catch (_) {}
+      var root = document.documentElement;
+      root.classList.toggle("dark-mode", darkMode);
+      root.classList.toggle("dark", darkMode);
+      root.classList.toggle("light-mode", !darkMode);
+      root.setAttribute("data-theme", darkMode ? "dark" : "light");
+      root.style.colorScheme = darkMode ? "dark" : "light";
+      var themeMeta = document.querySelector('meta[name="theme-color"]');
+      if (themeMeta) themeMeta.setAttribute("content", darkMode ? "#131f24" : "#ffffff");
     })();
   </script>
   <style>
@@ -30,15 +34,20 @@
       display: grid;
       place-items: center;
       margin: 0;
-      background: #f7fbff;
-      color: #1f2937;
+      background: #131f24;
+      color: #e8eef2;
       opacity: 1;
       transition: opacity 0.38s ease;
     }
+    html[data-theme="light"] #app-splash,
+    body.light-mode #app-splash {
+      background: #ffffff;
+      color: #3c3c3c;
+    }
     html.dark-mode #app-splash,
     body.dark-mode #app-splash {
-      background: #111827;
-      color: #f8fafc;
+      background: #131f24;
+      color: #e8eef2;
     }
     #app-splash[aria-hidden="true"] {
       opacity: 0;
@@ -97,6 +106,11 @@
       background: rgba(31, 41, 55, 0.96);
       color: #f8fafc;
     }
+    html[data-theme="light"] #app-splash .app-splash-fallback,
+    body.light-mode #app-splash .app-splash-fallback {
+      background: rgba(255, 255, 255, 0.96);
+      color: #3c3c3c;
+    }
     #app-splash .app-splash-fallback[hidden] {
       display: none;
     }
@@ -132,7 +146,7 @@
     }
   </style>
   <link rel="icon" type="image/png" href="assets/ball-classic.png" />
-  <link rel="stylesheet" href="styles.css?v=40" />
+  <link rel="stylesheet" href="styles.css?v=42" />
 </head>
 <body>
   <div id="app-splash" role="presentation">
@@ -599,6 +613,6 @@
   <script src="auth.js?v=6"></script>
   <script src="activity.js?v=1"></script>
   <script src="team.js?v=3"></script>
-  <script src="engine.js?v=37"></script>
+  <script src="engine.js?v=38"></script>
 </body>
 </html>
