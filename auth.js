@@ -369,6 +369,7 @@
     window.isCloudHydrated = false;
     window.currentAuthProfile = null;
     window.ActivityTracker?.reset?.();
+    window.TeamLeaderboard?.reset?.();
     if (typeof window.resetActiveTabForProfile === "function") {
       window.resetActiveTabForProfile(null);
     }
@@ -439,6 +440,7 @@
     hideLoginModal();
     showCloudWarning("");
     updateProfileChrome(profile);
+    window.TeamLeaderboard?.syncIfChanged?.({ timeoutMs: 2000 }).catch(() => {});
 
     const stateListener = (nextSnapshot) => {
       if (!window.currentAuthProfile || window.currentAuthProfile.profileKey !== profileKey) return;
@@ -615,7 +617,8 @@
       if (typeof window.saveState === "function") window.saveState(true);
       await Promise.allSettled([
         flushPendingCloudSave(2500),
-        window.ActivityTracker?.flush?.(2000, 10) || Promise.resolve(false)
+        window.ActivityTracker?.flush?.(2000, 10) || Promise.resolve(false),
+        window.TeamLeaderboard?.flush?.(2000) || Promise.resolve(false)
       ]);
     }
     clearSessionState();

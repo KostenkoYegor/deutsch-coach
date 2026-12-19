@@ -1446,6 +1446,29 @@ function getLocalCloudStateSignature() {
 
 window.getLocalCloudStateSignature = getLocalCloudStateSignature;
 
+window.getTeamAppStateSnapshot = function getTeamAppStateSnapshot() {
+  const snapshotDailyStats = {};
+  if (appState.dailyStats && typeof appState.dailyStats === "object") {
+    Object.keys(appState.dailyStats).sort().forEach((date) => {
+      const row = appState.dailyStats[date];
+      if (!row || typeof row !== "object" || Array.isArray(row)) return;
+      snapshotDailyStats[date] = {
+        activeSeconds: Number.isFinite(row.activeSeconds) ? Math.max(0, row.activeSeconds) : 0,
+        tasksTotal: Number.isFinite(row.tasksTotal) ? Math.max(0, row.tasksTotal) : 0,
+        trainingsCompleted: Number.isFinite(row.trainingsCompleted) ? Math.max(0, row.trainingsCompleted) : 0
+      };
+    });
+  }
+  return {
+    xp: Math.max(0, Number(appState.xp) || 0),
+    todayXp: Math.max(0, Number(appState.todayXp) || 0),
+    streak: Math.max(0, Number(appState.streak) || 0),
+    resetAt: Math.max(0, Number(appState.resetAt) || 0),
+    lastActiveDate: typeof appState.lastActiveDate === "string" ? appState.lastActiveDate : "",
+    dailyStats: snapshotDailyStats
+  };
+};
+
 function switchProfileCode(newCode) {
   showToast("Der Profilwechsel erfolgt über Abmelden / Profil wechseln.", "info");
 }
@@ -1727,6 +1750,11 @@ function syncTrainingNavigation() {
 }
 
 function switchTab(tabName, requestedTrainingSection = null) {
+  if (activeTab !== "team" && tabName === "team") {
+    // The Team tab initializes itself lazily through TeamLeaderboard.render().
+  } else if (activeTab === "team" && tabName !== "team") {
+    window.TeamLeaderboard?.leaveTab?.();
+  }
   if (tabName === "admin" && window.currentAuthProfile?.role !== "admin") {
     showToast("Dieser Bereich ist nur für Admins verfügbar.", "info");
     return;
@@ -1756,7 +1784,7 @@ function switchTab(tabName, requestedTrainingSection = null) {
       (!section || section === activeTrainingNavSection));
   });
   document.querySelectorAll(".mobile-nav-item").forEach((btn) => {
-    const moreTabs = ["wortschatz", "theorie", "kicoach", "statistik", "arena", "admin", "activity"];
+    const moreTabs = ["wortschatz", "theorie", "kicoach", "statistik", "arena", "admin", "activity", "team"];
     btn.classList.toggle("active", btn.dataset.tab === "more" ? moreTabs.includes(tabName) : btn.dataset.tab === tabName);
   });
   if (tabName === "training" &&
@@ -1822,6 +1850,9 @@ function renderCurrentTab() {
       } else {
         container.innerHTML = `<div class="section-head-card"><div><h1 class="page-heading">Daniels Aktivität</h1><p class="page-sub">Zugriff verweigert</p></div></div><div class="empty-state activity-empty"><strong>Nicht verfügbar</strong><p>Dieses Profil darf Daniels Aktivität nicht ansehen.</p></div>`;
       }
+      break;
+    case "team":
+      window.TeamLeaderboard?.render?.(container);
       break;
     case "admin":
       renderAdmin(container);
@@ -6000,7 +6031,8 @@ window.applyCloudStateUpdate = function (remoteState, schedule = false) {
   const exerciseOpen = exerciseModal && !exerciseModal.classList.contains("hidden");
   const activeTrainingStage = document.querySelector("#training-active-stage, .vocab-trainer-stage, .verb-tetris-stage");
   const activeInteractiveRound = exerciseOpen || Boolean(activeTrainingStage) || document.body.classList.contains("is-training-active");
-  if (!activeInteractiveRound) {
+  const asyncViewProtected = activeTab === "team" || activeTab === "activity" || activeTab === "admin";
+  if (!activeInteractiveRound && !asyncViewProtected) {
     const mainView = document.getElementById("main-view");
     mainView?.classList.add("no-view-anim");
     renderCurrentTab();

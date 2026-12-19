@@ -23,6 +23,50 @@
         ".read": "auth != null && (root.child('roles').child(auth.uid).child('role').val() === 'admin' || (root.child('roles').child(auth.uid).child('profileKey').isString() && (root.child('roles').child(auth.uid).child('profileKey').val() === $profileKey || root.child('canView').child(root.child('roles').child(auth.uid).child('profileKey').val()).child($profileKey).val() === true)))",
         ".write": "auth != null && (root.child('roles').child(auth.uid).child('role').val() === 'admin' || (root.child('roles').child(auth.uid).child('profileKey').isString() && root.child('roles').child(auth.uid).child('profileKey').val() === $profileKey))"
       }
+    },
+    "team": {
+      ".read": "auth != null",
+      "weekly": {
+        "$weekKey": {
+          ".validate": "$weekKey.matches(/^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/)",
+          "$profileKey": {
+            ".write": "auth != null && (root.child('roles').child(auth.uid).child('role').val() === 'admin' || (root.child('roles').child(auth.uid).child('profileKey').isString() && root.child('roles').child(auth.uid).child('profileKey').val() === $profileKey))",
+            ".validate": "newData.hasChildren(['weeklyXp', 'activeSeconds', 'daysActive', 'totalXp', 'streak', 'updatedAt'])",
+            "weeklyXp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "activeSeconds": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 604800"
+            },
+            "daysActive": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+            },
+            "totalXp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000"
+            },
+            "streak": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3650"
+            },
+            "updatedAt": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "league": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "roundsCount": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"
+            },
+            "dailyXp": {
+              "$dayKey": {
+                ".validate": "$dayKey.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

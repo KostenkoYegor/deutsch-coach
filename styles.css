@@ -883,6 +883,41 @@ body:not(.dark-mode) .btn-coral-soft {
   margin-bottom: 20px;
 }
 
+.empty-state {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  padding: 22px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  text-align: center;
+}
+
+.empty-state strong {
+  color: var(--text-main);
+  font-weight: 800;
+}
+
+.empty-state p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+html.dark .empty-state,
+body.dark-mode .empty-state {
+  background: var(--bg-card);
+  border-color: var(--border-color);
+}
+
 .page-heading {
   margin: 0;
   font-size: 22px;
@@ -4765,6 +4800,19 @@ body.dark-mode .tetris-feedback.is-correct {
 .activity-admin-table td strong,
 .activity-admin-table td small {
   display: block;
+}
+
+.activity-admin-row {
+  max-width: 100%;
+}
+
+.activity-admin-row td {
+  overflow-wrap: anywhere;
+}
+
+.activity-view-button {
+  max-width: 100%;
+  white-space: nowrap;
 }
 
 .activity-account {
@@ -8670,6 +8718,17 @@ body {
   transform: none !important;
 }
 
+#team-body,
+#team-body > *,
+#activity-daniel-body,
+#activity-daniel-body > *,
+#admin-profile-overview-body,
+#admin-profile-overview-body > * {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 .is-training-active .main-view > *,
 .is-training-active .game-stage-box,
 .is-training-active .vocab-trainer-stage,
@@ -11187,6 +11246,12 @@ button.stat-chip {
 .mobile-nav-item[data-tab="kicoach"] { --nav-icon-color: #00A98F; }
 .side-nav-item[data-tab="statistik"],
 .mobile-nav-item[data-tab="statistik"] { --nav-icon-color: #3B82F6; }
+.side-nav-item[data-tab="team"],
+.mobile-nav-item[data-tab="team"] { --nav-icon-color: #10B981; }
+.side-nav-item[data-tab="activity"],
+.mobile-nav-item[data-tab="activity"] { --nav-icon-color: #8B5CF6; }
+.side-nav-item[data-tab="admin"],
+.mobile-nav-item[data-tab="admin"] { --nav-icon-color: #64748B; }
 .side-nav-item[data-tab="profil"],
 .mobile-nav-item[data-tab="profil"] { --nav-icon-color: #64748B; }
 
@@ -13246,5 +13311,441 @@ body.dark-mode [class*="blank-highlight"] {
   .theory-check-option,
   .training-progress-segment {
     transition: none !important;
+  }
+}
+
+/* Team & Wochen-Cup */
+.team-page {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.team-header {
+  align-items: center;
+  background-image: none;
+}
+
+.team-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.team-ranking-section,
+.team-history-section {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.team-ranking-list,
+.team-history-list {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.team-profile-badge,
+.team-challenge-pill,
+.team-cup-winner {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.team-profile-badge-active {
+  border-color: var(--duo-green-border);
+  background: var(--duo-green-soft);
+  color: var(--duo-green-text);
+}
+
+.team-profile-badge-spectator {
+  border-color: var(--duo-blue-border);
+  background: var(--duo-blue-soft);
+  color: var(--tr-accent-text);
+}
+
+.team-spectator-note {
+  margin: -8px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--duo-blue-border);
+  border-radius: var(--radius-md);
+  background: var(--duo-blue-soft);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-refresh-button {
+  min-height: 38px;
+  white-space: nowrap;
+}
+
+.team-loading-card,
+.team-error-state {
+  min-height: 120px;
+}
+
+.team-goal-card {
+  margin-bottom: 18px;
+}
+
+.team-card-heading,
+.team-rank-head,
+.team-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.team-card-heading h2,
+.team-section-heading h2 {
+  margin: 3px 0 0;
+  font-size: 18px;
+}
+
+.team-eyebrow {
+  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.team-progress-percent {
+  color: var(--duo-green-text);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-progress-track {
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.team-progress-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--duo-green), var(--duo-blue));
+  transition: width .35s ease;
+}
+
+.team-goal-caption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.team-section-heading {
+  margin: 18px 0 10px;
+}
+
+.team-start-message {
+  margin: 0 0 10px;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.team-ranking-list {
+  display: grid;
+  gap: 10px;
+}
+
+.team-rank-card {
+  min-width: 0;
+  padding: 14px;
+  border: 2px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.team-rank-card.is-first {
+  border-color: var(--duo-orange-border, rgba(245, 158, 11, .35));
+  background: var(--duo-orange-soft);
+}
+
+.team-rank-card.is-neutral {
+  background: var(--bg-card);
+}
+
+.team-rank-badge {
+  min-width: 72px;
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.team-rank-badge.is-first {
+  border-color: var(--duo-orange-border, rgba(245, 158, 11, .35));
+  background: var(--duo-orange-bg);
+  color: var(--duo-orange-dark);
+}
+
+.team-account,
+.team-history-member {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.team-account > div,
+.team-history-member > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.team-account strong,
+.team-history-member strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-account small,
+.team-history-member small {
+  color: var(--text-light);
+  font-size: 11.5px;
+}
+
+.team-avatar,
+.team-history-avatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-weight: 900;
+}
+
+.team-rank-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.team-rank-metrics > span {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.team-rank-metrics b,
+.team-rank-metrics small {
+  overflow-wrap: anywhere;
+}
+
+.team-rank-metrics small {
+  color: var(--text-light);
+  font-size: 11px;
+}
+
+.team-week-pills {
+  height: 54px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(20px, 1fr));
+  align-items: end;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 4px;
+}
+
+.team-day-pill {
+  height: 50px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  color: var(--text-light);
+  font-size: 10px;
+}
+
+.team-day-bar {
+  width: min(18px, 70%);
+  min-height: 8px;
+  display: block;
+  border-radius: 999px 999px 4px 4px;
+  background: var(--border-strong);
+}
+
+.team-day-pill.has-xp .team-day-bar {
+  background: linear-gradient(180deg, var(--duo-blue), var(--duo-green));
+}
+
+.team-challenges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.team-challenges > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.team-challenge-pill {
+  border-color: var(--duo-green-border);
+  background: var(--duo-green-soft);
+  color: var(--duo-green-text);
+}
+
+.team-challenge-empty {
+  color: var(--text-light);
+  font-weight: 700;
+}
+
+.team-history-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding-bottom: 4px;
+}
+
+.team-history-list {
+  min-width: 520px;
+  display: grid;
+  gap: 8px;
+}
+
+.team-history-card {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.team-history-head {
+  min-width: 0;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.team-cup-winner {
+  border-color: var(--duo-orange-border, rgba(245, 158, 11, .35));
+  background: var(--duo-orange-bg);
+  color: var(--duo-orange-dark);
+}
+
+.team-cup-neutral,
+.team-cup-tie {
+  border-color: var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.team-history-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.team-history-avatar {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  font-size: 12px;
+}
+
+.team-history-empty {
+  min-height: 110px;
+}
+
+@media (max-width: 720px) {
+  .team-rank-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .team-history-scroll {
+    overflow: visible;
+  }
+
+  .team-history-list {
+    min-width: 0;
+  }
+
+  .team-history-card {
+    grid-template-columns: 1fr;
+  }
+
+  .team-history-head {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .team-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .team-refresh-button {
+    width: 100%;
+  }
+
+  .team-rank-head {
+    align-items: flex-start;
+  }
+
+  .team-rank-badge {
+    min-width: 64px;
+  }
+
+  .team-rank-metrics {
+    gap: 6px;
+  }
+
+  .team-rank-metrics > span {
+    padding: 7px;
+  }
+
+  .team-history-members {
+    grid-template-columns: 1fr 1fr;
   }
 }
