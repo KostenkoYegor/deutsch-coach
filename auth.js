@@ -18,6 +18,11 @@
   let stateListenerRef = null;
   let pendingCloudWrite = null;
   let pendingCloudTimer = null;
+  let cloudWriteInFlight = null;
+  let inFlightLocalSignature = null;
+  let lastLocalWriteSignature = null;
+  let lastAppliedRemoteSignature = null;
+  let cloudOnlineListenerInitialized = false;
   let roleRequestVersion = 0;
 
   function escapeHtml(value) {
@@ -216,7 +221,7 @@
     cancelPendingCloudWrite();
     pendingCloudTimer = setTimeout(() => {
       flushPendingCloudSave(2500).catch(() => {});
-    }, 180);
+    }, 600);
     return Promise.resolve(true);
   }
 
@@ -226,28 +231,109 @@
   }
 
   async function flushPendingCloudSave(timeoutMs = 2500) {
-    if (!pendingCloudWrite || !database) return true;
+    if (!database) return true;
     cancelPendingCloudWrite();
+    if (cloudWriteInFlight) {
+      await cloudWriteInFlight;
+      if (pendingCloudWrite) return flushPendingCloudSave(timeoutMs);
+      return true;
+    }
+    if (!pendingCloudWrite) return true;
+
     const write = pendingCloudWrite;
     pendingCloudWrite = null;
-    if (!window.currentAuthProfile || !window.isCloudHydrated || window.currentAuthProfile.profileKey !== write.profileKey) return true;
-    let timer = null;
+    if (!window.currentAuthProfile || !window.isCloudHydrated ||
+      window.currentAuthProfile.profileKey !== write.profileKey) return true;
+
+    const payload = cloneJson(write.state);
+    const signature = getCloudStateSignature(payload);
+    inFlightLocalSignature = signature;
+    let timeoutTimer = null;
+    let setSucceeded = false;
+    const setPromise = database.ref(`/users/${write.profileKey}/state`).set(payload)
+      .then(() => {
+        setSucceeded = true;
+        lastLocalWriteSignature = signature;
+        inFlightLocalSignature = null;
+        showCloudWarning("");
+        if (pendingCloudWrite) {
+          const pendingSignature = getCloudStateSignature(pendingCloudWrite.state);
+          if (pendingSignature === signature) {
+            pendingCloudWrite = null;
+          } else {
+            cancelPendingCloudWrite();
+            pendingCloudTimer = setTimeout(() => {
+              flushPendingCloudSave(2500).catch(() => {});
+            }, 600);
+          }
+        }
+      })
+      .catch(() => {
+        setSucceeded = false;
+        inFlightLocalSignature = null;
+        if (!pendingCloudWrite) pendingCloudWrite = write;
+        showCloudWarning("Synchronisation wartet auf eine Verbindung. Neue Änderungen werden erst nach erfolgreicher Verbindung gespeichert.");
+      });
+
+    cloudWriteInFlight = Promise.race([
+      setPromise.then(() => setSucceeded),
+      new Promise((resolve) => {
+        timeoutTimer = setTimeout(() => resolve(false), timeoutMs);
+      })
+    ]);
+
+    let succeeded = false;
     try {
-      await Promise.race([
-        database.ref(`/users/${write.profileKey}/state`).set(cloneJson(write.state)),
-        new Promise((resolve, reject) => {
-          timer = setTimeout(() => reject(new Error("Cloud-Sync Timeout")), timeoutMs);
-        })
-      ]);
-      return true;
-    } catch (_) {
-      pendingCloudWrite = write;
+      succeeded = await cloudWriteInFlight;
+    } finally {
+      if (timeoutTimer) clearTimeout(timeoutTimer);
+      cloudWriteInFlight = null;
+    }
+
+    if (!succeeded) {
+      if (!pendingCloudWrite) pendingCloudWrite = write;
       showCloudWarning("Synchronisation wartet auf eine Verbindung. Neue Änderungen werden erst nach erfolgreicher Verbindung gespeichert.");
       return false;
-    } finally {
-      if (timer) clearTimeout(timer);
+    }
+
+    lastLocalWriteSignature = signature;
+    showCloudWarning("");
+    return true;
+  }
+
+  function normalizeCloudStateValue(value) {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value === "number" && !Number.isFinite(value)) return undefined;
+    if (Array.isArray(value)) {
+      const normalized = [];
+      value.forEach((item) => {
+        const normalizedItem = normalizeCloudStateValue(item);
+        if (normalizedItem !== undefined) normalized.push(normalizedItem);
+      });
+      return normalized.length ? normalized : undefined;
+    }
+    if (typeof value === "object") {
+      const normalized = {};
+      Object.keys(value).sort().forEach((key) => {
+        const normalizedValue = normalizeCloudStateValue(value[key]);
+        if (normalizedValue !== undefined) normalized[key] = normalizedValue;
+      });
+      return Object.keys(normalized).length ? normalized : undefined;
+    }
+    return value;
+  }
+
+  function getCloudStateSignature(value) {
+    try {
+      const normalized = normalizeCloudStateValue(value);
+      return JSON.stringify(normalized === undefined ? null : normalized);
+    } catch (_) {
+      return "null";
     }
   }
+
+  window.normalizeCloudStateValue = normalizeCloudStateValue;
+  window.getCloudStateSignature = getCloudStateSignature;
 
   function showCloudWarning(message) {
     let warning = document.getElementById("auth-sync-warning");
@@ -265,6 +351,10 @@
   function clearSessionState() {
     cancelPendingCloudWrite();
     pendingCloudWrite = null;
+    cloudWriteInFlight = null;
+    inFlightLocalSignature = null;
+    lastLocalWriteSignature = null;
+    lastAppliedRemoteSignature = null;
     detachStateListener();
     window.isCloudHydrated = false;
     window.currentAuthProfile = null;
@@ -340,12 +430,33 @@
       if (!window.currentAuthProfile || window.currentAuthProfile.profileKey !== profileKey) return;
       const remote = nextSnapshot.val();
       if (remote && typeof window.applyCloudStateUpdate === "function") {
+        const remoteSignature = getCloudStateSignature(remote);
+        const localSignature = typeof window.getLocalCloudStateSignature === "function"
+          ? window.getLocalCloudStateSignature()
+          : getCloudStateSignature(window.appState);
+        if (remoteSignature === lastAppliedRemoteSignature ||
+          remoteSignature === lastLocalWriteSignature ||
+          remoteSignature === inFlightLocalSignature ||
+          remoteSignature === localSignature) {
+          return;
+        }
+        lastAppliedRemoteSignature = remoteSignature;
         window.applyCloudStateUpdate(remote, false);
       }
     };
     detachStateListener();
     ref.on("value", stateListener);
     stateListenerRef = { ref, callback: stateListener };
+    if (!cloudOnlineListenerInitialized) {
+      cloudOnlineListenerInitialized = true;
+      window.addEventListener("online", () => {
+        if (!window.isCloudHydrated || !window.currentAuthProfile || !pendingCloudWrite) return;
+        cancelPendingCloudWrite();
+        pendingCloudTimer = setTimeout(() => {
+          flushPendingCloudSave(2500).catch(() => {});
+        }, 600);
+      });
+    }
   }
 
   function withTimeout(promise, ms, label) {
@@ -487,7 +598,7 @@
   async function logoutUser() {
     const outgoingProfileKey = window.currentAuthProfile?.profileKey;
     if (window.isCloudHydrated && outgoingProfileKey) {
-      if (typeof window.saveState === "function") window.saveState(false);
+      if (typeof window.saveState === "function") window.saveState(true);
       await flushPendingCloudSave(2500);
     }
     clearSessionState();

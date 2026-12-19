@@ -1110,7 +1110,15 @@
       hint: question.hint || ""
     });
     trainerRoundState.frontierIndex = currentIndex;
-    render();
+    document.querySelectorAll(".trainer-option").forEach((button) => {
+      button.classList.add("is-answered");
+    });
+    const checkButton = document.querySelector(".vocab-trainer-stage .btn-green");
+    if (checkButton) checkButton.classList.add("hidden");
+    const actions = document.querySelector(".vocab-trainer-stage .training-stage-actions");
+    if (actions && !actions.querySelector(".btn-blue")) {
+      actions.insertAdjacentHTML("beforeend", `<button type="button" class="duo-btn btn-blue" onclick="nextVocabTrainerQuestion()">Weiter ▶</button>`);
+    }
     const feedback = document.getElementById("vocab-trainer-feedback");
     if (feedback) {
       feedback.className = `trainer-feedback is-visible ${correct ? "is-correct" : "is-wrong"}`;
@@ -1201,6 +1209,7 @@
       questions = [];
       currentIndex = 0;
       answered = false;
+      selectedTrainerAnswers = {};
       trainerRoundState.answersHistory = [];
       window.setTrainingFocusMode?.(false);
     },
@@ -1208,7 +1217,9 @@
       activeTrainer = name === "irregular" ? "irregular" : "prepositions";
       trainerMode = "menu";
       questions = [];
-      window.renderTrainingView();
+      answered = false;
+      selectedTrainerAnswers = {};
+      if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
       window.resetAppScrollTop?.();
     },
     close() {
@@ -1217,6 +1228,8 @@
       activeTrainer = null;
       trainerMode = "menu";
       questions = [];
+      answered = false;
+      selectedTrainerAnswers = {};
       trainerRoundState.answersHistory = [];
       window.setTrainingFocusMode?.(false);
     },
@@ -1226,7 +1239,7 @@
   window.openVocabTrainer = (name) => window.VocabTrainers.open(name);
   window.closeVocabTrainer = () => {
     window.VocabTrainers.close();
-    window.renderTrainingView();
+    if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
     window.resetAppScrollTop?.();
   };
   window.startVocabTrainer = start;
@@ -1238,7 +1251,7 @@
     trainerRoundState.reviewIndex = null;
     trainerMode = "menu";
     window.setTrainingFocusMode?.(false);
-    render();
+    if (!window.consumePendingCloudFullRender?.()) render();
     window.resetAppScrollTop?.();
   };
   window.restartVocabTrainer = () => start(lastTrainerMode || (activeTrainer === "prepositions" ? "prep-context" : "irregular-drill"));

@@ -643,6 +643,24 @@
 
   let trainingSection = "vocabulary";
   let selectedTrainingModule = null;
+  let memoryMatchTimer = null;
+  let memoryMismatchTimer = null;
+
+  function clearMemoryTimers() {
+    if (memoryMatchTimer) clearTimeout(memoryMatchTimer);
+    if (memoryMismatchTimer) clearTimeout(memoryMismatchTimer);
+    memoryMatchTimer = null;
+    memoryMismatchTimer = null;
+  }
+
+  function renderActiveStageInPlace() {
+    const stage = document.getElementById("training-active-stage");
+    if (stage) {
+      renderActiveGameStage(stage);
+      return true;
+    }
+    return false;
+  }
 
   const GAME_DURATIONS = {
     "artikel-blitz": "60 Sek.",
@@ -701,7 +719,7 @@
     if (window.VocabTrainers && window.VocabTrainers.isOpen()) {
       window.VocabTrainers.resetRound();
     }
-    window.renderTrainingView();
+    if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
   };
 
   window.setTrainingSection = function setTrainingSection(section) {
@@ -710,7 +728,7 @@
     selectedTrainingModule = null;
     gameState.activeGame = null;
     if (window.VocabTrainers) window.VocabTrainers.close();
-    window.renderTrainingView();
+    if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
     if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
@@ -904,11 +922,12 @@
   };
 
   window.exitMiniGame = function exitMiniGame() {
+    clearMemoryTimers();
     gameState.answersHistory = [];
     gameState.reviewIndex = null;
     if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
     gameState.activeGame = null;
-    window.renderTrainingView();
+    if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
     if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
   };
 
@@ -918,6 +937,7 @@
   window.startMiniGame = function startMiniGame(gameId) {
     const meta = GAMES_CATALOG.find((g) => g.id === gameId);
     if (!meta) return;
+    clearMemoryTimers();
 
     const vocab = getFullVocabPool();
     const vocabularyGameIds = ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"];
@@ -1343,8 +1363,7 @@
       hint: q.hint || ""
     });
     gameState.frontierIndex = gameState.step;
-
-    window.renderTrainingView();
+    if (!renderActiveStageInPlace()) window.renderTrainingView();
   };
 
   window.nextMiniGameStep = function nextMiniGameStep() {
@@ -1369,7 +1388,11 @@
       if (typeof window.awardXP === "function") window.awardXP(20, true);
     }
 
-    window.renderTrainingView();
+    if (window.consumePendingCloudFullRender?.()) {
+      window.resetAppScrollTop?.();
+      return;
+    }
+    if (!renderActiveStageInPlace()) window.renderTrainingView();
     window.resetAppScrollTop?.();
   };
 
@@ -1419,7 +1442,7 @@
     if (!tile || tile.matched) return;
 
     gameState.memoryFlipped.push(idx);
-    window.renderTrainingView();
+    renderActiveStageInPlace();
 
     if (gameState.memoryFlipped.length === 2) {
       const [i1, i2] = gameState.memoryFlipped;
@@ -1445,16 +1468,17 @@
             });
           }
           if (typeof window.awardXP === "function") window.awardXP(0, true);
-          setTimeout(() => playSfx("complete"), 250);
+          memoryMatchTimer = setTimeout(() => playSfx("complete"), 250);
         }
-        window.renderTrainingView();
+        renderActiveStageInPlace();
       } else {
         playSfx("wrong");
         gameState.memoryBusy = true;
-        setTimeout(() => {
+        memoryMismatchTimer = setTimeout(() => {
           gameState.memoryFlipped = [];
           gameState.memoryBusy = false;
-          window.renderTrainingView();
+          memoryMismatchTimer = null;
+          renderActiveStageInPlace();
         }, 850);
       }
     }

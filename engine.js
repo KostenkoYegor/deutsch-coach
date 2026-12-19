@@ -106,6 +106,8 @@ let engineLifecycleInitialized = false;
 let engineResizeInitialized = false;
 let activeProfileKey = null;
 let engineStudyListenersInitialized = false;
+let lastCloudQueuedSignature = null;
+let activeSecondsAtLastCloudQueue = 0;
 
 window.isCloudHydrated = false;
 window.currentAuthProfile = null;
@@ -1000,7 +1002,7 @@ window.recordWeakness = (record = {}) => {
     ...buildWrongSrsState(previous, rootKey),
     updatedAt: getTodayStr()
   };
-  saveState(false);
+  saveState(true);
 };
 
 const germanSpeech = {
@@ -1428,10 +1430,21 @@ function saveState(triggerCloud = true) {
   } catch (_) {}
   updateShellStats();
   document.dispatchEvent(new CustomEvent("DinoStateChanged"));
-  if (typeof window.scheduleProfileCloudSave === "function") {
+  if (triggerCloud && typeof window.scheduleProfileCloudSave === "function") {
     window.scheduleProfileCloudSave(appState);
+    lastCloudQueuedSignature = getLocalCloudStateSignature();
+    activeSecondsAtLastCloudQueue = getDailyStats().activeSeconds || 0;
   }
 }
+
+function getLocalCloudStateSignature() {
+  if (typeof window.getCloudStateSignature === "function") {
+    return window.getCloudStateSignature(appState);
+  }
+  return "";
+}
+
+window.getLocalCloudStateSignature = getLocalCloudStateSignature;
 
 function switchProfileCode(newCode) {
   showToast("Der Profilwechsel erfolgt über Abmelden / Profil wechseln.", "info");
@@ -1745,7 +1758,7 @@ function switchTab(tabName, requestedTrainingSection = null) {
     updateShellStats();
     window.setTrainingSection(requestedTrainingSection);
   } else {
-    renderCurrentTab();
+    if (!window.consumePendingCloudFullRender?.()) renderCurrentTab();
   }
   if (tabName === "lernpfad") {
     window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
@@ -2397,7 +2410,7 @@ function claimLernpfadChest(event, moduleId) {
   const stage = model.stages.find((item) => item.id === moduleId);
   if (!stage || !stage.complete || stage.chestClaimed) return;
   appState.claimedPathChests = [...new Set([...(Array.isArray(appState.claimedPathChests) ? appState.claimedPathChests : []), stage.chestId])];
-  saveState(false);
+  saveState(true);
   window.awardXP(15, false, { countsForDailyGoal: false, skipAchievementCheck: true });
   checkAchievements();
   const chest = event?.currentTarget;
@@ -2442,7 +2455,7 @@ function setPathGrade(gradeKey) {
   playUiSound("click");
   activePathGrade = gradeKey;
   appState.gradeFocus = gradeKey;
-  saveState(false);
+  saveState(true);
   renderLernpfad(document.getElementById("main-view"));
   window.scrollTo({ top: 0, behavior: "auto" });
 }
@@ -4337,7 +4350,7 @@ function handleExercisePrimaryAction() {
         ),
         updatedAt: getTodayStr()
       };
-      saveState(false);
+      saveState(true);
       const expected = getExpectedAnswerText(q);
       if (fb) {
         fb.className = "exercise-feedback is-wrong";
@@ -4374,7 +4387,7 @@ function handleExercisePrimaryAction() {
       button.setAttribute("aria-label", `${button.getAttribute("aria-label") || button.textContent.trim()} – Weiter oder Antwort tippen`);
     });
     if (fb) fb.insertAdjacentHTML("beforeend", `<span class="training-advance-hint">Weiter oder Antwort tippen</span>`);
-    saveState(false);
+    saveState(true);
     return;
   }
 
@@ -4503,6 +4516,7 @@ function finishExerciseSession() {
       }
     };
   }
+  window.consumePendingCloudFullRender?.();
 }
 
 function closeExerciseModal() {
@@ -4513,7 +4527,7 @@ function closeExerciseModal() {
   const card = modal && modal.querySelector(".modal-exercise");
   if (card) card.classList.remove("mode-standard", "mode-satzbau", "mode-schnell", "mode-detektiv");
   sessionState = null;
-  renderCurrentTab();
+  if (!window.consumePendingCloudFullRender?.()) renderCurrentTab();
   resetAppScrollTop();
 }
 
@@ -5020,7 +5034,7 @@ function renderKiCoach(container) {
         <h1 class="page-heading">KI-Grammatik-Coach</h1>
         <p class="page-sub">Sofortige Hilfe zu Rechtschreibung, Zeichensetzung, Grammatik und Textsorten.</p>
       </div>
-      <button type="button" class="duo-btn btn-outline sm" onclick="appState.chatHistory=[]; saveState(false); renderCurrentTab();">Chat leeren</button>
+      <button type="button" class="duo-btn btn-outline sm" onclick="appState.chatHistory=[]; saveState(true); renderCurrentTab();">Chat leeren</button>
     </div>
 
     <section class="coach-navigator">
@@ -5075,7 +5089,7 @@ function sendCoachMessage(text) {
   appState.chatHistory.push({ role: "assistant", html: generateCoachReply(clean) });
   appState.dino.stats.kiQuestions += 1;
   checkAchievements();
-  saveState(false);
+  saveState(true);
   renderKiCoach(document.getElementById("main-view"));
 }
 
@@ -5095,7 +5109,7 @@ function recordTheoryRead(id) {
   if (appState.dino.stats.openedTheoryIds.length !== before) {
     touchDino();
     checkAchievements();
-    saveState(false);
+    saveState(true);
   }
 }
 
@@ -5108,7 +5122,7 @@ function recordDictionaryLookup(id) {
   if (appState.dino.stats.dictLookupIds.length !== before) {
     touchDino();
     checkAchievements();
-    saveState(false);
+    saveState(true);
   }
 }
 
@@ -5236,7 +5250,7 @@ function setDailyGoal(goal) {
   const value = Number(goal);
   if (![30, 60, 90, 120].includes(value)) return;
   appState.dailyGoalXp = value;
-  saveState(false);
+  saveState(true);
   renderCurrentTab();
 }
 
@@ -5491,7 +5505,7 @@ function saveSyncSettings() {
     apiKey: key ? key.value.trim() : "",
     autoSync: auto ? auto.checked : true
   };
-  saveState(false);
+  saveState(true);
   showToast("Synchronisations-Einstellungen gespeichert.", "success");
   syncNow(false);
 }
@@ -5817,7 +5831,7 @@ function initActiveStudyTimer() {
       const today = getDailyStats();
       today.activeSeconds += 1;
       if (today.activeSeconds % 60 === 0) getAchievementStatuses();
-      if (today.activeSeconds % 10 === 0) saveState(false);
+      if (today.activeSeconds % 60 === 0) saveState(true);
     }
     updateActiveTimeIndicator();
   }, 1000);
@@ -5860,13 +5874,18 @@ function initEngineDomOnce() {
 function initEngineLifecycleOnce() {
   if (engineLifecycleInitialized) return;
   engineLifecycleInitialized = true;
-  const flushLifecycleSave = () => {
+  const flushLifecycleSave = (force = false) => {
     if (!window.isCloudHydrated || !window.currentAuthProfile) return;
-    saveState(false);
+    const currentSignature = getLocalCloudStateSignature();
+    const activeSeconds = getDailyStats().activeSeconds || 0;
+    const hasUnsavedChanges = currentSignature !== lastCloudQueuedSignature ||
+      activeSeconds !== activeSecondsAtLastCloudQueue;
+    if (!force && !hasUnsavedChanges) return;
+    saveState(true);
     if (typeof window.flushPendingCloudSave === "function") window.flushPendingCloudSave(2500).catch(() => {});
   };
-  window.addEventListener("beforeunload", flushLifecycleSave);
-  window.addEventListener("pagehide", flushLifecycleSave);
+  window.addEventListener("beforeunload", () => flushLifecycleSave(true));
+  window.addEventListener("pagehide", () => flushLifecycleSave(true));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushLifecycleSave();
   });
@@ -5888,6 +5907,8 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
   if (typeof window.scheduleProfileCloudSave === "function") {
     window.scheduleProfileCloudSave(appState);
   }
+  lastCloudQueuedSignature = getLocalCloudStateSignature();
+  activeSecondsAtLastCloudQueue = getDailyStats().activeSeconds || 0;
   initActiveStudyTimer();
   renderCurrentTab();
   window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
@@ -5895,8 +5916,26 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
   return true;
 };
 
+window.consumePendingCloudFullRender = function consumePendingCloudFullRender() {
+  if (!window.pendingCloudFullRender) return false;
+  window.pendingCloudFullRender = false;
+  const mainView = document.getElementById("main-view");
+  mainView?.classList.add("no-view-anim");
+  renderCurrentTab();
+  if (mainView) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => mainView.classList.remove("no-view-anim"));
+    });
+  }
+  return true;
+};
+
 window.applyCloudStateUpdate = function (remoteState, schedule = false) {
   if (!window.isCloudHydrated || !window.currentAuthProfile || !remoteState || typeof remoteState !== "object") return;
+  const remoteSignature = typeof window.getCloudStateSignature === "function"
+    ? window.getCloudStateSignature(remoteState)
+    : "";
+  if (remoteSignature === getLocalCloudStateSignature()) return;
   const localConfig = appState.syncConfig;
   appState = DinoCore.mergeResetAware(appState, remoteState);
   appState.profileCode = window.currentAuthProfile.profileKey === "daniel"
@@ -5909,13 +5948,31 @@ window.applyCloudStateUpdate = function (remoteState, schedule = false) {
     localStorage.setItem(storageKeyFor(window.currentAuthProfile.profileKey), JSON.stringify(appState));
   } catch (_) {}
   updateShellStats();
-  renderCurrentTab();
+
+  const exerciseModal = document.getElementById("exercise-modal");
+  const exerciseOpen = exerciseModal && !exerciseModal.classList.contains("hidden");
+  const activeTrainingStage = document.querySelector("#training-active-stage, .vocab-trainer-stage, .verb-tetris-stage");
+  const activeInteractiveRound = exerciseOpen || Boolean(activeTrainingStage) || document.body.classList.contains("is-training-active");
+  if (!activeInteractiveRound) {
+    const mainView = document.getElementById("main-view");
+    mainView?.classList.add("no-view-anim");
+    renderCurrentTab();
+    if (mainView) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => mainView.classList.remove("no-view-anim"));
+      });
+    }
+  } else {
+    window.pendingCloudFullRender = true;
+  }
   if (schedule) saveState(false);
 };
 
 window.deactivateEngineProfile = function () {
   window.isCloudHydrated = false;
   activeProfileKey = null;
+  lastCloudQueuedSignature = null;
+  activeSecondsAtLastCloudQueue = 0;
   awardNotificationQueue = [];
   if (awardNotificationTimer) clearTimeout(awardNotificationTimer);
   awardNotificationTimer = null;
