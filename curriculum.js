@@ -640,11 +640,16 @@ const MODULES = [
         title: 'Subjektsätze erkennen',
         subtitle: 'Der Nebensatz vertritt das Subjekt (Wer oder was?)',
         theory: {
-          rule: 'Ein Subjektsatz übernimmt die Rolle des Subjekts (Frage: Wer oder was?). Häufig eingeleitet durch „wer, was, dass, ob“.',
+          rule: 'Ein Subjektsatz übernimmt die Funktion des Subjekts und antwortet auf „Wer oder was?“. Er wird oft durch „wer, was, dass, ob“ eingeleitet.',
           merksatz: 'Ersetze den Nebensatz durch „es / das“ – ist es das Subjekt, hast du einen Subjektsatz!',
           examples: [
-            { ok: 'Wer zuletzt lacht, lacht am besten.', bad: 'Wer zuletzt lacht lacht am besten.', why: 'Wer oder was lacht am besten? → Subjektsatz.' }
-          ]
+            { ok: 'Wer zuletzt lacht, lacht am besten.', bad: 'Wer zuletzt lacht lacht am besten.', why: 'Nach einem Subjektsatz am Satzanfang steht ein Komma, das Nebensatz und Hauptsatz trennt.' },
+            { ok: 'Ob der Zug pünktlich kommt, ist ungewiss.', bad: 'Ob der Zug pünktlich kommt, sind ungewiss.', why: 'Der Subjektsatz wirkt wie ein einzelnes Subjekt, daher steht das Verb im Singular („ist“).' },
+            { ok: 'Dass du bestanden hast, freut mich.', bad: 'Dass du bestanden hast, freust mich.', why: 'Das Verb richtet sich nach dem Subjektsatz in der 3. Person Singular („freut“), nicht nach „du“.' }
+          ],
+          probe: 'Ersatzprobe: Ersetze den Nebensatz durch „das“. Passt „Das“ als Subjekt („Das ist sicher.“), liegt ein Subjektsatz vor.',
+          signalWords: 'wer, was, ob, dass am Satzanfang; Hauptsatzverben wie „ist“, „wird“, „freut“, „gefällt“',
+          typicalTrap: 'Ein Subjektsatz steht oft vorne; nach einem Verb wie „weiß“ ist derselbe dass-Satz dagegen ein Objektsatz („Ich weiß, dass er kommt.“).'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Subjektsatz', prompt: '„Wer zuletzt lacht, lacht am besten.“ Welche Funktion hat der Nebensatz?', options: ['Subjektsatz (Wer oder was lacht am besten?)', 'Objektsatz', 'Attributsatz', 'Finalsatz'], correct: 0, rule: 'Frage: „Wer oder was?“ → Subjektsatz.' }
@@ -675,11 +680,16 @@ const MODULES = [
         title: 'Attributsätze erkennen',
         subtitle: 'Der Nebensatz beschreibt ein Nomen näher (Welcher?)',
         theory: {
-          rule: 'Ein Attributsatz bezieht sich direkt auf ein Nomen oder Pronomen im Hauptsatz (Frage: Welcher/Welche/Welches?).',
+          rule: 'Ein Attributsatz beschreibt genauer ein einzelnes Nomen des Hauptsatzes und antwortet auf „Welcher / Welche / Welches?“. Er ist meist ein Relativsatz oder ein dass-Satz nach einem Nomen.',
           merksatz: 'Bezieht sich der Nebensatz auf ein einzelnes Nomen („die Hoffnung, dass...“), ist es ein Attributsatz!',
           examples: [
-            { ok: 'Die Hoffnung, dass das Wetter besser wird, gaben wir nicht auf.', bad: 'Die Hoffnung dass das Wetter besser wird gaben wir nicht auf.', why: 'Welche Hoffnung? → Attributsatz.' }
-          ]
+            { ok: 'Die Hoffnung, dass das Wetter besser wird, gaben wir nicht auf.', bad: 'Die Hoffnung dass das Wetter besser wird, gaben wir nicht auf.', why: 'Ein eingeschobener Nebensatz wird mit Komma abgetrennt; hier fehlt das Komma vor „dass“.' },
+            { ok: 'Das Kind, das im Garten spielt, ist mein Bruder.', bad: 'Das Kind, das im Garten spielt ist mein Bruder.', why: 'Der Relativsatz wird vorne und hinten durch Kommas eingeschlossen.' },
+            { ok: 'Der Gedanke, dass er gewinnt, macht mich froh.', bad: 'Der Gedanke, das er gewinnt, macht mich froh.', why: 'Die Konjunktion heißt „dass“ mit doppeltem s; „das“ ist Artikel oder Pronomen.' }
+          ],
+          probe: 'Fragetest: Frage nach dem Bezugsnomen im Hauptsatz („Welche Hoffnung?“). Ist der Nebensatz eine nähere Bestimmung genau dieses Nomens, ist er ein Attributsatz.',
+          signalWords: 'Relativpronomen (der, die, das, welcher) oder dass nach einem Nomen wie Hoffnung, Gedanke, Angst, Nachricht',
+          typicalTrap: 'Ein dass-Satz nach einem Verb (Ich glaube, dass …) ist Objektsatz, nach einem Nomen (die Hoffnung, dass …) dagegen Attributsatz.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Attributsatz', prompt: '„Die Hoffnung, dass das Wetter besser wird, gaben wir nicht auf.“', options: ['Attributsatz (bezieht sich auf „die Hoffnung“)', 'Subjektsatz', 'Kausalsatz', 'Finalsatz'], correct: 0, rule: 'Beschreibt das Nomen „die Hoffnung“ näher → Attributsatz.' }
@@ -690,14 +700,16 @@ const MODULES = [
         title: 'Attribute & Attributtypen',
         subtitle: 'Fünf Arten von Ergänzungen zum Nomen unterscheiden',
         theory: {
-          rule: 'Ein Attribut beschreibt ein Nomen genauer und ist kein eigenes Satzglied. Mit der Umstellprobe kannst du das prüfen: „Der Schüler aus Nürnberg löst die Aufgabe“ → „Die Aufgabe löst der Schüler aus Nürnberg“; „aus Nürnberg“ wandert mit „Schüler“. Es gibt fünf wichtige Typen: Adjektivattribut („der freundliche Schüler“), Genitivattribut („das Heft der Schülerin“), Präpositionalattribut („die Angst vor der Prüfung“), Apposition („Frau Meier, unsere Lehrerin“) und Attributsatz / Relativsatz („der Schüler, der vorne sitzt“). Nicht jede Wortgruppe mit Präposition ist ein Attribut: „Er wartet auf den Bus“ enthält ein vom Verb „warten“ verlangtes Präpositionalobjekt; „Sie liest im Garten“ enthält eine Ortsangabe (Adverbiale Bestimmung).',
+          rule: 'Ein Attribut ergänzt ein Nomen genauer und ist kein eigenes Satzglied. Es bewegt sich bei der Umstellung zusammen mit seinem Nomen.',
           merksatz: 'Ein Attribut gehört zum Nomen und bewegt sich mit ihm; frage beim Präpositionalattribut „Welches Nomen wird genauer beschrieben?“',
           examples: [
-            { ok: 'Der Schüler aus Nürnberg löst die Aufgabe. → Aus Nürnberg gehört zu „Schüler“.', bad: 'Aus Nürnberg ist hier ein eigenes Satzglied neben „Schüler“.', why: 'Bei der Umstellprobe bleibt die Präpositionalgruppe direkt beim Nomen.' },
-            { ok: 'Die Angst vor der Prüfung war groß.', bad: 'Sie wartet vor der Prüfung auf den Bus. („vor der Prüfung“ als Attribut)', why: '„Vor der Prüfung“ ergänzt hier das Nomen „Angst“; in einem Satz kann eine Präpositionalgruppe auch eine Zeitangabe sein.' },
-            { ok: 'Er wartet auf den Bus. („auf den Bus“ gehört zu „warten“)', bad: '„Auf den Bus“ beschreibt ein Nomen näher.', why: '„Warten auf“ verlangt die Präposition: Präpositionalobjekt, kein Attribut.' },
-            { ok: 'Sie liest im Garten. („im Garten“ nennt den Ort)', bad: '„Im Garten“ ist ein Präpositionalattribut ohne Bezugsnomen.', why: 'Die Ortsangabe beschreibt die Handlung und ist eine Adverbiale Bestimmung.' }
-          ]
+            { ok: 'Das Heft der Schülerin liegt auf dem Tisch.', bad: 'Das Heft die Schülerin liegt auf dem Tisch.', why: 'Das Genitivattribut „der Schülerin“ steht im Genitiv, nicht im Nominativ „die“.' },
+            { ok: 'Er wartet auf den Bus.', bad: 'Er wartet auf dem Bus.', why: '„Warten auf“ verlangt den Akkusativ: Die Gruppe ist ein Präpositionalobjekt, kein Attribut.' },
+            { ok: 'Frau Meier, unsere Lehrerin, erklärt die Regel.', bad: 'Frau Meier unsere Lehrerin erklärt die Regel.', why: 'Eine Apposition wird durch Kommas vom Bezugsnomen abgetrennt.' }
+          ],
+          probe: 'Umstellprobe: Verschiebe die Wortgruppe mit dem Nomen. Bleibt sie beim Nomen, ist sie ein Attribut („Der Schüler aus Nürnberg löst die Aufgabe.“ → „Die Aufgabe löst der Schüler aus Nürnberg.“).',
+          signalWords: 'Fünf Typen: Adjektivattribut (der freundliche Schüler), Genitivattribut (das Heft der Schülerin), Präpositionalattribut (die Angst vor der Prüfung), Apposition (Frau Meier, unsere Lehrerin), Attributsatz (der Schüler, der vorne sitzt)',
+          typicalTrap: 'Nicht jede Präpositionalgruppe ist ein Attribut: „Er wartet auf den Bus“ (Präpositionalobjekt) und „Sie liest im Garten“ (Ortsangabe) sind keine Attribute.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Attribute', prompt: 'Welches Attribut liegt in „die Angst vor der Prüfung“ vor?', options: ['Präpositionalattribut', 'Genitivattribut', 'Adjektivattribut', 'Attributsatz'], correct: 0, rule: '„Vor der Prüfung“ beschreibt das Nomen „Angst“ genauer.' },
@@ -717,11 +729,15 @@ const MODULES = [
         title: 'Der vollständige Einleitungssatz (W-Fragen)',
         subtitle: 'Autor, Titel, Textsorte, Erscheinungsjahr & Kernthema',
         theory: {
-          rule: 'Der Einleitungssatz (TATTE: Textsorte, Autor, Titel, Thema, Erscheinungsjahr) fasst in 1–2 sachlichen Sätzen zusammen, worum es im Gesamttext geht.',
+          rule: 'Der Einleitungssatz einer Inhaltsangabe nennt in einem sachlichen Satz die W-Informationen: Textsorte, Autor, Titel, Thema und Erscheinungsjahr.',
           merksatz: 'TATTE: Textsorte – Autor – Titel – Thema – Erscheinungsjahr!',
           examples: [
-            { ok: 'In der Kurzgeschichte „Nachts schlafen die Ratten doch“ (1947) von Wolfgang Borchert geht es um einen Jungen, der seinen verschütteten Bruder bewacht.', bad: 'Ich schreibe heute eine Inhaltsangabe über eine spannende Geschichte.', why: 'Sachlicher Einleitungssatz mit allen W-Informationen.' }
-          ]
+            { ok: 'In der Kurzgeschichte „Nachts schlafen die Ratten doch“ (1947) von Wolfgang Borchert geht es um einen Jungen, der seinen verschütteten Bruder bewacht.', bad: 'In der Kurzgeschichte „Nachts schlafen die Ratten doch“ von Wolfgang Borchert geht es um einen Jungen, der seinen verschütteten Bruder bewacht.', why: 'Das Erscheinungsjahr (1947) fehlt; der Einleitungssatz braucht alle fünf TATTE-Angaben.' },
+            { ok: 'In der Kurzgeschichte „Nachts schlafen die Ratten doch“ (1947) von Wolfgang Borchert geht es um einen Jungen, der seinen verschütteten Bruder bewacht.', bad: 'In der Kurzgeschichte „Nachts schlafen die Ratten doch“ (1947) von Wolfgang Borchert geht es um einen Jungen, der seinen verschütteten Bruder bewachte.', why: 'Die Inhaltsangabe steht im Präsens („bewacht“), nicht im Präteritum.' }
+          ],
+          probe: 'W-Check: Beantworte im Einleitungssatz Was für ein Text? (Textsorte), Wer? (Autor), Wie heißt er? (Titel), Worum geht es? (Thema), Wann erschienen? (Jahr).',
+          signalWords: 'In der Kurzgeschichte / im Roman / in der Erzählung „Titel“ (Jahr) von Vorname Nachname geht es um …',
+          typicalTrap: 'Keine Wertung und keine Ich-Form im Einleitungssatz; „Ich finde die Geschichte spannend“ gehört nicht hinein.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Einleitungssatz', prompt: 'Welche Informationen gehören zwingend in den Einleitungssatz einer Inhaltsangabe?', options: ['Autor, Titel, Textsorte, Erscheinungsjahr/Quelle und Kernthema', 'Die eigene Meinung und eine Bewertung des Schlusses', 'Wörtliche Zitate aus der Höhepunktszene', 'Nur der Name der Hauptfigur'], correct: 0, rule: 'Der Einleitungssatz beantwortet alle zentralen W-Fragen.' }
@@ -732,11 +748,16 @@ const MODULES = [
         title: 'Zeitform: Präsens & Vorzeitigkeit im Perfekt',
         subtitle: 'Warum das Präteritum der Vorlage umgewandelt werden muss',
         theory: {
-          rule: 'Die Inhaltsangabe wird konsequent im Präsens geschrieben. Ereignisse, die zeitlich vor dem aktuellen Handlungsschritt stattgefunden haben (Vorzeitigkeit), stehen im Perfekt.',
+          rule: 'Die Inhaltsangabe steht durchgehend im Präsens. Was vor der Haupthandlung geschah (Vorzeitigkeit), wird im Perfekt erzählt.',
           merksatz: 'Haupthandlung = Präsens. Was vorher geschah = Perfekt (niemals Präteritum)!',
           examples: [
-            { ok: 'Nachdem Jürgen die Schule geschwänzt hat, trifft er auf einen älteren Mann.', bad: 'Nachdem Jürgen die Schule schwänzte, traf er auf einen älteren Mann.', why: 'Präsens + Perfekt für Vorzeitigkeit.' }
-          ]
+            { ok: 'Nachdem Jürgen die Schule geschwänzt hat, trifft er auf einen älteren Mann.', bad: 'Nachdem Jürgen die Schule geschwänzt hat, traf er auf einen älteren Mann.', why: 'Die Haupthandlung „trifft“ steht im Präsens; das Präteritum „traf“ ist falsch.' },
+            { ok: 'Nachdem Jürgen die Schule geschwänzt hat, trifft er auf einen älteren Mann.', bad: 'Nachdem Jürgen die Schule schwänzte, trifft er auf einen älteren Mann.', why: 'Vorzeitigkeit wird im Perfekt ausgedrückt („geschwänzt hat“), nicht im Präteritum.' },
+            { ok: 'Er entdeckt den Brief, den sein Vater geschrieben hat.', bad: 'Er entdeckt den Brief, den sein Vater schrieb.', why: 'Auch ein Relativsatz mit Vorzeitigkeit steht im Perfekt.' }
+          ],
+          probe: 'Zeitcheck: Markiere jedes Verb. Steht es für die Haupthandlung, muss es im Präsens stehen; liegt es zeitlich davor, muss es im Perfekt stehen.',
+          signalWords: 'nachdem, bevor, der/die/das (Vorzeitigkeit → Perfekt); Haupthandlung: Präsensverben wie „trifft“, „entdeckt“, „beschließt“',
+          typicalTrap: 'Präteritum-Verben aus der Vorlage (schwänzte, traf) bleiben nicht stehen – alles wird beim Umschreiben in Präsens bzw. Perfekt gesetzt.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Zeitform Inhaltsangabe', prompt: 'In welcher Zeitform wird eine Inhaltsangabe im Gymnasium verfasst?', options: ['Im Präsens (Vorzeitigkeit im Perfekt)', 'Im Präteritum', 'Im Futur I', 'Im Plusquamperfekt'], correct: 0, rule: 'Pflichtzeitform der Inhaltsangabe ist das Präsens.' }
@@ -747,11 +768,16 @@ const MODULES = [
         title: 'Sachlicher Stil & Indirekte Rede',
         subtitle: 'Keine wörtliche Rede, keine Spannungsmache, keine Wertung',
         theory: {
-          rule: 'Verboten sind: wörtliche Rede (→ Konjunktiv I), ausschmückende Adjektive, Spannungswörter („plötzlich“) sowie die Ich-Form.',
+          rule: 'Die Inhaltsangabe fasst den Text sachlich zusammen: ohne wörtliche Rede, ohne wertende Ausdrücke und ohne Ich-Form.',
           merksatz: 'Keine Zitate, kein „plötzlich“, keine Ich-Form – nur sachliche Fakten!',
           examples: [
-            { ok: 'Der Protagonist entscheidet sich schließlich, seinem Freund die Wahrheit zu sagen.', bad: '„Ich sage dir jetzt die Wahrheit!“, rief er plötzlich total aufgeregt.', why: 'Sachliche Zusammenfassung ohne wörtliche Rede.' }
-          ]
+            { ok: 'Der Protagonist entscheidet sich schließlich, seinem Freund die Wahrheit zu sagen.', bad: 'Der Protagonist entscheidet sich plötzlich, seinem Freund die Wahrheit zu sagen.', why: '„Plötzlich“ erzeugt Spannung; eine Inhaltsangabe bleibt sachlich und neutral.' },
+            { ok: 'Er sagt, er sei bereit.', bad: 'Er sagt, er ist bereit.', why: 'Die indirekte Rede steht im Konjunktiv I („sei“), nicht im Indikativ.' },
+            { ok: 'Der Protagonist beschließt, seinem Freund die Wahrheit zu sagen.', bad: 'Ich beschließe, seinem Freund die Wahrheit zu sagen.', why: 'Die Inhaltsangabe schreibt in der dritten Person, nicht in der Ich-Form.' }
+          ],
+          probe: 'Stilcheck: Steht ein Satz in „Anführungszeichen“ oder wird jemand direkt zitiert? Dann in indirekte Rede im Konjunktiv I umwandeln („Er sei bereit.“).',
+          signalWords: 'Anführungszeichen, Redeeinleitungen wie „rief“, „sagte“; Ich-Form; Wertwörter wie „total“, „spannend“, „plötzlich“',
+          typicalTrap: 'Indirekte Rede ist nur richtig im Konjunktiv I (er sei, er habe, er werde) – der Indikativ („er ist“) gehört nicht in die Inhaltsangabe.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Stil der Inhaltsangabe', prompt: 'Welcher Satz passt stilistisch in eine sachliche Inhaltsangabe?', options: ['Der Protagonist entscheidet sich schließlich, seinem Freund die Wahrheit zu sagen.', 'Ich fand es total spannend, als er endlich die Wahrheit sagte!', '„Ich sage dir jetzt die Wahrheit!“, rief er laut.', 'Hoffentlich geht die Geschichte gut aus.'], correct: 0, rule: 'Sachlich, im Präsens und ohne wörtliche Rede.' }
@@ -769,11 +795,15 @@ const MODULES = [
         title: 'Das 3-B-Modell (Behauptung – Begründung – Beispiel)',
         subtitle: 'Überzeugende Argumente vollständig ausformulieren',
         theory: {
-          rule: 'Ein vollständiges Argument besteht aus: 1. Behauptung (These), 2. Begründung (weil, da, denn) und 3. Beispiel oder Beleg.',
+          rule: 'Ein vollständiges Argument besteht aus Behauptung (These), Begründung (weil, da, denn) und Beispiel oder Beleg. Erst mit allen drei Teilen wirkt es überzeugend.',
           merksatz: '3-B-Regel: Behauptung aufstellen → Begründung liefern → Beispiel anführen!',
           examples: [
-            { ok: 'Ein Schulgarten ist sinnvoll (Behauptung), weil Schüler dort Naturerfahrungen sammeln (Begründung). An unserer Schule bauen Siebtklässler zum Beispiel selbst Gemüse an (Beispiel).', bad: 'Ich finde einen Schulgarten gut, weil er schön ist.', why: 'Vollständiges 3-B-Argument.' }
-          ]
+            { ok: 'Ein Schulgarten ist sinnvoll, weil Schüler dort Naturerfahrungen sammeln.', bad: 'Ein Schulgarten ist sinnvoll, Schüler sammeln dort Naturerfahrungen.', why: 'Ohne „weil“ fehlt die Begründung als Nebensatz; es entsteht nur eine Aneinanderreihung.' },
+            { ok: 'Ein Schulgarten ist sinnvoll, weil Schüler dort Naturerfahrungen sammeln, zum Beispiel beim Gemüseanbau.', bad: 'Ein Schulgarten ist sinnvoll, weil Schüler dort Naturerfahrungen sammeln, beim Gemüseanbau.', why: 'Ohne „zum Beispiel“ ist nicht klar, dass nun ein Beleg folgt.' }
+          ],
+          probe: 'Dreischritt-Check: Steht eine klare Behauptung vorne, folgt eine Begründung mit „weil“, „da“ oder „denn“ und danach ein Beispiel mit „zum Beispiel“? Fehlt eins davon, ist das Argument unvollständig.',
+          signalWords: 'Behauptung: „Ich bin der Meinung, dass …“; Begründung: weil, da, denn; Beispiel: zum Beispiel, etwa, so',
+          typicalTrap: 'Eine Begründung muss die Behauptung stützen. „Ich finde es gut, weil es schön ist“ bleibt oberflächlich und ist kein sachliches Argument.'
         },
         seedQuestions: [
           { type: 'mc', topic: '3-B-Modell', prompt: 'In welcher Reihenfolge ist ein vollständiges Argument im Gymnasium aufgebaut?', options: ['Behauptung (These) → Begründung → Beispiel / Beleg', 'Beispiel → Schlussfolgerung → Thema', 'Gegenargument → Einleitung → Grußformel', 'Nur eine persönliche Behauptung ohne Beleg'], correct: 0, rule: 'Behauptung → Begründung → Beispiel.' }
@@ -784,11 +814,16 @@ const MODULES = [
         title: 'Konnektoren & Überleitungen',
         subtitle: 'Pro- und Contra-Argumente sprachlich verknüpfen',
         theory: {
-          rule: 'Steigerung („Darüber hinaus, Hinzu kommt...“), Gegensatz („Demgegenüber ist jedoch zu bedenken, Andererseits...“), Schlussfolgerung („Folglich, Aus diesen Gründen...“).',
+          rule: 'Konnektoren verbinden Argumente und zeigen ihre Beziehung: Steigerung (darüber hinaus), Gegensatz (demgegenüber, andererseits) oder Schlussfolgerung (folglich).',
           merksatz: 'Für den Wechsel von Contra zu Pro nutzt man entkräftende Überleitungen wie „Dennoch überwiegt...“!',
           examples: [
-            { ok: 'Demgegenüber ist jedoch zu bedenken, dass die Pflege in den Ferien organisiert werden muss.', bad: 'Und dann gibt es noch ein Problem in den Ferien.', why: 'Standardsprachlicher Konnektor für ein Gegenargument.' }
-          ]
+            { ok: 'Demgegenüber ist jedoch zu bedenken, dass die Pflege in den Ferien organisiert werden muss.', bad: 'Außerdem ist jedoch zu bedenken, dass die Pflege in den Ferien organisiert werden muss.', why: '„Außerdem“ ist eine Steigerung; für ein Gegenargument braucht man „demgegenüber“ oder „andererseits“.' },
+            { ok: 'Folglich muss die Schule den Garten pflegen.', bad: 'Folglich die Schule muss den Garten pflegen.', why: 'Nach einem Konnektor steht das Verb auf Position 2: „Folglich muss die Schule …“.' },
+            { ok: 'Darüber hinaus fördert der Garten das Teamgefühl.', bad: 'Darüberhinaus fördert der Garten das Teamgefühl.', why: 'Die Wendung „darüber hinaus“ wird getrennt geschrieben.' }
+          ],
+          probe: 'Funktionscheck: Welche Beziehung besteht zum vorigen Argument – verstärkend, entgegengesetzt oder folgernd? Wähle den Konnektor danach.',
+          signalWords: 'Steigerung: darüber hinaus, außerdem; Gegensatz: demgegenüber, andererseits, jedoch; Schluss: folglich, daher, aus diesen Gründen',
+          typicalTrap: 'Konnektoren wie „folglich“ oder „jedoch“ stehen meist vorne im Satz, danach kommt das Verb auf Position 2 („Folglich ist …“).'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Konnektoren', prompt: 'Welcher Konnektor leitet ein starkes Gegenargument ein?', options: ['Demgegenüber ist jedoch zu bedenken, dass...', 'Außerdem kommt hinzu, dass...', 'Beispielsweise zeigt sich dies...', 'Zusammenfassend lässt sich sagen...'], correct: 0, rule: '„Demgegenüber / Andererseits“ markiert den Gegenstandpunkt.' }
@@ -844,11 +879,16 @@ const MODULES = [
         title: 'Klang- und Wiederholungsfiguren',
         subtitle: 'Alliteration, Anapher, Parallelismus & Antithese',
         theory: {
-          rule: 'Alliteration: Gleicher Anfangslaut benachbarter Wörter. Anapher: Wiederholung am Satz-/Versanfang. Antithese: Gegenüberstellung gegensätzlicher Begriffe.',
-          merksatz: 'Anfangsbuchstabe gleich = Alliteration. Satzanfang gleich = Anapher!',
+          rule: 'Klangfiguren spielen mit Lauten, Wiederholungsfiguren mit Wörtern. Alliteration (gleicher Anfangslaut), Anapher (gleicher Satzanfang), Parallelismus (gleicher Satzbau) und Antithese (Gegensatz) machen Sprache einprägsam.',
+          merksatz: 'Anfangslaut gleich = Alliteration. Satzanfang gleich = Anapher!',
           examples: [
-            { ok: 'Über den Dächern, über den Wäldern, über den Wolken. (Anapher)', bad: 'Über den Dächern, über den Wäldern, über den Wolken. (Hyperbel)', why: 'Wiederholung von „über den“.' }
-          ]
+            { ok: 'Über den Dächern, über den Wäldern, über den Wolken.', bad: 'Über den Dächern, unter den Wäldern, über den Wolken.', why: 'Die Anapher lebt von der exakten Wiederholung des Satzanfangs; „unter“ bricht sie.' },
+            { ok: 'Bei Wind und Wetter fahren wir los.', bad: 'Bei Sturm und Wetter fahren wir los.', why: 'Alliteration verlangt gleichen Anfangslaut: „Wind und Wetter“ (W–W), nicht „Sturm und Wetter“.' },
+            { ok: 'Liebe und Hass liegen nah beieinander.', bad: 'Liebe und Freude liegen nah beieinander.', why: 'Eine Antithese stellt echte Gegensätze gegenüber, hier „Liebe“ und „Hass“.' }
+          ],
+          probe: 'Lautprobe: Sprich die Wörter laut. Gleicher Anfangslaut in direkter Nachbarschaft = Alliteration; mehrfach gleicher Satzbeginn = Anapher.',
+          signalWords: 'Alliteration: Wörter mit gleichem Anfangslaut (Wind und Wetter); Anapher: wiederholter Satzbeginn; Antithese: Gegensätze (Liebe – Hass)',
+          typicalTrap: 'Der gleiche Laut muss am Wortanfang stehen (Wind und Wetter), nicht nur irgendwo im Wort.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Alliteration', prompt: 'Welches Stilmittel zeigt sich in „Wind und Wetter“?', options: ['Alliteration', 'Hyperbel', 'Ironie', 'Euphemismus'], correct: 0, rule: 'Gleicher Anlaut (W... W...) = Alliteration.' }
@@ -859,11 +899,16 @@ const MODULES = [
         title: 'Fremdwörter aus dem Griechischen & Lateinischen',
         subtitle: 'Typische Schreibweisen (ph, th, rh, y, ch, -tion)',
         theory: {
-          rule: 'Griechisch/lateinische Wortbausteine: rh/th (Rhythmus, Theater, Bibliothek), ph (Atmosphäre, Katastrophe, Sympathie), y (Analyse, Gymnasium, System).',
-          merksatz: 'Rhythmus hat zwei h (rh + th), Atmosphäre hat kein th am Anfang (atmo-sphäre)!',
+          rule: 'Viele Fremdwörter stammen aus dem Griechischen oder Lateinischen und behalten typische Schreibweisen wie ph, rh, th, y und -tion. Diese Muster lernst du gezielt.',
+          merksatz: 'Rhythmus hat zwei h (rh und th), Atmosphäre schreibt man mit ph statt f!',
           examples: [
-            { ok: 'Rhythmus & Atmosphäre', bad: 'Rythmus & Athmosphäre', why: 'Griechische Wortstämme: rhythm- und atmo-.' }
-          ]
+            { ok: 'Der Rhythmus des Gedichts ist klar.', bad: 'Der Rythmus des Gedichts ist klar.', why: 'Das griechische Wort „rhythmos“ wird mit rh geschrieben.' },
+            { ok: 'Die Atmosphäre im Klassenzimmer ist ruhig.', bad: 'Die Atmofäre im Klassenzimmer ist ruhig.', why: 'Griechisches ph wird zwar wie f gesprochen, aber als ph geschrieben.' },
+            { ok: 'Die Analyse des Textes braucht Zeit.', bad: 'Die Analise des Textes braucht Zeit.', why: 'Das griechische y bleibt in Fremdwörtern erhalten.' }
+          ],
+          probe: 'Lautcheck: f-Laut in griechischen Wörtern → ph; r am Wortanfang → rh; t mit h → th; i-Laut in Fachwörtern → y; -tion wird als „zion“ gesprochen.',
+          signalWords: 'ph (Atmosphäre, Katastrophe), rh (Rhythmus, Rhetorik), th (Theater, Thema), y (Analyse, System), -tion (Nation, Information)',
+          typicalTrap: 'Die Aussprache täuscht: „Rhythmus“ klingt mit i, geschrieben wird aber y und rh; „Atmosphäre“ schreibt man mit ph, nicht mit f.'
         },
         seedQuestions: [
           { type: 'mc', topic: 'Fremdwörter', prompt: 'Welche Schreibweise ist korrekt?', options: ['Rhythmus & Atmosphäre', 'Rythmus & Athmosphäre', 'Rhythmus & Athmosphäre', 'Rythmus & Atmosphäre'], correct: 0, rule: '„Rhythmus“ mit rh/th; „Atmosphäre“ ohne th.' }
