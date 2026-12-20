@@ -939,6 +939,23 @@ body:not(.dark-mode) .btn-coral-soft {
   flex: 1 1 220px;
 }
 
+.b2c1-partner-card[role="button"] {
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.b2c1-partner-card[role="button"]:hover,
+.b2c1-partner-card[role="button"]:active {
+  border-color: var(--duo-blue-border);
+  background: var(--duo-blue-soft);
+  box-shadow: 0 0 0 2px var(--duo-blue-soft);
+}
+
+.b2c1-partner-card[role="button"]:focus-visible {
+  outline: 3px solid var(--duo-blue);
+  outline-offset: 3px;
+}
+
 .b2c1-anhang-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));

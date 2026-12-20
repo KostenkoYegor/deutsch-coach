@@ -2809,6 +2809,20 @@ function renderTheoryTables(tables) {
   </section>`;
 }
 
+function hasPartnerseiteContent(partnerseite) {
+  return Boolean(partnerseite?.prompt || partnerseite?.prompts?.length || partnerseite?.redemittel?.length);
+}
+
+function renderPartnerseiteContent(partnerseite) {
+  if (!hasPartnerseiteContent(partnerseite)) return "";
+  return `<section class="b2c1-partner-content">
+    <h3>Partnerseite ${escapeHtml(partnerseite.number || "")}</h3>
+    ${partnerseite.prompt ? `<p>${escapeHtml(partnerseite.prompt)}</p>` : ""}
+    ${Array.isArray(partnerseite.prompts) && partnerseite.prompts.length ? `<ul>${partnerseite.prompts.map((prompt) => `<li>${escapeHtml(prompt)}</li>`).join("")}</ul>` : ""}
+    ${Array.isArray(partnerseite.redemittel) && partnerseite.redemittel.length ? `<div>${partnerseite.redemittel.map((item) => `<span class="pill-badge pill-blue">${escapeHtml(item)}</span>`).join("")}</div>` : ""}
+  </section>`;
+}
+
 function getTheoryTheme(mod) {
   const text = [mod.title, mod.subtitle, mod.unit, ...mod.subtopics.map((sub) => sub.title)]
     .join(" ").toLocaleLowerCase("de-DE");
@@ -3274,10 +3288,10 @@ function renderInhalt(container) {
                 `;
               }).join("")}
             </ul>
-            ${activeInhaltGrade === "b2c1" && mod.partnerseite ? `<section class="b2c1-partner-card">
+            ${activeInhaltGrade === "b2c1" && mod.partnerseite ? `<section class="b2c1-partner-card" role="button" tabindex="0" aria-label="Partnerseite ${escapeHtml(String(mod.partnerseite.number || ""))} öffnen" onclick="openPartnerseiteModal('${escapeHtml(mod.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPartnerseiteModal('${escapeHtml(mod.id)}')}">
               <strong>Partnerseite ${escapeHtml(mod.partnerseite.number || "")}</strong>
               <span>${escapeHtml(mod.partnerseite.title || "In Vorbereitung")}</span>
-              <span class="pill-badge ${mod.partnerseite.prompt || mod.partnerseite.prompts?.length || mod.partnerseite.redemittel?.length ? "pill-green" : "pill-gray"}">${mod.partnerseite.prompt || mod.partnerseite.prompts?.length || mod.partnerseite.redemittel?.length ? "Bereit" : "Folgt"}</span>
+              <span class="pill-badge ${hasPartnerseiteContent(mod.partnerseite) ? "pill-green" : "pill-gray"}">${hasPartnerseiteContent(mod.partnerseite) ? "Bereit" : "Folgt"}</span>
             </section>` : ""}
           </article>
         `;
@@ -3900,12 +3914,7 @@ function renderTheoryStudio(container, mod) {
           ${checkDone && !checkCorrect ? `<button type="button" class="duo-btn btn-outline btn-sm theory-check-retry" onclick="retryTheoryCheck('${sub.id}')">Nochmal versuchen</button>` : ""}
           ${checkDone && checkCorrect && checkQuestions.length > 1 ? `<button type="button" class="duo-btn btn-blue btn-sm theory-check-next" onclick="nextTheoryCheck('${sub.id}')">Nächste Frage →</button>` : ""}
         </section>
-        ${mod.partnerseite?.prompt || mod.partnerseite?.prompts?.length || mod.partnerseite?.redemittel?.length ? `<section class="b2c1-partner-content">
-          <h3>Partnerseite ${escapeHtml(mod.partnerseite.number || "")}</h3>
-          ${mod.partnerseite.prompt ? `<p>${escapeHtml(mod.partnerseite.prompt)}</p>` : ""}
-          ${Array.isArray(mod.partnerseite.prompts) && mod.partnerseite.prompts.length ? `<ul>${mod.partnerseite.prompts.map((prompt) => `<li>${escapeHtml(prompt)}</li>`).join("")}</ul>` : ""}
-          ${Array.isArray(mod.partnerseite.redemittel) && mod.partnerseite.redemittel.length ? `<div>${mod.partnerseite.redemittel.map((item) => `<span class="pill-badge pill-blue">${escapeHtml(item)}</span>`).join("")}</div>` : ""}
-        </section>` : ""}
+        ${renderPartnerseiteContent(mod.partnerseite)}
         <button type="button" class="duo-btn btn-green theory-start-training" onclick="startExerciseSession('${sub.id}', ${rec})">Training ${rec}/${targetRounds} starten ▶</button>
       </article>
     </div>
@@ -4070,6 +4079,7 @@ function openTheoryModal(subId, roundNumber = null) {
   }
 
   if (startBtn) {
+    startBtn.hidden = false;
     startBtn.dataset.selectedRound = String(chosenRound);
     startBtn.textContent = planned ? "In Vorbereitung" : `Training ${chosenRound}/${targetRounds} starten ▶`;
     startBtn.disabled = planned;
@@ -4079,6 +4089,35 @@ function openTheoryModal(subId, roundNumber = null) {
       startExerciseSession(sub.id, r);
     };
   }
+
+  if (modal) {
+    modal.classList.remove("hidden");
+    const content = modal.querySelector(".theory-modal-content");
+    if (content) content.scrollTop = 0;
+    DeutschCoachHistory.openOverlay("theory");
+  }
+}
+
+function openPartnerseiteModal(moduleId) {
+  const mod = getModulesByGrade("b2c1").find((item) => item.id === moduleId);
+  if (!hasPartnerseiteContent(mod?.partnerseite)) {
+    showToast("Diese Partnerseite ist noch in Vorbereitung.", "info");
+    return;
+  }
+  playUiSound("click");
+  const modal = document.getElementById("theory-modal");
+  const badge = document.getElementById("theory-modal-badge");
+  const title = document.getElementById("theory-modal-title");
+  const body = document.getElementById("theory-modal-body");
+  const startBtn = document.getElementById("theory-start-btn");
+
+  if (badge) badge.textContent = `B2/C1 · ${mod.title}`;
+  if (title) title.textContent = `Partnerseite ${mod.partnerseite.number || ""}: ${mod.partnerseite.title || mod.title}`;
+  if (body) {
+    body.innerHTML = renderPartnerseiteContent(mod.partnerseite);
+    body.scrollTop = 0;
+  }
+  if (startBtn) startBtn.hidden = true;
 
   if (modal) {
     modal.classList.remove("hidden");

@@ -412,7 +412,7 @@
         },
         {
           type: "gap",
-          prompt: "Ordne zwei Nomina: „Der Anwalt erklärt ___ ___.“ [dem Mandanten den Antrag]",
+          prompt: "Ordne zwei Nomina: „Der Anwalt erklärt ___.“ [dem Mandanten den Antrag; zwei Ergänzungen, mit Leerzeichen getrennt]",
           answer: "dem Mandanten den Antrag",
           altAnswers: ["dem Mandanten den Antrag."],
           rule: "Bei Nomen + Nomen steht der Dativ vor dem Akkusativ.",
@@ -421,7 +421,7 @@
         },
         {
           type: "gap",
-          prompt: "Setze beide Pronomen in neutraler Folge ein: „Ich leihe ___ ___.“ [ihm / es; Akkusativ vor Dativ]",
+          prompt: "Setze beide Pronomen in neutraler Folge ein: „Ich leihe ___.“ [ihm / es; Akkusativ vor Dativ; zwei Wörter, mit Leerzeichen getrennt]",
           answer: "es ihm",
           rule: "Bei zwei Pronomen folgt der Akkusativ es vor dem Dativ ihm.",
           topic: "Pronomen + Pronomen",
