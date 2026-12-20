@@ -5,17 +5,22 @@
     school: "Schule & Bildung",
     language: "Sprache, Literatur & Kommunikation",
     thinking: "Denken, Planen & Entscheiden",
-    feelings: "Gefühle & Charakter",
-    society: "Gesellschaft, Politik & Recht",
-    work: "Wirtschaft, Arbeit & Beruf",
+    feelings: "Gefühle & Beziehungen",
+    society: "Gesellschaft & Politik",
+    work: "Arbeit & Bewerbung",
     nature: "Natur, Umwelt & Klima",
-    technology: "Technik, Medien & Digitales",
+    technology: "Medien & Digitales",
     health: "Körper, Gesundheit & Sport",
-    everyday: "Alltag, Familie & Wohnen",
+    everyday: "Alltag & Familie",
     travel: "Reisen, Verkehr & Geografie",
     culture: "Kultur, Kunst & Geschichte",
     change: "Zeit, Menge & Veränderung",
-    grammar: "Konnektoren, Präpositionen & Satzbau"
+    grammar: "Konnektoren, Präpositionen & Satzbau",
+    housing: "Wohnen & Mietrecht",
+    authorities: "Behörden & Recht",
+    finance: "Finanzen & Bankwesen",
+    industry: "Technik & Industrie",
+    character: "Charakter & Eigenschaften"
   };
 
   const PREPOSITION_VERBS = [
@@ -142,7 +147,7 @@
       ["schließen", "schließt", "schloss", "geschlossen", "hat", "zumachen; zu einem Ergebnis kommen", "Sie schließt das Fenster vor dem Schlafen.", "everyday"],
       ["werfen", "wirft", "warf", "geworfen", "hat", "etwas durch die Luft bewegen", "Der Torwart wirft den Ball ins Spielfeld.", "health"]
     ]],
-    ["Gefühle & Charakter", [
+    ["Gefühle & Beziehungen", [
       ["beißen", "beißt", "biss", "gebissen", "hat", "mit den Zähnen greifen", "Der Hund beißt nicht.", "everyday"],
       ["brechen", "bricht", "brach", "gebrochen", "hat", "etwas mit Kraft beschädigen oder teilen", "Sie bricht einen trockenen Ast in zwei Stücke.", "nature"],
       ["erschrecken", "erschrickt", "erschrak", "erschrocken", "ist", "plötzlich Angst bekommen", "Sie erschrickt vor dem lauten Knall.", "feelings"],
@@ -191,7 +196,7 @@
       ["fliehen", "flieht", "floh", "geflohen", "ist", "schnell vor Gefahr weglaufen", "Die Wanderer fliehen vor dem Gewitter.", "travel"],
       ["ziehen", "zieht", "zog", "gezogen", "ist", "an einen anderen Ort umziehen", "Die Familie zieht im Sommer nach Dresden.", "travel"]
     ]],
-    ["Alltag, Familie & Wohnen", [
+    ["Alltag & Familie", [
       ["backen", "bäckt", "buk", "gebacken", "hat", "im Ofen garen", "Meine Oma bäckt einen Apfelkuchen.", "everyday"],
       ["binden", "bindet", "band", "gebunden", "hat", "mit einer Schnur befestigen", "Er bindet seine Schuhe selbst.", "everyday"],
       ["blasen", "bläst", "blies", "geblasen", "hat", "Luft aus dem Mund oder Wind bewegen", "Der Wind bläst die Blätter über den Hof.", "nature"],
@@ -208,7 +213,7 @@
       ["stehen", "steht", "stand", "gestanden", "hat", "aufrecht auf den Füßen sein", "Die Schuhe stehen neben der Tür.", "everyday"],
       ["waschen", "wäscht", "wusch", "gewaschen", "hat", "mit Wasser reinigen", "Sie wäscht sich vor dem Frühstück die Hände.", "everyday"]
     ]],
-    ["Wirtschaft, Arbeit & Beruf", [
+    ["Arbeit & Bewerbung", [
       ["bieten", "bietet", "bot", "geboten", "hat", "etwas zur Auswahl oder zum Verkauf geben", "Der Laden bietet frisches Obst aus der Region.", "work"],
       ["gelten", "gilt", "galt", "gegolten", "hat", "gültig oder allgemein anerkannt sein", "Die Regel gilt für alle Schülerinnen und Schüler.", "society"],
       ["laden", "lädt", "lud", "geladen", "hat", "etwas auf ein Fahrzeug legen; einladen", "Der Fahrer lädt die Kisten in den Lieferwagen.", "work"],
@@ -244,7 +249,7 @@
       ["verderben", "verdirbt", "verdarb", "verdorben", "ist", "schlecht oder ungenießbar werden", "Die Milch verdirbt in der warmen Sonne.", "everyday"],
       ["wiegen", "wiegt", "wog", "gewogen", "hat", "das Gewicht von etwas feststellen", "Der Verkäufer wiegt die Äpfel ab.", "everyday"]
     ]],
-    ["Technik, Medien & Digitales", [
+    ["Medien & Digitales", [
       ["empfehlen", "empfiehlt", "empfahl", "empfohlen", "hat", "einen Rat geben", "Die App empfiehlt ein passendes Lernvideo.", "technology"],
       ["empfangen", "empfängt", "empfing", "empfangen", "hat", "ein Signal oder eine Nachricht erhalten", "Das Tablet empfängt ein neues Signal.", "technology"],
       ["schließen", "schließt", "schloss", "geschlossen", "hat", "zumachen oder beenden", "Der Browser schließt das Fenster nach dem Klick.", "technology"],

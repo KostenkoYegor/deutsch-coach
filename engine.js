@@ -9,39 +9,46 @@ const VOCAB_THEME_CATEGORIES = [
   "Schule & Bildung",
   "Sprache, Literatur & Kommunikation",
   "Denken, Planen & Entscheiden",
-  "Gefühle & Charakter",
-  "Gesellschaft, Politik & Recht",
-  "Wirtschaft, Arbeit & Beruf",
+  "Gefühle & Beziehungen",
+  "Gesellschaft & Politik",
+  "Wirtschaft & Handel",
   "Natur, Umwelt & Klima",
-  "Technik, Medien & Digitales",
+  "Medien & Digitales",
   "Körper, Gesundheit & Sport",
-  "Alltag, Familie & Wohnen",
+  "Alltag & Familie",
   "Reisen, Verkehr & Geografie",
   "Kultur, Kunst & Geschichte",
   "Zeit, Menge & Veränderung",
-  "Konnektoren, Präpositionen & Satzbau"
+  "Konnektoren, Präpositionen & Satzbau",
+  "Wohnen & Mietrecht",
+  "Behörden & Recht",
+  "Arbeit & Bewerbung",
+  "Finanzen & Bankwesen",
+  "Technik & Industrie",
+  "Charakter & Eigenschaften"
 ];
 const VOCAB_THEME_CATEGORY_ALIASES = {
   schule: "Schule & Bildung",
   sprache: "Sprache, Literatur & Kommunikation",
   denken: "Denken, Planen & Entscheiden",
-  gefuehle: "Gefühle & Charakter",
-  gesellschaft: "Gesellschaft, Politik & Recht",
-  wirtschaft: "Wirtschaft, Arbeit & Beruf",
+  gefuehle: "Gefühle & Beziehungen",
+  gesellschaft: "Gesellschaft & Politik",
+  wirtschaft: "Wirtschaft & Handel",
   natur: "Natur, Umwelt & Klima",
-  technik: "Technik, Medien & Digitales",
+  medien: "Medien & Digitales",
+  technik: "Medien & Digitales",
   gesundheit: "Körper, Gesundheit & Sport",
-  alltag: "Alltag, Familie & Wohnen",
+  alltag: "Alltag & Familie",
   reisen: "Reisen, Verkehr & Geografie",
   kultur: "Kultur, Kunst & Geschichte",
   zeit: "Zeit, Menge & Veränderung",
   konnektoren: "Konnektoren, Präpositionen & Satzbau",
-  "Schule & Lernen": "Schule & Bildung",
-  "Sport & Fußball": "Körper, Gesundheit & Sport",
-  "Alltag & Familie": "Alltag, Familie & Wohnen",
-  "Reisen & Natur": "Reisen, Verkehr & Geografie",
-  "Eigenschaften & Gefühle": "Gefühle & Charakter",
-  "Medien & Technik": "Technik, Medien & Digitales"
+  wohnen: "Wohnen & Mietrecht",
+  behoerden: "Behörden & Recht",
+  arbeit: "Arbeit & Bewerbung",
+  finanzen: "Finanzen & Bankwesen",
+  industrie: "Technik & Industrie",
+  charakter: "Charakter & Eigenschaften"
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const TRAININGS_PER_SUBTOPIC = 30;
@@ -3356,7 +3363,7 @@ const POS_METADATA = {
 
 const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ"];
 const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗" };
-const VOCAB_THEME_ICONS = ["🏫", "📖", "💡", "💛", "🏛️", "💼", "🌿", "💻", "🏃", "🏠", "🧭", "🎭", "⏳", "🧩"];
+const VOCAB_THEME_ICONS = ["🏫", "📖", "💡", "💛", "🗳️", "📈", "🌿", "💻", "🏃", "🏠", "🧭", "🎭", "⏳", "🧩", "🏡", "⚖️", "💼", "🏦", "⚙️", "🌟"];
 let vocabFavorites = null;
 
 function getVocabFavorites() {
@@ -3432,7 +3439,8 @@ function getAllVocabItems() {
     typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : window.VOCAB_PART2,
     typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : window.VOCAB_PART3,
     typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4,
-    typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5
+    typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5,
+    typeof VOCAB_PART6 !== "undefined" ? VOCAB_PART6 : window.VOCAB_PART6
   ];
   const seen = new Set();
   const list = [];
@@ -3455,7 +3463,7 @@ function getAllVocabItems() {
       const rawThemeCategory = String(item.themeCategory || item.cat || item.theme || "").trim();
       const resolvedThemeCategory =
         VOCAB_THEME_CATEGORY_ALIASES[rawThemeCategory] ||
-        (VOCAB_THEME_CATEGORIES.includes(rawThemeCategory) ? rawThemeCategory : "Alltag, Familie & Wohnen");
+        (VOCAB_THEME_CATEGORIES.includes(rawThemeCategory) ? rawThemeCategory : "Alltag & Familie");
 
       list.push({
         ...item,

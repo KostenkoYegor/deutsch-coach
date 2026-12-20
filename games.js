@@ -329,10 +329,14 @@
       typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : window.VOCAB_PART2,
       typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : window.VOCAB_PART3,
       typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4,
+      typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5,
+      typeof VOCAB_PART6 !== "undefined" ? VOCAB_PART6 : window.VOCAB_PART6,
       typeof WORTSCHATZ_PART1 !== "undefined" ? WORTSCHATZ_PART1 : window.WORTSCHATZ_PART1,
       typeof WORTSCHATZ_PART2 !== "undefined" ? WORTSCHATZ_PART2 : window.WORTSCHATZ_PART2,
       typeof WORTSCHATZ_PART3 !== "undefined" ? WORTSCHATZ_PART3 : window.WORTSCHATZ_PART3,
       typeof WORTSCHATZ_PART4 !== "undefined" ? WORTSCHATZ_PART4 : window.WORTSCHATZ_PART4,
+      typeof WORTSCHATZ_PART5 !== "undefined" ? WORTSCHATZ_PART5 : window.WORTSCHATZ_PART5,
+      typeof WORTSCHATZ_PART6 !== "undefined" ? WORTSCHATZ_PART6 : window.WORTSCHATZ_PART6,
       typeof ALL_VOCAB !== "undefined" ? ALL_VOCAB : window.ALL_VOCAB
     ];
     sources.forEach((src) => {
@@ -1548,10 +1552,15 @@
     let rounds = [];
 
     if (gameId === "artikel-blitz") {
-      const nouns = vocab.filter((v) => /^(der|die|das)\s+/i.test(String(v.word).trim()));
+      const nouns = vocab.filter((v) =>
+        v.articleEligible !== false &&
+        v.pluralOnly !== true &&
+        !/^\s*nur\s+Pl\./i.test(String(v.forms || "").trim()) &&
+        /^\s*(der|die|das)\s+/i.test(String(v.word).trim())
+      );
       rounds = drawShuffleBag("artikel-blitz", nouns, 8, (item) => item.word)
         .map((n) => {
-          const match = String(n.word).trim().match(/^(der|die|das)\s+(.+)$/i);
+          const match = String(n.word).trim().match(/^\s*(der|die|das)\s+(.+)$/i);
           const art = match ? match[1].toLowerCase() : "der";
           const bare = match ? match[2] : n.word;
           return {
