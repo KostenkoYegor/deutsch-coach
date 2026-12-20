@@ -118,6 +118,318 @@ window.currentAuthProfile = null;
 
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
+const DeutschCoachHistory = (() => {
+  const overlayElements = {
+    theory: "theory-modal",
+    mode: "mode-selection-modal",
+    exercise: "exercise-modal",
+    more: "mobile-more-backdrop",
+    lernpfad: "lp-layer",
+    greeting: "daily-greeting-modal"
+  };
+  let sessionEpoch = createSessionEpoch();
+  let rootSeq = 1;
+  let seq = 1;
+  let initialized = false;
+  let pendingPop = null;
+  let pendingFallback = null;
+  let queuedHistorySnapshot = false;
+  let replacementSource = null;
+  let overlayOrder = [];
+
+  function createSessionEpoch() {
+    return `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function stateIsCurrent(state) {
+    return state?.dcNav === true && state.sessionEpoch === sessionEpoch;
+  }
+
+  function visibleOverlays() {
+    return Object.keys(overlayElements).filter((name) => {
+      const element = document.getElementById(overlayElements[name]);
+      return element && !element.classList.contains("hidden");
+    });
+  }
+
+  function snapshot() {
+    const visible = visibleOverlays();
+    const orderedOverlays = overlayOrder.filter((name) => visible.includes(name));
+    visible.forEach((name) => {
+      if (!orderedOverlays.includes(name)) orderedOverlays.push(name);
+    });
+    return {
+      dcNav: true,
+      sessionEpoch,
+      seq,
+      tab: activeTab || "lernpfad",
+      trainingSection: activeTrainingNavSection || "grammar",
+      overlays: orderedOverlays
+    };
+  }
+
+  function safeReplaceState(state) {
+    try {
+      history.replaceState(state, "");
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function safePushState(state) {
+    try {
+      history.pushState(state, "");
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function sameRoute(state, next = snapshot()) {
+    return stateIsCurrent(state) &&
+      state.tab === next.tab &&
+      state.trainingSection === next.trainingSection &&
+      JSON.stringify(state.overlays || []) === JSON.stringify(next.overlays);
+  }
+
+  function pushSnapshot() {
+    if (pendingPop) {
+      queuedHistorySnapshot = true;
+      return;
+    }
+    const current = history.state;
+    const next = snapshot();
+    if (sameRoute(current, next)) return;
+    seq += 1;
+    next.seq = seq;
+    if (!safePushState(next)) seq -= 1;
+  }
+
+  function replaceSnapshot() {
+    const next = snapshot();
+    next.seq = seq;
+    safeReplaceState(next);
+  }
+
+  function resetSession() {
+    sessionEpoch = createSessionEpoch();
+    rootSeq = 1;
+    seq = 1;
+    pendingPop = null;
+    queuedHistorySnapshot = false;
+    replacementSource = null;
+    overlayOrder = [];
+    if (pendingFallback) clearTimeout(pendingFallback);
+    pendingFallback = null;
+    activeTab = "lernpfad";
+    activeTrainingNavSection = "grammar";
+    Object.values(overlayElements).forEach((id) => {
+      const element = document.getElementById(id);
+      if (element) element.classList.add("hidden");
+    });
+    const layer = document.getElementById("lp-layer");
+    if (layer) layer.innerHTML = "";
+    document.body.classList.remove("mobile-more-open", "lp-layer-open", "is-training-active");
+    document.documentElement.classList.remove("is-training-active");
+    document.querySelectorAll(".side-nav-item").forEach((item) => {
+      item.classList.toggle("active", item.dataset.tab === "lernpfad");
+    });
+    document.querySelectorAll(".mobile-nav-item").forEach((item) => {
+      item.classList.toggle("active", item.dataset.tab === "lernpfad");
+    });
+    safeReplaceState(snapshot());
+  }
+
+  function initialize() {
+    if (initialized) return;
+    initialized = true;
+    resetSession();
+    window.addEventListener("popstate", onPopState);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) reconcile(history.state, { bfcache: true });
+    });
+  }
+
+  function openOverlay(name) {
+    if (!initialized) initialize();
+    overlayOrder = overlayOrder.filter((overlay) => overlay !== name);
+    overlayOrder.push(name);
+    if (replacementSource) {
+      replacementSource = null;
+      replaceSnapshot();
+      return;
+    }
+    pushSnapshot();
+  }
+
+  function replaceTopOverlay(sourceName) {
+    const current = history.state;
+    if (stateIsCurrent(current) &&
+        Array.isArray(current.overlays) &&
+        current.overlays[current.overlays.length - 1] === sourceName) {
+      replacementSource = sourceName;
+      return true;
+    }
+    return false;
+  }
+
+  function closeOverlay(name, performClose) {
+    const current = history.state;
+    performClose();
+    overlayOrder = overlayOrder.filter((overlay) => overlay !== name);
+    if (!stateIsCurrent(current) ||
+        current.seq <= rootSeq ||
+        current.overlays?.[current.overlays.length - 1] !== name ||
+        pendingPop) {
+      return false;
+    }
+    pendingPop = { seq: current.seq, targetSeq: current.seq - 1 };
+    try {
+      history.back();
+    } catch (_) {
+      pendingPop = null;
+      replaceSnapshot();
+      return false;
+    }
+    pendingFallback = setTimeout(() => {
+      if (!pendingPop) return;
+      pendingPop = null;
+      if (queuedHistorySnapshot) {
+        queuedHistorySnapshot = false;
+        replaceSnapshot();
+      } else {
+        seq -= 1;
+        replaceSnapshot();
+      }
+    }, 120);
+    return true;
+  }
+
+  function closeAllManagedOverlays() {
+    closeTheoryModal({ fromHistory: true, restoreFocus: false, skipConfirm: true });
+    closeModeSelection({ fromHistory: true, restoreFocus: false });
+    closeExerciseModal({ fromHistory: true, restoreFocus: false, skipConfirm: true, skipRender: true });
+    closeMobileMore(false, { fromHistory: true });
+    closeLernpfadLayer(false, { fromHistory: true });
+    closeDailyGreeting({ fromHistory: true });
+  }
+
+  function hideOverlay(name, options = {}) {
+    const fromHistory = options.fromHistory === true;
+    if (name === "theory") closeTheoryModal({ ...options, fromHistory });
+    else if (name === "mode") closeModeSelection({ ...options, fromHistory });
+    else if (name === "exercise") return closeExerciseModal({ ...options, fromHistory, skipRender: true });
+    else if (name === "more") closeMobileMore(false, { ...options, fromHistory });
+    else if (name === "lernpfad") closeLernpfadLayer(false, { ...options, fromHistory });
+    else if (name === "greeting") closeDailyGreeting({ ...options, fromHistory });
+    return true;
+  }
+
+  function canOpenTab(tabName) {
+    if (tabName === "admin") return window.currentAuthProfile?.role === "admin";
+    if (tabName === "activity") {
+      return window.currentAuthProfile?.role !== "student" &&
+        typeof window.canViewProfile === "function" &&
+        window.canViewProfile("daniel");
+    }
+    return true;
+  }
+
+  function resetToSafeRoot() {
+    closeAllManagedOverlays();
+    activeTab = "lernpfad";
+    activeTrainingNavSection = "grammar";
+    switchTab("lernpfad", null, { fromHistory: true, noHistory: true });
+    seq = rootSeq;
+    replaceSnapshot();
+  }
+
+  function reconcile(state, options = {}) {
+    if (!stateIsCurrent(state) || !state.seq) {
+      if (initialized && (!state || !state.dcNav)) {
+        resetToSafeRoot();
+      }
+      return;
+    }
+    seq = state.seq;
+    if (!canOpenTab(state.tab)) {
+      resetToSafeRoot();
+      return;
+    }
+
+    const targetTab = state.tab || "lernpfad";
+    const targetSection = state.trainingSection === "vocabulary" ? "vocabulary" : "grammar";
+    const targetOverlays = Array.isArray(state.overlays) ? state.overlays : [];
+    overlayOrder = targetOverlays.filter((name) => overlayElements[name]);
+    const visible = visibleOverlays();
+
+    for (const name of visible.slice().reverse()) {
+      if (targetOverlays.includes(name)) continue;
+      if (hideOverlay(name, { fromHistory: true, restoreFocus: false }) === false) {
+        restoreAfterCanceledClose();
+        return;
+      }
+    }
+    if (!options.bfcache || activeTab !== targetTab || activeTrainingNavSection !== targetSection) {
+      switchTab(targetTab, targetSection, { fromHistory: true, noHistory: true });
+    }
+    activeTrainingNavSection = targetSection;
+  }
+
+  function restoreAfterCanceledClose() {
+    queuedHistorySnapshot = false;
+    seq = Math.max(rootSeq, seq + 1);
+    safePushState(snapshot());
+  }
+
+  function finishPendingPop(state) {
+    if (pendingFallback) clearTimeout(pendingFallback);
+    pendingFallback = null;
+    pendingPop = null;
+    if (queuedHistorySnapshot) {
+      queuedHistorySnapshot = false;
+      pushSnapshot();
+      return true;
+    }
+    if (stateIsCurrent(state)) seq = state.seq;
+    return false;
+  }
+
+  function onPopState(event) {
+    if (pendingPop && finishPendingPop(event.state)) return;
+    if (!stateIsCurrent(event.state)) {
+      resetToSafeRoot();
+      return;
+    }
+    reconcile(event.state);
+  }
+
+  function recordTab() {
+    if (!initialized) initialize();
+    pushSnapshot();
+  }
+
+  window.DeutschCoachHistory = {
+    initialize,
+    resetSession,
+    recordTab,
+    openOverlay,
+    replaceTopOverlay,
+    closeOverlay,
+    restoreAfterCanceledClose,
+    getState: () => ({
+      sessionEpoch,
+      rootSeq,
+      seq,
+      pendingPop: pendingPop && { ...pendingPop },
+      state: history.state
+    })
+  };
+
+  return window.DeutschCoachHistory;
+})();
+
 function cloneTrainingSnapshot(value) {
   if (typeof structuredClone === "function") return structuredClone(value);
   return JSON.parse(JSON.stringify(value));
@@ -268,15 +580,20 @@ function toggleMobileMore(event) {
   document.body.classList.add("mobile-more-open");
   mobileMoreLastTrigger?.setAttribute("aria-expanded", "true");
   document.querySelector("#mobile-more-sheet button")?.focus({ preventScroll: true });
+  DeutschCoachHistory.openOverlay("more");
 }
 
-function closeMobileMore(restoreFocus = true) {
+function closeMobileMore(restoreFocus = true, options = {}) {
   const backdrop = document.getElementById("mobile-more-backdrop");
   if (!backdrop || backdrop.classList.contains("hidden")) return;
-  backdrop.classList.add("hidden");
-  document.body.classList.remove("mobile-more-open");
-  mobileMoreLastTrigger?.setAttribute("aria-expanded", "false");
-  if (restoreFocus && document.contains(mobileMoreLastTrigger)) mobileMoreLastTrigger.focus({ preventScroll: true });
+  const close = () => {
+    backdrop.classList.add("hidden");
+    document.body.classList.remove("mobile-more-open");
+    mobileMoreLastTrigger?.setAttribute("aria-expanded", "false");
+    if (restoreFocus && document.contains(mobileMoreLastTrigger)) mobileMoreLastTrigger.focus({ preventScroll: true });
+  };
+  if (options.fromHistory) close();
+  else DeutschCoachHistory.closeOverlay("more", close);
 }
 
 function openFromMobileMore(tabName, trainingSection = null) {
@@ -1079,12 +1396,7 @@ function renderDinoArena(container) {
 }
 
 function openDinoArena() {
-  closeMobileMore(false);
-  activeTab = "arena";
-  document.querySelectorAll(".side-nav-item, .mobile-nav-item").forEach((item) =>
-    item.classList.toggle("active", item.dataset.tab === "arena" || item.dataset.tab === "more"));
-  renderDinoArena(document.getElementById("main-view"));
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  switchTab("arena");
 }
 
 function openProfileLeagues() {
@@ -1104,8 +1416,12 @@ function showStatisticsFocus(focus) {
   switchTab("statistik");
 }
 
-function closeDailyGreeting() {
-  document.getElementById("daily-greeting-modal")?.classList.add("hidden");
+function closeDailyGreeting(options = {}) {
+  const modal = document.getElementById("daily-greeting-modal");
+  if (!modal || modal.classList.contains("hidden")) return;
+  const close = () => modal.classList.add("hidden");
+  if (options.fromHistory) close();
+  else DeutschCoachHistory.closeOverlay("greeting", close);
 }
 
 function showDailyGreeting(force = false) {
@@ -1144,6 +1460,7 @@ function showDailyGreeting(force = false) {
       </div>
     </div>`;
     modal.classList.remove("hidden");
+    DeutschCoachHistory.openOverlay("greeting");
   } finally {
     if (typeof window.hideAppSplash === "function") window.hideAppSplash();
   }
@@ -2009,7 +2326,15 @@ function syncTrainingNavigation() {
   });
 }
 
-function switchTab(tabName, requestedTrainingSection = null) {
+function switchTab(tabName, requestedTrainingSection = null, options = {}) {
+  const nextTrainingSection = requestedTrainingSection === "grammar" ||
+    requestedTrainingSection === "vocabulary"
+    ? requestedTrainingSection
+    : activeTrainingNavSection;
+  if (activeTab === tabName && activeTab !== "training" && !options.fromHistory) return;
+  if (activeTab === tabName && activeTab === "training" &&
+      nextTrainingSection === activeTrainingNavSection &&
+      !options.fromHistory) return;
   if (activeTab !== "team" && tabName === "team") {
     // The Team tab initializes itself lazily through TeamLeaderboard.render().
   } else if (activeTab === "team" && tabName !== "team") {
@@ -2026,7 +2351,9 @@ function switchTab(tabName, requestedTrainingSection = null) {
     showToast("Dieser Bereich ist nicht für dieses Profil verfügbar.", "info");
     return;
   }
-  playUiSound("click");
+  if (!options.fromHistory) playUiSound("click");
+  const mainView = options.fromHistory ? document.getElementById("main-view") : null;
+  mainView?.classList.add("no-view-anim");
   setTrainingFocusMode(false);
   if (!document.getElementById("mobile-more-backdrop")?.classList.contains("hidden")) closeMobileMore(false);
   if (activeTab === "training" && tabName !== "training" &&
@@ -2061,6 +2388,12 @@ function switchTab(tabName, requestedTrainingSection = null) {
     window.setTimeout(syncTrainingNavigation, 0);
   }
   resetAppScrollTop();
+  if (!options.noHistory && !options.fromHistory) DeutschCoachHistory.recordTab();
+  if (mainView) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => mainView.classList.remove("no-view-anim"));
+    });
+  }
 }
 
 function renderCurrentTab() {
@@ -2665,16 +2998,21 @@ function openLernpfadLayer(content, trigger) {
   document.body.classList.add("lp-layer-open");
   const focusTarget = layer.querySelector(".lp-layer-close, button");
   if (focusTarget) focusTarget.focus({ preventScroll: true });
+  DeutschCoachHistory.openOverlay("lernpfad");
 }
 
-function closeLernpfadLayer(restoreFocus = true) {
+function closeLernpfadLayer(restoreFocus = true, options = {}) {
   const layer = document.getElementById("lp-layer");
-  if (!layer) return;
-  layer.classList.add("hidden");
-  layer.innerHTML = "";
-  document.body.classList.remove("lp-layer-open");
-  if (restoreFocus && lernpfadLastTrigger && document.contains(lernpfadLastTrigger)) lernpfadLastTrigger.focus({ preventScroll: true });
-  lernpfadLastTrigger = null;
+  if (!layer || layer.classList.contains("hidden")) return;
+  const close = () => {
+    layer.classList.add("hidden");
+    layer.innerHTML = "";
+    document.body.classList.remove("lp-layer-open");
+    if (restoreFocus && lernpfadLastTrigger && document.contains(lernpfadLastTrigger)) lernpfadLastTrigger.focus({ preventScroll: true });
+    lernpfadLastTrigger = null;
+  };
+  if (options.fromHistory) close();
+  else DeutschCoachHistory.closeOverlay("lernpfad", close);
 }
 
 function closeLernpfadLayerFromBackdrop(event) {
@@ -3737,7 +4075,7 @@ function openTheoryModal(subId, roundNumber = null) {
     startBtn.disabled = planned;
     startBtn.onclick = () => {
       const r = Number(startBtn.dataset.selectedRound || chosenRound);
-      closeTheoryModal();
+      closeTheoryModal({ replace: true });
       startExerciseSession(sub.id, r);
     };
   }
@@ -3746,6 +4084,7 @@ function openTheoryModal(subId, roundNumber = null) {
     modal.classList.remove("hidden");
     const content = modal.querySelector(".theory-modal-content");
     if (content) content.scrollTop = 0;
+    DeutschCoachHistory.openOverlay("theory");
   }
 }
 
@@ -3773,9 +4112,17 @@ function selectModalRound(subId, roundNum) {
   }).join("");
 }
 
-function closeTheoryModal() {
+function closeTheoryModal(options = {}) {
   const modal = document.getElementById("theory-modal");
-  if (modal) modal.classList.add("hidden");
+  if (!modal || modal.classList.contains("hidden")) return;
+  if (options.replace === true) {
+    DeutschCoachHistory.replaceTopOverlay("theory");
+    modal.classList.add("hidden");
+    return;
+  }
+  const close = () => modal.classList.add("hidden");
+  if (options.fromHistory) close();
+  else DeutschCoachHistory.closeOverlay("theory", close);
 }
 
 // --------------------------------------------------------------------------
@@ -3834,17 +4181,29 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
       card.classList.toggle("is-last-used", card.dataset.mode === lastMode);
     });
     modal.classList.remove("hidden");
+    DeutschCoachHistory.openOverlay("mode");
   } else {
     launchExerciseSession("standard");
   }
   resetAppScrollTop();
 }
 
-function closeModeSelection() {
+function closeModeSelection(options = {}) {
   const modal = document.getElementById("mode-selection-modal");
-  if (modal) modal.classList.add("hidden");
-  pendingTrainingSession = null;
-  resetAppScrollTop();
+  if (!modal || modal.classList.contains("hidden")) return;
+  const close = () => {
+    modal.classList.add("hidden");
+    pendingTrainingSession = null;
+    resetAppScrollTop();
+  };
+  if (options.replace === true) {
+    DeutschCoachHistory.replaceTopOverlay("mode");
+    close();
+  } else if (options.fromHistory) {
+    close();
+  } else {
+    DeutschCoachHistory.closeOverlay("mode", close);
+  }
 }
 
 function chooseTrainingMode(mode) {
@@ -3856,7 +4215,10 @@ function chooseTrainingMode(mode) {
     localStorage.setItem(`deutschcoach_training_mode_v1_${profileKey}`, selectedMode);
   } catch (_) {}
   const modal = document.getElementById("mode-selection-modal");
-  if (modal) modal.classList.add("hidden");
+  if (modal) {
+    DeutschCoachHistory.replaceTopOverlay("mode");
+    modal.classList.add("hidden");
+  }
   launchExerciseSession(selectedMode);
 }
 
@@ -4268,6 +4630,7 @@ function launchExerciseSession(mode) {
     if (card) {
       ["standard", "satzbau", "schnell", "detektiv"].forEach((name) => card.classList.toggle(`mode-${name}`, name === mode));
     }
+    DeutschCoachHistory.openOverlay("exercise");
   }
   setTrainingFocusMode(true);
   renderExerciseQuestion();
@@ -4985,16 +5348,27 @@ function finishExerciseSession() {
   window.consumePendingCloudFullRender?.();
 }
 
-function closeExerciseModal() {
-  setTrainingFocusMode(false);
-  if (sessionState) sessionState.answersHistory = [];
+function closeExerciseModal(options = {}) {
   const modal = document.getElementById("exercise-modal");
-  if (modal) modal.classList.add("hidden");
-  const card = modal && modal.querySelector(".modal-exercise");
-  if (card) card.classList.remove("mode-standard", "mode-satzbau", "mode-schnell", "mode-detektiv");
-  sessionState = null;
-  if (!window.consumePendingCloudFullRender?.()) renderCurrentTab();
-  resetAppScrollTop();
+  if (!modal || modal.classList.contains("hidden")) return true;
+  if (!options.skipConfirm && sessionState && !sessionState.completed &&
+      (sessionState.answersHistory.length > 0 || sessionState.index > 0) &&
+      !confirm("Training wirklich abbrechen? Der aktuelle Fortschritt geht verloren.")) {
+    return false;
+  }
+  const close = () => {
+    setTrainingFocusMode(false);
+    if (sessionState) sessionState.answersHistory = [];
+    modal.classList.add("hidden");
+    const card = modal.querySelector(".modal-exercise");
+    if (card) card.classList.remove("mode-standard", "mode-satzbau", "mode-schnell", "mode-detektiv");
+    sessionState = null;
+    if (!options.skipRender && !window.consumePendingCloudFullRender?.()) renderCurrentTab();
+    resetAppScrollTop();
+  };
+  if (options.fromHistory) close();
+  else DeutschCoachHistory.closeOverlay("exercise", close);
+  return true;
 }
 
 function openExerciseReview(index) {
@@ -6223,10 +6597,10 @@ function initModalKeyboardNavigation() {
     // Taste Escape: schließt das aktive Modal
     if (e.key === "Escape") {
       e.preventDefault();
-      if (isExerciseOpen) {
-        closeExerciseModal();
-      } else if (isTheoryOpen) {
+      if (isTheoryOpen) {
         closeTheoryModal();
+      } else if (isExerciseOpen) {
+        closeExerciseModal();
       } else if (isModeOpen) {
         closeModeSelection();
       }
@@ -6383,6 +6757,7 @@ function initEngineLifecycleOnce() {
 window.activateEngineProfile = async function (profile, remoteState, options = {}) {
   initEngineDomOnce();
   initEngineLifecycleOnce();
+  DeutschCoachHistory.resetSession();
   window.currentAuthProfile = profile;
   window.isCloudHydrated = false;
   activeProfileKey = profile.profileKey;
@@ -6521,8 +6896,10 @@ window.deactivateEngineProfile = function () {
   };
   const container = document.getElementById("main-view");
   if (container) container.innerHTML = "";
+  DeutschCoachHistory.resetSession();
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   loadPreferences();
+  DeutschCoachHistory.initialize();
 });

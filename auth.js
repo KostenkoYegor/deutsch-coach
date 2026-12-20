@@ -374,6 +374,7 @@
       window.resetActiveTabForProfile(null);
     }
     if (typeof window.deactivateEngineProfile === "function") window.deactivateEngineProfile();
+    window.DeutschCoachHistory?.resetSession?.();
   }
 
   function collectLegacyDanielState() {
