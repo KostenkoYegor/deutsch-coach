@@ -2,25 +2,36 @@
   "use strict";
 
   const THEMES = {
-    school: "Schule & Bildung",
-    language: "Sprache, Literatur & Kommunikation",
-    thinking: "Denken, Planen & Entscheiden",
+    school: "Schule & Lernen",
+    language: "Sprache & Kommunikation",
+    thinking: "Denken & Analyse",
     feelings: "Gefühle & Beziehungen",
     society: "Gesellschaft & Politik",
-    work: "Arbeit & Bewerbung",
-    nature: "Natur, Umwelt & Klima",
-    technology: "Medien & Digitales",
-    health: "Körper, Gesundheit & Sport",
+    economy: "Wirtschaft & Handel",
+    nature: "Natur & Tiere",
+    media: "Medien & Journalismus",
+    health: "Körper & Gesundheit",
     everyday: "Alltag & Familie",
     travel: "Reisen, Verkehr & Geografie",
-    culture: "Kultur, Kunst & Geschichte",
+    culture: "Kultur & Kunst",
     change: "Zeit, Menge & Veränderung",
     grammar: "Konnektoren, Präpositionen & Satzbau",
     housing: "Wohnen & Mietrecht",
-    authorities: "Behörden & Recht",
+    authorities: "Behörden & Bürokratie",
+    work: "Arbeit & Bewerbung",
     finance: "Finanzen & Bankwesen",
     industry: "Technik & Industrie",
-    character: "Charakter & Eigenschaften"
+    character: "Charakter & Eigenschaften",
+    science: "Hochschule & Wissenschaft",
+    literature: "Literatur & Text",
+    planning: "Planen, Handeln & Entscheiden",
+    environment: "Umwelt, Energie & Klima",
+    digital: "Digitales & Informatik",
+    sport: "Sport & Freizeit",
+    history: "Geschichte & Zeitgeschichte",
+    law: "Recht, Justiz & Grundrechte",
+    mechanics: "Werkstoffkunde & Mechanik",
+    career: "Bewerbung & Karriere"
   };
 
   const PREPOSITION_VERBS = [
@@ -73,7 +84,7 @@
     ["sprechen", "mit", "Dativ", "Ich spreche ___ meiner Lehrerin.", "school", "sprechen mit + Dativ nennt die Person."],
     ["sprechen", "über", "Akkusativ", "Wir sprechen ___ den neuen Film.", "culture", "sprechen über + Akkusativ nennt das Thema."],
     ["erzählen", "von", "Dativ", "Opa erzählt ___ seiner Kindheit.", "culture", "erzählen von + Dativ."],
-    ["berichten", "über", "Akkusativ", "Die Zeitung berichtet ___ das Fußballturnier.", "technology", "berichten über + Akkusativ."],
+    ["berichten", "über", "Akkusativ", "Die Zeitung berichtet ___ das Fußballturnier.", "digital", "berichten über + Akkusativ."],
     ["hoffen", "auf", "Akkusativ", "Alle hoffen ___ gutes Wetter.", "nature", "hoffen auf + Akkusativ."],
     ["lachen", "über", "Akkusativ", "Die Kinder lachen ___ den lustigen Witz.", "feelings", "lachen über + Akkusativ."],
     ["kämpfen", "für", "Akkusativ", "Viele Menschen kämpfen ___ saubere Flüsse.", "nature", "kämpfen für + Akkusativ."],
@@ -114,7 +125,7 @@
   });
 
   const IRREGULAR_GROUPS = [
-    ["Schule & Bildung", [
+    ["Schule & Lernen", [
       ["sein", "ist", "war", "gewesen", "ist", "existieren oder sich an einem Ort befinden", "Er ist heute in der Schule.", "school"],
       ["haben", "hat", "hatte", "gehabt", "hat", "etwas besitzen oder erleben", "Sie hat ein neues Wörterbuch.", "school"],
       ["werden", "wird", "wurde", "geworden", "ist", "sich verändern oder zu etwas entwickeln", "Der Himmel wird am Abend dunkel.", "change"],
@@ -136,7 +147,7 @@
       ["verstehen", "versteht", "verstand", "verstanden", "hat", "den Sinn von etwas begreifen", "Alle verstehen die schwierige Regel.", "thinking"],
       ["vergessen", "vergisst", "vergaß", "vergessen", "hat", "etwas nicht mehr im Gedächtnis haben", "Ich vergesse manchmal meinen Turnbeutel.", "school"]
     ]],
-    ["Denken, Planen & Entscheiden", [
+    ["Denken & Analyse", [
       ["denken", "denkt", "dachte", "gedacht", "hat", "Gedanken haben; überlegen", "Er denkt an die Lösung.", "thinking"],
       ["finden", "findet", "fand", "gefunden", "hat", "etwas entdecken oder eine Meinung haben", "Sie findet den Schlüssel unter dem Tisch.", "thinking"],
       ["geben", "gibt", "gab", "gegeben", "hat", "jemandem etwas reichen", "Der Trainer gibt der Mannschaft einen Tipp.", "everyday"],
@@ -159,7 +170,7 @@
       ["schweigen", "schweigt", "schwieg", "geschwiegen", "hat", "nichts sagen", "Nach der Frage schweigt der Junge kurz.", "feelings"],
       ["schwören", "schwört", "schwor", "geschworen", "hat", "feierlich versprechen", "Er schwört, die Wahrheit zu sagen.", "society"]
     ]],
-    ["Natur, Umwelt & Klima", [
+    ["Natur & Tiere", [
       ["fließen", "fließt", "floss", "geflossen", "ist", "sich als Flüssigkeit bewegen", "Der Fluss fließt durch das Tal.", "nature"],
       ["fallen", "fällt", "fiel", "gefallen", "ist", "sich nach unten bewegen", "Im Herbst fällt das Laub von den Bäumen.", "nature"],
       ["wachsen", "wächst", "wuchs", "gewachsen", "ist", "größer werden; sich entwickeln", "Im Garten wächst eine junge Eiche.", "nature"],
@@ -172,7 +183,7 @@
       ["kriechen", "kriecht", "kroch", "gekrochen", "ist", "sich langsam dicht am Boden bewegen", "Eine kleine Schnecke kriecht über das Blatt.", "nature"],
       ["weichen", "weicht", "wich", "gewichen", "ist", "sich zurückziehen; Platz machen", "Der Nebel weicht langsam der Sonne.", "nature"]
     ]],
-    ["Körper, Gesundheit & Sport", [
+    ["Körper & Gesundheit", [
       ["essen", "isst", "aß", "gegessen", "hat", "Nahrung zu sich nehmen", "Sie isst einen Apfel in der Pause.", "health"],
       ["fahren", "fährt", "fuhr", "gefahren", "ist", "sich mit einem Fahrzeug fortbewegen", "Er fährt mit dem Rad zur Schule.", "travel"],
       ["laufen", "läuft", "lief", "gelaufen", "ist", "zu Fuß schnell gehen", "Daniel läuft jeden Morgen zum Bus.", "health"],
@@ -225,7 +236,7 @@
       ["streichen", "streicht", "strich", "gestrichen", "hat", "Farbe mit einem Pinsel auftragen", "Die Handwerker streichen die Wand weiß.", "work"],
       ["werben", "wirbt", "warb", "geworben", "hat", "Menschen für etwas interessieren wollen", "Der Verein wirbt um neue Mitglieder.", "work"]
     ]],
-    ["Kultur, Kunst & Geschichte", [
+    ["Kultur & Kunst", [
       ["heißen", "heißt", "hieß", "geheißen", "hat", "einen Namen haben; bedeuten", "Das Gedicht heißt „Der Abend“. ", "culture"],
       ["klingen", "klingt", "klang", "geklungen", "hat", "einen bestimmten Ton hören lassen", "Die Melodie klingt fröhlich und leicht.", "culture"],
       ["singen", "singt", "sang", "gesungen", "hat", "mit der Stimme Töne und Melodien erzeugen", "Der Chor singt ein altes Volkslied.", "culture"],
@@ -249,16 +260,16 @@
       ["verderben", "verdirbt", "verdarb", "verdorben", "ist", "schlecht oder ungenießbar werden", "Die Milch verdirbt in der warmen Sonne.", "everyday"],
       ["wiegen", "wiegt", "wog", "gewogen", "hat", "das Gewicht von etwas feststellen", "Der Verkäufer wiegt die Äpfel ab.", "everyday"]
     ]],
-    ["Medien & Digitales", [
-      ["empfehlen", "empfiehlt", "empfahl", "empfohlen", "hat", "einen Rat geben", "Die App empfiehlt ein passendes Lernvideo.", "technology"],
-      ["empfangen", "empfängt", "empfing", "empfangen", "hat", "ein Signal oder eine Nachricht erhalten", "Das Tablet empfängt ein neues Signal.", "technology"],
-      ["schließen", "schließt", "schloss", "geschlossen", "hat", "zumachen oder beenden", "Der Browser schließt das Fenster nach dem Klick.", "technology"],
-      ["laden", "lädt", "lud", "geladen", "hat", "Daten oder Energie aufnehmen", "Das Tablet lädt die Seite sehr schnell.", "technology"],
-      ["lesen", "liest", "las", "gelesen", "hat", "geschriebene Zeichen verstehen", "Sie liest die Nachricht auf dem Tablet.", "technology"],
-      ["schreiben", "schreibt", "schrieb", "geschrieben", "hat", "Text mit einer Tastatur erstellen", "Er schreibt eine E-Mail an den Coach.", "technology"],
-      ["sehen", "sieht", "sah", "gesehen", "hat", "mit den Augen wahrnehmen", "Wir sehen einen Film über das Weltall.", "technology"],
-      ["finden", "findet", "fand", "gefunden", "hat", "etwas suchen und entdecken", "Die Suchmaschine findet die passende Seite.", "technology"],
-      ["verbinden", "verbindet", "verband", "verbunden", "hat", "zwei Dinge zusammenbringen", "Das Kabel verbindet den Laptop mit dem Bildschirm.", "technology"]
+    ["Digitales & Informatik", [
+      ["empfehlen", "empfiehlt", "empfahl", "empfohlen", "hat", "einen Rat geben", "Die App empfiehlt ein passendes Lernvideo.", "digital"],
+      ["empfangen", "empfängt", "empfing", "empfangen", "hat", "ein Signal oder eine Nachricht erhalten", "Das Tablet empfängt ein neues Signal.", "digital"],
+      ["schließen", "schließt", "schloss", "geschlossen", "hat", "zumachen oder beenden", "Der Browser schließt das Fenster nach dem Klick.", "digital"],
+      ["laden", "lädt", "lud", "geladen", "hat", "Daten oder Energie aufnehmen", "Das Tablet lädt die Seite sehr schnell.", "digital"],
+      ["lesen", "liest", "las", "gelesen", "hat", "geschriebene Zeichen verstehen", "Sie liest die Nachricht auf dem Tablet.", "digital"],
+      ["schreiben", "schreibt", "schrieb", "geschrieben", "hat", "Text mit einer Tastatur erstellen", "Er schreibt eine E-Mail an den Coach.", "digital"],
+      ["sehen", "sieht", "sah", "gesehen", "hat", "mit den Augen wahrnehmen", "Wir sehen einen Film über das Weltall.", "digital"],
+      ["finden", "findet", "fand", "gefunden", "hat", "etwas suchen und entdecken", "Die Suchmaschine findet die passende Seite.", "digital"],
+      ["verbinden", "verbindet", "verband", "verbunden", "hat", "zwei Dinge zusammenbringen", "Das Kabel verbindet den Laptop mit dem Bildschirm.", "digital"]
     ]],
     ["Kernkanon · erweiterte starke und gemischte Verben", [
       ["befehlen", "befiehlt", "befahl", "befohlen", "hat", "einen verbindlichen Auftrag geben", "Die Kapitänin befiehlt der Mannschaft Ruhe.", "everyday"],
@@ -293,7 +304,7 @@
       ["preisen", "preist", "pries", "gepriesen", "hat", "jemanden oder etwas lobend hervorheben", "Die Kritik preist den neuen Film.", "culture"],
       ["quellen", "quillt", "quoll", "gequollen", "ist", "durch Flüssigkeit aufgehen oder hervortreten", "Die Bohnen quellen über Nacht.", "everyday"],
       ["reiben", "reibt", "rieb", "gerieben", "hat", "eine Oberfläche wiederholt an etwas bewegen", "Der Koch reibt die Zitrone.", "everyday"],
-      ["saugen", "saugt", "sog", "gesogen", "hat", "Flüssigkeit mit dem Mund oder Gerät aufnehmen", "Der Staubsauger saugt den Teppich.", "technology"],
+      ["saugen", "saugt", "sog", "gesogen", "hat", "Flüssigkeit mit dem Mund oder Gerät aufnehmen", "Der Staubsauger saugt den Teppich.", "digital"],
       ["scheiden", "scheidet", "schied", "geschieden", "hat", "etwas trennen oder voneinander lösen", "Der Richter scheidet die beiden Fälle.", "society"],
       ["schelten", "schilt", "schalt", "gescholten", "hat", "jemanden scharf tadeln", "Die Lehrerin schilt niemanden grundlos.", "school"],
       ["scheren", "schert", "schor", "geschoren", "hat", "Haare oder Wolle abschneiden", "Der Hirte schert das Schaf.", "work"],

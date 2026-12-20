@@ -6,49 +6,69 @@ const STORAGE_PREFIX = "deutschcoach_v6_";
 const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
 const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
 const VOCAB_THEME_CATEGORIES = [
-  "Schule & Bildung",
-  "Sprache, Literatur & Kommunikation",
-  "Denken, Planen & Entscheiden",
+  "Schule & Lernen",
+  "Sprache & Kommunikation",
+  "Denken & Analyse",
   "Gefühle & Beziehungen",
   "Gesellschaft & Politik",
   "Wirtschaft & Handel",
-  "Natur, Umwelt & Klima",
-  "Medien & Digitales",
-  "Körper, Gesundheit & Sport",
+  "Natur & Tiere",
+  "Medien & Journalismus",
+  "Körper & Gesundheit",
   "Alltag & Familie",
   "Reisen, Verkehr & Geografie",
-  "Kultur, Kunst & Geschichte",
+  "Kultur & Kunst",
   "Zeit, Menge & Veränderung",
   "Konnektoren, Präpositionen & Satzbau",
   "Wohnen & Mietrecht",
-  "Behörden & Recht",
+  "Behörden & Bürokratie",
   "Arbeit & Bewerbung",
   "Finanzen & Bankwesen",
   "Technik & Industrie",
-  "Charakter & Eigenschaften"
+  "Charakter & Eigenschaften",
+  "Hochschule & Wissenschaft",
+  "Literatur & Text",
+  "Planen, Handeln & Entscheiden",
+  "Umwelt, Energie & Klima",
+  "Digitales & Informatik",
+  "Sport & Freizeit",
+  "Geschichte & Zeitgeschichte",
+  "Recht, Justiz & Grundrechte",
+  "Werkstoffkunde & Mechanik",
+  "Bewerbung & Karriere"
 ];
 const VOCAB_THEME_CATEGORY_ALIASES = {
-  schule: "Schule & Bildung",
-  sprache: "Sprache, Literatur & Kommunikation",
-  denken: "Denken, Planen & Entscheiden",
+  schule: "Schule & Lernen",
+  sprache: "Sprache & Kommunikation",
+  denken: "Denken & Analyse",
   gefuehle: "Gefühle & Beziehungen",
   gesellschaft: "Gesellschaft & Politik",
   wirtschaft: "Wirtschaft & Handel",
-  natur: "Natur, Umwelt & Klima",
-  medien: "Medien & Digitales",
-  technik: "Medien & Digitales",
-  gesundheit: "Körper, Gesundheit & Sport",
+  natur: "Natur & Tiere",
+  medien: "Medien & Journalismus",
+  technik: "Digitales & Informatik",
+  gesundheit: "Körper & Gesundheit",
   alltag: "Alltag & Familie",
   reisen: "Reisen, Verkehr & Geografie",
-  kultur: "Kultur, Kunst & Geschichte",
+  kultur: "Kultur & Kunst",
   zeit: "Zeit, Menge & Veränderung",
   konnektoren: "Konnektoren, Präpositionen & Satzbau",
   wohnen: "Wohnen & Mietrecht",
-  behoerden: "Behörden & Recht",
+  behoerden: "Behörden & Bürokratie",
   arbeit: "Arbeit & Bewerbung",
   finanzen: "Finanzen & Bankwesen",
   industrie: "Technik & Industrie",
-  charakter: "Charakter & Eigenschaften"
+  charakter: "Charakter & Eigenschaften",
+  wissenschaft: "Hochschule & Wissenschaft",
+  literatur: "Literatur & Text",
+  planung: "Planen, Handeln & Entscheiden",
+  umwelt: "Umwelt, Energie & Klima",
+  digital: "Digitales & Informatik",
+  sport: "Sport & Freizeit",
+  geschichte: "Geschichte & Zeitgeschichte",
+  recht: "Recht, Justiz & Grundrechte",
+  mechanik: "Werkstoffkunde & Mechanik",
+  karriere: "Bewerbung & Karriere"
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const TRAININGS_PER_SUBTOPIC = 30;
@@ -3363,7 +3383,7 @@ const POS_METADATA = {
 
 const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ"];
 const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗" };
-const VOCAB_THEME_ICONS = ["🏫", "📖", "💡", "💛", "🗳️", "📈", "🌿", "💻", "🏃", "🏠", "🧭", "🎭", "⏳", "🧩", "🏡", "⚖️", "💼", "🏦", "⚙️", "🌟"];
+const VOCAB_THEME_ICONS = ["🎓", "💬", "🧠", "💛", "🗳️", "📈", "🌿", "📰", "🩺", "🏠", "🧭", "🎭", "⏳", "🔗", "🏡", "🏛️", "💼", "🏦", "⚙️", "🌟", "🔬", "📖", "🎯", "🌍", "💻", "🏃", "🏛️", "⚖️", "📐", "🗂️"];
 let vocabFavorites = null;
 
 function getVocabFavorites() {
@@ -3440,7 +3460,8 @@ function getAllVocabItems() {
     typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : window.VOCAB_PART3,
     typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4,
     typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5,
-    typeof VOCAB_PART6 !== "undefined" ? VOCAB_PART6 : window.VOCAB_PART6
+    typeof VOCAB_PART6 !== "undefined" ? VOCAB_PART6 : window.VOCAB_PART6,
+    typeof VOCAB_PART7 !== "undefined" ? VOCAB_PART7 : window.VOCAB_PART7
   ];
   const seen = new Set();
   const list = [];
@@ -3520,7 +3541,6 @@ window.setVocabularyTrainingFilters = (category, pos = activeVocabCategory, shou
 function getFilteredVocabItems(allItems) {
   const q = activeVocabSearch.trim().toLowerCase();
   return allItems.filter((item) => {
-    const gradeMatch = activeVocabGrade === "all" || item.grade === activeVocabGrade;
     const catMatch =
       activeVocabCategory === "all" ||
       item.posCode === activeVocabCategory ||
@@ -3535,7 +3555,7 @@ function getFilteredVocabItems(allItems) {
       String(item.example || "").toLowerCase().includes(q) ||
       String(item.theme || "").toLowerCase().includes(q) ||
       String(item.posLabel || "").toLowerCase().includes(q);
-    return gradeMatch && catMatch && themeMatch && meaningMatch && searchMatch;
+    return catMatch && themeMatch && meaningMatch && searchMatch;
   });
 }
 
@@ -3545,7 +3565,7 @@ function renderVocabCardsHtml(items) {
       <div class="empty-card">
         <div class="empty-icon">📘</div>
         <h3>Keine passenden Wörter gefunden</h3>
-        <p>Passe die Suche oder die Filter für Wortart, Thema und Klassenstufe an.</p>
+        <p>Passe die Suche oder die Filter für Wortart und Thema an.</p>
       </div>
     `;
   }
@@ -3560,7 +3580,6 @@ function renderVocabCardsHtml(items) {
             <div class="vocab-top-actions">
               <button type="button" class="vocab-favorite-btn ${getVocabFavorites().has(item.term) ? "is-favorite" : ""}" data-term="${escapeHtml(item.term)}" onclick="toggleVocabFavorite(this)" aria-label="${getVocabFavorites().has(item.term) ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}: ${escapeHtml(item.term)}" aria-pressed="${getVocabFavorites().has(item.term)}">${getVocabFavorites().has(item.term) ? "★" : "☆"}</button>
               <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Wort anhören" aria-label="Wort anhören">🔊</button>
-              <span class="pill-badge pill-blue">${item.grade === "kl6" ? "Kl. 6" : "Kl. 7"}</span>
             </div>
           </div>
           <h3 class="vocab-term">${escapeHtml(item.term)}</h3>
@@ -3587,7 +3606,7 @@ function updateVocabSearchResults(value) {
   const subEl = document.getElementById("vocab-count-sub");
   const listEl = document.getElementById("vocab-cards-container");
   if (subEl) {
-    subEl.textContent = `${filtered.length} von ${all.length} Fachbegriffen und Wendungen für Klasse 6 & 7.`;
+    subEl.textContent = `${filtered.length} von ${all.length} Fachbegriffen und Wendungen.`;
   }
   if (listEl) {
     listEl.innerHTML = renderVocabCardsHtml(filtered);
@@ -3595,6 +3614,7 @@ function updateVocabSearchResults(value) {
 }
 
 function renderWortschatz(container) {
+  activeVocabGrade = "all";
   const all = getAllVocabItems();
   const filtered = getFilteredVocabItems(all);
 
@@ -3613,12 +3633,10 @@ function renderWortschatz(container) {
     <div class="section-head-card">
       <div>
         <h1 class="page-heading">Wörterbuch & Lexikon</h1>
-        <p class="page-sub" id="vocab-count-sub">${filtered.length} von ${all.length} Fachbegriffen und Wendungen für Klasse 6 & 7.</p>
+        <p class="page-sub" id="vocab-count-sub">${filtered.length} von ${all.length} Fachbegriffen und Wendungen.</p>
       </div>
       <div class="grade-switch-row compact">
-        <button type="button" class="grade-pill ${activeVocabGrade === "all" ? "active" : ""}" onclick="activeVocabGrade='all'; renderCurrentTab();">Alle</button>
-        <button type="button" class="grade-pill ${activeVocabGrade === "kl7" ? "active" : ""}" onclick="activeVocabGrade='kl7'; renderCurrentTab();">Klasse 7</button>
-        <button type="button" class="grade-pill ${activeVocabGrade === "kl6" ? "active" : ""}" onclick="activeVocabGrade='kl6'; renderCurrentTab();">Klasse 6</button>
+        <button type="button" class="grade-pill active" onclick="activeVocabGrade='all'; renderCurrentTab();">Alle</button>
       </div>
     </div>
 
