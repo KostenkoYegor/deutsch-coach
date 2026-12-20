@@ -14234,3 +14234,281 @@ body.dark-mode [class*="blank-highlight"] {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* Shared theory, exercise formula, and modal responsive fixes. */
+#mode-selection-modal {
+  z-index: 2100;
+}
+
+#exercise-modal {
+  z-index: 2200;
+}
+
+#theory-modal {
+  z-index: 2300;
+}
+
+#toast-container {
+  z-index: 2400;
+}
+
+#app-splash {
+  z-index: 99999;
+}
+
+.diff-with-punctuation > .diff-token:first-child {
+  padding-right: 1px;
+}
+
+.training-audio-button {
+  min-height: 38px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: #164e63;
+  background: #e0f7ff;
+  border-color: #0284c7;
+  border-bottom-color: #0369a1;
+}
+
+.training-audio-button:hover {
+  color: #0c4a6e;
+  background: #bae6fd;
+  border-color: #0369a1;
+}
+
+.training-audio-button:active {
+  color: #0c4a6e;
+  background: #7dd3fc;
+}
+
+.training-audio-button:focus-visible {
+  outline: 3px solid #0b74b8;
+  outline-offset: 3px;
+}
+
+html.dark-mode .training-audio-button,
+html.dark .training-audio-button,
+body.dark-mode .training-audio-button {
+  color: #e0f2fe;
+  background: #173342;
+  border-color: #38bdf8;
+  border-bottom-color: #0ea5e9;
+}
+
+html.dark-mode .training-audio-button:hover,
+html.dark .training-audio-button:hover,
+body.dark-mode .training-audio-button:hover {
+  color: #f8fafc;
+  background: #0f4658;
+  border-color: #7dd3fc;
+}
+
+html.dark-mode .training-audio-button:active,
+html.dark .training-audio-button:active,
+body.dark-mode .training-audio-button:active {
+  color: #ffffff;
+  background: #075985;
+}
+
+.ex-meta,
+.theory-example-meta {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ex-de-text,
+.theory-example-choice,
+.theory-example-choice p,
+.theory-example-copy,
+.theory-example-why,
+.why-text {
+  width: 100%;
+  min-width: 0;
+  word-break: normal;
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+.ex-de-text,
+.theory-example-choice p {
+  line-height: 1.5;
+}
+
+#theory-modal .ex-row.ex-ok {
+  align-items: stretch;
+  gap: 9px;
+}
+
+#theory-modal .ex-row.ex-ok > .ex-de-text {
+  flex-basis: 100%;
+}
+
+#theory-modal .ex-bad,
+#theory-modal .ex-why,
+.formula-example-card .ex-bad,
+.formula-example-card .ex-why {
+  width: 100%;
+  align-items: flex-start;
+}
+
+#theory-modal .ex-bad .ex-de-text,
+#theory-modal .ex-why .why-text,
+.formula-example-card .ex-bad .ex-de-text,
+.formula-example-card .ex-why .why-text {
+  flex-basis: 100%;
+}
+
+.theory-example-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.theory-example-status {
+  color: var(--duo-green-dark);
+  font-size: 12px;
+}
+
+.formula-examples {
+  gap: 10px;
+}
+
+.formula-example-card {
+  background: var(--bg-card);
+}
+
+.round-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.round-chip {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 6px 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.round-chip.active {
+  border-color: var(--duo-blue);
+  background: var(--duo-blue-soft);
+  color: var(--duo-blue-dark);
+}
+
+.theory-table-scroll {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-inline: contain;
+}
+
+@media (max-width: 640px) {
+  #mode-selection-modal,
+  #exercise-modal,
+  #theory-modal {
+    align-items: stretch;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      8px
+      max(8px, env(safe-area-inset-bottom));
+  }
+
+  #mode-selection-modal .modal-card,
+  #exercise-modal .modal-card,
+  #theory-modal .modal-card {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  #theory-modal .modal-card {
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+
+  #theory-modal .theory-modal-content {
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 2px;
+    overscroll-behavior: contain;
+  }
+
+  #theory-modal .modal-footer {
+    flex-wrap: wrap;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #exercise-modal .modal-card {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #exercise-modal .exercise-footer {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #theory-modal .theory-card-block {
+    padding: 12px 10px;
+  }
+
+  #theory-modal .example-card-item,
+  .theory-example-card,
+  .formula-example-card {
+    padding: 10px 9px;
+  }
+
+  #theory-modal .theory-example-choice,
+  .theory-example-choice {
+    padding: 9px;
+  }
+
+  .round-chips-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .theory-example-card {
+    gap: 8px;
+  }
+
+  .theory-example-meta {
+    align-items: center;
+  }
+
+  .theory-example-meta .theory-example-audio {
+    margin-left: auto;
+  }
+
+  .theory-example-copy,
+  .theory-example-choice,
+  .theory-example-why {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .round-chips-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  #theory-modal .modal-footer .duo-btn {
+    min-width: 0;
+    flex: 1 1 140px;
+  }
+}

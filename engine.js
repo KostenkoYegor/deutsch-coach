@@ -2389,9 +2389,9 @@ function renderLcsDiffText(badText, goodText, side) {
         for (let i = 0; i < badInsertAfter.get(nonSpaceIndex); i += 1) {
           missingHtml += `<span class="diff-token diff-missing diff-bad" aria-hidden="true">∅</span>`;
         }
-        html += `<span class="diff-nowrap${isLong ? " diff-wrap-long" : ""}">${leftHtml}${rightHtml}${missingHtml}</span>`;
+        html += `<span class="diff-nowrap diff-with-punctuation${isLong ? " diff-wrap-long" : ""}">${leftHtml}${rightHtml}${missingHtml}</span>`;
       } else {
-        html += `<span class="diff-nowrap${isLong ? " diff-wrap-long" : ""}">${leftHtml}${rightHtml}</span>`;
+        html += `<span class="diff-nowrap diff-with-punctuation${isLong ? " diff-wrap-long" : ""}">${leftHtml}${rightHtml}</span>`;
       }
       nonSpaceIndex += 2;
       tokenIndex += 1;
@@ -3538,12 +3538,15 @@ function renderTheoryStudio(container, mod) {
           <h3>Beispiele &amp; Stolperfallen</h3>
           <div class="theory-example-list">
             ${examples.map((item) => `<article class="theory-example-card">
+              <div class="theory-example-meta">
+                <strong class="theory-example-status is-right">✓ Richtig</strong>
+                ${speakerButton(item.ok || "", "Satz anhören", "audio-mini-btn theory-example-audio")}
+              </div>
               <div class="theory-example-copy">
-                <div class="theory-example-choice is-right"><strong>✓ Richtig</strong><p>${renderLcsDiffBlock(item.bad || "", item.ok || "", "good")}</p></div>
+                <div class="theory-example-choice is-right"><p>${renderLcsDiffBlock(item.bad || "", item.ok || "", "good")}</p></div>
                 ${item.bad ? `<div class="theory-example-choice is-wrong"><strong>✗ Gelbe Karte!</strong><p>${renderLcsDiffBlock(item.bad, item.ok || "", "bad")}</p></div>` : ""}
                 ${item.why ? `<p class="theory-example-why"><b>Warum?</b> ${formatGrammarText(item.why)}</p>` : ""}
               </div>
-              <button type="button" class="audio-mini-btn theory-example-audio" data-speak="${escapeHtml(item.ok || "")}" onclick="speakGermanWord(this.dataset.speak,this)" title="Beispiel anhören" aria-label="Beispiel anhören">🔊</button>
             </article>`).join("")}
             ${!examples.length ? `<p class="theory-example-fallback">${formatGrammarText(sub.subtitle || sub.focus || "Achte auf die Regel im Satz.")}</p>` : ""}
           </div>
@@ -3680,9 +3683,11 @@ function openTheoryModal(subId, roundNumber = null) {
             ${examples.map((ex) => `
               <div class="example-card-item">
                 <div class="ex-row ex-ok">
-                  <span class="ex-pill pill-ok">✅ Richtig</span>
+                  <div class="ex-meta">
+                    <span class="ex-pill pill-ok">✅ Richtig</span>
+                    ${speakerButton(ex.ok, "Satz anhören", "audio-mini-btn")}
+                  </div>
                   <span class="ex-de-text">${renderLcsDiffBlock(ex.bad || "", ex.ok, "good")}</span>
-                  ${speakerButton(ex.ok, "Satz anhören", "audio-mini-btn")}
                 </div>
                 ${ex.bad ? `
                   <div class="ex-row ex-bad">
@@ -4622,7 +4627,7 @@ function getExerciseFormulaHtml() {
   if (!signals.length && found.sub.subtitle) {
     found.sub.subtitle.split(/[,&·]/).map((part) => part.trim()).filter(Boolean).slice(0, 4).forEach((part) => signals.push(part));
   }
-  const examples = Array.isArray(theory.examples) ? theory.examples.slice(0, 2) : [];
+  const examples = theoryData.examples.slice(0, 2);
   return `
     <div class="formula-card-heading">💡 Formel</div>
     <div class="formula-card-rule">${formatGrammarText(formula || found.sub.title)}</div>
@@ -4630,8 +4635,23 @@ function getExerciseFormulaHtml() {
     ${theoryData.probe ? `<div class="formula-probe"><strong>Probe:</strong> ${formatGrammarText(theoryData.probe)}</div>` : ""}
     ${theoryData.typicalTrap ? `<div class="formula-trap"><strong>Typische Falle:</strong> ${formatGrammarText(theoryData.typicalTrap)}</div>` : ""}
     ${examples.length ? `<div class="formula-examples">${examples.map((example) => `
-      <div><span class="formula-example-label">✓</span> ${formatGrammarText(example.ok)}${example.bad ? `<div class="formula-example-bad">✗ ${formatGrammarText(example.bad)}</div>` : ""}</div>
+      <article class="example-card-item formula-example-card">
+        <div class="ex-meta">
+          <span class="ex-pill pill-ok">✅ Richtig</span>
+          ${speakerButton(example.ok || "", "Satz anhören", "audio-mini-btn")}
+        </div>
+        <div class="ex-de-text">${renderLcsDiffBlock(example.bad || "", example.ok || "", "good")}</div>
+        ${example.bad ? `<div class="ex-row ex-bad">
+          <span class="ex-pill pill-bad">✗ Gelbe Karte!</span>
+          <span class="ex-de-text">${renderLcsDiffBlock(example.bad, example.ok || "", "bad")}</span>
+        </div>` : ""}
+        ${example.why ? `<div class="ex-row ex-why">
+          <span class="why-badge">💡 Warum?</span>
+          <span class="why-text">${formatGrammarText(example.why)}</span>
+        </div>` : ""}
+      </article>
     `).join("")}</div>` : ""}
+    ${renderTheoryTables(theoryData.tables)}
   `;
 }
 
