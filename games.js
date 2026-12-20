@@ -17,6 +17,162 @@
       .replace(/'/g, "&#39;");
   }
 
+  const SVG_ARCHETYPES = {
+    genderBolt: '<path d="M28 5 12 27h12l-4 16 17-24H25l3-14Z" fill="currentColor"/><circle class="svg-dot-blue" cx="11" cy="10" r="3.5"/><circle class="svg-dot-rose" cx="24" cy="10" r="3.5"/><circle class="svg-dot-green" cx="37" cy="10" r="3.5"/>',
+    wordTypes: '<rect x="5" y="16" width="11" height="17" rx="4"/><rect x="18.5" y="10" width="11" height="17" rx="4" opacity=".72"/><rect x="32" y="19" width="11" height="17" rx="4" opacity=".48"/><text x="10.5" y="24.5" dy="0.35em">N</text><text x="24" y="18.5" dy="0.35em">V</text><text x="37.5" y="27.5" dy="0.35em">A</text>',
+    cardSwap: '<rect x="7" y="9" width="22" height="25" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 20h9M18 15l5 5-5 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="22" y="16" width="19" height="23" rx="5" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="3 3"/><path d="M34 29h-8M29 25l-5 4 5 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    memory: '<rect x="8" y="12" width="22" height="29" rx="5" transform="rotate(-8 19 26.5)"/><rect x="20" y="8" width="22" height="29" rx="5" transform="rotate(8 31 22.5)" opacity=".72"/><path d="m25 22 4 4 8-9" fill="none" stroke="var(--visual-ink, #fff)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    gap: '<path d="M6 12h36M6 20h14M34 20h8M6 35h12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".55"/><rect x="21" y="25" width="14" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="3"/><path d="m29 14 3 3 5-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    trueFalse: '<path d="M7 35A19 19 0 0 1 24 5" fill="none" stroke="currentColor" stroke-width="3" opacity=".35"/><path d="m10 19 6 6 10-12M31 28l8 8M39 28l-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+    opposite: '<path d="M7 16h31m-7-7 7 7-7 7M41 33H10m7-7-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 24c3-3 6-3 9 0s6 3 9 0" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/>',
+    linkedPills: '<rect x="5" y="13" width="16" height="20" rx="8"/><rect x="27" y="13" width="16" height="20" rx="8" opacity=".72"/><path d="M17 23h14" fill="none" stroke="currentColor" stroke-width="4"/><text x="13" y="23" dy="0.35em">V</text><text x="35" y="23" dy="0.35em">P</text>',
+    verbSteps: '<path d="M6 37V27h8v10m8 0V19h8v18m8 0V10h8v27" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><text x="10" y="20" dy="0.35em">I</text><text x="26" y="12" dy="0.35em">II</text><text x="42" y="4" dy="0.35em">III</text>',
+    splitJoin: '<rect x="4" y="10" width="15" height="24" rx="4"/><rect x="29" y="10" width="15" height="24" rx="4" opacity=".7"/><path d="M19 22h10m-5-5 5 5-5 5M8 38h32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    capitals: '<text x="16" y="25" dy="0.35em">A</text><path d="M24 8v32" stroke="currentColor" stroke-width="3"/><text x="34" y="27" dy="0.35em">a</text>',
+    dasDass: '<text x="12" y="26" dy="0.35em">s</text><path d="M22 8v32" stroke="currentColor" stroke-width="3" opacity=".5"/><text x="34" y="26" dy="0.35em">ss</text>',
+    length: '<path d="M5 18h27" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><circle cx="38" cy="18" r="3.5"/><path d="M8 33h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M27 33h13" stroke="currentColor" stroke-width="4" stroke-linecap="round" opacity=".45"/>',
+    comma: '<path d="M7 11h26" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".35"/><path d="M27 16c8 0 8 14 1 20l-6 4 2-10" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 37h12" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".35"/>',
+    speech: '<path d="M6 8h36v24H20l-10 8v-8H6Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><text x="24" y="20" dy="0.35em">„…“</text>',
+    hypothetical: '<path d="m24 4 4.5 11 11.5 1-9 8 3 11-10-6-10 6 3-11-9-8 11.5-1Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m24 17 3 6h-6Z" fill="currentColor"/>',
+    flip: '<path d="M8 17h29l-6-6M40 31H11l6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="17" r="4" opacity=".55"/><circle cx="40" cy="31" r="4" opacity=".55"/>',
+    branch: '<path d="M24 23V11M24 23 10 36M24 23l14 13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="9" r="5"/><rect x="4" y="34" width="12" height="9" rx="3"/><rect x="32" y="34" width="12" height="9" rx="3"/>',
+    nested: '<rect x="5" y="9" width="38" height="29" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><rect x="11" y="20" width="21" height="8" rx="2"/><rect x="20" y="30" width="16" height="5" rx="2" opacity=".65"/>',
+    slots: '<rect x="4" y="12" width="11" height="23" rx="3" opacity=".45"/><rect x="18.5" y="6" width="11" height="29" rx="3"/><rect x="33" y="12" width="11" height="23" rx="3" opacity=".65"/><text x="24" y="23" dy="0.35em">V</text>',
+    movable: '<rect x="5" y="27" width="11" height="11" rx="3"/><rect x="18.5" y="12" width="11" height="11" rx="3" opacity=".72"/><rect x="32" y="27" width="11" height="11" rx="3" opacity=".48"/><path d="M13 22c7-12 16-12 22 0m-5-5 5 5 1-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    cases: '<path d="M5 38h9V28h9v-9h9v-10h10v29H5Z" fill="currentColor"/><path d="M14 28h9m0-9h9" stroke="var(--visual-ink, #fff)" stroke-width="2" opacity=".7"/>',
+    cubePin: '<path d="m24 7 15 8v17l-15 9L9 32V15Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m9 15 15 9 15-9M24 24v17" fill="none" stroke="currentColor" stroke-width="3"/><path d="M38 7v12m-5-5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    hub: '<circle cx="24" cy="24" r="6"/><circle cx="8" cy="10" r="4"/><circle cx="40" cy="10" r="4"/><circle cx="8" cy="38" r="4"/><circle cx="40" cy="38" r="4"/><path d="m12 13 8 8m8 0 8-8m-24 22 8-8m8 0 8 8" stroke="currentColor" stroke-width="3"/>',
+    timeline: '<path d="M5 24h38m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="24" r="4"/><circle cx="24" cy="24" r="4" opacity=".72"/><circle cx="36" cy="24" r="4" opacity=".45"/>',
+    lockBar: '<path d="M7 11v26M41 11v26M7 16h14v17h14M20 24h8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="19" width="14" height="12" rx="3"/>',
+    genderBars: '<rect x="5" y="9" width="38" height="7" rx="3.5" class="svg-bar-blue"/><rect x="5" y="20.5" width="38" height="7" rx="3.5" class="svg-bar-rose"/><rect x="5" y="32" width="38" height="7" rx="3.5" class="svg-bar-green"/>',
+    compare: '<rect x="5" y="29" width="9" height="11" rx="3" opacity=".45"/><rect x="19.5" y="20" width="9" height="20" rx="3" opacity=".7"/><rect x="34" y="8" width="9" height="32" rx="3"/>',
+    reference: '<circle cx="10" cy="34" r="5"/><path d="M10 29C10 9 38 8 38 26c0 5-4 8-10 8m6-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+    wordBuild: '<rect x="17" y="16" width="14" height="16" rx="3"/><rect x="2" y="10" width="11" height="10" rx="3" opacity=".65"/><rect x="35" y="28" width="11" height="10" rx="3" opacity=".65"/><path d="m13 15 4 5m14 4 4 6" stroke="currentColor" stroke-width="3"/>',
+    transform: '<path d="M40 17A18 18 0 1 0 41 31M41 12v10H31" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="23" y="25" dy="0.35em">A→B</text>',
+    content: '<rect x="6" y="8" width="36" height="32" rx="5" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 15h24M12 22h18M12 29h21" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m34 35 4-4" stroke="currentColor" stroke-width="3"/>',
+    argument: '<path d="M24 7 8 17l6 13h20l6-13Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M24 14v12m-6-6h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>',
+    style: '<path d="M8 35c8 0 8-24 18-24s7 24 15 24M8 29h33" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="8" cy="29" r="3"/><circle cx="41" cy="35" r="3"/>',
+    story: '<path d="M6 9h13v29H6zM29 9h13v29H29zM19 14h10M19 34h10" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M11 17h3M34 17h3M11 25h3M34 25h3" stroke="currentColor" stroke-width="2.5"/>',
+    wordNet: '<circle cx="12" cy="24" r="5"/><circle cx="29" cy="9" r="4"/><circle cx="38" cy="25" r="4"/><circle cx="28" cy="39" r="4"/><path d="m16 20 9-8m-9 16 9 8m-8-12h16m-1-12 6 9m-4 13 4-10" stroke="currentColor" stroke-width="3"/>',
+    drill: '<path d="M8 10h20v28H8zM28 17h12v21H28z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 17h12M12 23h8M32 24h4M32 31h4" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>',
+    list: '<path d="M8 10h5v5H8zM18 10h22M8 22h5v5H8zM18 22h22M8 34h5v5H8zM18 34h22" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>'
+  };
+
+  const MODULE_VISUALS = {
+    "k7-m01": ["spelling", "splitJoin", "Rechtschreibung"],
+    "k7-m02": ["spelling", "capitals", "Rechtschreibung"],
+    "k7-m03": ["spelling", "dasDass", "Rechtschreibung"],
+    "k7-m04": ["spelling", "comma", "Zeichensetzung"],
+    "k7-m05": ["mode", "speech", "Modus"],
+    "k7-m06": ["mode", "hypothetical", "Modus"],
+    "k7-m07": ["mode", "flip", "Passiv"],
+    "k7-m08": ["syntax", "branch", "Satzbau"],
+    "k7-m09": ["syntax", "nested", "Satzgefüge"],
+    "k7-m10": ["syntax", "content", "Textgrammatik"],
+    "k7-m11": ["syntax", "argument", "Argumentation"],
+    "k7-m12": ["word", "style", "Wort & Stil"],
+    "k6-m01": ["word", "wordTypes", "Wortarten"],
+    "k6-m02": ["word", "cases", "Kasus"],
+    "k6-m03": ["syntax", "movable", "Satzbau"],
+    "k6-m04": ["verb", "timeline", "Zeiten"],
+    "k6-m05": ["spelling", "length", "Rechtschreibung"],
+    "k6-m06": ["spelling", "dasDass", "s-Laute"],
+    "k6-m07": ["spelling", "speech", "Zeichensetzung"],
+    "k6-m08": ["syntax", "reference", "Relativsätze"],
+    "k6-m09": ["word", "wordBuild", "Wortbildung"],
+    "k6-m10": ["word", "story", "Textsorten"],
+    "b2c1-m01": ["syntax", "slots", "Satzposition"],
+    "b2c1-m02": ["mode", "hypothetical", "Modus"],
+    "b2c1-m03": ["mode", "flip", "Passiv"],
+    "b2c1-m04": ["prep", "cubePin", "Präpositionen"],
+    "b2c1-m05": ["prep", "hub", "Rektion"],
+    "b2c1-m06": ["verb", "timeline", "Zeiten"],
+    "b2c1-m07": ["verb", "lockBar", "Modalverben"],
+    "b2c1-m08": ["word", "genderBars", "Wortarten"],
+    "b2c1-m09": ["word", "compare", "Adjektive"],
+    "b2c1-m10": ["mode", "speech", "Indirekte Rede"],
+    "b2c1-m11": ["syntax", "nested", "Nebensätze"],
+    "b2c1-m12": ["syntax", "wordNet", "Konnektoren"],
+    "b2c1-m13": ["syntax", "transform", "Satzumformung"],
+    "b2c1-m14": ["spelling", "comma", "Zusatzwissen"]
+  };
+
+  const ANHANG_VISUALS = {
+    "b2c1-anhang-01": ["syntax", "drill", "Sprechtraining"],
+    "b2c1-anhang-02": ["syntax", "slots", "Satzpositionen"],
+    "b2c1-anhang-03": ["prep", "cubePin", "Präpositionen"],
+    "b2c1-anhang-04": ["prep", "hub", "Rektion"],
+    "b2c1-anhang-05": ["prep", "list", "Nachschlageliste"],
+    "b2c1-anhang-06": ["prep", "cases", "Feste Kasus"],
+    "b2c1-anhang-07": ["verb", "verbSteps", "Stammformen"],
+    "b2c1-anhang-08": ["verb", "list", "Verbliste"]
+  };
+
+  const VOCAB_ARCHETYPES = {
+    "artikel-blitz": "genderBolt",
+    "wortarten-jaeger": "wordTypes",
+    "vokabel-duell": "cardSwap",
+    "wort-memory": "memory",
+    "lueckentext-meister": "gap",
+    "wahr-oder-falsch": "trueFalse",
+    "synonym-antonym": "opposite",
+    prepositions: "linkedPills",
+    irregular: "verbSteps"
+  };
+
+  const B2C1_MODULE_SUBTITLES = {
+    "b2c1-m01": "Verbklammer, Vorfeld und Informationsverteilung",
+    "b2c1-m02": "Irreale Aussagen, Wünsche und Höflichkeit",
+    "b2c1-m03": "Passivformen, Alternativen und Grenzen",
+    "b2c1-m04": "Lokale, temporale und kausale Beziehungen",
+    "b2c1-m05": "Feste Ergänzungen und Kasusrektion",
+    "b2c1-m06": "Vergangenheit, Zukunft und Zeitgebrauch",
+    "b2c1-m07": "Modalität, lassen und trennbare Verben",
+    "b2c1-m08": "Genus, Artikel, Deklination und Pronomen",
+    "b2c1-m09": "Deklination, Komparation und Partizipien",
+    "b2c1-m10": "Konjunktiv I und sachliche Redewiedergabe",
+    "b2c1-m11": "Nebensatztypen, Infinitive und Relativsätze",
+    "b2c1-m12": "Konnektoren, Negation und Funktionsgefüge",
+    "b2c1-m13": "Nominalisieren, verdichten und umformen",
+    "b2c1-m14": "Kommaregeln und Besonderheiten der Rede"
+  };
+
+  function renderVisualSvg(archetype, className = "visual-archetype") {
+    const glyph = SVG_ARCHETYPES[archetype];
+    if (!glyph) return "";
+    const safeGlyph = glyph.replace(/<text /g, '<text text-anchor="middle" ');
+    return `<svg class="${esc(className)}" viewBox="0 0 48 48" aria-hidden="true">${safeGlyph}</svg>`;
+  }
+
+  function getGrammarModuleVisual(moduleId) {
+    const key = String(moduleId || "");
+    const visual = MODULE_VISUALS[key];
+    if (!visual) return null;
+    return { domain: visual[0], archetype: visual[1], label: visual[2] };
+  }
+
+  function getAnhangVisual(entryId) {
+    const visual = ANHANG_VISUALS[String(entryId || "")];
+    if (!visual) return null;
+    return { domain: visual[0], archetype: visual[1], label: visual[2] };
+  }
+
+  function getVocabVisual(key) {
+    return VOCAB_ARCHETYPES[String(key || "")] || null;
+  }
+
+  window.DeutschCoachVisuals = Object.freeze({
+    SVG_ARCHETYPES,
+    MODULE_VISUALS,
+    ANHANG_VISUALS,
+    VOCAB_ARCHETYPES,
+    B2C1_MODULE_SUBTITLES,
+    renderSvg: renderVisualSvg,
+    getGrammarModule: getGrammarModuleVisual,
+    getAnhang: getAnhangVisual,
+    getVocab: getVocabVisual
+  });
+
   function shuffleArr(list) {
     const arr = list.slice();
     for (let i = arr.length - 1; i > 0; i--) {
@@ -697,6 +853,11 @@
     }
   ];
 
+  GAMES_CATALOG.forEach((game) => {
+    const archetype = getVocabVisual(game.id);
+    if (archetype) game.art = renderVisualSvg(archetype, "vocab-card-glyph");
+  });
+
   // --------------------------------------------------------------------------
   // 4. Spiel-Zustand & Haupt-Ansicht
   // --------------------------------------------------------------------------
@@ -766,8 +927,8 @@
     return `
       <div class="training-section-switch ${section === "vocabulary" ? "is-vocab" : "is-grammar"}" role="tablist" aria-label="Trainingsbereich">
         <span class="training-segment-slider" aria-hidden="true"></span>
-        <button type="button" class="training-section-tab ${section === "grammar" ? "active" : ""}" role="tab" aria-selected="${section === "grammar"}" onclick="setTrainingSection('grammar')">Grammatik-Training</button>
-        <button type="button" class="training-section-tab ${section === "vocabulary" ? "active" : ""}" role="tab" aria-selected="${section === "vocabulary"}" onclick="setTrainingSection('vocabulary')">Wortschatz-Training</button>
+        <button type="button" class="training-section-tab ${section === "grammar" ? "active" : ""}" role="tab" aria-selected="${section === "grammar"}" onclick="setTrainingSection('grammar')">Grammatik</button>
+        <button type="button" class="training-section-tab ${section === "vocabulary" ? "active" : ""}" role="tab" aria-selected="${section === "vocabulary"}" onclick="setTrainingSection('vocabulary')">Wortschatz</button>
       </div>
       ${section === "grammar" ? `
         <div class="grade-switch-row training-grade-switch" aria-label="Grammatik-Track wählen">
@@ -937,7 +1098,7 @@
         </div>
         <div class="game-card-main">
           <div class="game-card-content">
-            <h3 class="game-card-title">${esc(g.title)}</h3>
+            <h3 class="game-card-title" lang="de">${esc(g.title)}</h3>
             <p class="game-card-desc">${esc(description)}</p>
           </div>
           <div class="game-card-art" aria-hidden="true">${g.art}</div>
@@ -951,7 +1112,9 @@
     return getTrainingModulesForTrack(getActiveTrainingTrack()).length;
   }
 
-  const GRAMMAR_MODULE_ART = {
+  /*
+   * Retired per-module SVG catalog. MODULE_VISUALS and SVG_ARCHETYPES above
+   * are the shared source for Training and Theorie.
     "k7-m01": { accent: "#F97316", svg: '<rect x="10" y="18" width="17" height="20" rx="8" fill="#FDBA74"/><rect x="29" y="18" width="17" height="20" rx="8" fill="#FB7185"/><path d="M23 28h10M28 23l5 5-5 5" fill="none" stroke="#C2410C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' },
     "k7-m02": { accent: "#F59E0B", svg: '<path d="M12 17V12a7 7 0 0 1 14 0v5M27 17v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#F59E0B" stroke-width="5" stroke-linecap="round"/><circle cx="19" cy="38" r="3" fill="#FCD34D"/><circle cx="34" cy="38" r="3" fill="#FB923C"/>' },
     "k7-m03": { accent: "#8B5CF6", svg: '<path d="M13 18h13a7 7 0 0 1 0 14H13z" fill="#C4B5FD"/><path d="M43 18H30a7 7 0 0 0 0 14h13z" fill="#A78BFA"/><path d="M27 25h3M27 31h3" stroke="#6D28D9" stroke-width="3" stroke-linecap="round"/><path d="M18 37h20" stroke="#7C3AED" stroke-width="3" stroke-linecap="round"/>' },
@@ -974,7 +1137,7 @@
     "k6-m08": { accent: "#8B5CF6", svg: '<path d="M17 15c-5 0-5 8 0 8h17c5 0 5 8 0 8H19" fill="none" stroke="#8B5CF6" stroke-width="5" stroke-linecap="round"/><circle cx="17" cy="15" r="5" fill="#C4B5FD"/><circle cx="19" cy="31" r="5" fill="#A78BFA"/><path d="M37 18v12" stroke="#6D28D9" stroke-width="2.5" stroke-linecap="round"/>' },
     "k6-m09": { accent: "#22C55E", svg: '<rect x="12" y="17" width="17" height="12" rx="4" fill="#86EFAC"/><rect x="27" y="13" width="17" height="12" rx="4" fill="#4ADE80"/><rect x="20" y="30" width="22" height="12" rx="4" fill="#22C55E"/><path d="M18 22h5M32 19h6M25 36h12" stroke="#15803D" stroke-width="2" stroke-linecap="round"/>' },
     "k6-m10": { accent: "#F59E0B", svg: '<path d="M10 17c7-3 13-1 18 3v23c-5-4-11-6-18-3z" fill="#FDE68A"/><path d="M46 17c-7-3-13-1-18 3v23c5-4 11-6 18-3z" fill="#FCD34D"/><path d="M28 20v23" stroke="#D97706" stroke-width="2.5"/><path d="M15 24h8M34 24h8" stroke="#B45309" stroke-width="2" stroke-linecap="round"/>' }
-  };
+  */
 
   function getGrammarTrackCopy() {
     const track = getActiveTrainingTrack();
@@ -997,20 +1160,12 @@
   }
 
   function getGrammarModuleArt(module) {
-    const existing = GRAMMAR_MODULE_ART[String(module?.id || "")];
-    if (existing) return existing;
-    const number = Number(module?.moduleNumber) || Number(String(module?.id || "").match(/-m(\d+)/)?.[1]) || 1;
-    const palette = ["#7C3AED", "#0E7490", "#2563EB", "#C2410C", "#0F766E", "#BE185D"];
-    const accent = palette[(Math.max(1, number) - 1) % palette.length];
-    return {
-      accent,
-      svg: '<path d="M13 15h21c5 0 9 4 9 9v20H22c-5 0-9-4-9-9V15z" fill="currentColor" opacity=".2"/><path d="M17 13h20c5 0 9 4 9 9v20H26c-5 0-9-4-9-9V13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M25 24h12M25 31h12M25 38h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
-    };
+    return getGrammarModuleVisual(module?.id);
   }
 
   function renderGrammarModuleArt(module) {
     const art = getGrammarModuleArt(module);
-    return `<svg class="grammar-module-art grammar-module-art-fallback" viewBox="0 0 56 56" width="52" height="52" aria-hidden="true" style="color:${art.accent}"><circle cx="28" cy="28" r="26" fill="${art.accent}" opacity=".13"/><circle cx="28" cy="28" r="21" fill="${art.accent}" opacity=".08"/>${art.svg}</svg>`;
+    return art ? `<span class="grammar-module-art-frame">${renderVisualSvg(art.archetype, "grammar-module-art")}</span>` : "";
   }
 
   function renderVocabularyTrainingContent(totalWords) {
@@ -1098,18 +1253,34 @@
               ? "Bereit"
               : `${readyCount} von ${subtopics.length} bereit`;
           const art = getGrammarModuleArt(module);
+          const completed = typeof window.getModuleCompletedTrainings === "function"
+            ? window.getModuleCompletedTrainings(module)
+            : 0;
+          const target = typeof window.getModuleMaxTrainings === "function"
+            ? window.getModuleMaxTrainings(module)
+            : subtopics.reduce((sum, subtopic) => sum + getTrainingSubtopicTargetRounds(subtopic), 0);
+          const progressPct = target ? Math.min(100, Math.round(completed / target * 100)) : 0;
+          const subtitle = track === "b2c1"
+            ? B2C1_MODULE_SUBTITLES[module.id] || ""
+            : module.subtitle || module.goal || module.theorySummary || "";
           return `
-          <article class="game-card game-launcher-card grammar-module-card accent-module-${esc(module.id)} grade-${esc(track)} ${fullyPlanned ? "is-planned" : ""}" data-accent="module-${esc(module.id)}" data-training-module-id="${esc(module.id)}" style="--card-accent:${art.accent};" role="button" tabindex="0" aria-label="${esc(module.title)} öffnen">
+          <article class="game-card game-launcher-card grammar-module-card domain-${esc(art?.domain || "syntax")} grade-${esc(track)} ${fullyPlanned ? "is-planned" : ""}" data-accent="module-${esc(module.id)}" data-training-module-id="${esc(module.id)}" role="button" tabindex="0" aria-label="${esc(module.title)} öffnen">
             <div class="game-card-top-row">
-              <span class="game-card-tag grade-tag">${esc(trackMeta.label)} · ${subtopics.length} ${track === "b2c1" ? "Kapitel" : "Themen"}</span>
-              ${track === "b2c1" ? `<div class="grammar-module-badges"><span class="game-card-tag b2c1-cefr-tag">${esc(module.cefrRange || "B2/C1")}</span><span class="game-card-tag b2c1-status-tag ${fullyPlanned ? "is-planned" : readyCount === subtopics.length ? "is-ready" : "is-partial"}">${esc(readinessLabel)}</span></div>` : ""}
+              <div class="grammar-module-badges">
+                <span class="game-card-tag domain-pill">${esc(art?.label || "Grammatik")}</span>
+                <span class="game-card-tag grammar-count-tag">${subtopics.length} ${track === "b2c1" ? "Kap." : "Themen"}</span>
+                ${track === "b2c1" ? `<span class="game-card-tag b2c1-status-tag ${fullyPlanned ? "is-planned" : readyCount === subtopics.length ? "is-ready" : "is-partial"}">${esc(module.cefrRange || trackMeta.label)} · ${esc(readinessLabel)}</span>` : ""}
+              </div>
             </div>
             <div class="grammar-module-main">
               <div class="game-card-content grammar-module-copy">
-                <h3 class="game-card-title">${esc(module.title)}</h3>
-                <p class="game-card-desc">${esc(module.goal || module.theorySummary || "")}</p>
+                <h3 class="game-card-title" lang="de">${esc(module.title)}</h3>
+                <p class="game-card-desc">${esc(subtitle)}</p>
               </div>
               ${renderGrammarModuleArt(module)}
+            </div>
+            <div class="grammar-module-progress tabular-nums" aria-label="${completed} von ${target} Trainings abgeschlossen">
+              <span>${completed}/${target}</span><span class="grammar-module-progress-track"><i style="width:${progressPct}%"></i></span>
             </div>
             <button type="button" class="game-glass-cta" data-training-module-id="${esc(module.id)}">${fullyPlanned ? "Bald verfügbar" : track === "b2c1" ? "Kapitel ansehen →" : "Themen ansehen →"}</button>
           </article>

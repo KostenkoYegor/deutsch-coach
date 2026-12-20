@@ -2824,17 +2824,31 @@ function renderPartnerseiteContent(partnerseite) {
 }
 
 function getTheoryTheme(mod) {
-  const text = [mod.title, mod.subtitle, mod.unit, ...mod.subtopics.map((sub) => sub.title)]
-    .join(" ").toLocaleLowerCase("de-DE");
-  if (/rechtschreib|orthograf|silb|dehn|doppelkonsonant|groß.{0,8}klein|das.{0,8}dass/.test(text)) return "sky";
-  if (/komma|zeichensetz|satzzeichen|interpunk/.test(text)) return "violet";
-  if (/konjunktiv|indirekte rede/.test(text)) return "amber";
-  if (/verb|zeitform|tempus|präteritum|perfekt|passiv/.test(text)) return "green";
-  if (/satzglied|syntax|satzbau|hauptsatz|nebensatz/.test(text)) return "teal";
-  if (/text|stil|inhalt|erzähl|bericht|beschreibung/.test(text)) return "coral";
-  return ["sky", "violet", "green", "amber", "teal", "coral"][
-    Math.abs(Number(mod.id.match(/m(\d+)/)?.[1] || 1) - 1) % 6
-  ];
+  return window.DeutschCoachVisuals?.getGrammarModule(mod.id)?.domain || "syntax";
+}
+
+function anhangMatchesTheorySearch(entry, terms) {
+  if (!terms.length) return true;
+  const searchable = [
+    entry.title,
+    entry.intro,
+    ...(Array.isArray(entry.notes) ? entry.notes : [entry.notes]),
+    ...(Array.isArray(entry.items) ? entry.items.map((item) => typeof item === "string" ? item : item.text || item.term || "") : []),
+    ...(Array.isArray(entry.tables) ? entry.tables.flatMap((table) => [
+      table.title,
+      ...(Array.isArray(table.headers) ? table.headers : []),
+      ...(Array.isArray(table.rows) ? table.rows.flatMap((row) => Array.isArray(row) ? row : []) : [])
+    ]) : [])
+  ].join(" ").toLocaleLowerCase("de-DE");
+  return terms.every((term) => searchable.includes(term));
+}
+
+function getAnhangStats(entry) {
+  const tables = Array.isArray(entry?.tables) ? entry.tables : [];
+  return {
+    tableCount: tables.filter((table) => Array.isArray(table?.headers) && Array.isArray(table?.rows) && table.headers.length).length,
+    rowCount: tables.reduce((sum, table) => sum + (Array.isArray(table?.rows) ? table.rows.length : 0), 0)
+  };
 }
 
 function renderTheoryRule(rule) {
@@ -3668,6 +3682,9 @@ function renderTheorie(container) {
     ].join(" ").toLocaleLowerCase("de-DE").replace(/[^a-z0-9äöüß]+/g, " ");
     return searchTerms.every((term) => searchable.includes(term));
   });
+  const visibleAppendices = activeTheoryGrade === "b2c1"
+    ? getB2C1AnhangIndex().filter((entry) => anhangMatchesTheorySearch(entry, searchTerms))
+    : [];
 
   container.innerHTML = `
     <div class="theory-page">
@@ -3692,15 +3709,16 @@ function renderTheorie(container) {
         ${visibleModules.map((mod) => {
           const idx = modules.findIndex((item) => item.id === mod.id);
           const ruleCount = mod.subtopics.length;
-          return `<button type="button" class="theory-hub-card theme-${getTheoryTheme(mod)}" onclick="selectTheoryModule('${mod.id}')">
+          const visual = window.DeutschCoachVisuals?.getGrammarModule(mod.id);
+          return `<button type="button" class="theory-hub-card domain-${visual?.domain || "syntax"} theme-${getTheoryTheme(mod)}" onclick="selectTheoryModule('${mod.id}')">
             <div class="theory-hub-top">
-              <span class="theory-hub-icon">${coachSvgIcon(idx, "hub")}</span>
+              <span class="theory-hub-icon">${visual ? window.DeutschCoachVisuals.renderSvg(visual.archetype, "theory-module-glyph") : ""}</span>
               <span class="module-pill">Modul ${String(idx + 1).padStart(2, "0")}</span>
             </div>
-            <strong class="theory-hub-title">${escapeHtml(mod.title)}</strong>
+            <strong class="theory-hub-title" lang="de">${escapeHtml(mod.title)}</strong>
             <p class="theory-hub-description">${escapeHtml(mod.subtitle || mod.goal || mod.theorySummary || "")}</p>
             <div class="theory-hub-tags">
-              ${mod.subtopics.map((sub) => `<span class="theory-subtopic-pill ${isSubtopicPlanned(sub) ? "is-planned" : ""}">${activeTheoryGrade === "b2c1" ? `Kap. ${sub.chapterNumber} · ` : ""}${escapeHtml(sub.title)}${activeTheoryGrade === "b2c1" ? (isSubtopicPlanned(sub) ? " · Folgt" : " · Bereit") : ""}</span>`).join("")}
+              ${mod.subtopics.map((sub) => `<span class="theory-subtopic-pill ${isSubtopicPlanned(sub) ? "is-planned" : ""}">${activeTheoryGrade === "b2c1" ? `<span class="theory-status-dot ${isSubtopicPlanned(sub) ? "is-planned" : "is-ready"}" aria-label="${isSubtopicPlanned(sub) ? "Geplant" : "Bereit"}"></span>Kap. ${sub.chapterNumber} · ` : ""}${escapeHtml(sub.title)}</span>`).join("")}
             </div>
             <div class="theory-hub-footer">
               <span class="theory-hub-meta tabular-nums">${ruleCount} Regeln · ~2 Min.</span>
@@ -3712,16 +3730,31 @@ function renderTheorie(container) {
       </div>
       ${activeTheoryGrade === "b2c1" ? `<section class="b2c1-anhang-section">
         <div class="section-head-card"><div><h2>Anhang (Nachschlagewerk)</h2><p class="page-sub">Strukturierte Nachschlagehilfen für B2/C1.</p></div></div>
-        <div class="b2c1-anhang-grid">${getB2C1AnhangIndex().map((entry) => `
-          <article class="widget-card b2c1-anhang-card">
-            <span class="pill-badge ${entry.status === "ready" ? "pill-green" : "pill-gray"}">${entry.status === "ready" ? "Bereit" : "Folgt"}</span>
-            <h3>${escapeHtml(entry.title)}</h3>
-            ${entry.intro ? `<p>${escapeHtml(entry.intro)}</p>` : ""}
-            ${renderTheoryTables(entry.tables)}
-            ${Array.isArray(entry.items) && entry.items.length ? `<ul>${entry.items.map((item) => `<li>${escapeHtml(typeof item === "string" ? item : item.text || item.term || "")}</li>`).join("")}</ul>` : ""}
-            ${entry.notes ? `<p>${escapeHtml(Array.isArray(entry.notes) ? entry.notes.join(" ") : entry.notes)}</p>` : ""}
-          </article>
-        `).join("")}</div>
+        <div class="b2c1-anhang-grid">${visibleAppendices.map((entry) => {
+          const visual = window.DeutschCoachVisuals?.getAnhang(entry.id);
+          const stats = getAnhangStats(entry);
+          const shouldOpen = Boolean(query) || entry.id === "b2c1-anhang-01";
+          return `<details class="widget-card b2c1-anhang-card domain-${visual?.domain || "syntax"}" ${shouldOpen ? "open" : ""}>
+            <summary>
+              <span class="b2c1-anhang-heading">
+                <span class="b2c1-anhang-icon">${visual ? window.DeutschCoachVisuals.renderSvg(visual.archetype, "anhang-glyph") : ""}</span>
+                <span class="b2c1-anhang-copy"><span class="b2c1-anhang-number">Anhang ${String(entry.number).padStart(2, "0")}</span><strong lang="de">${escapeHtml(entry.title)}</strong></span>
+              </span>
+              <span class="b2c1-anhang-meta">
+                <span class="b2c1-anhang-count tabular-nums">${stats.tableCount} ${stats.tableCount === 1 ? "Tabelle" : "Tabellen"} · ${stats.rowCount} Zeilen</span>
+                <span class="pill-badge ${entry.status === "ready" ? "anhang-ready" : "pill-gray"}">${entry.status === "ready" ? "Bereit" : "Folgt"}</span>
+                <span class="b2c1-anhang-chevron" aria-hidden="true">▸</span>
+              </span>
+            </summary>
+            <div class="b2c1-anhang-body">
+              ${entry.intro ? `<p>${escapeHtml(entry.intro)}</p>` : ""}
+              ${renderTheoryTables(entry.tables)}
+              ${Array.isArray(entry.items) && entry.items.length ? `<ul>${entry.items.map((item) => `<li>${escapeHtml(typeof item === "string" ? item : item.text || item.term || "")}</li>`).join("")}</ul>` : ""}
+              ${entry.notes ? `<p>${escapeHtml(Array.isArray(entry.notes) ? entry.notes.join(" ") : entry.notes)}</p>` : ""}
+            </div>
+          </details>`;
+        }).join("")}</div>
+        ${visibleAppendices.length ? "" : `<div class="theory-no-results">Keine passende Nachschlagehilfe gefunden.</div>`}
       </section>` : ""}
     </div>
   `;
@@ -3819,12 +3852,13 @@ function renderTheoryStudio(container, mod) {
     : 0;
   activeTheorySubtopicIndex = index;
   const sub = mod.subtopics[index];
+  const visual = window.DeutschCoachVisuals?.getGrammarModule(mod.id);
   if (!sub) {
     container.innerHTML = `<div class="empty-state">Für dieses Modul sind noch keine Regeln verfügbar.</div>`;
     return;
   }
   if (isSubtopicPlanned(sub)) {
-    container.innerHTML = `<div class="theory-studio theme-${getTheoryTheme(mod)}">
+    container.innerHTML = `<div class="theory-studio domain-${visual?.domain || "syntax"} theme-${getTheoryTheme(mod)}">
       <button type="button" class="theory-back-btn" onclick="backToTheoryHub()">← Alle Module</button>
       <article class="theory-rule-studio b2c1-planned-card">
         <span class="pill-badge pill-gray">Folgt</span>
@@ -3862,10 +3896,10 @@ function renderTheoryStudio(container, mod) {
   const targetRounds = getSubtopicTargetRounds(sub);
 
   container.innerHTML = `
-    <div class="theory-studio theme-${getTheoryTheme(mod)}">
+    <div class="theory-studio domain-${visual?.domain || "syntax"} theme-${getTheoryTheme(mod)}">
       <button type="button" class="theory-back-btn" onclick="backToTheoryHub()">← Alle Module</button>
       <header class="theory-studio-header">
-        <span class="theory-studio-icon">${coachSvgIcon(Number(mod.id.match(/m(\d+)/)?.[1] || 1) - 1, "studio")}</span>
+        <span class="theory-studio-icon">${visual ? window.DeutschCoachVisuals.renderSvg(visual.archetype, "theory-module-glyph") : ""}</span>
         <div><span class="module-pill">Modul ${String(getModulesByGrade(activeTheoryGrade).findIndex((item) => item.id === mod.id) + 1).padStart(2, "0")}</span>
           <h1>${escapeHtml(mod.title)}</h1><p>${escapeHtml(mod.subtitle || mod.goal || "")}</p></div>
       </header>

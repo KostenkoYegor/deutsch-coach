@@ -1212,6 +1212,8 @@
       uniqueIrregular: new Set(IRREGULAR_VERBS.map((item) => item.infinitiv)).size
     }),
     getCards() {
+      const prepositionGlyph = window.DeutschCoachVisuals?.getVocab("prepositions") || "linkedPills";
+      const irregularGlyph = window.DeutschCoachVisuals?.getVocab("irregular") || "verbSteps";
       return [
         `<article class="game-card game-launcher-card accent-prepositions" data-accent="prepositions" style="--card-accent: #38BDF8;" onclick="openVocabTrainer('prepositions')">
           <div class="game-card-top-row">
@@ -1219,8 +1221,8 @@
             <span class="game-duration-badge tabular-nums">⏱ ~2 Min.</span>
           </div>
           <div class="game-card-main">
-            <div class="game-card-content"><h3 class="game-card-title">Verben mit Präpositionen</h3><p class="game-card-desc">Kasus, feste Präpositionen und da(r)-/wo(r)-Adverbien üben.</p></div>
-            <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-link" viewBox="0 0 64 64" fill="none"><path d="M25 39l-5 5a10 10 0 0 1-14-14l10-10a10 10 0 0 1 14 0M39 25l5-5a10 10 0 0 1 14 14L48 44a10 10 0 0 1-14 0M22 42l20-20" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="game-card-content"><h3 class="game-card-title" lang="de">Verben mit Präpositionen</h3><p class="game-card-desc">Kasus, feste Präpositionen und da(r)-/wo(r)-Adverbien üben.</p></div>
+            <div class="game-card-art">${window.DeutschCoachVisuals?.renderSvg(prepositionGlyph, "vocab-card-glyph") || ""}</div>
           </div>
           <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); openVocabTrainer('prepositions')">Spielen ▶</button></article>`,
         `<article class="game-card game-launcher-card accent-irregular-verbs" data-accent="irregular-verbs" style="--card-accent: #10B981;" onclick="openVocabTrainer('irregular')">
@@ -1229,8 +1231,8 @@
             <span class="game-duration-badge tabular-nums">⏱ ~3 Min.</span>
           </div>
           <div class="game-card-main">
-            <div class="game-card-content"><h3 class="game-card-title">Unregelmäßige Verben</h3><p class="game-card-desc">Wichtige starke Verben, Stammformen und Vergangenheitsformen trainieren.</p></div>
-            <div class="game-card-art" aria-hidden="true"><svg class="trainer-card-svg is-verb" viewBox="0 0 64 64" fill="none"><path d="M14 11h29a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6V11Z" fill="currentColor" opacity=".22"/><path d="M14 11h29a6 6 0 0 1 6 6v34H20a6 6 0 0 1-6-6V11ZM21 23h18M21 31h13M21 39h10M43 8v12M37 14h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="game-card-content"><h3 class="game-card-title" lang="de">Unregelmäßige Verben</h3><p class="game-card-desc">Wichtige starke Verben, Stammformen und Vergangenheitsformen trainieren.</p></div>
+            <div class="game-card-art">${window.DeutschCoachVisuals?.renderSvg(irregularGlyph, "vocab-card-glyph") || ""}</div>
           </div>
           <button type="button" class="game-glass-cta" onclick="event.stopPropagation(); openVocabTrainer('irregular')">Spielen ▶</button></article>`
       ];
