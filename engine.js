@@ -3464,7 +3464,8 @@ function getAllVocabItems() {
     typeof VOCAB_PART7 !== "undefined" ? VOCAB_PART7 : window.VOCAB_PART7,
     typeof VOCAB_PART8 !== "undefined" ? VOCAB_PART8 : window.VOCAB_PART8,
     typeof VOCAB_PART9 !== "undefined" ? VOCAB_PART9 : window.VOCAB_PART9,
-    typeof VOCAB_PART10 !== "undefined" ? VOCAB_PART10 : window.VOCAB_PART10
+    typeof VOCAB_PART10 !== "undefined" ? VOCAB_PART10 : window.VOCAB_PART10,
+    typeof VOCAB_PART11 !== "undefined" ? VOCAB_PART11 : window.VOCAB_PART11
   ];
   const seen = new Set();
   const list = [];
