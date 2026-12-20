@@ -182,6 +182,39 @@
     return arr;
   }
 
+  function normalizedGameText(value) {
+    return String(value || "").trim().toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+  }
+
+  const shuffleBagState = new Map();
+
+  function drawShuffleBag(key, source, count, getId = (item) => String(item.id || item.word || item.term || item.infinitiv || item.verb || "")) {
+    const available = source.filter(Boolean);
+    if (!available.length) return [];
+    const signature = available.map(getId).join("|");
+    const bagKey = `${key}|${signature}`;
+    let state = shuffleBagState.get(bagKey);
+    if (!state || !Array.isArray(state.remaining)) state = { remaining: [] };
+    const result = [];
+    const desired = Math.max(0, Math.min(Number(count) || 0, available.length));
+    while (result.length < desired) {
+      if (!state.remaining.length) {
+        state.remaining = shuffleArr(available);
+        if (state.previous && state.remaining.length > 1 &&
+            getId(state.remaining[state.remaining.length - 1]) === getId(state.previous)) {
+          [state.remaining[0], state.remaining[state.remaining.length - 1]] =
+            [state.remaining[state.remaining.length - 1], state.remaining[0]];
+        }
+      }
+      const next = state.remaining.pop();
+      if (!next) continue;
+      result.push(next);
+      state.previous = next;
+    }
+    shuffleBagState.set(bagKey, state);
+    return result;
+  }
+
   function playSfx(type) {
     if (typeof window.playSoundEffect === "function") {
       window.playSoundEffect(type);
@@ -389,6 +422,125 @@
   // --------------------------------------------------------------------------
   // 2. Kuratierte Gymnasium-Aufgabenbänke (Kl. 6 & 7) für Spezial-Spiele
   // --------------------------------------------------------------------------
+  const ANTONYM_PAIRS = [
+    ["optimistisch", "pessimistisch", "adj"],
+    ["abstrakt", "konkret", "adj"],
+    ["tolerant", "intolerant", "adj"],
+    ["konsequent", "inkonsequent", "adj"],
+    ["groß", "klein", "adj"],
+    ["hell", "dunkel", "adj"],
+    ["warm", "kalt", "adj"],
+    ["schnell", "langsam", "adj"],
+    ["laut", "leise", "adj"],
+    ["stark", "schwach", "adj"],
+    ["reich", "arm", "adj"],
+    ["glücklich", "traurig", "adj"],
+    ["aktiv", "passiv", "adj"],
+    ["modern", "altmodisch", "adj"],
+    ["offen", "verschlossen", "adj"],
+    ["genau", "ungenau", "adj"],
+    ["mutig", "ängstlich", "adj"],
+    ["ordentlich", "unordentlich", "adj"],
+    ["höflich", "unhöflich", "adj"],
+    ["ehrlich", "unehrlich", "adj"],
+    ["gesund", "krank", "adj"],
+    ["sicher", "gefährlich", "adj"],
+    ["einfach", "schwierig", "adj"],
+    ["lebendig", "tot", "adj"],
+    ["scharf", "stumpf", "adj"],
+    ["trocken", "nass", "adj"],
+    ["dick", "dünn", "adj"],
+    ["jung", "alt", "adj"],
+    ["leicht", "schwer", "adj"],
+    ["nah", "fern", "adj"],
+    ["früh", "spät", "adj"],
+    ["oben", "unten", "adv"],
+    ["vorne", "hinten", "adv"],
+    ["innen", "außen", "adv"],
+    ["voll", "leer", "adj"],
+    ["rechts", "links", "adv"],
+    ["breit", "schmal", "adj"],
+    ["hoch", "tief", "adj"],
+    ["erlaubt", "verboten", "adj"],
+    ["richtig", "falsch", "adj"],
+    ["wichtig", "unwichtig", "adj"],
+    ["selten", "häufig", "adj"],
+    ["öffentlich", "privat", "adj"],
+    ["friedlich", "aggressiv", "adj"],
+    ["sauber", "schmutzig", "adj"],
+    ["bekannt", "unbekannt", "adj"],
+    ["süß", "bitter", "adj"],
+    ["günstig", "teuer", "adj"],
+    ["gerecht", "ungerecht", "adj"],
+    ["frei", "besetzt", "adj"]
+  ];
+
+  const SYNONYM_PAIRS = [
+    ["akribisch", "sorgfältig", "adj"],
+    ["analysieren", "untersuchen", "verb"],
+    ["rasch", "schnell", "adj"],
+    ["reden", "sprechen", "verb"],
+    ["Anfang", "Beginn", "noun"],
+    ["bedeutungsvoll", "wichtig", "adj"],
+    ["entdecken", "finden", "verb"],
+    ["schwierig", "kompliziert", "adj"],
+    ["großartig", "wunderbar", "adj"],
+    ["winzig", "klein", "adj"],
+    ["mutig", "tapfer", "adj"],
+    ["traurig", "betrübt", "adj"],
+    ["fröhlich", "heiter", "adj"],
+    ["Fehler", "Irrtum", "noun"],
+    ["Hilfe", "Unterstützung", "noun"],
+    ["Idee", "Gedanke", "noun"],
+    ["prüfen", "kontrollieren", "verb"],
+    ["beenden", "abschließen", "verb"],
+    ["zeigen", "darstellen", "verb"],
+    ["wählen", "auswählen", "verb"],
+    ["verändern", "umändern", "verb"],
+    ["erklären", "erläutern", "verb"],
+    ["beginnen", "anfangen", "verb"],
+    ["genug", "ausreichend", "adj"],
+    ["häufig", "oft", "adv"],
+    ["immer", "stets", "adv"],
+    ["bald", "demnächst", "adv"],
+    ["zuerst", "anfangs", "adv"],
+    ["wunderschön", "herrlich", "adj"],
+    ["aktuell", "gegenwärtig", "adj"]
+  ];
+
+  function buildSemanticQuestions(pairs, kind) {
+    return pairs.map(([word, answer, wordClass], index) => {
+      const candidates = pairs
+        .filter((pair) => pair[2] === wordClass && pair[1] !== answer)
+        .map((pair) => pair[1]);
+      let offset = (index * 3 + 1) % Math.max(1, candidates.length);
+      const options = [answer];
+      for (let step = 0; step < 3 && options.length < 4; step += 1) {
+        const candidate = candidates[(offset + step * 5) % candidates.length];
+        if (!options.includes(candidate)) options.push(candidate);
+      }
+      for (const candidate of candidates) {
+        if (options.length >= 4) break;
+        if (!options.includes(candidate)) options.push(candidate);
+      }
+      const isAntonym = kind === "antonym";
+      const prompt = isAntonym
+        ? `Was ist das Gegenteil von „${word}“?`
+        : `Welches Wort ist ein Synonym für „${word}“?`;
+      return {
+        id: `${isAntonym ? "antonym" : "synonym"}-${index + 1}`,
+        topic: isAntonym ? "Gegenteile (Antonyme)" : "Synonyme (Sinnverwandte Wörter)",
+        prompt,
+        promptHtml: prompt,
+        options: shuffleArr(options),
+        answer,
+        explanation: isAntonym
+          ? `„${word}“ und „${answer}“ sind Gegenteile.`
+          : `„${word}“ und „${answer}“ haben dieselbe Grundbedeutung.`
+      };
+    });
+  }
+
   const SPECIAL_BANKS = {
     konjunktiv: [
       {
@@ -625,49 +777,47 @@
       }
     ],
     antonyme: [
-      {
-        topic: "Gegenteile (Antonyme)",
-        prompt: "Wie lautet das genaue Gegenteil von ‚optimistisch‘?",
-        options: ["pessimistisch", "realistisch", "fantastisch", "energisch"],
-        answer: "pessimistisch",
-        explanation: "optimistisch (zuversichtlich) ↔ pessimistisch (schwarzseherisch)."
-      },
-      {
-        topic: "Gegenteile (Antonyme)",
-        prompt: "Was ist das Gegenteil von ‚abstrakt‘?",
-        options: ["konkret", "komplex", "indirekt", "theoretisch"],
-        answer: "konkret",
-        explanation: "abstrakt (begrifflich, unanschaulich) ↔ konkret (greifbar, anschaulich)."
-      },
-      {
-        topic: "Synonyme (Sinnverwandte Wörter)",
-        prompt: "Welches Wort hat dieselbe Bedeutung wie ‚akribisch‘?",
-        options: ["äußerst sorgfältig", "oberflächlich", "hastig", "zufällig"],
-        answer: "äußerst sorgfältig",
-        explanation: "akribisch = sehr genau, bis ins kleinste Detail sorgfältig."
-      },
-      {
-        topic: "Gegenteile (Antonyme)",
-        prompt: "Wie lautet das Gegenteil von ‚tolerant‘?",
-        options: ["intolerant / engstirnig", "großzügig", "geduldig", "aufgeschlossen"],
-        answer: "intolerant / engstirnig",
-        explanation: "tolerant (duldsam, offen) ↔ intolerant / engstirnig."
-      },
-      {
-        topic: "Synonyme (Sinnverwandte Wörter)",
-        prompt: "Welches Verb ist ein Synonym für ‚analysieren‘?",
-        options: ["genau untersuchen", "zusammenfassen", "vermuten", "ignorieren"],
-        answer: "genau untersuchen",
-        explanation: "analysieren = systematisch in Einzelteile zerlegen und untersuchen."
-      },
-      {
-        topic: "Gegenteile (Antonyme)",
-        prompt: "Was ist das Gegenteil von ‚konsequent‘?",
-        options: ["inkonsequent / unbeständig", "zielstrebig", "entschlossen", "beharrlich"],
-        answer: "inkonsequent / unbeständig",
-        explanation: "konsequent (folgerichtigen Prinzipien treu) ↔ inkonsequent."
-      }
+      ...buildSemanticQuestions(ANTONYM_PAIRS, "antonym"),
+      ...buildSemanticQuestions(SYNONYM_PAIRS, "synonym")
     ]
+  };
+
+  window.getWortschatzTrainerAudit = function getWortschatzTrainerAudit() {
+    const dictionaryPool = getFullVocabPool();
+    const dictionaryGames = [
+      "artikel-blitz",
+      "wortarten-jaeger",
+      "vokabel-duell",
+      "wort-memory",
+      "lueckentext-meister",
+      "wahr-oder-falsch"
+    ];
+    return {
+      dictionaryPool: dictionaryPool.length,
+      dictionaryGames: Object.fromEntries(dictionaryGames.map((id) => [id,
+        id === "artikel-blitz"
+          ? dictionaryPool.filter((item) => /^(der|die|das)\s+/i.test(item.word)).length
+          : id === "wort-memory"
+            ? dictionaryPool.filter((item, index, list) =>
+                list.findIndex((candidate) => normalizedGameText(candidate.meaning) === normalizedGameText(item.meaning)) === index
+              ).length
+          : id === "lueckentext-meister"
+            ? dictionaryPool.filter((item) => {
+                const bare = String(item.word).replace(/^(der|die|das)\s+/i, "").trim();
+                return bare.length >= 4 && item.example && item.example.toLocaleLowerCase("de-DE").includes(bare.toLocaleLowerCase("de-DE"));
+              }).length
+            : dictionaryPool.length
+      ])),
+      antonyms: SPECIAL_BANKS.antonyme.filter((item) => item.id.startsWith("antonym-")).length,
+      synonyms: SPECIAL_BANKS.antonyme.filter((item) => item.id.startsWith("synonym-")).length,
+      semanticTotal: SPECIAL_BANKS.antonyme.length,
+      semanticQuestions: SPECIAL_BANKS.antonyme.map((question) => ({
+        id: question.id,
+        prompt: question.prompt,
+        options: [...question.options],
+        answer: question.answer
+      }))
+    };
   };
 
   // --------------------------------------------------------------------------
@@ -1052,7 +1202,7 @@
     }
 
     if (window.VocabTrainers && window.VocabTrainers.isOpen()) {
-      window.VocabTrainers.render(container, getTrainingToolbar("vocabulary", true));
+      window.VocabTrainers.render(container, getTrainingToolbar("vocabulary", false));
       return;
     }
 
@@ -1169,14 +1319,26 @@
   }
 
   function renderVocabularyTrainingContent(totalWords) {
-    const dictionaryGames = GAMES_CATALOG.filter((game) =>
-      ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"].includes(game.id)
+    const dictionaryGames = new Map(
+      GAMES_CATALOG
+        .filter((game) => ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"].includes(game.id))
+        .map((game) => [game.id, game])
     );
-    const cards = dictionaryGames.map(renderGameLauncherCard);
     const trainerCards = window.VocabTrainers ? window.VocabTrainers.getCards() : [];
+    const cards = [
+      renderGameLauncherCard(dictionaryGames.get("artikel-blitz")),
+      renderGameLauncherCard(dictionaryGames.get("wortarten-jaeger")),
+      renderGameLauncherCard(dictionaryGames.get("vokabel-duell")),
+      renderGameLauncherCard(dictionaryGames.get("synonym-antonym")),
+      trainerCards[0],
+      trainerCards[1],
+      renderGameLauncherCard(dictionaryGames.get("wort-memory")),
+      renderGameLauncherCard(dictionaryGames.get("lueckentext-meister")),
+      renderGameLauncherCard(dictionaryGames.get("wahr-oder-falsch"))
+    ].filter(Boolean);
     return `
       <p class="training-results-count tabular-nums">${totalWords.toLocaleString("de-DE")} Wörter im gewählten Filter · Spiele mit kürzeren Runden passen sich automatisch an.</p>
-      <div class="games-grid">${cards.join("")}${trainerCards.join("")}</div>
+      <div class="games-grid">${cards.join("")}</div>
     `;
   }
 
@@ -1297,6 +1459,7 @@
 
   window.exitMiniGame = function exitMiniGame() {
     clearMemoryTimers();
+    window.stopGermanSpeech?.();
     gameState.answersHistory = [];
     gameState.reviewIndex = null;
     if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
@@ -1327,6 +1490,7 @@
     const meta = GAMES_CATALOG.find((g) => g.id === gameId);
     if (!meta) return;
     clearMemoryTimers();
+    window.stopGermanSpeech?.();
 
     const activeTrack = getActiveTrainingTrack();
     const grammarGameIds = ["grammatik-sprint", "konjunktiv-tempus", "komma-profi", "ausdruck-stil", "satzglieder-profi"];
@@ -1363,7 +1527,9 @@
 
     if (gameId === "wort-memory") {
       window.setTrainingFocusMode?.(false);
-      const pick6 = shuffleArr(vocab).slice(0, 6);
+      const pick6 = drawShuffleBag("wort-memory", vocab.filter((item, index, list) =>
+        list.findIndex((candidate) => normalizedGameText(candidate.meaning) === normalizedGameText(item.meaning)) === index
+      ), 6, (item) => item.word);
       const tiles = [];
       pick6.forEach((item, idx) => {
         tiles.push({ uid: `w_${idx}`, pairId: idx, text: item.word, wordId: item.word, type: "word" });
@@ -1383,8 +1549,7 @@
 
     if (gameId === "artikel-blitz") {
       const nouns = vocab.filter((v) => /^(der|die|das)\s+/i.test(String(v.word).trim()));
-      rounds = shuffleArr(nouns)
-        .slice(0, 8)
+      rounds = drawShuffleBag("artikel-blitz", nouns, 8, (item) => item.word)
         .map((n) => {
           const match = String(n.word).trim().match(/^(der|die|das)\s+(.+)$/i);
           const art = match ? match[1].toLowerCase() : "der";
@@ -1402,8 +1567,7 @@
         });
     } else if (gameId === "wortarten-jaeger") {
       const allPos = ["Nomen", "Verb", "Adjektiv", "Adverb", "Konjunktion", "Präposition"];
-      rounds = shuffleArr(vocab)
-        .slice(0, 8)
+      rounds = drawShuffleBag("wortarten-jaeger", vocab, 8, (item) => item.word)
         .map((v) => {
           const correctPos = normalizePosName(v.pos);
           const distractors = shuffleArr(allPos.filter((p) => p !== correctPos)).slice(0, 3);
@@ -1419,10 +1583,12 @@
           };
         });
     } else if (gameId === "vokabel-duell") {
-      rounds = shuffleArr(vocab)
-        .slice(0, 8)
+      rounds = drawShuffleBag("vokabel-duell", vocab, 8, (item) => item.word)
         .map((v) => {
-          const distractors = shuffleArr(vocab.filter((x) => x.word !== v.word))
+          const distractors = shuffleArr(vocab.filter((x) => x.word !== v.word &&
+            normalizedGameText(x.meaning) !== normalizedGameText(v.meaning)))
+            .filter((item, index, list) =>
+              list.findIndex((candidate) => normalizedGameText(candidate.meaning) === normalizedGameText(item.meaning)) === index)
             .slice(0, 3)
             .map((x) => x.meaning);
           return {
@@ -1442,8 +1608,7 @@
         const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
         return bare.length >= 4 && v.example.toLowerCase().includes(bare.toLowerCase());
       });
-      rounds = shuffleArr(withSentence)
-        .slice(0, 8)
+      rounds = drawShuffleBag("lueckentext-meister", withSentence, 8, (item) => item.word)
         .map((v) => {
           const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
           const regex = new RegExp(bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
@@ -1455,27 +1620,39 @@
               ? `Ergänze das fehlende Wort:<br>„${esc(parts[0])}<span class="target-word-highlight">________</span>${esc(parts[1])}“`
               : `Ergänze das fehlende Wort: „${esc(masked)}“`;
           const distractors = shuffleArr(
-            vocab.filter((x) => x.word !== v.word && String(x.pos) === String(v.pos))
+            vocab.filter((x) => x.word !== v.word && String(x.pos) === String(v.pos) &&
+              normalizedGameText(x.word.replace(/^(der|die|das)\s+/i, "")) !== normalizedGameText(matchedToken))
           )
             .slice(0, 3)
-            .map((x) => String(x.word).replace(/^(der|die|das)\s+/i, "").trim());
+            .map((x) => String(x.word).replace(/^(der|die|das)\s+/i, "").trim())
+            .filter((value, index, list) =>
+              list.findIndex((candidate) => normalizedGameText(candidate) === normalizedGameText(value)) === index);
+          const allOptions = [matchedToken, ...distractors];
+          while (allOptions.length < 4) {
+            const fallback = shuffleArr(vocab).find((item) =>
+              !allOptions.some((option) => normalizedGameText(option) === normalizedGameText(String(item.word).replace(/^(der|die|das)\s+/i, "").trim()))
+            );
+            if (!fallback) break;
+            allOptions.push(String(fallback.word).replace(/^(der|die|das)\s+/i, "").trim());
+          }
           return {
             topic: "Lückentext-Meister",
             wordId: v.word,
             speakWord: v.example,
             prompt: `Ergänze das fehlende Wort: „${masked}“`,
             promptHtml,
-            options: shuffleArr([matchedToken, ...distractors]),
+            options: shuffleArr(allOptions),
             answer: matchedToken,
             explanation: `Vollständiger Satz: „${v.example}“ (${v.meaning})`
           };
         });
     } else if (gameId === "wahr-oder-falsch") {
-      rounds = shuffleArr(vocab)
-        .slice(0, 8)
+      rounds = drawShuffleBag("wahr-oder-falsch", vocab, 8, (item) => item.word)
         .map((v) => {
           const isTrue = Math.random() >= 0.5;
-          const other = vocab[Math.floor(Math.random() * vocab.length)];
+          const other = shuffleArr(vocab).find((item) =>
+            item.word !== v.word && normalizedGameText(item.meaning) !== normalizedGameText(v.meaning)
+          );
           const shownMeaning = isTrue ? v.meaning : other && other.word !== v.word ? other.meaning : "ein Musikinstrument";
           return {
             topic: "Wahr oder Falsch?",
@@ -1499,7 +1676,7 @@
     } else if (gameId === "satzglieder-profi") {
       rounds = shuffleArr(SPECIAL_BANKS.satzglieder).slice(0, 6);
     } else if (gameId === "synonym-antonym") {
-      rounds = shuffleArr(SPECIAL_BANKS.antonyme).slice(0, 6);
+      rounds = drawShuffleBag("synonym-antonym", SPECIAL_BANKS.antonyme, 6, (item) => item.id);
     }
 
     if ((!rounds || rounds.length === 0) && vocabularyGameIds.includes(gameId)) {
@@ -1535,6 +1712,18 @@
     if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(true);
     window.renderTrainingView();
     if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
+  };
+
+  window.getMiniGameAuditState = function getMiniGameAuditState() {
+    return {
+      id: gameState.activeGame?.id || null,
+      rounds: gameState.rounds.map((question) => ({
+        id: question.id || question.wordId || question.prompt,
+        prompt: question.prompt,
+        options: Array.isArray(question.options) ? [...question.options] : [],
+        answer: question.answer
+      }))
+    };
   };
 
   // --------------------------------------------------------------------------
@@ -1768,6 +1957,7 @@
 
   window.nextMiniGameStep = function nextMiniGameStep() {
     if (!gameState.answered || window.getTrainingAdvanceDelay?.(gameState)) return;
+    window.stopGermanSpeech?.();
     if (window.markTrainingAdvanced) window.markTrainingAdvanced(gameState);
     gameState.step += 1;
     gameState.frontierIndex = gameState.step;
@@ -1813,6 +2003,7 @@
   window.openMiniGameReview = function openMiniGameReview(index) {
     const max = gameState.answersHistory.length - 1;
     if (!Number.isInteger(index) || index < 0 || index > max) return window.returnFromMiniGameReview();
+    window.stopGermanSpeech?.();
     gameState.reviewIndex = index;
     const entry = gameState.answersHistory[index];
     const container = document.getElementById("training-active-stage") || document.getElementById("main-view");

@@ -4586,11 +4586,13 @@ body.dark-mode .target-word-highlight {
 }
 
 .tetris-feedback {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  left: 12px;
-  z-index: 3;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
   padding: 10px 14px;
   border: 2px solid var(--border-color);
   border-radius: 13px;
@@ -4600,6 +4602,15 @@ body.dark-mode .target-word-highlight {
   font-weight: 900;
   text-align: center;
   animation: coach-view-enter 220ms ease both;
+}
+
+.tetris-controls.is-locked {
+  opacity: .45;
+}
+
+.tetris-slot:disabled,
+.tetris-control:disabled {
+  cursor: not-allowed;
 }
 
 .tetris-feedback.is-correct { border-color: var(--duo-green); background: var(--duo-green-soft); }
@@ -4711,6 +4722,8 @@ body.dark-mode .tetris-feedback.is-correct {
   .tetris-slot strong { font-size: clamp(10px, 3vw, 13px); }
   .tetris-scorebar { gap: 5px; }
   .tetris-scorebar span { padding: 6px 8px; font-size: 10px; }
+  .tetris-feedback { align-items: stretch; flex-direction: column; }
+  .tetris-feedback .duo-btn { width: 100%; }
 }
 
 @media (max-width: 420px) {
@@ -5559,6 +5572,11 @@ body :is(p, li, dd, dt, .theory-block-body, .theory-sub-box p, .theory-example,
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 12px;
+}
+
+.trainer-form-grid-tempus .trainer-options-grid,
+.trainer-form-grid-drill .trainer-options-grid {
+  grid-template-columns: 1fr;
 }
 
 .trainer-present-example {

@@ -254,10 +254,72 @@
       ["sehen", "sieht", "sah", "gesehen", "hat", "mit den Augen wahrnehmen", "Wir sehen einen Film über das Weltall.", "technology"],
       ["finden", "findet", "fand", "gefunden", "hat", "etwas suchen und entdecken", "Die Suchmaschine findet die passende Seite.", "technology"],
       ["verbinden", "verbindet", "verband", "verbunden", "hat", "zwei Dinge zusammenbringen", "Das Kabel verbindet den Laptop mit dem Bildschirm.", "technology"]
+    ]],
+    ["Kernkanon · erweiterte starke und gemischte Verben", [
+      ["befehlen", "befiehlt", "befahl", "befohlen", "hat", "einen verbindlichen Auftrag geben", "Die Kapitänin befiehlt der Mannschaft Ruhe.", "everyday"],
+      ["bergen", "birgt", "barg", "geborgen", "hat", "aus einer Gefahr retten oder enthalten", "Der Berg birgt wertvolle Bodenschätze.", "nature"],
+      ["bersten", "birst", "barst", "geborsten", "ist", "mit großer Kraft auseinanderbrechen", "Bei Frost birst die alte Schale.", "change"],
+      ["betrügen", "betrügt", "betrog", "betrogen", "hat", "jemanden absichtlich täuschen", "Der Händler betrügt niemanden.", "society"],
+      ["bewegen", "bewegt", "bewog", "bewogen", "hat", "zu einer Entscheidung veranlassen", "Die Bitte bewegt ihn zum Nachdenken.", "thinking"],
+      ["beweisen", "beweist", "bewies", "bewiesen", "hat", "durch Tatsachen belegen", "Die Spur beweist seine Aussage.", "thinking"],
+      ["dreschen", "drischt", "drosch", "gedroschen", "hat", "Körner aus Getreide schlagen", "Der Bauer drischt das Getreide im Herbst.", "work"],
+      ["dringen", "dringt", "drang", "gedrungen", "ist", "mit Kraft in etwas eindringen", "Das Licht dringt durch das Fenster.", "nature"],
+      ["entscheiden", "entscheidet", "entschied", "entschieden", "hat", "eine Wahl treffen oder ein Urteil fällen", "Sie entscheidet die Frage sachlich.", "thinking"],
+      ["entstehen", "entsteht", "entstand", "entstanden", "ist", "beginnen zu existieren", "Aus der Idee entsteht ein Entwurf.", "change"],
+      ["entwerfen", "entwirft", "entwarf", "entworfen", "hat", "einen Plan oder eine Skizze gestalten", "Die Architektin entwirft ein modernes Haus.", "work"],
+      ["erbleichen", "erbleicht", "erblich", "erblichen", "ist", "sehr blass werden", "Er erbleicht bei der Nachricht.", "feelings"],
+      ["erhalten", "erhält", "erhielt", "erhalten", "hat", "etwas bekommen oder bestehen lassen", "Mia erhält heute eine Antwort.", "everyday"],
+      ["erlöschen", "erlischt", "erlosch", "erloschen", "ist", "aufhören zu brennen oder gelten", "Die Kerze erlischt im Wind.", "nature"],
+      ["erraten", "errät", "erriet", "erraten", "hat", "etwas ohne sicheren Beweis herausfinden", "Er errät die Lösung nach wenigen Hinweisen.", "thinking"],
+      ["erwägen", "erwägt", "erwog", "erwogen", "hat", "eine Möglichkeit sorgfältig bedenken", "Das Team erwägt einen anderen Plan.", "thinking"],
+      ["fechten", "ficht", "focht", "gefochten", "hat", "mit einer Sportwaffe kämpfen", "Der Athlet ficht konzentriert im Finale.", "health"],
+      ["fressen", "frisst", "fraß", "gefressen", "hat", "als Tier Nahrung aufnehmen", "Der Wolf frisst Fleisch.", "nature"],
+      ["gebären", "gebiert", "gebar", "geboren", "hat", "ein Kind oder Jungtier zur Welt bringen", "Die Löwin gebiert zwei Jungtiere.", "nature"],
+      ["gedeihen", "gedeiht", "gedieh", "gediehen", "ist", "gut wachsen und sich entwickeln", "Im Gewächshaus gedeiht die Pflanze.", "nature"],
+      ["gleiten", "gleitet", "glitt", "geglitten", "ist", "glatt und gleichmäßig rutschen", "Der Schlitten gleitet über den Schnee.", "health"],
+      ["graben", "gräbt", "grub", "gegraben", "hat", "Erde oder ein Loch ausheben", "Die Kinder graben ein tiefes Loch.", "everyday"],
+      ["greifen", "greift", "griff", "gegriffen", "hat", "etwas mit der Hand fassen", "Sie greift nach dem Buch.", "everyday"],
+      ["hängen", "hängt", "hing", "gehangen", "hat", "an einem Ort befestigt sein", "Der Mantel hängt an der Garderobe.", "everyday"],
+      ["hauen", "haut", "hieb", "gehauen", "hat", "mit Kraft schlagen oder Holz bearbeiten", "Der Handwerker haut den Stein zurecht.", "work"],
+      ["heischen", "heischt", "hiesch", "geheischt", "hat", "etwas eindringlich verlangen", "Die Lage heischt schnelles Handeln.", "society"],
+      ["kneifen", "kneift", "kniff", "gekniffen", "hat", "etwas zwischen zwei Fingern drücken", "Er kneift die Augen gegen die Sonne zusammen.", "everyday"],
+      ["meiden", "meidet", "mied", "gemieden", "hat", "jemandem oder etwas absichtlich ausweichen", "Sie meidet den gefährlichen Weg.", "travel"],
+      ["pfeifen", "pfeift", "pfiff", "gepfiffen", "hat", "einen Ton durch die Lippen erzeugen", "Der Schiedsrichter pfeift zum Spielbeginn.", "health"],
+      ["preisen", "preist", "pries", "gepriesen", "hat", "jemanden oder etwas lobend hervorheben", "Die Kritik preist den neuen Film.", "culture"],
+      ["quellen", "quillt", "quoll", "gequollen", "ist", "durch Flüssigkeit aufgehen oder hervortreten", "Die Bohnen quellen über Nacht.", "everyday"],
+      ["reiben", "reibt", "rieb", "gerieben", "hat", "eine Oberfläche wiederholt an etwas bewegen", "Der Koch reibt die Zitrone.", "everyday"],
+      ["saugen", "saugt", "sog", "gesogen", "hat", "Flüssigkeit mit dem Mund oder Gerät aufnehmen", "Der Staubsauger saugt den Teppich.", "technology"],
+      ["scheiden", "scheidet", "schied", "geschieden", "hat", "etwas trennen oder voneinander lösen", "Der Richter scheidet die beiden Fälle.", "society"],
+      ["schelten", "schilt", "schalt", "gescholten", "hat", "jemanden scharf tadeln", "Die Lehrerin schilt niemanden grundlos.", "school"],
+      ["scheren", "schert", "schor", "geschoren", "hat", "Haare oder Wolle abschneiden", "Der Hirte schert das Schaf.", "work"],
+      ["scheinen", "scheint", "schien", "geschienen", "hat", "Licht geben oder einen Eindruck machen", "Die Sonne scheint durch die Wolken.", "nature"],
+      ["schwellen", "schwillt", "schwoll", "geschwollen", "ist", "an Größe oder Umfang zunehmen", "Der Fluss schwillt nach dem Regen an.", "nature"],
+      ["sieden", "siedet", "sott", "gesotten", "hat", "bei hoher Temperatur sprudelnd kochen", "Das Wasser siedet im Topf.", "everyday"],
+      ["speien", "speit", "spie", "gespien", "hat", "etwas heftig ausstoßen", "Der Drache speit in der Sage Feuer.", "culture"],
+      ["spinnen", "spinnt", "spann", "gesponnen", "hat", "Fäden herstellen oder sich eine Geschichte ausdenken", "Die Spinne spinnt ihr Netz.", "nature"],
+      ["spleißen", "spleißt", "spliss", "gesplissen", "hat", "Enden miteinander verbinden", "Der Matrose spliss das Tau.", "work"],
+      ["sprießen", "sprießt", "spross", "gesprossen", "ist", "als Pflanze hervorkommen", "Im Frühling sprießt neues Gras.", "nature"],
+      ["stechen", "sticht", "stach", "gestochen", "hat", "mit einer Spitze eindringen", "Die Mücke sticht den Arm.", "health"],
+      ["streiten", "streitet", "stritt", "gestritten", "hat", "uneinig sein und widersprechen", "Die Freunde streiten nur selten.", "feelings"],
+      ["treiben", "treibt", "trieb", "getrieben", "hat", "etwas vorwärtsbewegen oder Sport ausüben", "Der Wind treibt die Wolken weiter.", "nature"],
+      ["tun", "tut", "tat", "getan", "hat", "eine Handlung ausführen", "Sie tut ihre Arbeit gewissenhaft.", "everyday"],
+      ["verbergen", "verbirgt", "verbarg", "verborgen", "hat", "etwas vor Sicht oder Kenntnis schützen", "Der Schrank verbirgt eine kleine Tür.", "culture"],
+      ["verdrießen", "verdrießt", "verdross", "verdrossen", "hat", "Unmut oder Ärger hervorrufen", "Die wiederholte Kritik verdrießt ihn.", "feelings"],
+      ["vermeiden", "vermeidet", "vermied", "vermieden", "hat", "etwas bewusst nicht tun", "Die Gruppe vermeidet unnötige Fehler.", "thinking"],
+      ["verleihen", "verleiht", "verlieh", "verliehen", "hat", "vorübergehend oder feierlich geben", "Die Bibliothek verleiht neue Bücher.", "school"],
+      ["verraten", "verrät", "verriet", "verraten", "hat", "ein Geheimnis preisgeben", "Er verrät das Ende der Geschichte nicht.", "language"],
+      ["verweisen", "verweist", "verwies", "verwiesen", "hat", "auf eine Stelle oder Person aufmerksam machen", "Die Lehrerin verweist auf die Tabelle.", "school"],
+      ["weben", "webt", "wob", "gewoben", "hat", "Fäden zu Stoff verarbeiten", "Die Künstlerin webt einen bunten Teppich.", "culture"],
+      ["wenden", "wendet", "wand", "gewandt", "hat", "eine Sache in eine andere Richtung drehen", "Der Fahrer wendet den Wagen in der Straße.", "travel"],
+      ["winden", "windet", "wand", "gewunden", "hat", "etwas zu einem gewundenen Gebilde formen", "Sie windet den Stoff zu einem Kranz.", "culture"],
+      ["wringen", "wringt", "wrang", "gewrungen", "hat", "Wasser aus etwas herausdrehen", "Sie wringt das nasse Tuch aus.", "everyday"],
+      ["zeihen", "zeiht", "zieh", "geziehen", "hat", "jemanden eines Vergehens beschuldigen", "Man zeiht ihn der Nachlässigkeit.", "society"],
+      ["glimmen", "glimmt", "glomm", "geglommen", "hat", "schwach und ohne Flamme brennen", "Die Asche glimmt noch lange.", "nature"],
+      ["klimmen", "klimmt", "klomm", "geklommen", "ist", "mühsam oder feierlich hinaufsteigen", "Der Bergsteiger klimmt am Fels empor.", "health"]
     ]]
   ];
 
-  const IRREGULAR_VERBS = IRREGULAR_GROUPS.flatMap(([themeCategory, rows]) =>
+  const expandedIrregularVerbs = IRREGULAR_GROUPS.flatMap(([themeCategory, rows]) =>
     rows.map(([infinitiv, praesens3, praeteritum, partizip2, hilfsverb, meaning, example, themeKey], index) => ({
       id: `irregular-${themeCategory.slice(0, 3)}-${index}-${infinitiv}`,
       infinitiv,
@@ -270,6 +332,9 @@
       example,
       themeCategory: themeKey ? THEMES[themeKey] : themeCategory
     }))
+  );
+  const IRREGULAR_VERBS = expandedIrregularVerbs.filter((verb, index, list) =>
+    list.findIndex((candidate) => candidate.infinitiv === verb.infinitiv) === index
   );
 
   let activeTrainer = null;
@@ -291,6 +356,8 @@
   let tetrisFeedback = null;
   let tetrisFallTimer = null;
   let tetrisAdvanceTimer = null;
+  let tetrisTtsFallbackTimer = null;
+  let tetrisPauseToken = 0;
   let tetrisAwarded = false;
   let tetrisKeyHandler = null;
   const trainerRoundState = {
@@ -324,14 +391,45 @@
     return copy;
   }
 
-  function getSelectedPool(source) {
-    const filters = window.getVocabularyTrainingFilters
-      ? window.getVocabularyTrainingFilters()
-      : { category: "all", pos: "all" };
-    return source.filter((item) =>
-      (filters.category === "all" || item.themeCategory === filters.category) &&
-      (filters.pos === "all" || filters.pos === "V")
+  const trainerShuffleBags = new Map();
+
+  function trainerItemKey(item) {
+    if (item.infinitiv) return item.infinitiv;
+    if (item.verb && item.preposition && item.kasus) return `${item.verb}|${item.preposition}|${item.kasus}`;
+    return String(item.id || "");
+  }
+
+  function drawTrainerShuffleBag(key, source, count) {
+    const unique = source.filter((item, index, list) =>
+      list.findIndex((candidate) => trainerItemKey(candidate) === trainerItemKey(item)) === index
     );
+    if (!unique.length) return [];
+    const signature = unique.map(trainerItemKey).join("|");
+    const stateKey = `${key}|${signature}`;
+    let state = trainerShuffleBags.get(stateKey) || { remaining: [], previous: null };
+    const result = [];
+    const desired = Math.min(Number(count) || 0, unique.length);
+    while (result.length < desired) {
+      if (!state.remaining.length) {
+        state.remaining = shuffle(unique);
+        if (state.previous && state.remaining.length > 1 &&
+            trainerItemKey(state.remaining[state.remaining.length - 1]) === trainerItemKey(state.previous)) {
+          [state.remaining[0], state.remaining[state.remaining.length - 1]] =
+            [state.remaining[state.remaining.length - 1], state.remaining[0]];
+        }
+      }
+      const next = state.remaining.pop();
+      if (next) {
+        result.push(next);
+        state.previous = next;
+      }
+    }
+    trainerShuffleBags.set(stateKey, state);
+    return result;
+  }
+
+  function getSelectedPool(source) {
+    return source;
   }
 
   function getRoundCount(pool) {
@@ -346,15 +444,17 @@
     trainerMode = mode;
     lastTrainerMode = mode;
     const source = activeTrainer === "prepositions" ? PREPOSITION_VERBS : IRREGULAR_VERBS;
-    const pool = shuffle(getSelectedPool(source));
-    const roundLength = getRoundCount(pool);
+    const pool = getSelectedPool(source);
+    const roundLength = getRoundCount(pool.filter((item, index, list) =>
+      list.findIndex((candidate) => trainerItemKey(candidate) === trainerItemKey(item)) === index
+    ));
     if (!roundLength) {
       questions = [];
       trainerMode = "menu";
       render();
       return;
     }
-    questions = pool.slice(0, roundLength);
+    questions = drawTrainerShuffleBag(`${activeTrainer}:${mode}`, pool, roundLength);
     currentIndex = 0;
     correctCount = 0;
     answered = false;
@@ -372,7 +472,7 @@
     const container = target || document.getElementById("main-view");
     if (!container || !activeTrainer) return;
     const sharedToolbar = toolbar || (window.getTrainingToolbar
-      ? window.getTrainingToolbar("vocabulary", true)
+      ? window.getTrainingToolbar("vocabulary", false)
       : "");
     const trainerTitle = activeTrainer === "prepositions" ? "Verben mit Präpositionen" : "Unregelmäßige Verben";
 
@@ -380,7 +480,10 @@
       window.setTrainingFocusMode?.(false);
       clearTetrisTimers();
       removeTetrisKeyboardControls();
-      const matching = getSelectedPool(activeTrainer === "prepositions" ? PREPOSITION_VERBS : IRREGULAR_VERBS);
+      const matching = getSelectedPool(activeTrainer === "prepositions" ? PREPOSITION_VERBS : IRREGULAR_VERBS)
+        .filter((item, index, list) =>
+          list.findIndex((candidate) => trainerItemKey(candidate) === trainerItemKey(item)) === index
+        );
       container.innerHTML = `
         ${sharedToolbar}
         <div class="game-stage-box vocab-trainer-intro">
@@ -391,8 +494,7 @@
             </div>
             <button type="button" class="duo-btn btn-outline btn-sm" onclick="closeVocabTrainer()">← Alle Wortschatz-Übungen</button>
           </div>
-          <p class="page-sub">${matching.length} passende Aufgaben in der gewählten Kategorie. Unter 10 Wörtern wird die Runde automatisch verkürzt.</p>
-          ${matching.length < 10 ? `<div class="training-small-pool-note">Die Auswahl enthält weniger als 10 Einträge. Die Runde wird auf ${matching.length} Aufgaben angepasst. <button type="button" class="duo-btn btn-outline btn-sm" onclick="applyTrainingVocabFilters('all','all')">Alle Themen anzeigen</button></div>` : ""}
+          <p class="page-sub">${matching.length} kuratierte Aufgaben im vollständigen Kernpool.</p>
           <div class="games-grid">
             ${activeTrainer === "prepositions" ? `
               <button type="button" class="trainer-mode-card" onclick="startVocabTrainer('prep-context')">
@@ -597,7 +699,7 @@
     let pluralSubject = false;
     if (!match) {
       match = findGermanForm(verb.example, verb.infinitiv);
-      pluralSubject = /^(?:wir|sie|alle|viele|die (?:pflanzen|kinder|vögel|gäste|schuhe|blumen))\b/i.test(verb.example.slice(0, match ? match.index : 0).trim());
+      pluralSubject = Boolean(match);
     }
     if (!match) {
       return {
@@ -675,8 +777,11 @@
     function clearTetrisTimers() {
       if (tetrisFallTimer) clearTimeout(tetrisFallTimer);
       if (tetrisAdvanceTimer) clearTimeout(tetrisAdvanceTimer);
+      if (tetrisTtsFallbackTimer) clearTimeout(tetrisTtsFallbackTimer);
       tetrisFallTimer = null;
       tetrisAdvanceTimer = null;
+      tetrisTtsFallbackTimer = null;
+      tetrisPauseToken += 1;
     }
 
     function removeTetrisKeyboardControls() {
@@ -689,11 +794,18 @@
     function installTetrisKeyboardControls() {
       if (tetrisKeyHandler) return;
       tetrisKeyHandler = (event) => {
-        if (activeTrainer !== "irregular" || trainerMode !== "irregular-tetris" || tetrisFeedback) return;
+        if (activeTrainer !== "irregular" || trainerMode !== "irregular-tetris") return;
+        if (tetrisFeedback) {
+          if (event.key === "Enter" || event.code === "Space") {
+            event.preventDefault();
+            advanceVerbTetris(true);
+          }
+          return;
+        }
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           event.preventDefault();
           tetrisSelectedColumn = (tetrisSelectedColumn + (event.key === "ArrowRight" ? 1 : 3)) % 4;
-          render();
+          updateTetrisSelection();
         } else if (event.key === "ArrowDown" || event.code === "Space") {
           event.preventDefault();
           dropVerbTetrisBlock();
@@ -731,14 +843,15 @@
         targetLabel: target.label,
         correct,
         options: shuffle(options),
-        speakText: `${verb.infinitiv}, ${verb.praesens3}, ${verb.praeteritum}, ${verb.partizip2}`
+        speakText: `${verb.infinitiv}, ${verb.praeteritum}, ${verb.partizip2}`
       };
     }
 
     function startVerbTetris() {
       clearTetrisTimers();
       removeTetrisKeyboardControls();
-      const pool = shuffle(getSelectedPool(IRREGULAR_VERBS));
+      window.stopGermanSpeech?.();
+      const pool = getSelectedPool(IRREGULAR_VERBS);
       if (!pool.length) {
         trainerMode = "menu";
         render();
@@ -752,7 +865,8 @@
         return;
       }
       const roundLength = Math.min(12, pool.length);
-      tetrisQuestions = pool.slice(0, roundLength).map((verb) => buildVerbTetrisQuestion(verb, pool));
+      tetrisQuestions = drawTrainerShuffleBag("irregular:irregular-tetris", pool, roundLength)
+        .map((verb) => buildVerbTetrisQuestion(verb, pool));
       tetrisIndex = 0;
       tetrisCorrectCount = 0;
       tetrisCombo = 0;
@@ -804,18 +918,22 @@
           <div class="tetris-board" style="--fall-duration:${fallDuration}ms">
             <div class="tetris-drop-zone">
               <div class="tetris-prompt-card"><span>Finde die passende Form</span><strong>${esc(question.prompt)}</strong></div>
-              ${tetrisFeedback ? `<div class="tetris-falling-block is-landing ${tetrisFeedback.correct ? "is-correct" : "is-wrong"}" style="--landing-x:${(tetrisFeedback.column + 0.5) * 25}%">${esc(question.verb.infinitiv)}<small>${esc(question.targetLabel)}</small></div><div class="tetris-feedback ${tetrisFeedback.correct ? "is-correct" : "is-wrong"}">${tetrisFeedback.correct ? `Perfekt! +${tetrisFeedback.points} Punkte ✨` : `Fast! Gesucht war „${esc(tetrisFeedback.correctForm)}“. Fehler kommt ins Fehlertraining.`}</div>` : `<div class="tetris-falling-block">${esc(question.verb.infinitiv)}<small>${esc(question.targetLabel)}</small></div>`}
+              ${tetrisFeedback ? "" : `<div class="tetris-falling-block">${esc(question.verb.infinitiv)}<small>${esc(question.targetLabel)}</small></div>`}
             </div>
             <div class="tetris-slots" role="group" aria-label="Vier Antwort-Slots">
-              ${question.options.map((option, column) => `<button type="button" class="tetris-slot ${column === tetrisSelectedColumn ? "is-selected" : ""} ${tetrisStacks[column] ? "has-stack" : ""} ${tetrisFeedback && normalized(option) === normalized(question.correct) ? "is-correct" : ""} ${tetrisFeedback && column === tetrisFeedback.column && !tetrisFeedback.correct ? "is-wrong" : ""}" onclick="selectVerbTetrisColumn(${column}, true)" aria-label="Slot ${column + 1}: ${esc(option)}">
+              ${question.options.map((option, column) => `<button type="button" class="tetris-slot ${column === tetrisSelectedColumn ? "is-selected" : ""} ${tetrisStacks[column] ? "has-stack" : ""} ${tetrisFeedback && normalized(option) === normalized(question.correct) ? "is-correct" : ""} ${tetrisFeedback && column === tetrisFeedback.column && !tetrisFeedback.correct ? "is-wrong" : ""}" onclick="selectVerbTetrisColumn(${column}, true)" aria-label="Slot ${column + 1}: ${esc(option)}" ${tetrisFeedback ? "disabled" : ""}>
                 <span class="tetris-slot-stack">${"▰".repeat(Math.min(3, tetrisStacks[column]))}</span><span class="tetris-slot-number">${column + 1}</span><strong>${esc(option)}</strong>
               </button>`).join("")}
             </div>
           </div>
-          <div class="tetris-controls" aria-label="Steuerung">
-            <button type="button" class="duo-btn btn-outline tetris-control" onclick="moveVerbTetrisColumn(-1)" aria-label="Nach links">◀</button>
-            <button type="button" class="duo-btn btn-green tetris-control tetris-drop-button" onclick="dropVerbTetrisBlock()">▼ Drop</button>
-            <button type="button" class="duo-btn btn-outline tetris-control" onclick="moveVerbTetrisColumn(1)" aria-label="Nach rechts">▶</button>
+          ${tetrisFeedback ? `<div class="tetris-feedback ${tetrisFeedback.correct ? "is-correct" : "is-wrong"}" role="status" aria-live="polite">
+              <span>${tetrisFeedback.correct ? `Perfekt! +${tetrisFeedback.points} Punkte ✨` : `Fast! Gesucht war „${esc(tetrisFeedback.correctForm)}“. Fehler kommt ins Fehlertraining.`}</span>
+              <button type="button" class="duo-btn btn-blue btn-sm" onclick="advanceVerbTetris(true)">Weiter ▶</button>
+            </div>` : ""}
+          <div class="tetris-controls ${tetrisFeedback ? "is-locked" : ""}" aria-label="Steuerung">
+            <button type="button" class="duo-btn btn-outline tetris-control" onclick="moveVerbTetrisColumn(-1)" aria-label="Nach links" ${tetrisFeedback ? "disabled" : ""}>◀</button>
+            <button type="button" class="duo-btn btn-green tetris-control tetris-drop-button" onclick="dropVerbTetrisBlock()" ${tetrisFeedback ? "disabled" : ""}>▼ Drop</button>
+            <button type="button" class="duo-btn btn-outline tetris-control" onclick="moveVerbTetrisColumn(1)" aria-label="Nach rechts" ${tetrisFeedback ? "disabled" : ""}>▶</button>
           </div>
           <p class="tetris-help">Tippe einen Slot an oder nutze ← →, ↓ / Leertaste und 1–4.</p>
           <div class="tetris-round-progress"><i style="width:${Math.round((tetrisIndex / tetrisQuestions.length) * 100)}%"></i></div>
@@ -824,15 +942,64 @@
       if (!tetrisFeedback) {
         tetrisFallTimer = setTimeout(() => resolveVerbTetris(false, tetrisSelectedColumn), fallDuration);
       } else {
+        startTetrisFeedbackPause(question.speakText, tetrisFeedback.correct);
+      }
+    }
+
+    function updateTetrisSelection() {
+      document.querySelectorAll(".tetris-slot").forEach((slot, index) => {
+        slot.classList.toggle("is-selected", index === tetrisSelectedColumn);
+        slot.setAttribute("aria-pressed", String(index === tetrisSelectedColumn));
+      });
+    }
+
+    function advanceVerbTetris(manual = false) {
+      if (trainerMode !== "irregular-tetris" || !tetrisFeedback) return;
+      clearTetrisTimers();
+      window.stopGermanSpeech?.();
+      tetrisIndex += 1;
+      tetrisFeedback = null;
+      if (tetrisIndex >= tetrisQuestions.length) {
+        trainerMode = "irregular-tetris-complete";
+        removeTetrisKeyboardControls();
+      }
+      render();
+      if (manual) window.resetAppScrollTop?.();
+    }
+
+    async function startTetrisFeedbackPause(text, wasCorrect) {
+      const token = ++tetrisPauseToken;
+      const minDelay = wasCorrect ? 1800 : 2800;
+      const minReadable = new Promise((resolve) => {
         tetrisAdvanceTimer = setTimeout(() => {
-          tetrisIndex += 1;
-          tetrisFeedback = null;
-          if (tetrisIndex >= tetrisQuestions.length) {
-            trainerMode = "irregular-tetris-complete";
-            removeTetrisKeyboardControls();
-          }
-          render();
-        }, 900);
+          if (token === tetrisPauseToken) resolve();
+        }, minDelay);
+      });
+      const speechResult = typeof window.speakGermanWord === "function"
+        ? window.speakGermanWord(text, null, { silent: true })
+        : Promise.resolve({ spoken: false, reason: "unsupported" });
+      const speechWithFallback = Promise.race([
+        Promise.resolve(speechResult),
+        new Promise((resolve) => {
+          tetrisTtsFallbackTimer = setTimeout(() => {
+            window.stopGermanSpeech?.();
+            resolve({ spoken: false, reason: "timeout" });
+          }, 6500);
+        })
+      ]);
+      const result = await speechWithFallback;
+      if (tetrisTtsFallbackTimer) {
+        clearTimeout(tetrisTtsFallbackTimer);
+        tetrisTtsFallbackTimer = null;
+      }
+      await minReadable;
+      if (token !== tetrisPauseToken || trainerMode !== "irregular-tetris" || !tetrisFeedback) return;
+      if (result?.spoken) {
+        tetrisAdvanceTimer = setTimeout(() => {
+          if (token === tetrisPauseToken) advanceVerbTetris(false);
+        }, 450);
+      } else {
+        advanceVerbTetris(false);
       }
     }
 
@@ -851,7 +1018,6 @@
         const points = 10 * tetrisLevel * Math.min(tetrisCombo, 5);
         tetrisScore += points;
         tetrisFeedback = { correct: true, points, correctForm: question.correct, column: landedColumn };
-        if (typeof window.speakGermanWord === "function") window.speakGermanWord(question.speakText);
         if (typeof window.playSoundEffect === "function") window.playSoundEffect("correct");
       } else {
         tetrisStacks[Math.max(0, Math.min(3, landedColumn))] += 1;
@@ -963,7 +1129,7 @@
     function moveVerbTetrisColumn(direction) {
       if (trainerMode !== "irregular-tetris" || tetrisFeedback) return;
       tetrisSelectedColumn = (tetrisSelectedColumn + Number(direction) + 4) % 4;
-      render();
+      updateTetrisSelection();
     }
 
     function dropVerbTetrisBlock() {
@@ -1208,8 +1374,49 @@
     getDataCounts: () => ({
       prepositions: PREPOSITION_VERBS.length,
       uniquePrepositionVerbs: new Set(PREPOSITION_VERBS.map((item) => item.verb)).size,
+      uniquePrepositions: new Set(PREPOSITION_VERBS.map((item) =>
+        `${item.verb}|${item.preposition}|${item.kasus}`
+      )).size,
       irregular: IRREGULAR_VERBS.length,
       uniqueIrregular: new Set(IRREGULAR_VERBS.map((item) => item.infinitiv)).size
+    }),
+    getAuditData: () => ({
+      prepositions: PREPOSITION_VERBS.map((item) => ({ ...item })),
+      irregular: IRREGULAR_VERBS.map((item) => ({ ...item })),
+      tetris: IRREGULAR_VERBS.map((item) => item.infinitiv)
+    }),
+    getTetrisAuditState: () => ({
+      activeTrainer,
+      mode: trainerMode,
+      index: tetrisIndex,
+      feedback: tetrisFeedback ? { ...tetrisFeedback } : null,
+      correctColumn: tetrisQuestions[tetrisIndex]?.options.findIndex((option) =>
+        normalized(option) === normalized(tetrisQuestions[tetrisIndex]?.correct)
+      ),
+      question: tetrisQuestions[tetrisIndex] ? {
+        prompt: tetrisQuestions[tetrisIndex].prompt,
+        options: [...tetrisQuestions[tetrisIndex].options],
+        correct: tetrisQuestions[tetrisIndex].correct
+      } : null,
+      roundQuestions: tetrisQuestions.map((item) => item.verb.infinitiv),
+      roundOptionSets: tetrisQuestions.map((item) => ({
+        options: [...item.options],
+        correct: item.correct
+      })),
+      timers: {
+        fall: Boolean(tetrisFallTimer),
+        advance: Boolean(tetrisAdvanceTimer),
+        ttsFallback: Boolean(tetrisTtsFallbackTimer)
+      },
+      keyboard: Boolean(tetrisKeyHandler)
+    }),
+    getRoundAuditState: () => ({
+      activeTrainer,
+      mode: trainerMode,
+      questions: questions.map((question) => ({
+        id: question.id,
+        key: trainerItemKey(question)
+      }))
     }),
     getCards() {
       const prepositionGlyph = window.DeutschCoachVisuals?.getVocab("prepositions") || "linkedPills";
@@ -1242,8 +1449,12 @@
       if (trainerMode !== "irregular-tetris") return;
       clearTetrisTimers();
       removeTetrisKeyboardControls();
+      window.stopGermanSpeech?.();
     },
     resetRound() {
+      clearTetrisTimers();
+      removeTetrisKeyboardControls();
+      window.stopGermanSpeech?.();
       trainerMode = "menu";
       questions = [];
       currentIndex = 0;
@@ -1264,6 +1475,7 @@
     close() {
       clearTetrisTimers();
       removeTetrisKeyboardControls();
+      window.stopGermanSpeech?.();
       activeTrainer = null;
       trainerMode = "menu";
       questions = [];
@@ -1286,6 +1498,7 @@
   window.openVocabTrainerMenu = () => {
     clearTetrisTimers();
     removeTetrisKeyboardControls();
+    window.stopGermanSpeech?.();
     trainerRoundState.answersHistory = [];
     trainerRoundState.reviewIndex = null;
     trainerMode = "menu";
@@ -1297,8 +1510,10 @@
   window.selectVerbTetrisColumn = selectVerbTetrisColumn;
   window.moveVerbTetrisColumn = moveVerbTetrisColumn;
   window.dropVerbTetrisBlock = dropVerbTetrisBlock;
+  window.advanceVerbTetris = advanceVerbTetris;
   window.nextVocabTrainerQuestion = () => {
     if (!answered || window.getTrainingAdvanceDelay?.(trainerRoundState)) return;
+    window.stopGermanSpeech?.();
     window.markTrainingAdvanced?.(trainerRoundState);
     currentIndex += 1;
     trainerRoundState.frontierIndex = currentIndex;
@@ -1333,6 +1548,7 @@
     if (!Number.isInteger(index) || index < 0 || index > max) return window.returnFromVocabTrainerReview();
     clearTetrisTimers();
     removeTetrisKeyboardControls();
+    window.stopGermanSpeech?.();
     trainerRoundState.reviewIndex = index;
     const entry = trainerRoundState.answersHistory[index];
     const total = trainerMode === "irregular-tetris" || trainerMode === "irregular-tetris-complete"
@@ -1340,7 +1556,7 @@
       : questions.length;
     const container = document.getElementById("main-view");
     if (!container) return;
-    const toolbar = window.getTrainingToolbar?.("vocabulary", true) || "";
+    const toolbar = window.getTrainingToolbar?.("vocabulary", false) || "";
     container.innerHTML = `${toolbar}<div class="game-stage-box">
       ${window.renderTrainingProgress?.(trainerRoundState, {
         total,

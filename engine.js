@@ -397,6 +397,8 @@ const DeutschCoachHistory = (() => {
   }
 
   function onPopState(event) {
+    window.VocabTrainers?.suspend?.();
+    stopGermanSpeech();
     if (pendingPop && finishPendingPop(event.state)) return;
     if (!stateIsCurrent(event.state)) {
       resetToSafeRoot();
@@ -1556,6 +1558,7 @@ const germanSpeech = {
   requestTimer: null
 };
 let activeUtterance = null;
+let activeSpeechResolve = null;
 
 function refreshGermanVoices() {
   if (!("speechSynthesis" in window)) return;
@@ -1582,63 +1585,70 @@ function setSpeechButtonState(button, isSpeaking) {
 }
 
 function stopGermanSpeech() {
-  if (!("speechSynthesis" in window)) return;
-  const synthesis = window.speechSynthesis;
-  const shouldCancel = synthesis.speaking || synthesis.pending;
-  if (shouldCancel) synthesis.cancel();
+  const hadActiveSpeech = Boolean(activeUtterance || germanSpeech.requestTimer);
+  const synthesis = "speechSynthesis" in window ? window.speechSynthesis : null;
+  const shouldCancel = Boolean(synthesis && (synthesis.speaking || synthesis.pending || activeUtterance));
+  if (synthesis && shouldCancel) synthesis.cancel();
   setSpeechButtonState(germanSpeech.activeButton, false);
   germanSpeech.activeButton = null;
   if (germanSpeech.requestTimer) {
     clearTimeout(germanSpeech.requestTimer);
     germanSpeech.requestTimer = null;
   }
-  return Boolean(shouldCancel);
+  activeUtterance = null;
+  if (activeSpeechResolve) {
+    const resolve = activeSpeechResolve;
+    activeSpeechResolve = null;
+    resolve({ spoken: false, reason: "cancelled" });
+  }
+  return Boolean(shouldCancel || hadActiveSpeech);
 }
 
-function speakGermanWhenReady(cleaned, button, delayStart = false) {
-  refreshGermanVoices();
-  const voice = getPreferredGermanVoice();
-  const utterance = new SpeechSynthesisUtterance(cleaned);
-  utterance.lang = "de-DE";
-  utterance.voice = voice || null;
-  utterance.rate = 0.94;
-  utterance.pitch = 1.0;
-  utterance.onstart = () => {
-    if (activeUtterance === utterance) setSpeechButtonState(button, true);
-  };
-  utterance.onend = () => {
-    if (activeUtterance !== utterance) return;
-    setSpeechButtonState(button, false);
-    if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
-    activeUtterance = null;
-  };
-  utterance.onerror = () => {
-    if (activeUtterance !== utterance) return;
-    setSpeechButtonState(button, false);
-    if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
-    activeUtterance = null;
-    showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
-  };
-  germanSpeech.activeButton = button || null;
-  activeUtterance = utterance;
-  setSpeechButtonState(button, true);
-  const speak = () => {
-    germanSpeech.requestTimer = null;
-    try {
-      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utterance);
-    } catch (error) {
+function speakGermanWhenReady(cleaned, button, delayStart = false, options = {}) {
+  return new Promise((resolve) => {
+    refreshGermanVoices();
+    const voice = getPreferredGermanVoice();
+    const utterance = new SpeechSynthesisUtterance(cleaned);
+    activeSpeechResolve = resolve;
+    const finish = (result) => {
+      if (activeUtterance !== utterance) return;
       setSpeechButtonState(button, false);
       if (germanSpeech.activeButton === button) germanSpeech.activeButton = null;
-      if (activeUtterance === utterance) activeUtterance = null;
-      showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+      activeUtterance = null;
+      activeSpeechResolve = null;
+      resolve(result);
+    };
+    utterance.lang = "de-DE";
+    utterance.voice = voice || null;
+    utterance.rate = 0.94;
+    utterance.pitch = 1.0;
+    utterance.onstart = () => {
+      if (activeUtterance === utterance) setSpeechButtonState(button, true);
+    };
+    utterance.onend = () => finish({ spoken: true, reason: "ended" });
+    utterance.onerror = () => {
+      finish({ spoken: false, reason: "error" });
+      if (!options.silent) showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+    };
+    germanSpeech.activeButton = button || null;
+    activeUtterance = utterance;
+    setSpeechButtonState(button, true);
+    const speak = () => {
+      germanSpeech.requestTimer = null;
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        window.speechSynthesis.speak(utterance);
+      } catch (error) {
+        finish({ spoken: false, reason: "exception" });
+        if (!options.silent) showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+      }
+    };
+    if (delayStart) {
+      germanSpeech.requestTimer = setTimeout(speak, 40);
+    } else {
+      speak();
     }
-  };
-  if (delayStart) {
-    germanSpeech.requestTimer = setTimeout(speak, 40);
-  } else {
-    speak();
-  }
+  });
 }
 
 if ("speechSynthesis" in window) {
@@ -1650,10 +1660,14 @@ if ("speechSynthesis" in window) {
   }
 }
 
-window.speakGermanWord = (text, button = null) => {
+window.speakGermanWord = (text, button = null, options = {}) => {
+  if (!soundEnabled) {
+    if (!options.silent) showToast("Sound ist derzeit stummgeschaltet.", "info");
+    return Promise.resolve({ spoken: false, reason: "muted" });
+  }
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-    showToast("Sprachausgabe wird von diesem Browser leider nicht unterstützt.", "info");
-    return;
+    if (!options.silent) showToast("Sprachausgabe wird von diesem Browser leider nicht unterstützt.", "info");
+    return Promise.resolve({ spoken: false, reason: "unsupported" });
   }
   try {
     const delayStart = stopGermanSpeech();
@@ -1666,13 +1680,16 @@ window.speakGermanWord = (text, button = null) => {
       .replace(/\s+/g, " ")
       .trim();
 
-    if (!cleaned) return;
-    speakGermanWhenReady(cleaned, button, delayStart);
+    if (!cleaned) return Promise.resolve({ spoken: false, reason: "empty" });
+    return speakGermanWhenReady(cleaned, button, delayStart, options);
   } catch (error) {
     setSpeechButtonState(button, false);
-    showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+    if (!options.silent) showToast("Die deutsche Sprachausgabe konnte nicht gestartet werden.", "info");
+    return Promise.resolve({ spoken: false, reason: "exception" });
   }
 };
+window.stopGermanSpeech = stopGermanSpeech;
+window.isSoundEnabled = () => soundEnabled;
 
 // --------------------------------------------------------------------------
 // Ton- und Design-Einstellungen (Hell-/Dunkelmodus + Web Audio)
@@ -1751,6 +1768,7 @@ function updateSoundButtons() {
 
 function toggleSoundEffects() {
   soundEnabled = !soundEnabled;
+  if (!soundEnabled) stopGermanSpeech();
   try {
     const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey;
     if (profileKey) localStorage.setItem(`deutschcoach_sound_v1_${profileKey}`, String(soundEnabled));
@@ -2360,6 +2378,7 @@ function switchTab(tabName, requestedTrainingSection = null, options = {}) {
       window.VocabTrainers && typeof window.VocabTrainers.suspend === "function") {
     window.VocabTrainers.suspend();
   }
+  if (!options.fromHistory) stopGermanSpeech();
   if (tabName === "training" &&
       (requestedTrainingSection === "grammar" || requestedTrainingSection === "vocabulary")) {
     activeTrainingNavSection = requestedTrainingSection;
