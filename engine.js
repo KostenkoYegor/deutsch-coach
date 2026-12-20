@@ -3462,7 +3462,8 @@ function getAllVocabItems() {
     typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5,
     typeof VOCAB_PART6 !== "undefined" ? VOCAB_PART6 : window.VOCAB_PART6,
     typeof VOCAB_PART7 !== "undefined" ? VOCAB_PART7 : window.VOCAB_PART7,
-    typeof VOCAB_PART8 !== "undefined" ? VOCAB_PART8 : window.VOCAB_PART8
+    typeof VOCAB_PART8 !== "undefined" ? VOCAB_PART8 : window.VOCAB_PART8,
+    typeof VOCAB_PART9 !== "undefined" ? VOCAB_PART9 : window.VOCAB_PART9
   ];
   const seen = new Set();
   const list = [];
@@ -3473,12 +3474,12 @@ function getAllVocabItems() {
       const term = item.term || item.word;
       const definition = item.definition || item.meaning || item.translation;
       if (!term || !definition) continue;
-      const key = String(term).trim().toLowerCase();
+      const rawPos = item.pos || item.category || "";
+      const posMeta = getPosMeta(rawPos);
+      const key = String(term).trim().toLowerCase() + "\u001f" + posMeta.code;
       if (seen.has(key)) continue;
       seen.add(key);
 
-      const rawPos = item.pos || item.category || "";
-      const posMeta = getPosMeta(rawPos);
       const forms = String(item.forms || item.grammar || item.inflection || item.plural || "").trim();
       const theme = String(item.theme || item.topic || item.sachfeld || item.bereich || "").trim();
       const example = String(item.example || item.sentence || "").trim();
