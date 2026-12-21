@@ -282,6 +282,16 @@
         ? window.deserializeVocabMasteryState(payload)
         : payload;
       const merged = { ...current, ...payload };
+      if (window.DinoCore && (currentCanonical.dino || incomingCanonical.dino)) {
+        const progress = window.DinoCore.mergeResetAware(currentCanonical, incomingCanonical);
+        const dino = incomingCanonical.dino || currentCanonical.dino;
+        merged.xp = progress.xp;
+        merged.dino = {
+          ...dino,
+          claimedTrophyBonuses: progress.dino.claimedTrophyBonuses,
+          unlocked: { ...dino.unlocked, trophies: progress.dino.unlocked.trophies }
+        };
+      }
       if (window.VocabMastery?.mergeState) {
         Object.assign(merged, window.VocabMastery.mergeState(currentCanonical, incomingCanonical));
       }

@@ -71,6 +71,67 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
   karriere: "Bewerbung & Karriere"
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
+const EXTRA_TROPHIES = [
+  ["xp_3000", "Ligen", "der Liga-Anwärter", "bronze", 25, "xp", 3000, "3.000 Gesamt-XP erreicht"],
+  ["xp_10000", "Ligen", "der Aufstiegsjäger", "silver", 50, "xp", 10000, "10.000 Gesamt-XP erreicht"],
+  ["xp_25000", "Ligen", "der Liga-Stratege", "gold", 80, "xp", 25000, "25.000 Gesamt-XP erreicht"],
+  ["xp_40000", "Ligen", "der Meisterschaftsanwärter", "gold", 100, "xp", 40000, "40.000 Gesamt-XP erreicht"],
+  ["xp_60000", "Ligen", "die Liga-Legende", "platinum", 150, "xp", 60000, "60.000 Gesamt-XP erreicht"],
+  ["vocab_25", "Wortschatz", "der Wort-Pass", "bronze", 20, "vocab", 25, "25 Wörter gelernt"],
+  ["vocab_75", "Wortschatz", "die Wort-Flanke", "bronze", 30, "vocab", 75, "75 Wörter gelernt"],
+  ["vocab_150", "Wortschatz", "der Vokabel-Spielmacher", "silver", 50, "vocab", 150, "150 Wörter gelernt"],
+  ["vocab_200", "Wortschatz", "die Sprachstaffel", "silver", 60, "vocab", 200, "200 Wörter gelernt"],
+  ["vocab_350", "Wortschatz", "der Wort-Angreifer", "gold", 80, "vocab", 350, "350 Wörter gelernt"],
+  ["vocab_400", "Wortschatz", "die Vokabel-Elf", "gold", 90, "vocab", 400, "400 Wörter gelernt"],
+  ["vocab_750", "Wortschatz", "der Wort-Taktiker", "gold", 100, "vocab", 750, "750 Wörter gelernt"],
+  ["vocab_1000", "Wortschatz", "das Wörter-Tausend", "platinum", 120, "vocab", 1000, "1.000 Wörter gelernt"],
+  ["vocab_1250", "Wortschatz", "der Sprach-Regisseur", "platinum", 120, "vocab", 1250, "1.250 Wörter gelernt"],
+  ["vocab_1500", "Wortschatz", "die Wort-Gala", "platinum", 130, "vocab", 1500, "1.500 Wörter gelernt"],
+  ["vocab_1750", "Wortschatz", "der Vokabel-Stratege", "platinum", 130, "vocab", 1750, "1.750 Wörter gelernt"],
+  ["vocab_2000", "Wortschatz", "die Sprach-Meisterschaft", "platinum", 140, "vocab", 2000, "2.000 Wörter gelernt"],
+  ["vocab_3000", "Wortschatz", "der Wort-Rekordhalter", "platinum", 150, "vocab", 3000, "3.000 Wörter gelernt"],
+  ["subtopic_2", "Lernpfad", "der Doppelpass", "bronze", 20, "subtopics", 2, "2 Unterthemen gemeistert"],
+  ["subtopic_10", "Lernpfad", "die Taktiktafel", "silver", 50, "subtopics", 10, "10 Unterthemen gemeistert"],
+  ["subtopic_20", "Lernpfad", "der Themen-Kapitän", "silver", 70, "subtopics", 20, "20 Unterthemen gemeistert"],
+  ["subtopic_30", "Lernpfad", "die Lernpfad-Elf", "gold", 90, "subtopics", 30, "30 Unterthemen gemeistert"],
+  ["subtopic_40", "Lernpfad", "der Themen-Meister", "gold", 100, "subtopics", 40, "40 Unterthemen gemeistert"],
+  ["subtopic_50", "Lernpfad", "die Lernpfad-Krone", "platinum", 125, "subtopics", 50, "50 Unterthemen gemeistert"],
+  ["subtopic_60", "Lernpfad", "der Themen-Champion", "platinum", 150, "subtopics", 60, "60 Unterthemen gemeistert"],
+  ["module_2", "Lernpfad", "die Etappen-Serie", "silver", 50, "modules", 2, "2 Etappen komplett"],
+  ["module_3", "Lernpfad", "der Etappen-Kapitän", "silver", 60, "modules", 3, "3 Etappen komplett"],
+  ["module_7", "Lernpfad", "die Taktik-Meisterin", "gold", 100, "modules", 7, "7 Etappen komplett"],
+  ["round_5", "Training", "der Trainingspass", "bronze", 20, "roundsCompleted", 5, "5 Runden abgeschlossen"],
+  ["round_25", "Training", "die Trainingself", "silver", 50, "roundsCompleted", 25, "25 Runden abgeschlossen"],
+  ["round_200", "Training", "der Runden-Kapitän", "gold", 100, "roundsCompleted", 200, "200 Runden abgeschlossen"],
+  ["round_500", "Training", "die Trainingslegende", "platinum", 150, "roundsCompleted", 500, "500 Runden abgeschlossen"],
+  ["perfect_5", "Training", "der Präzisionspass", "bronze", 30, "perfectRounds", 5, "5 fehlerfreie Runden"],
+  ["perfect_25", "Training", "die Treffer-Serie", "gold", 90, "perfectRounds", 25, "25 fehlerfreie Runden"],
+  ["perfect_50", "Training", "der Volltreffer", "gold", 120, "perfectRounds", 50, "50 fehlerfreie Runden"],
+  ["perfect_100", "Training", "die Präzisionskrone", "platinum", 150, "perfectRounds", 100, "100 fehlerfreie Runden"],
+  ["grammatik_25", "Training", "der Grammatik-Kapitän", "silver", 60, "grammatikRounds", 25, "25 Grammatik-Runden abgeschlossen"],
+  ["grammatik_50", "Training", "die Grammatik-Elf", "gold", 90, "grammatikRounds", 50, "50 Grammatik-Runden abgeschlossen"],
+  ["grammatik_100", "Training", "der Grammatik-Champion", "platinum", 150, "grammatikRounds", 100, "100 Grammatik-Runden abgeschlossen"],
+  ["streak_5", "Streak", "der Serien-Pass", "bronze", 25, "streak", 5, "5 Tage Serie"],
+  ["streak_21", "Streak", "die Drei-Wochen-Serie", "gold", 100, "streak", 21, "21 Tage Serie"],
+  ["streak_45", "Streak", "der Ausdauer-Kapitän", "gold", 150, "streak", 45, "45 Tage Serie"],
+  ["streak_90", "Streak", "die Saison-Serie", "platinum", 200, "streak", 90, "90 Tage Serie"],
+  ["daily_goal_30", "Streak", "der Missions-Kapitän", "gold", 100, "dailyGoals", 30, "30 Tagesmissionen erfüllt"],
+  ["daily_goal_100", "Streak", "die Missions-Legende", "platinum", 150, "dailyGoals", 100, "100 Tagesmissionen erfüllt"],
+  ["error_fix_5", "Fehler", "der Abwehr-Pass", "bronze", 20, "errorsFixed", 5, "5 Fehler behoben"],
+  ["error_fix_25", "Fehler", "die Abwehrreihe", "silver", 50, "errorsFixed", 25, "25 Fehler behoben"],
+  ["error_fix_200", "Fehler", "der Abwehr-Champion", "platinum", 150, "errorsFixed", 200, "200 Fehler behoben"],
+  ["rescue_1", "Fehler", "der Rettungspass", "bronze", 15, "rescueCompleted", 1, "1 Drei-Minuten-Rettung abgeschlossen"],
+  ["rescue_10", "Fehler", "die Rettungsserie", "gold", 80, "rescueCompleted", 10, "10 Drei-Minuten-Rettungen abgeschlossen"],
+  ["theorie_5", "Extra", "der Theorie-Pass", "bronze", 25, "theory", 5, "5 verschiedene Theorie-Einheiten gelesen"],
+  ["theorie_25", "Extra", "die Regelmeisterin", "gold", 80, "theory", 25, "25 verschiedene Theorie-Einheiten gelesen"],
+  ["ki_25", "Extra", "der Fragen-Kapitän", "silver", 50, "kiQuestions", 25, "25 Fragen an den KI-Coach"],
+  ["dict_25", "Extra", "die Wörterbuch-Flanke", "silver", 40, "dictLookups", 25, "25 Wörter im Wörterbuch nachgeschlagen"],
+  ["dict_100", "Extra", "der Wörterbuch-Champion", "gold", 100, "dictLookups", 100, "100 Wörter im Wörterbuch nachgeschlagen"]
+].map(([id, category, title, rarity, bonusXP, metric, target, conditionText]) => ({
+  id, category, title, rarity, bonusXP, metric, target, conditionText,
+  congratsMessage: `Stark, Daniel! ${conditionText}!`
+}));
+const ALL_ACHIEVEMENT_TROPHIES = [...DinoCore.ACHIEVEMENT_TROPHIES, ...EXTRA_TROPHIES];
 const TRAININGS_PER_SUBTOPIC = 30;
 const B2C1_PACK_IDS = new Set();
 let b2c1RuntimeModules = null;
@@ -1385,7 +1446,7 @@ function renderDinoArena(container) {
   const stars = DinoCore.championStars(appState.xp);
   const allTrophyIds = new Set([
     ...FOOTBALL_LEAGUES.slice(1).map((entry) => entry.trophy),
-    ...DinoCore.ACHIEVEMENT_TROPHIES.map((entry) => entry.id)
+    ...ALL_ACHIEVEMENT_TROPHIES.map((entry) => entry.id)
   ]);
   const trophies = new Set(appState.dino.unlocked.trophies.filter((id) => allTrophyIds.has(id))).size;
   const progress = next
@@ -6784,6 +6845,7 @@ function getAchievementMetricValues() {
     mistake?.stage === "mastered"
   ).length;
   return {
+    xp: Math.max(0, Number(appState.xp) || 0),
     vocab: new Set(stats.learnedWordIds || []).size,
     subtopics: curriculum.subtopics,
     modules: curriculum.modules,
@@ -6807,17 +6869,24 @@ function checkAchievements() {
   let iteration = 0;
   let changed = false;
   let openedThisPass = false;
+  const notifications = [];
   do {
     openedThisPass = processLeaguePromotion(false);
     const metrics = getAchievementMetricValues();
-    DinoCore.ACHIEVEMENT_TROPHIES.forEach((trophy) => {
-      if (metrics[trophy.metric] < trophy.target) return;
-      if (appState.dino.unlocked.trophies.includes(trophy.id) &&
-          appState.dino.claimedTrophyBonuses.includes(trophy.id)) return;
+    ALL_ACHIEVEMENT_TROPHIES.forEach((trophy) => {
+      const unlocked = appState.dino.unlocked.trophies.includes(trophy.id);
+      const claimed = appState.dino.claimedTrophyBonuses.includes(trophy.id);
+      if (unlocked || claimed) {
+        if (!unlocked) appState.dino.unlocked.trophies.push(trophy.id);
+        if (!claimed) appState.dino.claimedTrophyBonuses.push(trophy.id);
+        if (!unlocked || !claimed) changed = true;
+        return;
+      }
+      if ((Number(metrics[trophy.metric]) || 0) < trophy.target) return;
       appState.dino.unlocked.trophies = [...new Set([...appState.dino.unlocked.trophies, trophy.id])];
       appState.dino.claimedTrophyBonuses = [...new Set([...appState.dino.claimedTrophyBonuses, trophy.id])];
       window.awardXP(trophy.bonusXP, false, { countsForDailyGoal: false, skipAchievementCheck: true });
-      enqueueAwardNotification({
+      notifications.push({
         id: trophy.id,
         kind: "trophy",
         title: trophy.title,
@@ -6830,16 +6899,27 @@ function checkAchievements() {
     changed = changed || openedThisPass;
     iteration += 1;
   } while (openedThisPass && iteration < 10);
+  notifications.slice(0, 2).forEach(enqueueAwardNotification);
+  if (notifications.length > 2) {
+    enqueueAwardNotification({
+      kind: "trophy",
+      title: "Weitere Pokale",
+      message: `${notifications.length - 2} weitere Pokale gesammelt! Schau im Pokalschrank nach.`,
+      rarity: "bronze",
+      bonusXP: 0
+    });
+  }
   if (changed) {
     touchDino();
     updateShellStats();
+    saveState(true);
   }
   return changed;
 }
 
 function getAchievementStatuses() {
   const metrics = getAchievementMetricValues();
-  return DinoCore.ACHIEVEMENT_TROPHIES.map((trophy) => ({
+  return ALL_ACHIEVEMENT_TROPHIES.map((trophy) => ({
     ...trophy,
     progress: Math.min(trophy.target, Math.max(0, Number(metrics[trophy.metric]) || 0)),
     condition: appState.dino.unlocked.trophies.includes(trophy.id)
@@ -6876,18 +6956,19 @@ function renderTrophyGallery() {
   const cards = [...leagueCards, ...achievementCards];
   return cards.map((trophy) => {
     const earned = Boolean(trophy.condition);
-    const unit = trophy.metric === "vocab" ? "Wörter"
-      : trophy.metric === "subtopics" ? "Unterthemen"
-      : trophy.metric === "modules" ? "Etappen"
-      : trophy.metric === "chests" ? "Boni"
-      : trophy.metric === "roundsCompleted" || trophy.metric === "grammatikRounds" || trophy.metric === "perfectRounds" ? "Runden"
-      : trophy.metric === "streak" ? "Tage"
+    const unit = trophy.metric === "xp" ? "XP"
+      : trophy.metric === "vocab" ? "Wörter"
+      : trophy.metric === "subtopics" ? (trophy.target === 1 ? "Unterthema" : "Unterthemen")
+      : trophy.metric === "modules" ? (trophy.target === 1 ? "Etappe" : "Etappen")
+      : trophy.metric === "chests" ? (trophy.target === 1 ? "Bonus" : "Boni")
+      : trophy.metric === "roundsCompleted" || trophy.metric === "grammatikRounds" || trophy.metric === "perfectRounds" ? (trophy.target === 1 ? "Runde" : "Runden")
+      : trophy.metric === "streak" ? (trophy.target === 1 ? "Tag" : "Tage")
       : trophy.metric === "errorsFixed" ? "Fehler"
-      : trophy.metric === "rescueCompleted" ? "Rettungen"
-      : trophy.metric === "theory" ? "Einheiten"
-      : trophy.metric === "kiQuestions" ? "Fragen"
+      : trophy.metric === "rescueCompleted" ? (trophy.target === 1 ? "Rettung" : "Rettungen")
+      : trophy.metric === "theory" ? (trophy.target === 1 ? "Einheit" : "Einheiten")
+      : trophy.metric === "kiQuestions" ? (trophy.target === 1 ? "Frage" : "Fragen")
       : trophy.metric === "dictLookups" ? "Wörter"
-      : trophy.metric === "dailyGoals" ? "Tage"
+      : trophy.metric === "dailyGoals" ? (trophy.target === 1 ? "Tag" : "Tage")
       : trophy.metric === "classComplete" ? "Klasse"
       : trophy.unit || "";
     const progress = trophy.progress ?? metrics[trophy.metric] ?? 0;
@@ -6920,7 +7001,7 @@ function setTrophyFilter(filter) {
 }
 
 function replayTrophy(id) {
-  const trophy = DinoCore.ACHIEVEMENT_TROPHIES.find((item) => item.id === id);
+  const trophy = ALL_ACHIEVEMENT_TROPHIES.find((item) => item.id === id);
   if (trophy) {
     enqueueAwardNotification({
       id,
@@ -6948,7 +7029,11 @@ function renderProfil(container) {
   const next = FOOTBALL_LEAGUES[tier + 1];
   const rating = DinoCore.ovr(appState.dino);
   const stars = DinoCore.championStars(appState.xp);
-  const trophies = appState.dino.unlocked.trophies.length;
+  const trophyIds = new Set([
+    ...FOOTBALL_LEAGUES.slice(1).map((entry) => entry.trophy),
+    ...ALL_ACHIEVEMENT_TROPHIES.map((entry) => entry.id)
+  ]);
+  const trophies = new Set(appState.dino.unlocked.trophies.filter((id) => trophyIds.has(id))).size;
   const joker = appState.dino.streakFreeze.count;
   const profile = window.currentAuthProfile;
   const displayName = profile?.displayName || appState.studentName || "";
@@ -7027,8 +7112,8 @@ function renderProfil(container) {
         </article>
       `).join("")}</div>
       <div class="pokalschrank-head">
-        <div><h3 id="profile-pokalschrank" class="profile-scroll-target">Pokalschrank</h3><span>${trophies} / 45 Pokale gesammelt</span></div>
-        <div class="pokalschrank-progress"><i style="--pokalschrank-progress:${Math.round((trophies / 45) * 100)}%"></i></div>
+        <div><h3 id="profile-pokalschrank" class="profile-scroll-target">Pokalschrank</h3><span>${trophies} / ${trophyIds.size} Pokale gesammelt</span></div>
+        <div class="pokalschrank-progress"><i style="--pokalschrank-progress:${Math.round((trophies / trophyIds.size) * 100)}%"></i></div>
       </div>
       <div class="trophy-filter-row" aria-label="Pokale filtern">
         ${["Alle", "Ligen", "Wortschatz", "Lernpfad", "Training", "Streak", "Fehler", "Extra"].map((filter) =>
@@ -7528,6 +7613,7 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
   getAchievementStatuses();
   syncActiveTrackFromState();
   window.isCloudHydrated = true;
+  checkAchievements();
   if (typeof window.scheduleProfileCloudSave === "function") {
     window.scheduleProfileCloudSave(appState);
   }
@@ -7583,6 +7669,7 @@ window.applyCloudStateUpdate = function (remoteState, schedule = false) {
   appState.studentName = window.currentAuthProfile.displayName || appState.studentName || "";
   appState.syncConfig = localConfig;
   appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
+  checkAchievements();
   syncActiveTrackFromState();
   try {
     localStorage.setItem(storageKeyFor(window.currentAuthProfile.profileKey), JSON.stringify(appState));
