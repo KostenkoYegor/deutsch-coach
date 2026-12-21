@@ -11331,6 +11331,7 @@ button.stat-chip {
 .trophy-filter-row .cat-chip { flex: 0 0 auto; }
 .achievement-trophy-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .achievement-trophy-card { --achievement-rarity: #B87333; position: relative; display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 7px; padding: 14px 10px 12px; border: 1px solid var(--border-color); border-radius: 16px; background: var(--bg-subtle); text-align: center; }
+.achievement-trophy-card[hidden] { display: none; }
 .achievement-trophy-card.rarity-silver { --achievement-rarity: #94A3B8; }
 .achievement-trophy-card.rarity-gold { --achievement-rarity: #D99A00; }
 .achievement-trophy-card.rarity-platinum { --achievement-rarity: #8B5CF6; }
