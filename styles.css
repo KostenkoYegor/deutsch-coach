@@ -11335,15 +11335,18 @@ button.stat-chip {
 .achievement-trophy-card.rarity-silver { --achievement-rarity: #94A3B8; }
 .achievement-trophy-card.rarity-gold { --achievement-rarity: #D99A00; }
 .achievement-trophy-card.rarity-platinum { --achievement-rarity: #8B5CF6; }
-.achievement-trophy-card.is-earned { border-color: color-mix(in srgb, var(--achievement-rarity) 65%, var(--border-color)); background: color-mix(in srgb, var(--bg-card) 92%, var(--achievement-rarity)); cursor: pointer; }
+.achievement-trophy-card.is-earned { border-color: color-mix(in srgb, var(--achievement-rarity) 78%, var(--border-color)); background: radial-gradient(ellipse 72px 64px at 50% 78px, color-mix(in srgb, var(--achievement-rarity) 22%, transparent), transparent 100%), color-mix(in srgb, var(--bg-card) 95%, var(--achievement-rarity)); cursor: pointer; }
 .achievement-trophy-card.is-locked { color: var(--text-muted); }
 .achievement-trophy-card.is-wide { grid-column: 1 / -1; }
 .achievement-trophy-icon { width: 58px; color: var(--achievement-rarity); }
 .achievement-trophy-icon .award-toast-trophy { width: 58px; height: 58px; }
+.achievement-trophy-card.is-earned .achievement-trophy-icon .award-toast-trophy path:first-child { fill: currentColor; }
+.achievement-trophy-card.is-earned .achievement-trophy-icon .award-toast-trophy path:last-child { fill: #fff; opacity: .25; }
 .achievement-trophy-card.is-locked .achievement-trophy-icon { opacity: .32; filter: grayscale(1); }
 .achievement-rarity { color: var(--achievement-rarity); font-size: 9px; font-weight: 900; letter-spacing: .09em; text-transform: uppercase; }
 .achievement-trophy-card > strong { overflow-wrap: anywhere; font-size: 13px; line-height: 1.2; }
 .achievement-reward, .achievement-collected { padding: 3px 7px; border-radius: 999px; background: var(--bg-card); color: var(--achievement-rarity); font-size: 10px; font-weight: 900; }
+.achievement-trophy-card.is-earned .achievement-collected { border: 1px solid color-mix(in srgb, var(--achievement-rarity) 65%, var(--border-color)); color: var(--text-main); }
 .achievement-condition { color: var(--text-muted); font-size: 10px; line-height: 1.3; }
 .achievement-progress-copy { width: 100%; color: var(--text-muted); font-size: 9px; font-weight: 800; }
 .achievement-progress-copy i { display: block; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 999px; background: var(--border-color); }
