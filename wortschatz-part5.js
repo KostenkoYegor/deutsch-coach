@@ -15,16 +15,16 @@ const VOCAB_PART5 = __DC_REG__.register(5, 7, [
   [13, "PRÄP", "unter", "+ Dativ (Wo?) / Akkusativ (Wohin?) — Wechselpräposition", "под; среди (место или направление)", "Die Katze schläft unter dem Sofa und läuft später unter den Tisch."],
   [13, "PRÄP", "vor", "+ Dativ (Wo?) / Akkusativ (Wohin?) — Wechselpräposition", "перед; до (место или направление)", "Vor dem Museum wartet die Klasse; der Bus fährt vor den Eingang."],
   [13, "PRÄP", "um", "+ Akkusativ", "в (точное время); вокруг", "Um acht Uhr beginnt der Unterricht, danach laufen wir um den Sportplatz."],
-  [13, "KONJ", "aber", "сочинительный противительный союз; порядок слов как в главном предложении", "но; однако", "Ich wollte draußen lesen, aber plötzlich begann es zu regnen."],
-  [13, "KONJ", "denn", "сочинительный причинный союз; глагол стоит на втором месте", "потому что; так как", "Wir beeilen uns, denn der Zug fährt in fünf Minuten ab."],
-  [13, "KONJ", "und", "сочинительный соединительный союз", "и; а также", "Mina sammelt Ideen und ihr Bruder gestaltet das Plakat."],
-  [13, "KONJ", "oder", "сочинительный разделительный союз", "или; либо", "Möchtest du die Ballade vortragen oder lieber eine Szene spielen?"],
-  [13, "ADV", "ansonsten", "союзное наречие; связывает высказывания", "иначе; в остальном", "Der Weg ist heute gesperrt; ansonsten erreichen wir die Schule wie gewohnt."],
-  [13, "ADV", "dadurch", "союзное наречие, указывающее на следствие или способ", "благодаря этому; тем самым", "Wir teilten die Aufgaben auf; dadurch wurde die Gruppenarbeit übersichtlicher."],
-  [13, "ADV", "deswegen", "союзное наречие причины и следствия", "поэтому; по этой причине", "Der Bus hatte Verspätung, deswegen kamen wir erst nach acht Uhr an."],
-  [12, "ADV", "danach", "наречие времени; обозначает следующий момент", "после этого; затем", "Zuerst lesen wir den Text, danach besprechen wir die wichtigsten Stellen."],
-  [12, "ADV", "zuvor", "наречие времени; обозначает более раннее действие", "до этого; прежде", "Bevor du die Antwort abgibst, prüfe sie noch einmal; zuvor solltest du alle Aufgaben lesen."],
-  [12, "ADV", "daraufhin", "наречие времени и следствия", "вслед за этим; после этого", "Die Klasse entdeckte einen Fehler; daraufhin überprüfte sie die ganze Rechnung."]
+  [13, "KONJ", "aber", "nebenordnend · adversativ (Gegensatz) · Pos. 0", "но; однако", "Ich wollte draußen lesen, aber plötzlich begann es zu regnen."],
+  [13, "KONJ", "denn", "nebenordnend · kausal (Grund) · Pos. 0", "потому что; так как", "Wir beeilen uns, denn der Zug fährt in fünf Minuten ab."],
+  [13, "KONJ", "und", "nebenordnend · kopulativ (Verbindung) · Pos. 0", "и; а также", "Mina sammelt Ideen und ihr Bruder gestaltet das Plakat."],
+  [13, "KONJ", "oder", "nebenordnend · disjunktiv (Alternative) · Pos. 0", "или; либо", "Möchtest du die Ballade vortragen oder lieber eine Szene spielen?"],
+  [13, "ADV", "ansonsten", "unveränderlich", "иначе; в остальном", "Der Weg ist heute gesperrt; ansonsten erreichen wir die Schule wie gewohnt."],
+  [13, "ADV", "dadurch", "unveränderlich", "благодаря этому; тем самым", "Wir teilten die Aufgaben auf; dadurch wurde die Gruppenarbeit übersichtlicher."],
+  [13, "ADV", "deswegen", "unveränderlich", "поэтому; по этой причине", "Der Bus hatte Verspätung, deswegen kamen wir erst nach acht Uhr an."],
+  [12, "ADV", "danach", "unveränderlich", "после этого; затем", "Zuerst lesen wir den Text, danach besprechen wir die wichtigsten Stellen."],
+  [12, "ADV", "zuvor", "unveränderlich", "до этого; прежде", "Bevor du die Antwort abgibst, prüfe sie noch einmal; zuvor solltest du alle Aufgaben lesen."],
+  [12, "ADV", "daraufhin", "unveränderlich", "вслед за этим; после этого", "Die Klasse entdeckte einen Fehler; daraufhin überprüfte sie die ganze Rechnung."]
 ]);
 
 if (typeof window !== "undefined") {
