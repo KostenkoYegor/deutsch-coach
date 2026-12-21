@@ -8,13 +8,13 @@
   const DAY_MS = 86400000;
   const LEAGUES = [
     { tier: 0, name: "Kreisliga", xp: 0, trophy: null },
-    { tier: 1, name: "Bezirksliga", xp: 600, trophy: "der Kreispokal" },
-    { tier: 2, name: "Landesliga", xp: 1600, trophy: "der Bezirkspokal" },
-    { tier: 3, name: "Oberliga", xp: 3200, trophy: "der Landespokal" },
-    { tier: 4, name: "Regionalliga", xp: 6000, trophy: "der Regionalpokal" },
-    { tier: 5, name: "2. Bundesliga", xp: 10000, trophy: "die Aufstiegs-Trophäe" },
-    { tier: 6, name: "1. Bundesliga", xp: 16000, trophy: "die Meisterschale" },
-    { tier: 7, name: "Champions League", xp: 24000, trophy: "die Champions-Trophäe" }
+    { tier: 1, name: "Bezirksliga", xp: 1200, trophy: "der Kreispokal" },
+    { tier: 2, name: "Landesliga", xp: 3200, trophy: "der Bezirkspokal" },
+    { tier: 3, name: "Oberliga", xp: 6400, trophy: "der Landespokal" },
+    { tier: 4, name: "Regionalliga", xp: 12000, trophy: "der Regionalpokal" },
+    { tier: 5, name: "2. Bundesliga", xp: 20000, trophy: "die Aufstiegs-Trophäe" },
+    { tier: 6, name: "1. Bundesliga", xp: 32000, trophy: "die Meisterschale" },
+    { tier: 7, name: "Champions League", xp: 48000, trophy: "die Champions-Trophäe" }
   ];
   const ACHIEVEMENT_TROPHIES = [
     { id: "vocab_10", category: "Wortschatz", title: "der Wort-Starter", rarity: "bronze", bonusXP: 20, metric: "vocab", target: 10, conditionText: "10 Wörter gelernt", congratsMessage: "Stark, Daniel! Du hast deine ersten 10 Wörter gelernt!" },
@@ -140,7 +140,7 @@
 
   function championStars(totalXP) {
     const xp = Math.max(0, numberOr(totalXP, 0));
-    return xp < 24000 ? 0 : Math.floor((xp - 24000) / 5000);
+    return xp < 48000 ? 0 : Math.floor((xp - 48000) / 5000);
   }
 
   function availableXP(totalXP, spentXP) {
