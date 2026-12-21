@@ -104,6 +104,10 @@ let appState = {
   lastSyncAt: null,
   lastSyncStatus: "local",
   resetAt: 0,
+  vocabMastery: {},
+  vocabMasteryDeletedAt: {},
+  vocabMasteryUpdatedAt: {},
+  vocabMasteryResetEpoch: 0,
   dino: DinoCore.defaultDino()
 };
 
@@ -1967,6 +1971,10 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
     lastSyncAt: null,
     lastSyncStatus: "local",
     resetAt: 0,
+    vocabMastery: {},
+    vocabMasteryDeletedAt: {},
+    vocabMasteryUpdatedAt: {},
+    vocabMasteryResetEpoch: 0,
     dino: DinoCore.defaultDino()
   };
 
@@ -2004,14 +2012,22 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
       chatHistory: Array.isArray(parsed.chatHistory) ? parsed.chatHistory : [],
       dailyStats: parsed.dailyStats && typeof parsed.dailyStats === "object" ? parsed.dailyStats : {},
       perfectRounds: Number.isFinite(parsed.perfectRounds) ? parsed.perfectRounds : 0,
-      achievementDates: parsed.achievementDates && typeof parsed.achievementDates === "object" ? parsed.achievementDates : {}
+      achievementDates: parsed.achievementDates && typeof parsed.achievementDates === "object" ? parsed.achievementDates : {},
+      vocabMastery: normalizeVocabMastery(parsed, false),
+      vocabMasteryDeletedAt: normalizeVocabTimestampMap(parsed.vocabMasteryDeletedAt),
+      vocabMasteryUpdatedAt: normalizeVocabTimestampMap(parsed.vocabMasteryUpdatedAt),
+      vocabMasteryResetEpoch: Math.max(0, Number(parsed.vocabMasteryResetEpoch) || 0)
     };
     appState.completedTrainings = migrateCompletedTrainings(parsed.completedTrainings, appState.subtopicStars);
   }
 
   if (remoteState && typeof remoteState === "object") {
     const localConfig = appState.syncConfig;
-    appState = DinoCore.mergeResetAware(appState, remoteState);
+    const remoteCanonical = deserializeVocabMasteryState(remoteState);
+    const merged = DinoCore.mergeResetAware(appState, remoteCanonical);
+    Object.assign(merged, mergeVocabMasteryState(appState, remoteCanonical));
+    appState = merged;
+    invalidateVocabMasteryCaches();
     appState.profileCode = safeCode;
     appState.studentName = profile?.displayName || appState.studentName || "";
     appState.syncConfig = localConfig;
@@ -2403,6 +2419,7 @@ function switchTab(tabName, requestedTrainingSection = null, options = {}) {
   if (!document.getElementById("mobile-more-backdrop")?.classList.contains("hidden")) closeMobileMore(false);
   if (activeTab === "training" && tabName !== "training" &&
       window.VocabTrainers && typeof window.VocabTrainers.suspend === "function") {
+    window.abortActiveVocabRound?.();
     window.VocabTrainers.suspend();
   }
   if (!options.fromHistory) stopGermanSpeech();
@@ -3382,6 +3399,30 @@ const POS_METADATA = {
 };
 
 const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ"];
+const VOCAB_MASTERY_MODES = Object.freeze([
+  { id: "ab", gameId: "artikel-blitz", label: "Artikel-Blitz" },
+  { id: "wj", gameId: "wortarten-jaeger", label: "Wortarten-Jäger" },
+  { id: "vd", gameId: "vokabel-duell", label: "Vokabel-Duell" },
+  { id: "wm", gameId: "wort-memory", label: "Wort-Memory" },
+  { id: "lm", gameId: "lueckentext-meister", label: "Lückentext-Meister" },
+  { id: "wf", gameId: "wahr-oder-falsch", label: "Wahr oder Falsch?" },
+  { id: "pc", trainerMode: "prep-context", label: "Präposition & Kasus" },
+  { id: "pp", trainerMode: "prep-pronominal", label: "Pronominaladverbien" },
+  { id: "id", trainerMode: "irregular-drill", label: "Stammformen-Drill" },
+  { id: "it", trainerMode: "irregular-tempus", label: "Tempus-Werkstatt" },
+  { id: "vt", trainerMode: "irregular-tetris", label: "Verben-Tetris" }
+]);
+const VOCAB_WORD_SEPARATOR = "\u001f";
+const VOCAB_RTB64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const VOCAB_MASTERY_MODE_IDS = new Set(VOCAB_MASTERY_MODES.map((mode) => mode.id));
+let vocabModeMap = null;
+let vocabItemById = null;
+let vocabIdByNormalizedLemmaPos = null;
+let vocabCategorySummaryCache = null;
+let vocabRoundBuffers = new Map();
+let vocabMasteryPopover = null;
+let vocabCardsDelegationInstalled = false;
+let vocabPointerType = "mouse";
 const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗" };
 const VOCAB_THEME_ICONS = ["🎓", "💬", "🧠", "💛", "🗳️", "📈", "🌿", "📰", "🩺", "🏠", "🧭", "🎭", "⏳", "🔗", "🏡", "🏛️", "💼", "🏦", "⚙️", "🌟", "🔬", "📖", "🎯", "🌍", "💻", "🏃", "🏛️", "⚖️", "📐", "🗂️"];
 let vocabFavorites = null;
@@ -3494,6 +3535,7 @@ function getAllVocabItems() {
       list.push({
         ...item,
         term,
+        wordId: String(term).trim().toLowerCase() + VOCAB_WORD_SEPARATOR + posMeta.code,
         definition,
         forms,
         theme,
@@ -3509,6 +3551,588 @@ function getAllVocabItems() {
   }
   return list;
 }
+
+function encodeVocabWordId(wordId) {
+  const text = String(wordId);
+  const bytes = [];
+  for (let index = 0; index < text.length; index += 1) {
+    let codePoint = text.charCodeAt(index);
+    if (codePoint >= 0xD800 && codePoint <= 0xDBFF && index + 1 < text.length) {
+      const low = text.charCodeAt(index + 1);
+      if (low >= 0xDC00 && low <= 0xDFFF) {
+        codePoint = 0x10000 + ((codePoint - 0xD800) << 10) + (low - 0xDC00);
+        index += 1;
+      }
+    }
+    if (codePoint < 0x80) bytes.push(codePoint);
+    else if (codePoint < 0x800) bytes.push(0xC0 | (codePoint >> 6), 0x80 | (codePoint & 0x3F));
+    else if (codePoint < 0x10000) bytes.push(0xE0 | (codePoint >> 12), 0x80 | ((codePoint >> 6) & 0x3F), 0x80 | (codePoint & 0x3F));
+    else bytes.push(0xF0 | (codePoint >> 18), 0x80 | ((codePoint >> 12) & 0x3F), 0x80 | ((codePoint >> 6) & 0x3F), 0x80 | (codePoint & 0x3F));
+  }
+  let encoded = "";
+  for (let index = 0; index < bytes.length; index += 3) {
+    const first = bytes[index];
+    const second = bytes[index + 1];
+    const third = bytes[index + 2];
+    encoded += VOCAB_RTB64_ALPHABET[first >> 2];
+    encoded += VOCAB_RTB64_ALPHABET[((first & 3) << 4) | ((second || 0) >> 4)];
+    if (second !== undefined) encoded += VOCAB_RTB64_ALPHABET[((second & 15) << 2) | ((third || 0) >> 6)];
+    if (third !== undefined) encoded += VOCAB_RTB64_ALPHABET[third & 63];
+  }
+  return encoded;
+}
+
+function decodeVocabWordId(encoded) {
+  const input = String(encoded || "");
+  const bytes = [];
+  let accumulator = 0;
+  let bitCount = 0;
+  for (const character of input) {
+    const value = VOCAB_RTB64_ALPHABET.indexOf(character);
+    if (value < 0) return "";
+    accumulator = (accumulator << 6) | value;
+    bitCount += 6;
+    if (bitCount >= 8) {
+      bitCount -= 8;
+      bytes.push((accumulator >> bitCount) & 0xFF);
+    }
+  }
+  let escaped = "";
+  for (const byte of bytes) escaped += `%${byte.toString(16).padStart(2, "0")}`;
+  try {
+    return decodeURIComponent(escaped);
+  } catch (_) {
+    return "";
+  }
+}
+
+function ensureVocabMasteryIndex() {
+  if (vocabModeMap && vocabItemById) return;
+  const items = getAllVocabItems();
+  vocabItemById = new Map(items.map((item) => [item.wordId, item]));
+  vocabIdByNormalizedLemmaPos = new Map(items.map((item) => [
+    String(item.term).trim().normalize("NFC").toLowerCase() + VOCAB_WORD_SEPARATOR + item.posCode,
+    item.wordId
+  ]));
+  vocabModeMap = new Map(items.map((item) => [item.wordId, new Set()]));
+  const gameEligibility = window.getVocabGameEligibilityItems?.(items) || {};
+  const trainerEligibility = window.getVocabTrainerEligibilityItems?.(items, resolveVocabWordId) || {};
+  VOCAB_MASTERY_MODES.forEach((mode) => {
+    const eligible = mode.gameId ? gameEligibility[mode.gameId] : trainerEligibility[mode.id];
+    (eligible || []).forEach((wordId) => {
+      if (vocabModeMap.has(wordId)) vocabModeMap.get(wordId).add(mode.id);
+    });
+  });
+}
+
+function resolveVocabWordId(term, pos) {
+  ensureVocabMasteryIndex();
+  const normalizedTerm = String(term || "").trim().normalize("NFC").toLowerCase();
+  const normalizedPos = normalizePosCode(pos);
+  return vocabIdByNormalizedLemmaPos.get(normalizedTerm + VOCAB_WORD_SEPARATOR + normalizedPos) || null;
+}
+
+function normalizeVocabModeMap(value) {
+  const result = {};
+  if (!value || typeof value !== "object") return result;
+  const entries = Array.isArray(value) ? value.map((modeId) => [modeId, 1]) : Object.entries(value);
+  entries.forEach(([modeId, passed]) => {
+    if (VOCAB_MASTERY_MODE_IDS.has(String(modeId)) && passed) result[String(modeId)] = 1;
+  });
+  return result;
+}
+
+function normalizeVocabMastery(state, decodeKeys = false) {
+  ensureVocabMasteryIndex();
+  const normalized = {};
+  const source = state?.vocabMastery;
+  if (!source || typeof source !== "object") return normalized;
+  Object.entries(source).forEach(([rawId, rawEntry]) => {
+    const wordId = vocabItemById.has(rawId) ? rawId : decodeKeys ? decodeVocabWordId(rawId) : "";
+    if (!vocabItemById.has(wordId) || !rawEntry || typeof rawEntry !== "object") return;
+    const p = normalizeVocabModeMap(rawEntry.p);
+    const e = normalizeVocabModeMap(rawEntry.e);
+    Object.keys(p).forEach((modeId) => delete e[modeId]);
+    if (Object.keys(p).length || Object.keys(e).length) normalized[wordId] = {
+      ...(Object.keys(p).length ? { p } : {}),
+      ...(Object.keys(e).length ? { e } : {})
+    };
+  });
+  return normalized;
+}
+
+function normalizeVocabTimestampMap(source) {
+  ensureVocabMasteryIndex();
+  const result = {};
+  if (!source || typeof source !== "object") return result;
+  Object.entries(source).forEach(([encodedId, rawValue]) => {
+    const wordId = vocabItemById.has(encodedId) ? encodedId : decodeVocabWordId(encodedId);
+    const timestamp = Number(rawValue);
+    if (vocabItemById.has(wordId) && Number.isFinite(timestamp) && timestamp > 0) {
+      result[encodeVocabWordId(wordId)] = timestamp;
+    }
+  });
+  return result;
+}
+
+function deserializeVocabMasteryState(state) {
+  if (!state || typeof state !== "object") return state;
+  return {
+    ...state,
+    vocabMastery: normalizeVocabMastery(state, true),
+    vocabMasteryDeletedAt: normalizeVocabTimestampMap(state.vocabMasteryDeletedAt),
+    vocabMasteryUpdatedAt: normalizeVocabTimestampMap(state.vocabMasteryUpdatedAt),
+    vocabMasteryResetEpoch: Math.max(0, Number(state.vocabMasteryResetEpoch) || 0)
+  };
+}
+
+function serializeVocabMasteryState(state) {
+  if (!state || typeof state !== "object") return state;
+  const mastery = normalizeVocabMastery(state, false);
+  const encodedMastery = {};
+  Object.entries(mastery).forEach(([wordId, entry]) => {
+    encodedMastery[encodeVocabWordId(wordId)] = entry;
+  });
+  return {
+    ...state,
+    vocabMastery: encodedMastery,
+    vocabMasteryDeletedAt: normalizeVocabTimestampMap(state.vocabMasteryDeletedAt),
+    vocabMasteryUpdatedAt: normalizeVocabTimestampMap(state.vocabMasteryUpdatedAt),
+    vocabMasteryResetEpoch: Math.max(0, Number(state.vocabMasteryResetEpoch) || 0)
+  };
+}
+
+function mergeVocabMasteryState(localState, remoteState) {
+  const local = deserializeVocabMasteryState(localState || {});
+  const remote = deserializeVocabMasteryState(remoteState || {});
+  const localEpoch = Math.max(0, Number(local.vocabMasteryResetEpoch) || 0);
+  const remoteEpoch = Math.max(0, Number(remote.vocabMasteryResetEpoch) || 0);
+  if (localEpoch !== remoteEpoch) {
+    const winner = remoteEpoch > localEpoch ? remote : local;
+    return {
+      vocabMastery: normalizeVocabMastery(winner),
+      vocabMasteryDeletedAt: normalizeVocabTimestampMap(winner.vocabMasteryDeletedAt),
+      vocabMasteryUpdatedAt: normalizeVocabTimestampMap(winner.vocabMasteryUpdatedAt),
+      vocabMasteryResetEpoch: Math.max(localEpoch, remoteEpoch)
+    };
+  }
+  const mastery = {};
+  const deletedAt = {
+    ...normalizeVocabTimestampMap(local.vocabMasteryDeletedAt),
+    ...normalizeVocabTimestampMap(remote.vocabMasteryDeletedAt)
+  };
+  Object.keys(deletedAt).forEach((key) => {
+    deletedAt[key] = Math.max(
+      Number(local.vocabMasteryDeletedAt?.[key]) || 0,
+      Number(remote.vocabMasteryDeletedAt?.[key]) || 0
+    );
+  });
+  const updatedAt = {
+    ...normalizeVocabTimestampMap(local.vocabMasteryUpdatedAt),
+    ...normalizeVocabTimestampMap(remote.vocabMasteryUpdatedAt)
+  };
+  Object.keys(updatedAt).forEach((key) => {
+    updatedAt[key] = Math.max(
+      Number(local.vocabMasteryUpdatedAt?.[key]) || 0,
+      Number(remote.vocabMasteryUpdatedAt?.[key]) || 0
+    );
+  });
+  const ids = new Set([
+    ...Object.keys(normalizeVocabMastery(local)),
+    ...Object.keys(normalizeVocabMastery(remote))
+  ]);
+  ids.forEach((wordId) => {
+    const encodedId = encodeVocabWordId(wordId);
+    const tombstone = Number(deletedAt[encodedId]) || 0;
+    const leftVersion = Number(local.vocabMasteryUpdatedAt?.[encodedId]) || 0;
+    const rightVersion = Number(remote.vocabMasteryUpdatedAt?.[encodedId]) || 0;
+    const left = local.vocabMastery?.[wordId] || {};
+    const right = remote.vocabMastery?.[wordId] || {};
+    const leftValid = Object.keys(left).length > 0 && (leftVersion > tombstone || (!leftVersion && !tombstone));
+    const rightValid = Object.keys(right).length > 0 && (rightVersion > tombstone || (!rightVersion && !tombstone));
+    if (!leftValid && !rightValid) return;
+    const mergedP = {
+      ...(leftValid ? normalizeVocabModeMap(left.p) : {}),
+      ...(rightValid ? normalizeVocabModeMap(right.p) : {})
+    };
+    const e = {
+      ...(leftValid ? normalizeVocabModeMap(left.e) : {}),
+      ...(rightValid ? normalizeVocabModeMap(right.e) : {})
+    };
+    Object.keys(mergedP).forEach((modeId) => delete e[modeId]);
+    if (Object.keys(mergedP).length || Object.keys(e).length) mastery[wordId] = {
+      ...(Object.keys(mergedP).length ? { p: mergedP } : {}),
+      ...(Object.keys(e).length ? { e } : {})
+    };
+    updatedAt[encodedId] = Math.max(leftValid ? leftVersion : 0, rightValid ? rightVersion : 0);
+  });
+  return {
+    vocabMastery: mastery,
+    vocabMasteryDeletedAt: deletedAt,
+    vocabMasteryUpdatedAt: updatedAt,
+    vocabMasteryResetEpoch: localEpoch
+  };
+}
+
+function invalidateVocabMasteryCaches() {
+  vocabCategorySummaryCache = null;
+}
+
+function persistVocabMasteryLocally() {
+  const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey;
+  if (!profileKey) return;
+  try {
+    localStorage.setItem(storageKeyFor(profileKey), JSON.stringify(appState));
+  } catch (error) {
+    showToast(`Wortfortschritt konnte lokal nicht gespeichert werden: ${error.message}`, "error");
+  }
+}
+
+function getVocabWordProgress(wordId) {
+  ensureVocabMasteryIndex();
+  const modes = [...(vocabModeMap.get(wordId) || [])];
+  const entry = appState.vocabMastery?.[wordId] || {};
+  const passedIds = normalizeVocabModeMap(entry.p);
+  const passed = modes.filter((modeId) => passedIds[modeId]).length;
+  const total = modes.length;
+  return {
+    wordId,
+    modes,
+    passed,
+    total,
+    percentage: total === 0 ? null : passed === total ? 100 : Math.min(99, Math.round((passed / total) * 100))
+  };
+}
+
+function getVocabCategorySummaries() {
+  if (vocabCategorySummaryCache) return vocabCategorySummaryCache;
+  ensureVocabMasteryIndex();
+  const rows = Object.fromEntries(VOCAB_THEME_CATEGORIES.map((category) => [category, {
+    learned: 0,
+    total: 0,
+    eligibleTotal: 0,
+    naCount: 0
+  }]));
+  let learned = 0;
+  getAllVocabItems().forEach((item) => {
+    const row = rows[item.themeCategory] || rows["Alltag & Familie"];
+    const progress = getVocabWordProgress(item.wordId);
+    row.total += 1;
+    if (progress.total === 0) row.naCount += 1;
+    else {
+      row.eligibleTotal += 1;
+      if (progress.percentage === 100) {
+        row.learned += 1;
+        learned += 1;
+      }
+    }
+  });
+  vocabCategorySummaryCache = {
+    categories: rows,
+    all: {
+      learned,
+      total: getAllVocabItems().length,
+      eligibleTotal: Object.values(rows).reduce((sum, row) => sum + row.eligibleTotal, 0),
+      naCount: Object.values(rows).reduce((sum, row) => sum + row.naCount, 0)
+    }
+  };
+  return vocabCategorySummaryCache;
+}
+
+function getVocabCategoryProgress(category = "all") {
+  const summaries = getVocabCategorySummaries();
+  return summaries.categories[category] || summaries.all;
+}
+
+function isVocabCategoryComplete(summary) {
+  return Number(summary?.eligibleTotal) > 0 && summary.learned === summary.eligibleTotal;
+}
+
+function getVocabMasteryRound(roundToken) {
+  const token = String(roundToken || "");
+  return token ? vocabRoundBuffers.get(token) : null;
+}
+
+function beginVocabMasteryRound(modeId, roundToken) {
+  ensureVocabMasteryIndex();
+  if (!VOCAB_MASTERY_MODE_IDS.has(modeId) || !roundToken) return;
+  vocabRoundBuffers.set(String(roundToken), { modeId, outcomes: new Map() });
+}
+
+function recordVocabMasteryOutcome(wordId, modeId, wasCorrect, roundToken) {
+  ensureVocabMasteryIndex();
+  if (!vocabItemById.has(wordId) || !vocabModeMap.get(wordId)?.has(modeId)) return;
+  const token = String(roundToken || "");
+  if (!token) return;
+  let round = getVocabMasteryRound(token);
+  if (!round || round.modeId !== modeId) {
+    beginVocabMasteryRound(modeId, token);
+    round = getVocabMasteryRound(token);
+  }
+  const outcome = round.outcomes.get(wordId) || { hadMistake: false };
+  if (!wasCorrect) outcome.hadMistake = true;
+  round.outcomes.set(wordId, outcome);
+}
+
+function commitVocabMasteryRound(roundToken, keepMistakesOnly = false) {
+  const token = String(roundToken || "");
+  const round = getVocabMasteryRound(token);
+  if (!round) return false;
+  const mastery = appState.vocabMastery || (appState.vocabMastery = {});
+  const updatedAt = appState.vocabMasteryUpdatedAt || (appState.vocabMasteryUpdatedAt = {});
+  const deletedAt = appState.vocabMasteryDeletedAt || (appState.vocabMasteryDeletedAt = {});
+  let changed = false;
+  round.outcomes.forEach(({ hadMistake }, wordId) => {
+    if (keepMistakesOnly && !hadMistake) return;
+    const entry = mastery[wordId] || {};
+    const passed = normalizeVocabModeMap(entry.p);
+    const errors = normalizeVocabModeMap(entry.e);
+    if (hadMistake) {
+      if (passed[round.modeId]) delete errors[round.modeId];
+      else errors[round.modeId] = 1;
+    } else {
+      passed[round.modeId] = 1;
+      delete errors[round.modeId];
+    }
+    mastery[wordId] = {
+      ...(Object.keys(passed).length ? { p: passed } : {}),
+      ...(Object.keys(errors).length ? { e: errors } : {})
+    };
+    if (!Object.keys(mastery[wordId]).length) delete mastery[wordId];
+    const encodedId = encodeVocabWordId(wordId);
+    updatedAt[encodedId] = Math.max(Date.now(), (Number(deletedAt[encodedId]) || 0) + 1);
+    changed = true;
+  });
+  vocabRoundBuffers.delete(token);
+  if (changed) {
+    invalidateVocabMasteryCaches();
+    persistVocabMasteryLocally();
+    saveState(true);
+    renderVocabMasteryViews();
+  }
+  return changed;
+}
+
+function abortVocabMasteryRound(roundToken) {
+  return commitVocabMasteryRound(roundToken, true);
+}
+
+function abortAllVocabMasteryRounds() {
+  [...vocabRoundBuffers.keys()].forEach(abortVocabMasteryRound);
+}
+
+function renderVocabMasteryViews() {
+  if (!window.isCloudHydrated) return;
+  if (activeTab === "wortschatz") renderCurrentTab();
+  else if (activeTab === "training" && !document.querySelector("#training-active-stage, .vocab-trainer-stage, .verb-tetris-stage")) {
+    window.renderTrainingView?.();
+  }
+}
+
+function masteryRingMarkup(wordId, progress = getVocabWordProgress(wordId)) {
+  const label = progress.total === 0 ? "N/A" : `${progress.percentage}%`;
+  const text = progress.total === 0 ? "—" : progress.percentage === 100 ? "✓" : label;
+  const circumference = 2 * Math.PI * 15;
+  const offset = progress.total === 0 ? circumference : circumference * (1 - progress.percentage / 100);
+  const title = progress.total === 0 ? "Lernfortschritt: kein passendes Training" : `Lernfortschritt: ${label}`;
+  return `<button type="button" class="vocab-mastery-ring ${progress.total === 0 ? "is-na" : progress.percentage === 100 ? "is-complete" : ""}" data-vocab-key="${encodeVocabWordId(wordId)}" aria-label="${escapeHtml(title)}" title="${escapeHtml(title)}" aria-expanded="false"><svg viewBox="0 0 36 36" aria-hidden="true"><circle class="vocab-mastery-track" cx="18" cy="18" r="15"></circle><circle class="vocab-mastery-arc" cx="18" cy="18" r="15" stroke-dasharray="${circumference.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"></circle></svg><span>${text}</span></button>`;
+}
+
+function closeVocabMasteryPopover(restoreFocus = false) {
+  if (!vocabMasteryPopover) return;
+  const { element, trigger } = vocabMasteryPopover;
+  element.remove();
+  trigger?.setAttribute("aria-expanded", "false");
+  vocabMasteryPopover = null;
+  if (restoreFocus && trigger?.isConnected) trigger.focus();
+}
+
+function renderVocabMasteryPopoverContent() {
+  if (!vocabMasteryPopover) return;
+  const { element, wordId, trigger } = vocabMasteryPopover;
+  const item = vocabItemById?.get(wordId);
+  if (!item) return closeVocabMasteryPopover();
+  const progress = getVocabWordProgress(wordId);
+  const entry = appState.vocabMastery?.[wordId] || {};
+  const passed = normalizeVocabModeMap(entry.p);
+  const errors = normalizeVocabModeMap(entry.e);
+  const hasProgress = Object.keys(passed).length + Object.keys(errors).length > 0;
+  const summary = progress.total === 0
+    ? "Kein passendes Training (N/A)"
+    : `Gelernt: ${progress.passed}/${progress.total} (${progress.percentage}%)`;
+  const list = progress.modes.map((modeId) => {
+    const mode = VOCAB_MASTERY_MODES.find((candidate) => candidate.id === modeId);
+    const symbol = passed[modeId] ? "✓" : errors[modeId] ? "✗" : "○";
+    const state = passed[modeId] ? "bestanden" : errors[modeId] ? "mit Fehler versucht" : "noch nicht versucht";
+    const stateClass = passed[modeId] ? "is-passed" : errors[modeId] ? "is-error" : "is-untried";
+    return `<li class="${stateClass}"><span aria-hidden="true">${symbol}</span> ${escapeHtml(mode?.label || modeId)} <span class="vocab-mastery-state">${state}</span></li>`;
+  }).join("");
+  const controls = !hasProgress || progress.total === 0
+    ? ""
+    : vocabMasteryPopover.confirming
+      ? `<div class="vocab-mastery-reset-confirm"><strong>Wirklich zurücksetzen?</strong><button type="button" class="vocab-mastery-reset-confirm-button">Bestätigen</button><button type="button" class="vocab-mastery-reset-cancel">Abbrechen</button></div>`
+      : `<button type="button" class="vocab-mastery-reset-button">Fortschritt zurücksetzen</button>`;
+  element.innerHTML = `<strong class="vocab-mastery-popover-title">${escapeHtml(item.term)}</strong><p class="vocab-mastery-summary">${escapeHtml(summary)}</p>${progress.modes.length ? `<ul class="vocab-mastery-mode-list">${list}</ul>` : ""}${controls}`;
+  trigger?.setAttribute("aria-expanded", "true");
+  positionVocabMasteryPopover();
+}
+
+function positionVocabMasteryPopover() {
+  if (!vocabMasteryPopover) return;
+  const rect = vocabMasteryPopover.trigger.getBoundingClientRect();
+  const popover = vocabMasteryPopover.element;
+  const margin = 12;
+  const width = Math.min(320, window.innerWidth - margin * 2);
+  popover.style.width = `${width}px`;
+  const height = popover.offsetHeight;
+  let left = Math.min(Math.max(margin, rect.left + rect.width / 2 - width / 2), window.innerWidth - width - margin);
+  let top = rect.bottom + 8;
+  if (top + height > window.innerHeight - margin) top = Math.max(margin, rect.top - height - 8);
+  left = Math.max(margin, left);
+  popover.style.left = `${left}px`;
+  popover.style.top = `${top}px`;
+}
+
+function openVocabMasteryPopover(trigger) {
+  ensureVocabMasteryIndex();
+  const wordId = decodeVocabWordId(trigger.dataset.vocabKey);
+  if (!vocabItemById.has(wordId)) return;
+  closeVocabMasteryPopover();
+  const element = document.createElement("section");
+  element.className = "vocab-mastery-popover";
+  element.setAttribute("role", "dialog");
+  element.setAttribute("aria-label", "Wortfortschritt");
+  element.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (event.target.closest(".vocab-mastery-reset-button")) {
+      vocabMasteryPopover.confirming = true;
+      renderVocabMasteryPopoverContent();
+      element.querySelector(".vocab-mastery-reset-confirm-button")?.focus();
+    } else if (event.target.closest(".vocab-mastery-reset-cancel")) {
+      vocabMasteryPopover.confirming = false;
+      renderVocabMasteryPopoverContent();
+      trigger.focus();
+    } else if (event.target.closest(".vocab-mastery-reset-confirm-button")) {
+      resetWordMastery(wordId, trigger);
+    }
+  });
+  document.body.appendChild(element);
+  vocabMasteryPopover = { element, trigger, wordId, confirming: false };
+  renderVocabMasteryPopoverContent();
+}
+
+function resetWordMastery(wordId, trigger = null) {
+  ensureVocabMasteryIndex();
+  if (!vocabItemById.has(wordId)) return false;
+  const encodedId = encodeVocabWordId(wordId);
+  delete appState.vocabMastery?.[wordId];
+  delete appState.vocabMasteryUpdatedAt?.[encodedId];
+  const now = Math.max(Date.now(), (Number(appState.vocabMasteryDeletedAt?.[encodedId]) || 0) + 1);
+  appState.vocabMasteryDeletedAt = appState.vocabMasteryDeletedAt || {};
+  appState.vocabMasteryDeletedAt[encodedId] = now;
+  vocabRoundBuffers.forEach((round) => round.outcomes.delete(wordId));
+  vocabRoundBuffers.forEach((round, token) => {
+    if (!round.outcomes.size) vocabRoundBuffers.delete(token);
+  });
+  invalidateVocabMasteryCaches();
+  appState.vocabMasteryResetEpoch = Math.max(0, Number(appState.vocabMasteryResetEpoch) || 0);
+  persistVocabMasteryLocally();
+  saveState(false);
+  closeVocabMasteryPopover(false);
+  renderVocabMasteryViews();
+  const focusTarget = trigger?.isConnected ? trigger : document.querySelector(`[data-vocab-key="${encodedId}"]`);
+  focusTarget?.focus();
+  showToast("Wortfortschritt wurde zurückgesetzt.", "success");
+  if (typeof window.removeVocabMasteryCloudEntry === "function") {
+    window.removeVocabMasteryCloudEntry(encodedId, now, appState.vocabMasteryResetEpoch, appState)
+      .catch((error) => showToast(`Cloud-Löschung fehlgeschlagen: ${error.message}`, "error"));
+  } else {
+    saveState(true);
+  }
+  return true;
+}
+
+function installVocabCardsDelegation() {
+  const container = document.getElementById("vocab-cards-container");
+  if (container && !container.__vocabMasteryDelegated) {
+    container.__vocabMasteryDelegated = true;
+    container.addEventListener("pointerdown", (event) => {
+      vocabPointerType = event.pointerType || "mouse";
+    });
+    container.addEventListener("click", (event) => {
+      const trigger = event.target.closest?.(".vocab-mastery-ring");
+      if (!trigger) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const sameTrigger = vocabMasteryPopover?.trigger === trigger;
+      const hoverDevice = window.matchMedia?.("(hover: hover)").matches;
+      if (sameTrigger) {
+        if (vocabPointerType !== "mouse" || !hoverDevice) closeVocabMasteryPopover();
+      } else openVocabMasteryPopover(trigger);
+    });
+    container.addEventListener("pointerover", (event) => {
+      if ((event.pointerType || vocabPointerType) !== "mouse" ||
+        !window.matchMedia?.("(hover: hover)").matches) return;
+      const trigger = event.target.closest?.(".vocab-mastery-ring");
+      if (trigger && vocabMasteryPopover?.trigger !== trigger) openVocabMasteryPopover(trigger);
+    });
+  }
+  if (vocabCardsDelegationInstalled) return;
+  vocabCardsDelegationInstalled = true;
+  document.addEventListener("click", (event) => {
+    if (vocabMasteryPopover &&
+      !event.target.closest?.("#vocab-cards-container .vocab-mastery-ring, .vocab-mastery-popover")) {
+      closeVocabMasteryPopover();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && vocabMasteryPopover) closeVocabMasteryPopover(true);
+  });
+  window.addEventListener("resize", () => closeVocabMasteryPopover());
+  document.addEventListener("scroll", () => closeVocabMasteryPopover(), { capture: true, passive: true });
+}
+
+function resetVocabMasteryProfileCaches() {
+  closeVocabMasteryPopover();
+  vocabRoundBuffers.clear();
+  vocabModeMap = null;
+  vocabItemById = null;
+  vocabIdByNormalizedLemmaPos = null;
+  invalidateVocabMasteryCaches();
+}
+
+window.VocabMastery = {
+  modes: VOCAB_MASTERY_MODES,
+  encodeWordId: encodeVocabWordId,
+  decodeWordId: decodeVocabWordId,
+  resolveWordId: resolveVocabWordId,
+  getModeMap() {
+    ensureVocabMasteryIndex();
+    return new Map([...vocabModeMap].map(([wordId, ids]) => [wordId, [...ids]]));
+  },
+  getProgress: getVocabWordProgress,
+  renderRing: masteryRingMarkup,
+  getTerm(wordId) {
+    ensureVocabMasteryIndex();
+    return vocabItemById.get(wordId)?.term || "";
+  },
+  getCategoryProgress: getVocabCategoryProgress,
+  getCategorySummaries: getVocabCategorySummaries,
+  isCategoryComplete: isVocabCategoryComplete,
+  beginRound: beginVocabMasteryRound,
+  recordOutcome: recordVocabMasteryOutcome,
+  commitRound: commitVocabMasteryRound,
+  abortRound: abortVocabMasteryRound,
+  abortAllRounds: abortAllVocabMasteryRounds,
+  resetWord: resetWordMastery,
+  mergeState: mergeVocabMasteryState,
+  serializeState: serializeVocabMasteryState,
+  deserializeState: deserializeVocabMasteryState,
+  resetProfile: resetVocabMasteryProfileCaches,
+  invalidate: invalidateVocabMasteryCaches
+};
+window.serializeVocabMasteryState = serializeVocabMasteryState;
+window.deserializeVocabMasteryState = deserializeVocabMasteryState;
 
 window.getVocabularyTrainingFilters = () => {
   const items = getAllVocabItems();
@@ -3583,6 +4207,7 @@ function renderVocabCardsHtml(items) {
             <span class="vocab-pos-badge ${escapeHtml(item.posBadgeClass)}"><span aria-hidden="true">${VOCAB_POS_ICONS[item.posCode] || "✨"}</span> ${escapeHtml(item.posLabel)}</span>
             <span class="vocab-category-badge"><span aria-hidden="true">${VOCAB_THEME_ICONS[VOCAB_THEME_CATEGORIES.indexOf(item.themeCategory)] || "✨"}</span> ${escapeHtml(item.themeCategory)}</span>
             <div class="vocab-top-actions">
+              ${masteryRingMarkup(item.wordId)}
               <button type="button" class="vocab-favorite-btn ${getVocabFavorites().has(item.term) ? "is-favorite" : ""}" data-term="${escapeHtml(item.term)}" onclick="toggleVocabFavorite(this)" aria-label="${getVocabFavorites().has(item.term) ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}: ${escapeHtml(item.term)}" aria-pressed="${getVocabFavorites().has(item.term)}">${getVocabFavorites().has(item.term) ? "★" : "☆"}</button>
               <button type="button" class="audio-mini-btn" data-speak="${escapeHtml(item.term)}" onclick="speakGermanWord(this.dataset.speak, this)" title="Wort anhören" aria-label="Wort anhören">🔊</button>
             </div>
@@ -3615,6 +4240,7 @@ function updateVocabSearchResults(value) {
   }
   if (listEl) {
     listEl.innerHTML = renderVocabCardsHtml(filtered);
+    installVocabCardsDelegation();
   }
 }
 
@@ -3633,6 +4259,7 @@ function renderWortschatz(container) {
   ]));
   const posFilterItems = POS_ORDER.map((code) => POS_METADATA[code]);
   const themes = [...new Set(all.map((i) => i.theme).filter(Boolean))];
+  const categoryProgress = getVocabCategorySummaries();
 
   container.innerHTML = `
     <div class="section-head-card">
@@ -3678,9 +4305,9 @@ function renderWortschatz(container) {
       <div class="vocab-filter-group">
         <span class="vocab-filter-label">Thematische Kategorie</span>
         <div class="vocab-theme-pills">
-          <button type="button" class="theme-chip ${activeVocabMeaning === "all" ? "active" : ""}" onclick="activeVocabMeaning='all'; renderCurrentTab();">Alle Themen</button>
+          <button type="button" class="theme-chip vocab-progress-chip ${isVocabCategoryComplete(categoryProgress.all) ? "is-complete" : ""} ${activeVocabMeaning === "all" ? "active" : ""}" title="${categoryProgress.all.naCount ? `inkl. ${categoryProgress.all.naCount} ohne Training` : `${categoryProgress.all.total} Wörter`}" aria-label="Alle Themen: ${categoryProgress.all.learned}/${categoryProgress.all.total}${categoryProgress.all.naCount ? `, inkl. ${categoryProgress.all.naCount} ohne Training` : ""}" onclick="activeVocabMeaning='all'; renderCurrentTab();">Alle Themen (${categoryProgress.all.learned}/${categoryProgress.all.total})</button>
           ${VOCAB_THEME_CATEGORIES.map((category) => `
-            <button type="button" class="theme-chip ${activeVocabMeaning === category ? "active" : ""}" onclick="activeVocabMeaning='${escapeHtml(category)}'; renderCurrentTab();"><span aria-hidden="true">${VOCAB_THEME_ICONS[VOCAB_THEME_CATEGORIES.indexOf(category)]}</span> ${escapeHtml(category)} (${themeCounts[category]})</button>
+            <button type="button" class="theme-chip vocab-progress-chip ${isVocabCategoryComplete(categoryProgress.categories[category]) ? "is-complete" : ""} ${activeVocabMeaning === category ? "active" : ""}" title="${categoryProgress.categories[category].naCount ? `inkl. ${categoryProgress.categories[category].naCount} ohne Training` : `${themeCounts[category]} Wörter`}" aria-label="${escapeHtml(category)}: ${categoryProgress.categories[category].learned}/${categoryProgress.categories[category].total}${categoryProgress.categories[category].naCount ? `, inkl. ${categoryProgress.categories[category].naCount} ohne Training` : ""}" onclick="activeVocabMeaning='${escapeHtml(category)}'; renderCurrentTab();"><span aria-hidden="true">${VOCAB_THEME_ICONS[VOCAB_THEME_CATEGORIES.indexOf(category)]}</span> ${escapeHtml(category)} (${categoryProgress.categories[category].learned}/${categoryProgress.categories[category].total})</button>
           `).join("")}
         </div>
       </div>
@@ -3690,6 +4317,7 @@ function renderWortschatz(container) {
       ${renderVocabCardsHtml(filtered)}
     </div>
   `;
+  installVocabCardsDelegation();
 }
 
 // --------------------------------------------------------------------------
@@ -6646,16 +7274,26 @@ function importProgressJson(file) {
   reader.readAsText(file);
 }
 
-function resetCurrentProfile() {
+async function resetCurrentProfile() {
   if (!confirm(`Möchtest du den gesamten Fortschritt für „${appState.profileCode}“ wirklich zurücksetzen?`)) return;
   if (!confirm("Letzte Sicherheitsabfrage: Wirklich löschen und den leeren Stand in die Cloud überschreiben?")) return;
   const code = window.currentAuthProfile?.profileKey || appState.profileCode;
   const profileKey = window.currentAuthProfile?.profileKey || activeProfileKey;
+  const previousResetAt = Number(appState.resetAt) || 0;
+  const previousMasteryEpoch = Number(appState.vocabMasteryResetEpoch) || 0;
+  if (profileKey && typeof window.cancelProfileCloudSave === "function") {
+    await window.cancelProfileCloudSave(profileKey);
+  }
   try {
     if (profileKey) localStorage.removeItem(storageKeyFor(profileKey));
   } catch (_) {}
   loadStateForProfile(profileKey);
-  appState.resetAt = Date.now();
+  appState.resetAt = Math.max(Date.now(), previousResetAt + 1, previousMasteryEpoch + 1);
+  appState.vocabMastery = {};
+  appState.vocabMasteryDeletedAt = {};
+  appState.vocabMasteryUpdatedAt = {};
+  appState.vocabMasteryResetEpoch = appState.resetAt;
+  resetVocabMasteryProfileCaches();
   saveState(true);
   renderCurrentTab();
   syncNow(true, true);
@@ -6881,6 +7519,7 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
   initEngineDomOnce();
   initEngineLifecycleOnce();
   DeutschCoachHistory.resetSession();
+  resetVocabMasteryProfileCaches();
   window.currentAuthProfile = profile;
   window.isCloudHydrated = false;
   activeProfileKey = profile.profileKey;
@@ -6917,13 +7556,27 @@ window.consumePendingCloudFullRender = function consumePendingCloudFullRender() 
 };
 
 window.applyCloudStateUpdate = function (remoteState, schedule = false) {
-  if (!window.isCloudHydrated || !window.currentAuthProfile || !remoteState || typeof remoteState !== "object") return;
+  if (!window.isCloudHydrated || !window.currentAuthProfile) return;
+  if (remoteState === null) {
+    const profileKey = window.currentAuthProfile.profileKey;
+    try { localStorage.removeItem(storageKeyFor(profileKey)); } catch (_) {}
+    loadStateForProfile(profileKey);
+    appState.resetAt = Date.now();
+    appState.vocabMasteryResetEpoch = appState.resetAt;
+    saveState(true);
+    renderCurrentTab();
+    return;
+  }
+  if (typeof remoteState !== "object") return;
   const remoteSignature = typeof window.getCloudStateSignature === "function"
     ? window.getCloudStateSignature(remoteState)
     : "";
   if (remoteSignature === getLocalCloudStateSignature()) return;
   const localConfig = appState.syncConfig;
-  appState = DinoCore.mergeResetAware(appState, remoteState);
+  const remoteCanonical = deserializeVocabMasteryState(remoteState);
+  const merged = DinoCore.mergeResetAware(appState, remoteCanonical);
+  Object.assign(merged, mergeVocabMasteryState(appState, remoteCanonical));
+  appState = merged;
   appState.profileCode = window.currentAuthProfile.profileKey === "daniel"
     ? "SCHUELER-7G"
     : sanitizeProfileCode(window.currentAuthProfile.displayName || window.currentAuthProfile.profileKey);
@@ -7015,8 +7668,13 @@ window.deactivateEngineProfile = function () {
     lastSyncAt: null,
     lastSyncStatus: "local",
     resetAt: 0,
+    vocabMastery: {},
+    vocabMasteryDeletedAt: {},
+    vocabMasteryUpdatedAt: {},
+    vocabMasteryResetEpoch: 0,
     dino: DinoCore.defaultDino()
   };
+  resetVocabMasteryProfileCaches();
   const container = document.getElementById("main-view");
   if (container) container.innerHTML = "";
   DeutschCoachHistory.resetSession();

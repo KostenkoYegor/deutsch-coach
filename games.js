@@ -786,6 +786,46 @@
     ]
   };
 
+  function isArticleBlitzEligible(item) {
+    return item.articleEligible !== false &&
+      item.pluralOnly !== true &&
+      !/^\s*nur\s+Pl\./i.test(String(item.forms || "").trim()) &&
+      /^\s*(der|die|das)\s+/i.test(String(item.word || item.term || "").trim());
+  }
+
+  function isLueckentextEligible(item) {
+    if (!item.example) return false;
+    const bare = String(item.word || item.term || "").replace(/^(der|die|das)\s+/i, "").trim();
+    return bare.length >= 4 && String(item.example).toLowerCase().includes(bare.toLowerCase());
+  }
+
+  function getWortMemoryPool(items) {
+    const seenMeanings = new Set();
+    return items.slice().sort((left, right) => {
+      const leftId = String(left.wordId);
+      const rightId = String(right.wordId);
+      return leftId < rightId ? -1 : leftId > rightId ? 1 : 0;
+    })
+      .filter((item) => {
+        const meaning = normalizedGameText(item.meaning || item.definition);
+        if (!meaning || seenMeanings.has(meaning)) return false;
+        seenMeanings.add(meaning);
+        return true;
+      });
+  }
+
+  window.getVocabGameEligibilityItems = function getVocabGameEligibilityItems(items) {
+    const valid = items.filter((item) => item.term && item.definition);
+    return {
+      "artikel-blitz": valid.filter(isArticleBlitzEligible).map((item) => item.wordId),
+      "wortarten-jaeger": valid.map((item) => item.wordId),
+      "vokabel-duell": valid.map((item) => item.wordId),
+      "wort-memory": getWortMemoryPool(valid).map((item) => item.wordId),
+      "lueckentext-meister": valid.filter(isLueckentextEligible).map((item) => item.wordId),
+      "wahr-oder-falsch": valid.map((item) => item.wordId)
+    };
+  };
+
   window.getWortschatzTrainerAudit = function getWortschatzTrainerAudit() {
     const dictionaryPool = getFullVocabPool();
     const dictionaryGames = [
@@ -1099,13 +1139,24 @@
   window.renderVocabularyTrainingControls = function renderVocabularyTrainingControls() {
     if (typeof window.getVocabularyTrainingFilters !== "function") return "";
     const filters = window.getVocabularyTrainingFilters();
+    const categoryProgress = window.VocabMastery?.getCategoryProgress("all");
+    const progressFor = (category) => window.VocabMastery?.getCategoryProgress(category) || {
+      learned: 0,
+      total: 0,
+      eligibleTotal: 0,
+      naCount: 0
+    };
+    const allProgress = categoryProgress || progressFor("all");
     return `
       <div class="training-vocab-filters">
         <label class="training-filter-label">
           <span>Thematische Kategorie</span>
           <select class="training-filter-select" id="training-vocab-category" aria-label="Thematische Kategorie" onchange="applyTrainingVocabFilters(this.value, document.getElementById('training-vocab-pos').value)">
-            <option value="all" ${filters.category === "all" ? "selected" : ""}>Alle Themen (${window.getVocabularyTrainingPool("all", filters.pos).length.toLocaleString("de-DE")})</option>
-            ${filters.categories.map((item) => `<option value="${esc(item.value)}" ${filters.category === item.value ? "selected" : ""}>${esc(item.value)} (${Number(item.count).toLocaleString("de-DE")})</option>`).join("")}
+            <option value="all" ${filters.category === "all" ? "selected" : ""}>Alle Themen (${allProgress.learned}/${allProgress.total})</option>
+            ${filters.categories.map((item) => {
+              const progress = progressFor(item.value);
+              return `<option value="${esc(item.value)}" ${filters.category === item.value ? "selected" : ""}>${esc(item.value)} (${progress.learned}/${progress.total})</option>`;
+            }).join("")}
           </select>
         </label>
         <label class="training-filter-label">
@@ -1115,6 +1166,16 @@
           </select>
         </label>
       </div>
+      <details class="training-vocab-progress-details">
+        <summary>Themenfortschritt (${allProgress.learned}/${allProgress.total})</summary>
+        <div class="training-vocab-progress-pills">
+          <button type="button" class="theme-chip vocab-progress-chip ${window.VocabMastery?.isCategoryComplete(allProgress) ? "is-complete" : ""}" title="${allProgress.naCount ? `inkl. ${allProgress.naCount} ohne Training` : "Alle Wörter"}" onclick="applyTrainingVocabFilters('all', document.getElementById('training-vocab-pos').value)">Alle Themen (${allProgress.learned}/${allProgress.total})</button>
+          ${filters.categories.map((item) => {
+            const progress = progressFor(item.value);
+            return `<button type="button" class="theme-chip vocab-progress-chip ${window.VocabMastery?.isCategoryComplete(progress) ? "is-complete" : ""}" title="${progress.naCount ? `inkl. ${progress.naCount} ohne Training` : item.value}" aria-label="${esc(item.value)}: ${progress.learned}/${progress.total}${progress.naCount ? `, inkl. ${progress.naCount} ohne Training` : ""}" onclick="applyTrainingVocabFilters('${esc(item.value).replace(/'/g, "\\'")}', document.getElementById('training-vocab-pos').value)">${esc(item.value)} (${progress.learned}/${progress.total})</button>`;
+          }).join("")}
+        </div>
+      </details>
     `;
   };
 
@@ -1131,6 +1192,7 @@
 
   window.setTrainingSection = function setTrainingSection(section) {
     if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
+    window.abortActiveVocabRound?.();
     trainingSection = section === "grammar" ? "grammar" : "vocabulary";
     selectedTrainingModule = null;
     gameState.activeGame = null;
@@ -1464,12 +1526,18 @@
   window.exitMiniGame = function exitMiniGame() {
     clearMemoryTimers();
     window.stopGermanSpeech?.();
+    if (gameState.roundToken) window.VocabMastery?.abortRound(gameState.roundToken);
     gameState.answersHistory = [];
     gameState.reviewIndex = null;
     if (typeof window.setTrainingFocusMode === "function") window.setTrainingFocusMode(false);
     gameState.activeGame = null;
     if (!window.consumePendingCloudFullRender?.()) window.renderTrainingView();
     if (typeof window.resetAppScrollTop === "function") window.resetAppScrollTop();
+  };
+  window.abortActiveVocabRound = function abortActiveVocabRound() {
+    if (gameState.activeGame && gameState.roundToken) {
+      window.VocabMastery?.abortRound(gameState.roundToken);
+    }
   };
 
   // --------------------------------------------------------------------------
@@ -1528,16 +1596,24 @@
     gameState.roundToken = `minigame-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     gameState.activityLogged = false;
     window.resetTrainingRoundState?.(gameState);
+    const masteryMode = window.VocabMastery?.modes.find((mode) => mode.gameId === gameId);
+    if (masteryMode) window.VocabMastery.beginRound(masteryMode.id, gameState.roundToken);
 
     if (gameId === "wort-memory") {
       window.setTrainingFocusMode?.(false);
-      const pick6 = drawShuffleBag("wort-memory", vocab.filter((item, index, list) =>
-        list.findIndex((candidate) => normalizedGameText(candidate.meaning) === normalizedGameText(item.meaning)) === index
-      ), 6, (item) => item.word);
+      const selectedIds = new Set(vocab.map((item) => item.wordId));
+      const fullPool = window.getVocabularyTrainingPool?.("all", "all").map((item) => ({
+        ...item,
+        word: item.term,
+        meaning: item.definition,
+        pos: item.posLabel
+      })) || vocab;
+      const memoryPool = getWortMemoryPool(fullPool).filter((item) => selectedIds.has(item.wordId));
+      const pick6 = drawShuffleBag("wort-memory", memoryPool, 6, (item) => item.wordId);
       const tiles = [];
       pick6.forEach((item, idx) => {
-        tiles.push({ uid: `w_${idx}`, pairId: idx, text: item.word, wordId: item.word, type: "word" });
-        tiles.push({ uid: `m_${idx}`, pairId: idx, text: item.meaning, wordId: item.word, type: "meaning" });
+        tiles.push({ uid: `w_${idx}`, pairId: idx, text: item.word, wordId: item.wordId, type: "word" });
+        tiles.push({ uid: `m_${idx}`, pairId: idx, text: item.meaning, wordId: item.wordId, type: "meaning" });
       });
       gameState.memoryTiles = shuffleArr(tiles);
       gameState.memoryFlipped = [];
@@ -1552,12 +1628,7 @@
     let rounds = [];
 
     if (gameId === "artikel-blitz") {
-      const nouns = vocab.filter((v) =>
-        v.articleEligible !== false &&
-        v.pluralOnly !== true &&
-        !/^\s*nur\s+Pl\./i.test(String(v.forms || "").trim()) &&
-        /^\s*(der|die|das)\s+/i.test(String(v.word).trim())
-      );
+      const nouns = vocab.filter(isArticleBlitzEligible);
       rounds = drawShuffleBag("artikel-blitz", nouns, 8, (item) => item.word)
         .map((n) => {
           const match = String(n.word).trim().match(/^\s*(der|die|das)\s+(.+)$/i);
@@ -1565,7 +1636,7 @@
           const bare = match ? match[2] : n.word;
           return {
             topic: "Artikel-Blitz",
-            wordId: n.word,
+            wordId: n.wordId,
             speakWord: n.word,
             prompt: `Welcher Artikel gehört zu „${bare}“? (${n.meaning})`,
             promptHtml: `Welcher Artikel gehört zu <span class="target-word-highlight">${esc(bare)}</span>? <span style="font-weight:700; color:var(--text-muted); font-size:0.86em;">(${esc(n.meaning)})</span>`,
@@ -1582,7 +1653,7 @@
           const distractors = shuffleArr(allPos.filter((p) => p !== correctPos)).slice(0, 3);
           return {
             topic: "Wortarten-Jäger",
-            wordId: v.word,
+            wordId: v.wordId,
             speakWord: v.word,
             prompt: `Zu welcher Wortart gehört „${v.word}“?`,
             promptHtml: `Zu welcher Wortart gehört <span class="target-word-highlight">${esc(v.word)}</span>?`,
@@ -1602,7 +1673,7 @@
             .map((x) => x.meaning);
           return {
             topic: "Vokabel-Duell",
-            wordId: v.word,
+            wordId: v.wordId,
             speakWord: v.word,
             prompt: `Was bedeutet der Begriff „${v.word}“?`,
             promptHtml: `Was bedeutet der Begriff <span class="target-word-highlight">${esc(v.word)}</span>?`,
@@ -1612,11 +1683,7 @@
           };
         });
     } else if (gameId === "lueckentext-meister") {
-      const withSentence = vocab.filter((v) => {
-        if (!v.example) return false;
-        const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
-        return bare.length >= 4 && v.example.toLowerCase().includes(bare.toLowerCase());
-      });
+      const withSentence = vocab.filter(isLueckentextEligible);
       rounds = drawShuffleBag("lueckentext-meister", withSentence, 8, (item) => item.word)
         .map((v) => {
           const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
@@ -1646,7 +1713,7 @@
           }
           return {
             topic: "Lückentext-Meister",
-            wordId: v.word,
+            wordId: v.wordId,
             speakWord: v.example,
             prompt: `Ergänze das fehlende Wort: „${masked}“`,
             promptHtml,
@@ -1665,7 +1732,7 @@
           const shownMeaning = isTrue ? v.meaning : other && other.word !== v.word ? other.meaning : "ein Musikinstrument";
           return {
             topic: "Wahr oder Falsch?",
-            wordId: v.word,
+            wordId: v.wordId,
             speakWord: v.word,
             prompt: `Stimmt diese Erklärung?\n„${v.word}“ = ${shownMeaning}`,
             promptHtml: `Stimmt diese Erklärung?\n<span class="target-word-highlight">${esc(v.word)}</span> = ${esc(shownMeaning)}`,
@@ -1689,6 +1756,7 @@
     }
 
     if ((!rounds || rounds.length === 0) && vocabularyGameIds.includes(gameId)) {
+      if (gameState.roundToken) window.VocabMastery?.abortRound(gameState.roundToken);
       gameState.activeGame = null;
       const container = document.getElementById("main-view");
       if (container) {
@@ -1908,10 +1976,16 @@
     if (chosen === q.answer) {
       playSfx("correct");
       gameState.score += 1;
-      if (q.wordId && typeof window.recordVocabMastery === "function") window.recordVocabMastery(q.wordId);
+      const masteryMode = window.VocabMastery?.modes.find((mode) => mode.gameId === gameState.activeGame?.id);
+      if (masteryMode && q.wordId) {
+        window.VocabMastery.recordOutcome(q.wordId, masteryMode.id, true, gameState.roundToken);
+        window.recordVocabMastery?.(window.VocabMastery.getTerm(q.wordId));
+      }
       if (typeof window.awardXP === "function") window.awardXP(10);
     } else {
       playSfx("wrong");
+      const masteryMode = window.VocabMastery?.modes.find((mode) => mode.gameId === gameState.activeGame?.id);
+      if (masteryMode && q.wordId) window.VocabMastery.recordOutcome(q.wordId, masteryMode.id, false, gameState.roundToken);
       if (typeof window.recordWeakness === "function") {
         const title = gameState.activeGame?.title || "Lernspiel";
         const subId = q.subId || (title.toLocaleLowerCase("de-DE").includes("artikel")
@@ -1975,6 +2049,7 @@
 
     if (gameState.step >= gameState.rounds.length) {
       playSfx("complete");
+      if (gameState.roundToken) window.VocabMastery?.commitRound(gameState.roundToken);
       const vocabularyGameIds = ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "lueckentext-meister", "wahr-oder-falsch", "wort-memory"];
       if (typeof window.recordCompletedRound === "function") {
         window.recordCompletedRound({
@@ -2069,7 +2144,8 @@
         t2.matched = true;
         gameState.memoryFlipped = [];
         gameState.memoryMatchedCount += 1;
-        if (t1.wordId && typeof window.recordVocabMastery === "function") window.recordVocabMastery(t1.wordId);
+        window.VocabMastery?.recordOutcome(t1.wordId, "wm", true, gameState.roundToken);
+        window.recordVocabMastery?.(window.VocabMastery?.getTerm(t1.wordId));
         if (typeof window.awardXP === "function") window.awardXP(10);
 
         if (gameState.memoryMatchedCount >= gameState.memoryPairCount) {
@@ -2101,6 +2177,8 @@
         renderActiveStageInPlace();
       } else {
         playSfx("wrong");
+        window.VocabMastery?.recordOutcome(t1.wordId, "wm", false, gameState.roundToken);
+        window.VocabMastery?.recordOutcome(t2.wordId, "wm", false, gameState.roundToken);
         gameState.memoryBusy = true;
         memoryMismatchTimer = setTimeout(() => {
           gameState.memoryFlipped = [];

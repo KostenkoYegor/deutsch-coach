@@ -19,6 +19,9 @@
   let pendingCloudWrite = null;
   let pendingCloudTimer = null;
   let cloudWriteInFlight = null;
+  let cloudWriteOperation = null;
+  let cloudWriteProfileKey = null;
+  let cloudWriteGeneration = 0;
   let inFlightLocalSignature = null;
   let lastLocalWriteSignature = null;
   let lastAppliedRemoteSignature = null;
@@ -227,7 +230,7 @@
   function scheduleProfileCloudSave(state) {
     if (!window.currentAuthProfile || !window.isCloudHydrated || !database) return Promise.resolve(false);
     const profileKey = window.currentAuthProfile.profileKey;
-    pendingCloudWrite = { profileKey, state: cloneJson(state), startedAt: Date.now() };
+    pendingCloudWrite = { profileKey, state: cloneJson(state), startedAt: Date.now(), generation: cloudWriteGeneration };
     cancelPendingCloudWrite();
     pendingCloudTimer = setTimeout(() => {
       flushPendingCloudSave(2500).catch(() => {});
@@ -243,8 +246,9 @@
   async function flushPendingCloudSave(timeoutMs = 2500) {
     if (!database) return true;
     cancelPendingCloudWrite();
-    if (cloudWriteInFlight) {
+    if (cloudWriteOperation) {
       await cloudWriteInFlight;
+      if (cloudWriteOperation) return false;
       if (pendingCloudWrite) return flushPendingCloudSave(timeoutMs);
       return true;
     }
@@ -255,38 +259,61 @@
     if (!window.currentAuthProfile || !window.isCloudHydrated ||
       window.currentAuthProfile.profileKey !== write.profileKey) return true;
 
-    const payload = cloneJson(write.state);
+    const payload = window.serializeVocabMasteryState
+      ? window.serializeVocabMasteryState(cloneJson(write.state))
+      : cloneJson(write.state);
     const signature = getCloudStateSignature(payload);
     inFlightLocalSignature = signature;
     let timeoutTimer = null;
     let setSucceeded = false;
-    const setPromise = database.ref(`/users/${write.profileKey}/state`).set(payload)
-      .then(() => {
-        setSucceeded = true;
-        lastLocalWriteSignature = signature;
+    const generation = write.generation;
+    const ref = database.ref(`/users/${write.profileKey}/state`);
+    let operation;
+    operation = ref.transaction((currentValue) => {
+      if (generation !== cloudWriteGeneration) return;
+      if (!currentValue) return payload;
+      const current = currentValue && typeof currentValue === "object" ? currentValue : {};
+      if (Number(current.resetAt || 0) > Number(payload.resetAt || 0)) return;
+      if (Number(payload.resetAt || 0) > Number(current.resetAt || 0)) return payload;
+      const currentCanonical = window.deserializeVocabMasteryState
+        ? window.deserializeVocabMasteryState(current)
+        : current;
+      const incomingCanonical = window.deserializeVocabMasteryState
+        ? window.deserializeVocabMasteryState(payload)
+        : payload;
+      const merged = { ...current, ...payload };
+      if (window.VocabMastery?.mergeState) {
+        Object.assign(merged, window.VocabMastery.mergeState(currentCanonical, incomingCanonical));
+      }
+      return window.serializeVocabMasteryState
+        ? window.serializeVocabMasteryState(merged)
+        : merged;
+    }).then((result) => {
+        setSucceeded = Boolean(result?.committed);
+        const saved = result?.snapshot?.val();
+        if (saved && setSucceeded) lastLocalWriteSignature = getCloudStateSignature(saved);
         inFlightLocalSignature = null;
-        showCloudWarning("");
-        if (pendingCloudWrite) {
-          const pendingSignature = getCloudStateSignature(pendingCloudWrite.state);
-          if (pendingSignature === signature) {
-            pendingCloudWrite = null;
-          } else {
-            cancelPendingCloudWrite();
-            pendingCloudTimer = setTimeout(() => {
-              flushPendingCloudSave(2500).catch(() => {});
-            }, 600);
-          }
-        }
+        if (setSucceeded) showCloudWarning("");
+        return setSucceeded;
       })
-      .catch(() => {
+      .catch((error) => {
         setSucceeded = false;
         inFlightLocalSignature = null;
-        if (!pendingCloudWrite) pendingCloudWrite = write;
+        if (generation === cloudWriteGeneration && !pendingCloudWrite) pendingCloudWrite = write;
         showCloudWarning("Synchronisation wartet auf eine Verbindung. Neue Änderungen werden erst nach erfolgreicher Verbindung gespeichert.");
+        throw error;
+      }).finally(() => {
+        if (cloudWriteOperation === operation) {
+          cloudWriteOperation = null;
+          cloudWriteProfileKey = null;
+          cloudWriteInFlight = null;
+        }
       });
 
+    cloudWriteOperation = operation;
+    cloudWriteProfileKey = write.profileKey;
     cloudWriteInFlight = Promise.race([
-      setPromise.then(() => setSucceeded),
+      operation.then(() => setSucceeded, () => false),
       new Promise((resolve) => {
         timeoutTimer = setTimeout(() => resolve(false), timeoutMs);
       })
@@ -297,17 +324,48 @@
       succeeded = await cloudWriteInFlight;
     } finally {
       if (timeoutTimer) clearTimeout(timeoutTimer);
-      cloudWriteInFlight = null;
     }
 
     if (!succeeded) {
-      if (!pendingCloudWrite) pendingCloudWrite = write;
+      if (generation === cloudWriteGeneration && !pendingCloudWrite) pendingCloudWrite = write;
       showCloudWarning("Synchronisation wartet auf eine Verbindung. Neue Änderungen werden erst nach erfolgreicher Verbindung gespeichert.");
       return false;
     }
 
     lastLocalWriteSignature = signature;
     showCloudWarning("");
+    return true;
+  }
+
+  async function cancelProfileCloudSave(profileKey) {
+    const hasMatchingWork = pendingCloudWrite?.profileKey === profileKey || cloudWriteProfileKey === profileKey;
+    if (!hasMatchingWork) return;
+    cloudWriteGeneration += 1;
+    cancelPendingCloudWrite();
+    if (pendingCloudWrite?.profileKey === profileKey) pendingCloudWrite = null;
+    if (cloudWriteProfileKey === profileKey && cloudWriteOperation) {
+      try { await cloudWriteOperation; } catch (_) {}
+    }
+  }
+
+  async function removeVocabMasteryCloudEntry(encodedWordId, deletedAt, resetEpoch, state) {
+    if (!database || !window.currentAuthProfile || !window.isCloudHydrated) return false;
+    const profileKey = window.currentAuthProfile.profileKey;
+    await cancelProfileCloudSave(profileKey);
+    const updates = {};
+    updates[`vocabMastery/${encodedWordId}`] = null;
+    updates[`vocabMasteryUpdatedAt/${encodedWordId}`] = null;
+    updates[`vocabMasteryDeletedAt/${encodedWordId}`] = Number(deletedAt);
+    updates.vocabMasteryResetEpoch = Math.max(0, Number(resetEpoch) || 0);
+    lastAppliedRemoteSignature = null;
+    lastLocalWriteSignature = null;
+    await database.ref(`/users/${profileKey}/state`).update(updates);
+    if (state) {
+      scheduleProfileCloudSave(state);
+      if (!await flushPendingCloudSave(5000)) {
+        throw new Error("Der gelöschte Fortschritt konnte nicht vollständig synchronisiert werden.");
+      }
+    }
     return true;
   }
 
@@ -335,7 +393,13 @@
 
   function getCloudStateSignature(value) {
     try {
-      const normalized = normalizeCloudStateValue(value);
+      const canonical = window.deserializeVocabMasteryState && value && typeof value === "object"
+        ? window.deserializeVocabMasteryState(value)
+        : value;
+      const cloudValue = window.serializeVocabMasteryState && canonical && typeof canonical === "object"
+        ? window.serializeVocabMasteryState(canonical)
+        : canonical;
+      const normalized = normalizeCloudStateValue(cloudValue);
       return JSON.stringify(normalized === undefined ? null : normalized);
     } catch (_) {
       return "null";
@@ -359,13 +423,14 @@
   }
 
   function clearSessionState() {
+    cloudWriteGeneration += 1;
     cancelPendingCloudWrite();
     pendingCloudWrite = null;
-    cloudWriteInFlight = null;
     inFlightLocalSignature = null;
     lastLocalWriteSignature = null;
     lastAppliedRemoteSignature = null;
     detachStateListener();
+    window.VocabMastery?.resetProfile?.();
     window.isCloudHydrated = false;
     window.currentAuthProfile = null;
     window.ActivityTracker?.reset?.();
@@ -443,10 +508,20 @@
     updateProfileChrome(profile);
     window.TeamLeaderboard?.syncIfChanged?.({ timeoutMs: 2000 }).catch(() => {});
 
+    let cloudStateExists = remoteState !== null;
     const stateListener = (nextSnapshot) => {
       if (!window.currentAuthProfile || window.currentAuthProfile.profileKey !== profileKey) return;
       const remote = nextSnapshot.val();
-      if (remote && typeof window.applyCloudStateUpdate === "function") {
+      if (remote === null) {
+        if (cloudStateExists && typeof window.applyCloudStateUpdate === "function") {
+          cloudStateExists = false;
+          lastAppliedRemoteSignature = null;
+          window.applyCloudStateUpdate(null, false);
+        }
+        return;
+      }
+      cloudStateExists = true;
+      if (typeof window.applyCloudStateUpdate === "function") {
         const remoteSignature = getCloudStateSignature(remote);
         const localSignature = typeof window.getLocalCloudStateSignature === "function"
           ? window.getLocalCloudStateSignature()
@@ -517,6 +592,12 @@
       setRoleFallback("Profilzuordnung fehlt in Firebase (/roles). Bitte Admin kontaktieren.");
       if (typeof window.hideAppSplash === "function") window.hideAppSplash();
       return;
+    }
+    const outgoingProfileKey = window.currentAuthProfile?.profileKey;
+    if (outgoingProfileKey && outgoingProfileKey !== account.key) {
+      window.VocabMastery?.abortAllRounds?.();
+      await cancelProfileCloudSave(outgoingProfileKey);
+      window.VocabMastery?.resetProfile?.();
     }
     window.currentAuthProfile = {
       uid: user.uid,
@@ -638,6 +719,8 @@
   window.canViewProfile = canViewProfile;
   window.scheduleProfileCloudSave = scheduleProfileCloudSave;
   window.flushPendingCloudSave = flushPendingCloudSave;
+  window.cancelProfileCloudSave = cancelProfileCloudSave;
+  window.removeVocabMasteryCloudEntry = removeVocabMasteryCloudEntry;
   window.showCloudWarning = showCloudWarning;
   window.currentAuthProfile = null;
   window.isCloudHydrated = false;

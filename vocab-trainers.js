@@ -452,6 +452,62 @@
     return Math.min(8, pool.length);
   }
 
+  function trainerModeId(trainer, mode) {
+    if (trainer === "prepositions") return mode === "prep-context" ? "pc" : "pp";
+    if (mode === "irregular-drill") return "id";
+    if (mode === "irregular-tempus") return "it";
+    if (mode === "irregular-tetris") return "vt";
+    return null;
+  }
+
+  function trainerWordId(item, trainer) {
+    const term = trainer === "prepositions" ? item.verb : item.infinitiv;
+    return window.VocabMastery?.resolveWordId(term, "V") || null;
+  }
+
+  function getTrainerEligibility(modeId, items, resolveWordId) {
+    const isPrep = modeId === "pc" || modeId === "pp";
+    const source = isPrep ? PREPOSITION_VERBS : IRREGULAR_VERBS;
+    const terms = [...new Set(source.map((item) => isPrep ? item.verb : item.infinitiv))];
+    const ids = new Set();
+    const missing = [];
+    terms.forEach((term) => {
+      const wordId = resolveWordId(term, "V");
+      if (wordId) ids.add(wordId);
+      else missing.push(String(term));
+    });
+    const dictionaryByTerm = new Map(items.filter((item) => item.posCode === "V")
+      .map((item) => [String(item.term).trim().normalize("NFC").toLowerCase(), item.wordId]));
+    const otherPos = new Set(items.filter((item) => item.posCode !== "V")
+      .map((item) => String(item.term).trim().normalize("NFC").toLowerCase()));
+    const absent = [];
+    const formatMismatch = [];
+    missing.forEach((term) => {
+      const normalized = term.trim().normalize("NFC").toLowerCase().replace(/\s+/g, " ");
+      const formattingMatch = [...dictionaryByTerm.keys()].some((candidate) =>
+        candidate.replace(/\s+/g, " ") === normalized ||
+        candidate.replace(/^sich\s+/, "") === normalized.replace(/^sich\s+/, ""));
+      if (formattingMatch || otherPos.has(normalized)) formatMismatch.push(term);
+      else absent.push(term);
+    });
+    return { ids: [...ids], audit: { missing, absent, formatMismatch } };
+  }
+
+  window.getVocabTrainerEligibilityItems = function getVocabTrainerEligibilityItems(items, resolveWordId) {
+    const result = {};
+    const diagnostics = {};
+    ["pc", "pp", "id", "it", "vt"].forEach((modeId) => {
+      const selection = getTrainerEligibility(modeId, items, resolveWordId);
+      result[modeId] = selection.ids;
+      diagnostics[modeId] = selection.audit;
+    });
+    const totalMissing = diagnostics.pc.missing.length + diagnostics.id.missing.length;
+    if (totalMissing) {
+      console.info(`[VocabMastery] Bank-Zuordnung: ${totalMissing} Einträge ohne exakten Wörterbuchtreffer; Details über VocabTrainers.getEligibilityAudit().`);
+    }
+    return result;
+  };
+
   function start(mode) {
     if (mode === "irregular-tetris") {
       startVerbTetris();
@@ -470,7 +526,8 @@
       render();
       return;
     }
-    questions = drawTrainerShuffleBag(`${activeTrainer}:${mode}`, pool, roundLength);
+    questions = drawTrainerShuffleBag(`${activeTrainer}:${mode}`, pool, roundLength)
+      .map((item) => ({ ...item, wordId: trainerWordId(item, activeTrainer) }));
     currentIndex = 0;
     correctCount = 0;
     answered = false;
@@ -479,6 +536,7 @@
     trainerRoundState.roundToken = `vocab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     trainerRoundState.activityLogged = false;
     window.resetTrainingRoundState?.(trainerRoundState);
+    window.VocabMastery?.beginRound(trainerModeId(activeTrainer, mode), trainerRoundState.roundToken);
     window.setTrainingFocusMode?.(true);
     render();
     window.resetAppScrollTop?.();
@@ -855,6 +913,7 @@
       }
       return {
         verb,
+        wordId: trainerWordId(verb, "irregular"),
         prompt: `${verb.infinitiv} → ${target.label}`,
         targetLabel: target.label,
         correct,
@@ -896,6 +955,7 @@
       trainerRoundState.roundToken = `vocab-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       trainerRoundState.activityLogged = false;
       window.resetTrainingRoundState?.(trainerRoundState);
+      window.VocabMastery?.beginRound("vt", trainerRoundState.roundToken);
       window.setTrainingFocusMode?.(true);
       trainerMode = "irregular-tetris";
       lastTrainerMode = "irregular-tetris";
@@ -1028,7 +1088,8 @@
       const landedColumn = Number.isInteger(column) ? column : correctColumn;
       if (isCorrect) {
         tetrisCorrectCount += 1;
-        if (typeof window.recordVocabMastery === "function") window.recordVocabMastery(question.verb.infinitiv);
+        window.VocabMastery?.recordOutcome(question.wordId, "vt", true, trainerRoundState.roundToken);
+        window.recordVocabMastery?.(window.VocabMastery?.getTerm(question.wordId));
         tetrisCombo += 1;
         tetrisLevel = Math.floor(tetrisCorrectCount / 5) + 1;
         const points = 10 * tetrisLevel * Math.min(tetrisCombo, 5);
@@ -1036,6 +1097,7 @@
         tetrisFeedback = { correct: true, points, correctForm: question.correct, column: landedColumn };
         if (typeof window.playSoundEffect === "function") window.playSoundEffect("correct");
       } else {
+        window.VocabMastery?.recordOutcome(question.wordId, "vt", false, trainerRoundState.roundToken);
         tetrisStacks[Math.max(0, Math.min(3, landedColumn))] += 1;
         tetrisCombo = 0;
         tetrisFeedback = { correct: false, correctForm: question.correct, column: landedColumn };
@@ -1085,6 +1147,7 @@
       clearTetrisTimers();
       removeTetrisKeyboardControls();
       if (!tetrisAwarded) {
+        if (trainerRoundState.roundToken) window.VocabMastery?.commitRound(trainerRoundState.roundToken);
         const bonus = 20 + tetrisCorrectCount * 2;
         if (typeof window.recordCompletedRound === "function") {
           window.recordCompletedRound({
@@ -1201,10 +1264,15 @@
     answered = true;
     if (correct) {
       correctCount += 1;
-      const learnedWord = question.word || question.wordId || question.verb || question.infinitiv || "";
-      if (learnedWord && typeof window.recordVocabMastery === "function") window.recordVocabMastery(learnedWord);
+      const modeId = trainerModeId(activeTrainer, trainerMode);
+      if (modeId && question.wordId) {
+        window.VocabMastery?.recordOutcome(question.wordId, modeId, true, trainerRoundState.roundToken);
+        window.recordVocabMastery?.(window.VocabMastery.getTerm(question.wordId));
+      }
       if (typeof window.awardXP === "function") window.awardXP(10);
     } else {
+      const modeId = trainerModeId(activeTrainer, trainerMode);
+      if (modeId && question.wordId) window.VocabMastery?.recordOutcome(question.wordId, modeId, false, trainerRoundState.roundToken);
       if (activeTrainer === "prepositions" && trainerMode === "prep-context") {
         const expectedOption = `${question.preposition} + ${question.kasus}`;
         const options = Array.from(document.querySelectorAll('.trainer-option[data-field="prep-context"]'))
@@ -1401,6 +1469,14 @@
       irregular: IRREGULAR_VERBS.map((item) => ({ ...item })),
       tetris: IRREGULAR_VERBS.map((item) => item.infinitiv)
     }),
+    getEligibilityAudit: () => {
+      const items = window.getVocabularyTrainingPool?.("all", "all") || [];
+      const resolver = (term, pos) => window.VocabMastery?.resolveWordId(term, pos) || null;
+      return {
+        prepositions: getTrainerEligibility("pc", items, resolver).audit,
+        irregular: getTrainerEligibility("id", items, resolver).audit
+      };
+    },
     getTetrisAuditState: () => ({
       activeTrainer,
       mode: trainerMode,
@@ -1462,12 +1538,14 @@
     },
     isOpen: () => activeTrainer !== null,
     suspend() {
+      if (trainerRoundState.roundToken) window.VocabMastery?.abortRound(trainerRoundState.roundToken);
       if (trainerMode !== "irregular-tetris") return;
       clearTetrisTimers();
       removeTetrisKeyboardControls();
       window.stopGermanSpeech?.();
     },
     resetRound() {
+      if (trainerRoundState.roundToken) window.VocabMastery?.abortRound(trainerRoundState.roundToken);
       clearTetrisTimers();
       removeTetrisKeyboardControls();
       window.stopGermanSpeech?.();
@@ -1489,6 +1567,7 @@
       window.resetAppScrollTop?.();
     },
     close() {
+      if (trainerRoundState.roundToken) window.VocabMastery?.abortRound(trainerRoundState.roundToken);
       clearTetrisTimers();
       removeTetrisKeyboardControls();
       window.stopGermanSpeech?.();
@@ -1512,6 +1591,7 @@
   window.startVocabTrainer = start;
   window.submitVocabTrainerAnswer = submitAnswer;
   window.openVocabTrainerMenu = () => {
+    if (trainerRoundState.roundToken) window.VocabMastery?.abortRound(trainerRoundState.roundToken);
     clearTetrisTimers();
     removeTetrisKeyboardControls();
     window.stopGermanSpeech?.();
@@ -1533,6 +1613,9 @@
     window.markTrainingAdvanced?.(trainerRoundState);
     currentIndex += 1;
     trainerRoundState.frontierIndex = currentIndex;
+    if (currentIndex >= questions.length && trainerRoundState.roundToken) {
+      window.VocabMastery?.commitRound(trainerRoundState.roundToken);
+    }
     answered = false;
     selectedTrainerAnswers = {};
     render();
