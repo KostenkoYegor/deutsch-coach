@@ -15512,3 +15512,280 @@ body:not(.dark-mode) .game-launcher-card:hover .game-glass-cta:active:not(:disab
     max-height: 180px;
   }
 }
+
+/* Minimal UI fixes: module/topic accents and compact active training cards */
+.training-module-heading {
+  --card-accent: var(--domain-accent);
+  align-items: center;
+}
+
+.training-module-heading h2 {
+  padding-left: 10px;
+  border-left: 3px solid var(--card-accent);
+}
+
+.training-module-heading .duo-btn {
+  border-color: color-mix(in srgb, var(--card-accent) 58%, var(--border-color));
+  color: var(--card-accent);
+}
+
+.grammar-topic-card .game-card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.grammar-topic-card .game-card-tag {
+  border-color: color-mix(in srgb, var(--card-accent) 38%, var(--border-color));
+  background: color-mix(in srgb, var(--card-accent) 12%, var(--bg-card));
+  color: color-mix(in srgb, var(--card-accent) 72%, var(--text-main));
+}
+
+.grammar-topic-card .grammar-module-art-frame {
+  position: relative;
+  flex: 0 0 52px;
+  width: 52px;
+  height: 52px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 36%, var(--border-color));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card-accent) 11%, var(--bg-card));
+  color: var(--card-accent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--card-accent) 24%, var(--border-color));
+}
+
+.grammar-topic-card .grammar-module-art {
+  width: 52px;
+  height: 52px;
+  padding: 7px;
+  visibility: visible;
+}
+
+.grammar-topic-number-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+  border: 2px solid var(--bg-card);
+  border-radius: 999px;
+  background: var(--card-accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.grammar-topic-card .game-glass-cta {
+  width: 100%;
+  min-height: 44px;
+  align-self: stretch;
+}
+
+.accent-grammatik-sprint .game-card-main,
+.accent-konjunktiv-tempus .game-card-main,
+.accent-komma-profi .game-card-main,
+.accent-ausdruck-stil .game-card-main,
+.accent-satzglieder-profi .game-card-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.accent-grammatik-sprint .game-card-art,
+.accent-konjunktiv-tempus .game-card-art,
+.accent-komma-profi .game-card-art,
+.accent-ausdruck-stil .game-card-art,
+.accent-satzglieder-profi .game-card-art {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 5px;
+}
+
+.accent-grammatik-sprint .game-card-title,
+.accent-komma-profi .game-card-title,
+.accent-komma-profi .game-card-desc {
+  min-width: 0;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.vocab-trainer-stage input[type="text"]:not([type="hidden"]),
+.vocab-trainer-stage input.trainer-slot-input,
+.vocab-trainer-stage input.preposition-slot-input,
+#exercise-body input[type="text"]:not([type="hidden"]) {
+  width: min(260px, 100%);
+  max-width: 260px;
+  margin-inline: auto;
+  display: block;
+  border: 1px solid color-mix(in srgb, var(--trainer-accent, var(--duo-blue)) 55%, var(--border-color));
+  background: color-mix(in srgb, var(--trainer-accent, var(--duo-blue)) 8%, var(--bg-card));
+  text-align: center;
+}
+
+.vocab-trainer-stage input[type="text"]:focus,
+.vocab-trainer-stage input.trainer-slot-input:focus,
+.vocab-trainer-stage input.preposition-slot-input:focus,
+#exercise-body input[type="text"]:focus {
+  border-color: var(--trainer-accent, var(--duo-blue));
+  outline: 2px solid color-mix(in srgb, var(--trainer-accent, var(--duo-blue)) 24%, transparent);
+  outline-offset: 1px;
+}
+
+.modal-exercise,
+.game-stage-box,
+.vocab-trainer-stage {
+  --trainer-accent: var(--tr-accent, var(--duo-blue));
+}
+
+.modal-exercise {
+  border-top: 3px solid var(--trainer-accent);
+  background:
+    radial-gradient(circle at 5% 0, color-mix(in srgb, var(--trainer-accent) 10%, transparent), transparent 32%),
+    var(--bg-card);
+}
+
+.game-stage-box,
+.vocab-trainer-stage {
+  background:
+    radial-gradient(circle at 5% 0, color-mix(in srgb, var(--trainer-accent) 8%, transparent), transparent 28%),
+    var(--bg-card);
+}
+
+.exercise-top-bar,
+.training-compact-header {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.training-progress-segment span {
+  height: 6px;
+  border-width: 1px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  opacity: 1;
+}
+
+.training-progress-segment.is-frontier span {
+  border-color: var(--trainer-accent);
+  background: color-mix(in srgb, var(--trainer-accent) 22%, var(--bg-card));
+  box-shadow: none;
+}
+
+.training-compact-counter,
+.training-compact-score {
+  color: var(--text-main);
+}
+
+.training-module-title,
+.q-category-pill {
+  display: table;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--trainer-accent) 42%, var(--border-color));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--trainer-accent) 11%, var(--bg-card));
+  color: color-mix(in srgb, var(--trainer-accent) 72%, var(--text-main));
+  font-weight: 900;
+}
+
+.game-prompt,
+.q-prompt,
+.trainer-prompt,
+.vocab-trainer-stage .trainer-prompt {
+  padding: 12px 14px;
+  border-left: 3px solid var(--trainer-accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--trainer-accent) 7%, var(--bg-card));
+}
+
+.game-prompt .target-word-highlight,
+.q-prompt .target-word-highlight,
+.trainer-prompt .target-word-highlight,
+.target-word-highlight {
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--trainer-accent, var(--duo-blue)) 16%, var(--bg-card));
+  color: color-mix(in srgb, var(--trainer-accent, var(--duo-blue)) 72%, var(--text-main));
+  font-weight: 900;
+}
+
+.mc-options-grid,
+.game-options-grid,
+.trainer-options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  counter-reset: answer-key;
+}
+
+.mc-options-grid > .mc-option-btn,
+.game-options-grid > .game-option-btn,
+.trainer-options-grid > .trainer-option,
+.detective-options > .mc-option-btn {
+  position: relative;
+  min-width: 0;
+  counter-increment: answer-key;
+}
+
+.mc-options-grid > .mc-option-btn::before,
+.game-options-grid > .game-option-btn::before,
+.trainer-options-grid > .trainer-option::before,
+.detective-options > .mc-option-btn::before {
+  content: counter(answer-key, upper-alpha);
+  display: inline-grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  place-items: center;
+  margin-right: 8px;
+  border: 1px solid color-mix(in srgb, var(--trainer-accent) 34%, var(--border-color));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--trainer-accent) 8%, var(--bg-card));
+  color: color-mix(in srgb, var(--trainer-accent) 72%, var(--text-main));
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+  vertical-align: middle;
+}
+
+.mc-options-grid > .mc-option-btn,
+.game-options-grid > .game-option-btn,
+.trainer-options-grid > .trainer-option,
+.detective-options > .mc-option-btn {
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+
+.mc-option-btn .mc-key {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .mc-options-grid,
+  .game-options-grid,
+  .trainer-options-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: hover) {
+  .grammar-topic-card:hover,
+  .accent-grammatik-sprint:hover,
+  .accent-konjunktiv-tempus:hover,
+  .accent-komma-profi:hover,
+  .accent-ausdruck-stil:hover,
+  .accent-satzglieder-profi:hover {
+    border-color: var(--card-accent);
+  }
+}

@@ -3407,7 +3407,6 @@ function renderInhalt(container) {
                         <span class="curr-sub-title">${escapeHtml(s.title)}</span>
                       </div>
                       ${activeInhaltGrade === "b2c1" ? `<div class="curr-sub-meta" aria-label="Status und Sprachniveau">
-                        ${planned ? "" : `<span class="pill-badge pill-green">Bereit</span>`}
                         <span class="pill-badge pill-blue">${escapeHtml(s.cefr)}</span>
                       </div>` : ""}
                     </div>
@@ -3429,7 +3428,7 @@ function renderInhalt(container) {
             ${activeInhaltGrade === "b2c1" && mod.partnerseite ? `<section class="b2c1-partner-card" role="button" tabindex="0" aria-label="Partnerseite ${escapeHtml(String(mod.partnerseite.number || ""))} öffnen" onclick="openPartnerseiteModal('${escapeHtml(mod.id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPartnerseiteModal('${escapeHtml(mod.id)}')}">
               <strong>Partnerseite ${escapeHtml(mod.partnerseite.number || "")}</strong>
               <span>${escapeHtml(mod.partnerseite.title || "In Vorbereitung")}</span>
-              <span class="pill-badge ${hasPartnerseiteContent(mod.partnerseite) ? "pill-green" : "pill-gray"}">${hasPartnerseiteContent(mod.partnerseite) ? "Bereit" : "Folgt"}</span>
+              ${hasPartnerseiteContent(mod.partnerseite) ? "" : `<span class="pill-badge pill-gray">Folgt</span>`}
             </section>` : ""}
           </article>
         `;
@@ -4967,6 +4966,26 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
     badge = found ? `${getTrackMeta(getTrackFromModuleOrSubtopicId(found.mod.id)).label} · Training ${roundNum}/${targetRounds}` : `Training ${roundNum}/${targetRounds}`;
   }
 
+  const domain = foundSubtopic
+    ? window.DeutschCoachVisuals?.getGrammarModule(foundSubtopic.mod.id)?.domain
+    : "";
+  const accentByDomain = {
+    prep: "#C04A60",
+    spelling: "#F5A623",
+    syntax: "#1CB0F6",
+    mode: "#6342D6",
+    verb: "#58CC02",
+    word: "#1CB0F6"
+  };
+  const titleKey = String(title).toLocaleLowerCase("de-DE");
+  const trainerAccent = titleKey.includes("präposition")
+    ? "#C04A60"
+    : titleKey.includes("artikel")
+      ? "#F5A623"
+      : titleKey.includes("grammatik")
+        ? "#6342D6"
+        : accentByDomain[domain] || "#1CB0F6";
+
   pendingTrainingSession = {
     subId,
     roundNumber: roundNum,
@@ -4975,6 +4994,7 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
     isMicroRound: Boolean(Array.isArray(customQuestions) && customLabel && String(customLabel).includes("3-Minuten-Rettung")),
     title,
     badge,
+    trainerAccent,
     customQuestions,
     isRoundMistakeDrill: false,
     startedAt: new Date().toISOString(),
@@ -5441,6 +5461,7 @@ function launchExerciseSession(mode) {
     const card = modal.querySelector(".modal-exercise");
     if (card) {
       ["standard", "satzbau", "schnell", "detektiv"].forEach((name) => card.classList.toggle(`mode-${name}`, name === mode));
+      card.style.setProperty("--trainer-accent", pendingTrainingSession.trainerAccent || "#1CB0F6");
     }
     DeutschCoachHistory.openOverlay("exercise");
   }
@@ -5698,7 +5719,7 @@ function renderExerciseQuestion() {
     const modeNames = { standard: "Standard-Mix", satzbau: "Satzbau-Trainer", schnell: "Schnell-Check", detektiv: "Fehler-Detektiv" };
     body.innerHTML = `
       <div class="q-meta-row">
-        <span class="pill-badge pill-blue">${escapeHtml(sessionState.badge)}</span>
+        <span class="pill-badge q-category-pill">${escapeHtml(sessionState.badge)}</span>
         <span class="q-topic-label">${escapeHtml(q.topic || sessionState.title)}</span>
         <span class="exercise-mode-label">${escapeHtml(modeNames[sessionState.mode] || modeNames.standard)}</span>
         ${speakerButton(q.prompt || "", "Anhören", "duo-btn btn-outline btn-sm speak-btn")}

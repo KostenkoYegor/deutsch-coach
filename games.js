@@ -1427,7 +1427,7 @@
         const fullyPlanned = isTrainingModulePlanned(selected);
         if (fullyPlanned) {
           return `
-            <div class="training-module-heading">
+            <div class="training-module-heading domain-${esc(getGrammarModuleArt(selected)?.domain || "syntax")}">
               <button type="button" class="duo-btn btn-outline btn-sm" onclick="selectTrainingModule('')">← Alle Module</button>
               <h2>${esc(selected.title)}</h2>
             </div>
@@ -1439,7 +1439,7 @@
           `;
         }
         return `
-          <div class="training-module-heading">
+          <div class="training-module-heading domain-${esc(getGrammarModuleArt(selected)?.domain || "syntax")}">
             <button type="button" class="duo-btn btn-outline btn-sm" onclick="selectTrainingModule('')">← Alle Module</button>
             <h2>${esc(selected.title)}</h2>
           </div>
@@ -1452,17 +1452,18 @@
                 "k6-m01-s2": ["mode", "reference"],
                 "k6-m01-s3": ["verb", "compare"]
               }[subtopic.id] || [getGrammarModuleArt(selected)?.domain || "syntax", getGrammarModuleArt(selected)?.archetype || "drill"];
+              const moduleArt = getGrammarModuleArt(selected);
               const completed = typeof window.getSubtopicTrainingCount === "function" ? window.getSubtopicTrainingCount(subtopic.id) : null;
               return `
-                <article class="game-card game-launcher-card grammar-topic-card domain-${esc(topicVisual[0])} ${planned ? "is-planned" : ""}" data-accent="grammar-topic">
+                <article class="game-card game-launcher-card grammar-topic-card domain-${esc(moduleArt?.domain || topicVisual[0])} ${planned ? "is-planned" : ""}" data-accent="grammar-topic" style="--card-accent: var(--domain-accent);">
                   <div class="game-card-top-row">
                     <span class="game-card-tag">${esc(trackMeta.label)} · Grammatik</span>
                     <span class="game-duration-badge tabular-nums">${planned ? "Folgt" : `${targetRounds} ${targetRounds === 1 ? "Runde" : "Runden"}`}</span>
                   </div>
                   <div class="grammar-module-main">
-                    <span class="grammar-module-art-frame">${renderVisualSvg(topicVisual[1], "grammar-module-art")}</span>
+                    <span class="grammar-module-art-frame">${renderVisualSvg(topicVisual[1], "grammar-module-art")}${subtopic.chapterNumber != null ? `<span class="grammar-topic-number-badge tabular-nums">${esc(subtopic.chapterNumber)}</span>` : ""}</span>
                     <div class="game-card-content grammar-module-copy">
-                      <h3 class="game-card-title">${selectedTrack === "b2c1" ? `Kap. ${esc(subtopic.chapterNumber)} · ` : ""}${esc(subtopic.title)}</h3>
+                      <h3 class="game-card-title">${esc(subtopic.title)}</h3>
                       <p class="game-card-desc">${planned ? "Dieses Kapitel ist noch in Vorbereitung." : esc(subtopic.subtitle || subtopic.focus || subtopic.rule || "")}</p>
                     </div>
                   </div>
@@ -1483,13 +1484,7 @@
           const track = getTrainingTrackFromId(module.id);
           const trackMeta = getTrainingTrackMeta(track);
           const subtopics = Array.isArray(module.subtopics) ? module.subtopics : [];
-          const readyCount = subtopics.filter((subtopic) => !isTrainingSubtopicPlanned(subtopic)).length;
           const fullyPlanned = isTrainingModulePlanned(module);
-          const readinessLabel = fullyPlanned
-            ? "In Vorbereitung"
-            : readyCount === subtopics.length
-              ? "Bereit"
-              : `${readyCount} von ${subtopics.length} bereit`;
           const art = getGrammarModuleArt(module);
           const completed = typeof window.getModuleCompletedTrainings === "function"
             ? window.getModuleCompletedTrainings(module)
@@ -1507,7 +1502,8 @@
               <div class="grammar-module-badges">
                 <span class="game-card-tag domain-pill">${esc(art?.label || "Grammatik")}</span>
                 <span class="game-card-tag grammar-count-tag">${subtopics.length} ${track === "b2c1" ? "Kap." : "Themen"}</span>
-                ${track === "b2c1" ? `<span class="game-card-tag b2c1-status-tag ${fullyPlanned ? "is-planned" : readyCount === subtopics.length ? "is-ready" : "is-partial"}">${esc(module.cefrRange || trackMeta.label)} · ${esc(readinessLabel)}</span>` : ""}
+                ${track === "b2c1" && fullyPlanned ? `<span class="game-card-tag b2c1-status-tag is-planned">Folgt</span>` : ""}
+                ${track === "b2c1" && !fullyPlanned ? `<span class="game-card-tag b2c1-cefr-tag">${esc(module.cefrRange || trackMeta.label)}</span>` : ""}
               </div>
             </div>
             <div class="grammar-module-main">
@@ -1840,7 +1836,7 @@
       }
 
       container.innerHTML = `
-        <div class="game-stage-box">
+        <div class="game-stage-box" data-accent="${g.id}" style="--trainer-accent: var(--tr-accent);">
           <div class="game-stage-header">
             <div>
               <span class="pill-badge pill-green">${gameState.memoryMatchedCount} / ${gameState.memoryPairCount} Paare</span>
@@ -1912,7 +1908,7 @@
     const safeSpeak = q.speakWord ? esc(q.speakWord) : "";
 
     container.innerHTML = `
-      <div class="game-stage-box">
+      <div class="game-stage-box" data-accent="${g.id}" style="--trainer-accent: var(--tr-accent);">
         ${window.renderTrainingProgress ? window.renderTrainingProgress(gameState, {
           total: gameState.rounds.length,
           score: gameState.score,
@@ -2102,7 +2098,7 @@
     const entry = gameState.answersHistory[index];
     const container = document.getElementById("training-active-stage") || document.getElementById("main-view");
     if (!container) return;
-    container.innerHTML = `<div class="game-stage-box">
+    container.innerHTML = `<div class="game-stage-box" data-accent="${gameState.activeGame?.id || "grammatik-sprint"}" style="--trainer-accent: var(--tr-accent);">
       ${window.renderTrainingProgress?.(gameState, {
         total: gameState.rounds.length,
         score: gameState.score,
