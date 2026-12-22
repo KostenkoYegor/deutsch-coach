@@ -182,8 +182,14 @@
     return arr;
   }
 
+  const normalizedGameTextCache = new Map();
+
   function normalizedGameText(value) {
-    return String(value || "").trim().toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+    const source = String(value || "");
+    if (normalizedGameTextCache.has(source)) return normalizedGameTextCache.get(source);
+    const normalized = source.trim().toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+    normalizedGameTextCache.set(source, normalized);
+    return normalized;
   }
 
   const shuffleBagState = new Map();
@@ -842,9 +848,17 @@
         id === "artikel-blitz"
           ? dictionaryPool.filter((item) => /^(der|die|das)\s+/i.test(item.word)).length
           : id === "wort-memory"
-            ? dictionaryPool.filter((item, index, list) =>
-                list.findIndex((candidate) => normalizedGameText(candidate.meaning) === normalizedGameText(item.meaning)) === index
-              ).length
+            ? (() => {
+                const seenMeanings = new Set();
+                let count = 0;
+                for (const item of dictionaryPool) {
+                  const meaning = normalizedGameText(item.meaning);
+                  if (!meaning || seenMeanings.has(meaning)) continue;
+                  seenMeanings.add(meaning);
+                  count += 1;
+                }
+                return count;
+              })()
           : id === "lueckentext-meister"
             ? dictionaryPool.filter((item) => {
                 const bare = String(item.word).replace(/^(der|die|das)\s+/i, "").trim();
@@ -1578,6 +1592,16 @@
     }
 
     const vocab = getFullVocabPool();
+    const normalizedVocab = vocab.map((item) => {
+      const bareWord = String(item.word).replace(/^(der|die|das)\s+/i, "").trim();
+      return {
+        item,
+        bareWord,
+        bareWordKey: normalizedGameText(bareWord),
+        meaningKey: normalizedGameText(item.meaning),
+        posKey: String(item.pos)
+      };
+    });
     const vocabularyGameIds = ["artikel-blitz", "wortarten-jaeger", "vokabel-duell", "wort-memory", "lueckentext-meister", "wahr-oder-falsch", "synonym-antonym"];
     if (vocabularyGameIds.includes(gameId) && vocab.length === 0) {
       const container = document.getElementById("main-view");
@@ -1669,14 +1693,20 @@
           };
         });
     } else if (gameId === "vokabel-duell") {
+      const uniqueMeaningEntries = [];
+      const seenMeaningKeys = new Set();
+      for (const entry of normalizedVocab) {
+        if (!entry.meaningKey || seenMeaningKeys.has(entry.meaningKey)) continue;
+        seenMeaningKeys.add(entry.meaningKey);
+        uniqueMeaningEntries.push(entry);
+      }
       rounds = drawShuffleBag("vokabel-duell", vocab, 8, (item) => item.word)
         .map((v) => {
-          const distractors = shuffleArr(vocab.filter((x) => x.word !== v.word &&
-            normalizedGameText(x.meaning) !== normalizedGameText(v.meaning)))
-            .filter((item, index, list) =>
-              list.findIndex((candidate) => normalizedGameText(candidate.meaning) === normalizedGameText(item.meaning)) === index)
+          const currentMeaningKey = normalizedGameText(v.meaning);
+          const distractors = shuffleArr(uniqueMeaningEntries.filter((entry) =>
+            entry.item.word !== v.word && entry.meaningKey !== currentMeaningKey))
             .slice(0, 3)
-            .map((x) => x.meaning);
+            .map((entry) => entry.item.meaning);
           return {
             topic: "Vokabel-Duell",
             wordId: v.wordId,
@@ -1690,32 +1720,42 @@
         });
     } else if (gameId === "lueckentext-meister") {
       const withSentence = vocab.filter(isLueckentextEligible);
+      const lueckentextEntriesByPos = new Map();
+      for (const entry of normalizedVocab) {
+        if (!entry.bareWordKey) continue;
+        const entries = lueckentextEntriesByPos.get(entry.posKey) || [];
+        entries.push(entry);
+        lueckentextEntriesByPos.set(entry.posKey, entries);
+      }
       rounds = drawShuffleBag("lueckentext-meister", withSentence, 8, (item) => item.word)
         .map((v) => {
           const bare = String(v.word).replace(/^(der|die|das)\s+/i, "").trim();
           const regex = new RegExp(bare.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
           const matchedToken = (v.example.match(regex) || [bare])[0];
+          const matchedTokenKey = normalizedGameText(matchedToken);
           const masked = v.example.replace(regex, "________");
           const parts = masked.split("________");
           const promptHtml =
             parts.length === 2
               ? `Ergänze das fehlende Wort:<br>„${esc(parts[0])}<span class="target-word-highlight">________</span>${esc(parts[1])}“`
               : `Ergänze das fehlende Wort: „${esc(masked)}“`;
-          const distractors = shuffleArr(
-            vocab.filter((x) => x.word !== v.word && String(x.pos) === String(v.pos) &&
-              normalizedGameText(x.word.replace(/^(der|die|das)\s+/i, "")) !== normalizedGameText(matchedToken))
-          )
-            .slice(0, 3)
-            .map((x) => String(x.word).replace(/^(der|die|das)\s+/i, "").trim())
-            .filter((value, index, list) =>
-              list.findIndex((candidate) => normalizedGameText(candidate) === normalizedGameText(value)) === index);
+          const distractors = [];
+          const distractorKeys = new Set([matchedTokenKey]);
+          const posEntries = shuffleArr(lueckentextEntriesByPos.get(String(v.pos)) || []);
+          for (const entry of posEntries) {
+            if (distractors.length >= 3) break;
+            if (entry.item.word === v.word || distractorKeys.has(entry.bareWordKey)) continue;
+            distractorKeys.add(entry.bareWordKey);
+            distractors.push(entry.bareWord);
+          }
           const allOptions = [matchedToken, ...distractors];
-          while (allOptions.length < 4) {
-            const fallback = shuffleArr(vocab).find((item) =>
-              !allOptions.some((option) => normalizedGameText(option) === normalizedGameText(String(item.word).replace(/^(der|die|das)\s+/i, "").trim()))
-            );
-            if (!fallback) break;
-            allOptions.push(String(fallback.word).replace(/^(der|die|das)\s+/i, "").trim());
+          const selectedOptionKeys = new Set(allOptions.map(normalizedGameText));
+          const fallbackEntries = shuffleArr(normalizedVocab);
+          for (const entry of fallbackEntries) {
+            if (allOptions.length >= 4) break;
+            if (!entry.bareWordKey || selectedOptionKeys.has(entry.bareWordKey)) continue;
+            selectedOptionKeys.add(entry.bareWordKey);
+            allOptions.push(entry.bareWord);
           }
           return {
             topic: "Lückentext-Meister",
@@ -1732,10 +1772,10 @@
       rounds = drawShuffleBag("wahr-oder-falsch", vocab, 8, (item) => item.word)
         .map((v) => {
           const isTrue = Math.random() >= 0.5;
-          const other = shuffleArr(vocab).find((item) =>
-            item.word !== v.word && normalizedGameText(item.meaning) !== normalizedGameText(v.meaning)
-          );
-          const shownMeaning = isTrue ? v.meaning : other && other.word !== v.word ? other.meaning : "ein Musikinstrument";
+          const currentMeaningKey = normalizedGameText(v.meaning);
+          const other = shuffleArr(normalizedVocab)
+            .find((entry) => entry.item.word !== v.word && entry.meaningKey !== currentMeaningKey)?.item;
+          const shownMeaning = isTrue ? v.meaning : other ? other.meaning : "ein Musikinstrument";
           return {
             topic: "Wahr oder Falsch?",
             wordId: v.wordId,
