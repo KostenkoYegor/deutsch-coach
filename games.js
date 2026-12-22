@@ -1447,16 +1447,26 @@
             ${(selected.subtopics || []).map((subtopic) => {
               const planned = isTrainingSubtopicPlanned(subtopic);
               const targetRounds = getTrainingSubtopicTargetRounds(subtopic);
+              const topicVisual = {
+                "k6-m01-s1": ["prep", "splitJoin"],
+                "k6-m01-s2": ["mode", "reference"],
+                "k6-m01-s3": ["verb", "compare"]
+              }[subtopic.id] || [getGrammarModuleArt(selected)?.domain || "syntax", getGrammarModuleArt(selected)?.archetype || "drill"];
+              const completed = typeof window.getSubtopicTrainingCount === "function" ? window.getSubtopicTrainingCount(subtopic.id) : null;
               return `
-                <article class="game-card game-launcher-card accent-grammar-topic grammar-topic-card ${planned ? "is-planned" : ""}" data-accent="grammar-topic" style="--card-accent: #38BDF8;">
+                <article class="game-card game-launcher-card grammar-topic-card domain-${esc(topicVisual[0])} ${planned ? "is-planned" : ""}" data-accent="grammar-topic">
                   <div class="game-card-top-row">
                     <span class="game-card-tag">${esc(trackMeta.label)} · Grammatik</span>
                     <span class="game-duration-badge tabular-nums">${planned ? "Folgt" : `${targetRounds} ${targetRounds === 1 ? "Runde" : "Runden"}`}</span>
                   </div>
-                  <div class="game-card-content">
-                    <h3 class="game-card-title">${selectedTrack === "b2c1" ? `Kap. ${esc(subtopic.chapterNumber)} · ` : ""}${esc(subtopic.title)}</h3>
-                    <p class="game-card-desc">${planned ? "Dieses Kapitel ist noch in Vorbereitung." : esc(subtopic.focus || subtopic.rule || "")}</p>
+                  <div class="grammar-module-main">
+                    <span class="grammar-module-art-frame">${renderVisualSvg(topicVisual[1], "grammar-module-art")}</span>
+                    <div class="game-card-content grammar-module-copy">
+                      <h3 class="game-card-title">${selectedTrack === "b2c1" ? `Kap. ${esc(subtopic.chapterNumber)} · ` : ""}${esc(subtopic.title)}</h3>
+                      <p class="game-card-desc">${planned ? "Dieses Kapitel ist noch in Vorbereitung." : esc(subtopic.subtitle || subtopic.focus || subtopic.rule || "")}</p>
+                    </div>
                   </div>
+                  ${!planned && completed !== null ? `<div class="grammar-module-progress tabular-nums" aria-label="${completed} von ${targetRounds} Trainings abgeschlossen"><span>${completed}/${targetRounds}</span><span class="grammar-module-progress-track"><i style="width:${Math.min(100, Math.round(completed / targetRounds * 100))}%"></i></span></div>` : ""}
                   <button type="button" class="game-glass-cta" data-training-subtopic-id="${esc(subtopic.id)}" ${planned ? "disabled" : ""}>${planned ? "Folgt" : "Training starten ▶"}</button>
                 </article>
               `;
@@ -1639,7 +1649,7 @@
             wordId: n.wordId,
             speakWord: n.word,
             prompt: `Welcher Artikel gehört zu „${bare}“? (${n.meaning})`,
-            promptHtml: `Welcher Artikel gehört zu <span class="target-word-highlight">${esc(bare)}</span>? <span style="font-weight:700; color:var(--text-muted); font-size:0.86em;">(${esc(n.meaning)})</span>`,
+            promptHtml: `Welcher Artikel gehört zu <span class="target-word-unit"><span class="target-word-highlight">${esc(bare)}</span>?</span> <span style="font-weight:700; color:var(--text-muted); font-size:0.86em;">(${esc(n.meaning)})</span>`,
             options: ["der", "die", "das"],
             answer: art,
             explanation: `Richtig heißt es: ${n.word}.`
@@ -1656,7 +1666,7 @@
             wordId: v.wordId,
             speakWord: v.word,
             prompt: `Zu welcher Wortart gehört „${v.word}“?`,
-            promptHtml: `Zu welcher Wortart gehört <span class="target-word-highlight">${esc(v.word)}</span>?`,
+            promptHtml: `Zu welcher Wortart gehört <span class="target-word-unit"><span class="target-word-highlight">${esc(v.word)}</span>?</span>`,
             options: shuffleArr([correctPos, ...distractors]),
             answer: correctPos,
             explanation: `„${v.word}“ ist ein ${correctPos} (${v.meaning}).`
@@ -1676,7 +1686,7 @@
             wordId: v.wordId,
             speakWord: v.word,
             prompt: `Was bedeutet der Begriff „${v.word}“?`,
-            promptHtml: `Was bedeutet der Begriff <span class="target-word-highlight">${esc(v.word)}</span>?`,
+            promptHtml: `Was bedeutet der Begriff <span class="target-word-unit"><span class="target-word-highlight">${esc(v.word)}</span>?</span>`,
             options: shuffleArr([v.meaning, ...distractors]),
             answer: v.meaning,
             explanation: `${v.word}: ${v.meaning}.${v.example ? ` Beispiel: „${v.example}“` : ""}`
