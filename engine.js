@@ -1564,6 +1564,7 @@ window.awardXP = (amount, completedTraining = false, options = {}) => {
   const pts = Number(amount) || 0;
   const countsForDailyGoal = options.countsForDailyGoal !== false;
   const skipAchievementCheck = options.skipAchievementCheck === true;
+  const skipSave = options.skipSave === true;
   if (completedTraining && countsForDailyGoal) reconcileStreak(true);
   appState.xp = (appState.xp || 0) + pts;
   if (countsForDailyGoal) {
@@ -1579,7 +1580,7 @@ window.awardXP = (amount, completedTraining = false, options = {}) => {
   }
   if (skipAchievementCheck) processLeaguePromotion(countsForDailyGoal);
   else checkAchievements();
-  saveState(true);
+  if (!skipSave) saveState(true);
 };
 
 window.recordWeakness = (record = {}) => {
@@ -4978,13 +4979,14 @@ function startExerciseSession(subId, roundNumber = null, customQuestions = null,
     word: "#1CB0F6"
   };
   const titleKey = String(title).toLocaleLowerCase("de-DE");
-  const trainerAccent = titleKey.includes("präposition")
-    ? "#C04A60"
-    : titleKey.includes("artikel")
-      ? "#F5A623"
-      : titleKey.includes("grammatik")
-        ? "#6342D6"
-        : accentByDomain[domain] || "#1CB0F6";
+  let trainerAccent = accentByDomain[domain] || "#1CB0F6";
+  if (!domain) {
+    trainerAccent = titleKey.includes("präposition")
+      ? "#C04A60"
+      : titleKey.includes("artikel")
+        ? "#F5A623"
+        : "#1CB0F6";
+  }
 
   pendingTrainingSession = {
     subId,
@@ -5154,8 +5156,8 @@ function createFallbackTrainingSession(subId, roundNumber) {
     let options = originalOptions.length ? originalOptions : [answer, ...distractors.filter((word) => word !== answer).slice(0, 3)];
     if (!options.includes(answer)) options.unshift(answer);
     options = [...new Set(options)];
-    while (options.length < 4) {
-      const candidate = distractors[(index + options.length) % distractors.length];
+    for (let step = 0; step < distractors.length && options.length < 4; step += 1) {
+      const candidate = distractors[(index + step) % distractors.length];
       if (!options.includes(candidate) && candidate !== answer) options.push(candidate);
     }
     const shift = (index + 1) % options.length;
@@ -5402,6 +5404,9 @@ function adaptQuestionsForMode(questions, mode, subId) {
 function launchExerciseSession(mode) {
   if (!pendingTrainingSession) return;
   const pending = pendingTrainingSession;
+  const trainerAccent = typeof pending.trainerAccent === "string" && /^#[0-9A-Fa-f]{6}$/.test(pending.trainerAccent)
+    ? pending.trainerAccent
+    : "#1CB0F6";
   pendingTrainingSession = null;
   const bank = window.TRAINING_BANKS && window.TRAINING_BANKS[pending.subId];
   let questions = Array.isArray(pending.customQuestions) && pending.customQuestions.length > 0
@@ -5438,6 +5443,7 @@ function launchExerciseSession(mode) {
     isRoundMistakeDrill: pending.isRoundMistakeDrill,
     title: pending.title,
     badge: pending.badge,
+    trainerAccent,
     mode,
     questions,
     index: 0,
@@ -5461,7 +5467,7 @@ function launchExerciseSession(mode) {
     const card = modal.querySelector(".modal-exercise");
     if (card) {
       ["standard", "satzbau", "schnell", "detektiv"].forEach((name) => card.classList.toggle(`mode-${name}`, name === mode));
-      card.style.setProperty("--trainer-accent", pendingTrainingSession.trainerAccent || "#1CB0F6");
+      card.style.setProperty("--trainer-accent", sessionState?.trainerAccent || trainerAccent || "#1CB0F6");
     }
     DeutschCoachHistory.openOverlay("exercise");
   }
@@ -6906,7 +6912,7 @@ function checkAchievements() {
       if ((Number(metrics[trophy.metric]) || 0) < trophy.target) return;
       appState.dino.unlocked.trophies = [...new Set([...appState.dino.unlocked.trophies, trophy.id])];
       appState.dino.claimedTrophyBonuses = [...new Set([...appState.dino.claimedTrophyBonuses, trophy.id])];
-      window.awardXP(trophy.bonusXP, false, { countsForDailyGoal: false, skipAchievementCheck: true });
+      window.awardXP(trophy.bonusXP, false, { countsForDailyGoal: false, skipAchievementCheck: true, skipSave: true });
       notifications.push({
         id: trophy.id,
         kind: "trophy",

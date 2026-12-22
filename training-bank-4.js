@@ -14,17 +14,20 @@
     return "";
   }
 
-  function normalizeBankQuestion(question, peers) {
+  function normalizeBankQuestion(question, peers, fallbackPool) {
     const shouldBeMultipleChoice = question.type === "mc" || question.type === "gap";
     if (!shouldBeMultipleChoice) return question;
 
     const wasGap = question.type === "gap";
     const answer = answerText(question);
     const values = [answer, ...(Array.isArray(question.options) ? question.options : [])];
-    peers.forEach((peer) => {
+    peers.slice(0, 64).forEach((peer) => {
       const peerAnswer = answerText(peer);
       if (peerAnswer) values.push(peerAnswer);
       if (Array.isArray(peer.options)) values.push(...peer.options);
+    });
+    (Array.isArray(fallbackPool) ? fallbackPool : []).slice(0, 64).forEach((value) => {
+      if (value !== undefined && value !== null) values.push(String(value));
     });
 
     const seen = new Set();
@@ -41,13 +44,29 @@
     if (promptChoiceMatch && [promptChoiceMatch[1], promptChoiceMatch[2]].some((option) =>
       option.toLocaleLowerCase("de-DE") === answer.toLocaleLowerCase("de-DE")
     )) {
-      options = [promptChoiceMatch[1], promptChoiceMatch[2]];
+      const paired = [promptChoiceMatch[1], promptChoiceMatch[2]];
+      const pairedSeen = new Set();
+      options = paired.concat(values).filter((value) => {
+        if (value === undefined || value === null) return false;
+        const text = String(value).trim();
+        const key = text.toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+        if (!text || !key || pairedSeen.has(key)) return false;
+        pairedSeen.add(key);
+        return true;
+      }).slice(0, 4);
     }
 
     if (answer && !options.some((option) => option.toLocaleLowerCase("de-DE") === answer.toLocaleLowerCase("de-DE"))) {
       options.unshift(answer);
       options.length = Math.min(options.length, 4);
     }
+    ["keine der genannten", "keine Angabe", "alle genannten"].forEach((filler) => {
+      if (options.length >= 4) return;
+      if (!options.some((option) => option.toLocaleLowerCase("de-DE") === filler.toLocaleLowerCase("de-DE")) &&
+        filler.toLocaleLowerCase("de-DE") !== answer.toLocaleLowerCase("de-DE")) {
+        options.push(filler);
+      }
+    });
 
     question.type = "mc";
     if (wasGap) question.tapSelect = true;
@@ -73,17 +92,23 @@
     const generated = templates.map((template, templateIndex) =>
       items.map((item, itemIndex) => template(item, itemIndex, templateIndex))
     );
+    const fallbackPool = [];
+    const fallbackSeen = new Set();
+    generated.forEach((row) => row.forEach((candidate) => {
+      const candidateAnswer = answerText(candidate);
+      [candidateAnswer, ...(Array.isArray(candidate.options) ? candidate.options : [])].forEach((value) => {
+        if (value === undefined || value === null) return;
+        const text = String(value).trim();
+        const key = text.toLocaleLowerCase("de-DE").replace(/\s+/g, " ");
+        if (!text || fallbackSeen.has(key)) return;
+        fallbackSeen.add(key);
+        fallbackPool.push(text);
+      });
+    }));
     for (let t = 0; t < templates.length; t++) {
       for (let i = 0; i < items.length; i++) {
         const sourceQuestion = generated[t][i];
-        const itemPeers = generated.map((row) => row[i]).filter((candidate) => candidate !== sourceQuestion);
-        const itemPeerSet = new Set(itemPeers);
-        const localPeers = generated[t].filter((_, index) => index !== i && !itemPeerSet.has(generated[t][index]));
-        const prioritizedPeers = new Set([...itemPeers, ...localPeers]);
-        const bankPeers = generated.flat().filter((candidate) =>
-          candidate !== sourceQuestion && !prioritizedPeers.has(candidate)
-        );
-        const q = normalizeBankQuestion(sourceQuestion, itemPeers.concat(localPeers, bankPeers));
+        const q = normalizeBankQuestion(sourceQuestion, [], fallbackPool);
         q.id = `${subId}_r${t * 3 + Math.floor(i / 10) + 1}_q${(i % 10) + 1}`;
         out.push(q);
       }

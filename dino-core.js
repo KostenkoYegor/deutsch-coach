@@ -362,6 +362,7 @@
         dailyGoalDates: unique([...ld.stats.dailyGoalDates, ...rd.stats.dailyGoalDates])
       },
       bonusPenalties: Math.max(ld.bonusPenalties, rd.bonusPenalties),
+      unseenRewards: unique([...ld.unseenRewards, ...rd.unseenRewards]),
       unlocked: {
         kits: unique([...ld.unlocked.kits, ...rd.unlocked.kits]),
         balls: unique([...ld.unlocked.balls, ...rd.unlocked.balls]),
@@ -411,6 +412,19 @@
     merged.achievementDates = { ...(left.achievementDates || {}), ...(right.achievementDates || {}) };
     merged.dailyStats = mergeDailyStats(left.dailyStats, right.dailyStats);
     merged.mistakes = { ...(left.mistakes || {}), ...(right.mistakes || {}) };
+    merged.completedRounds = mergeNumberRecord(left.completedRounds, right.completedRounds);
+    merged.vocabMastery = { ...(isRecord(left.vocabMastery) ? left.vocabMastery : {}), ...(isRecord(right.vocabMastery) ? right.vocabMastery : {}) };
+    merged.vocabMasteryDeletedAt = mergeTimestampRecord(left.vocabMasteryDeletedAt, right.vocabMasteryDeletedAt);
+    merged.vocabMasteryUpdatedAt = mergeTimestampRecord(left.vocabMasteryUpdatedAt, right.vocabMasteryUpdatedAt);
+    merged.vocabMasteryResetEpoch = Math.max(
+      0,
+      numberOr(left.vocabMasteryResetEpoch, 0),
+      numberOr(right.vocabMasteryResetEpoch, 0)
+    );
+    merged.syncConfig = {
+      ...(isRecord(left.syncConfig) ? left.syncConfig : {}),
+      ...(isRecord(right.syncConfig) ? right.syncConfig : {})
+    };
     merged.dino = mergedDino;
     merged.resetAt = localReset;
     merged.updatedAt = Math.max(numberOr(left.updatedAt, 0), numberOr(right.updatedAt, 0));
@@ -419,6 +433,22 @@
 
   function unionRecordArrays(left, right) {
     return unique([...(Array.isArray(left) ? left : []), ...(Array.isArray(right) ? right : [])]);
+  }
+
+  function mergeNumberRecord(left, right) {
+    const result = {};
+    for (const key of new Set([...Object.keys(isRecord(left) ? left : {}), ...Object.keys(isRecord(right) ? right : {})])) {
+      result[key] = Math.max(numberOr(left?.[key], 0), numberOr(right?.[key], 0));
+    }
+    return result;
+  }
+
+  function mergeTimestampRecord(left, right) {
+    const result = {};
+    for (const key of new Set([...Object.keys(isRecord(left) ? left : {}), ...Object.keys(isRecord(right) ? right : {})])) {
+      result[key] = Math.max(numberOr(left?.[key], 0), numberOr(right?.[key], 0));
+    }
+    return result;
   }
 
   function mergeRoundSets(left, right) {
