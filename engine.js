@@ -5,6 +5,14 @@
 const STORAGE_PREFIX = "deutschcoach_v6_";
 const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
 const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
+const DAILY_GOAL_XP_OPTIONS = [120, 240, 360, 480];
+const DEFAULT_DAILY_GOAL_XP = 240;
+
+function normalizeDailyGoalXp(value) {
+  const numeric = Number(value);
+  return DAILY_GOAL_XP_OPTIONS.includes(numeric) ? numeric : DEFAULT_DAILY_GOAL_XP;
+}
+
 const VOCAB_THEME_CATEGORIES = [
   "Schule & Lernen",
   "Sprache & Kommunikation",
@@ -72,61 +80,61 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const EXTRA_TROPHIES = [
-  ["xp_3000", "Ligen", "der Liga-Anwärter", "bronze", 25, "xp", 3000, "3.000 Gesamt-XP erreicht"],
-  ["xp_10000", "Ligen", "der Aufstiegsjäger", "silver", 50, "xp", 10000, "10.000 Gesamt-XP erreicht"],
-  ["xp_25000", "Ligen", "der Liga-Stratege", "gold", 80, "xp", 25000, "25.000 Gesamt-XP erreicht"],
-  ["xp_40000", "Ligen", "der Meisterschaftsanwärter", "gold", 100, "xp", 40000, "40.000 Gesamt-XP erreicht"],
-  ["xp_60000", "Ligen", "die Liga-Legende", "platinum", 150, "xp", 60000, "60.000 Gesamt-XP erreicht"],
-  ["vocab_25", "Wortschatz", "der Wort-Pass", "bronze", 20, "vocab", 25, "25 Wörter gelernt"],
-  ["vocab_75", "Wortschatz", "die Wort-Flanke", "bronze", 30, "vocab", 75, "75 Wörter gelernt"],
-  ["vocab_150", "Wortschatz", "der Vokabel-Spielmacher", "silver", 50, "vocab", 150, "150 Wörter gelernt"],
-  ["vocab_200", "Wortschatz", "die Sprachstaffel", "silver", 60, "vocab", 200, "200 Wörter gelernt"],
-  ["vocab_350", "Wortschatz", "der Wort-Angreifer", "gold", 80, "vocab", 350, "350 Wörter gelernt"],
-  ["vocab_400", "Wortschatz", "die Vokabel-Elf", "gold", 90, "vocab", 400, "400 Wörter gelernt"],
-  ["vocab_750", "Wortschatz", "der Wort-Taktiker", "gold", 100, "vocab", 750, "750 Wörter gelernt"],
-  ["vocab_1000", "Wortschatz", "das Wörter-Tausend", "platinum", 120, "vocab", 1000, "1.000 Wörter gelernt"],
-  ["vocab_1250", "Wortschatz", "der Sprach-Regisseur", "platinum", 120, "vocab", 1250, "1.250 Wörter gelernt"],
-  ["vocab_1500", "Wortschatz", "die Wort-Gala", "platinum", 130, "vocab", 1500, "1.500 Wörter gelernt"],
-  ["vocab_1750", "Wortschatz", "der Vokabel-Stratege", "platinum", 130, "vocab", 1750, "1.750 Wörter gelernt"],
-  ["vocab_2000", "Wortschatz", "die Sprach-Meisterschaft", "platinum", 140, "vocab", 2000, "2.000 Wörter gelernt"],
-  ["vocab_3000", "Wortschatz", "der Wort-Rekordhalter", "platinum", 150, "vocab", 3000, "3.000 Wörter gelernt"],
-  ["subtopic_2", "Lernpfad", "der Doppelpass", "bronze", 20, "subtopics", 2, "2 Unterthemen gemeistert"],
-  ["subtopic_10", "Lernpfad", "die Taktiktafel", "silver", 50, "subtopics", 10, "10 Unterthemen gemeistert"],
-  ["subtopic_20", "Lernpfad", "der Themen-Kapitän", "silver", 70, "subtopics", 20, "20 Unterthemen gemeistert"],
-  ["subtopic_30", "Lernpfad", "die Lernpfad-Elf", "gold", 90, "subtopics", 30, "30 Unterthemen gemeistert"],
-  ["subtopic_40", "Lernpfad", "der Themen-Meister", "gold", 100, "subtopics", 40, "40 Unterthemen gemeistert"],
-  ["subtopic_50", "Lernpfad", "die Lernpfad-Krone", "platinum", 125, "subtopics", 50, "50 Unterthemen gemeistert"],
-  ["subtopic_60", "Lernpfad", "der Themen-Champion", "platinum", 150, "subtopics", 60, "60 Unterthemen gemeistert"],
-  ["module_2", "Lernpfad", "die Etappen-Serie", "silver", 50, "modules", 2, "2 Etappen komplett"],
-  ["module_3", "Lernpfad", "der Etappen-Kapitän", "silver", 60, "modules", 3, "3 Etappen komplett"],
-  ["module_7", "Lernpfad", "die Taktik-Meisterin", "gold", 100, "modules", 7, "7 Etappen komplett"],
-  ["round_5", "Training", "der Trainingspass", "bronze", 20, "roundsCompleted", 5, "5 Runden abgeschlossen"],
-  ["round_25", "Training", "die Trainingself", "silver", 50, "roundsCompleted", 25, "25 Runden abgeschlossen"],
-  ["round_200", "Training", "der Runden-Kapitän", "gold", 100, "roundsCompleted", 200, "200 Runden abgeschlossen"],
-  ["round_500", "Training", "die Trainingslegende", "platinum", 150, "roundsCompleted", 500, "500 Runden abgeschlossen"],
-  ["perfect_5", "Training", "der Präzisionspass", "bronze", 30, "perfectRounds", 5, "5 fehlerfreie Runden"],
-  ["perfect_25", "Training", "die Treffer-Serie", "gold", 90, "perfectRounds", 25, "25 fehlerfreie Runden"],
-  ["perfect_50", "Training", "der Volltreffer", "gold", 120, "perfectRounds", 50, "50 fehlerfreie Runden"],
-  ["perfect_100", "Training", "die Präzisionskrone", "platinum", 150, "perfectRounds", 100, "100 fehlerfreie Runden"],
-  ["grammatik_25", "Training", "der Grammatik-Kapitän", "silver", 60, "grammatikRounds", 25, "25 Grammatik-Runden abgeschlossen"],
-  ["grammatik_50", "Training", "die Grammatik-Elf", "gold", 90, "grammatikRounds", 50, "50 Grammatik-Runden abgeschlossen"],
-  ["grammatik_100", "Training", "der Grammatik-Champion", "platinum", 150, "grammatikRounds", 100, "100 Grammatik-Runden abgeschlossen"],
-  ["streak_5", "Streak", "der Serien-Pass", "bronze", 25, "streak", 5, "5 Tage Serie"],
-  ["streak_21", "Streak", "die Drei-Wochen-Serie", "gold", 100, "streak", 21, "21 Tage Serie"],
-  ["streak_45", "Streak", "der Ausdauer-Kapitän", "gold", 150, "streak", 45, "45 Tage Serie"],
-  ["streak_90", "Streak", "die Saison-Serie", "platinum", 200, "streak", 90, "90 Tage Serie"],
-  ["daily_goal_30", "Streak", "der Missions-Kapitän", "gold", 100, "dailyGoals", 30, "30 Tagesmissionen erfüllt"],
-  ["daily_goal_100", "Streak", "die Missions-Legende", "platinum", 150, "dailyGoals", 100, "100 Tagesmissionen erfüllt"],
-  ["error_fix_5", "Fehler", "der Abwehr-Pass", "bronze", 20, "errorsFixed", 5, "5 Fehler behoben"],
-  ["error_fix_25", "Fehler", "die Abwehrreihe", "silver", 50, "errorsFixed", 25, "25 Fehler behoben"],
-  ["error_fix_200", "Fehler", "der Abwehr-Champion", "platinum", 150, "errorsFixed", 200, "200 Fehler behoben"],
-  ["rescue_1", "Fehler", "der Rettungspass", "bronze", 15, "rescueCompleted", 1, "1 Drei-Minuten-Rettung abgeschlossen"],
-  ["rescue_10", "Fehler", "die Rettungsserie", "gold", 80, "rescueCompleted", 10, "10 Drei-Minuten-Rettungen abgeschlossen"],
-  ["theorie_5", "Extra", "der Theorie-Pass", "bronze", 25, "theory", 5, "5 verschiedene Theorie-Einheiten gelesen"],
-  ["theorie_25", "Extra", "die Regelmeisterin", "gold", 80, "theory", 25, "25 verschiedene Theorie-Einheiten gelesen"],
-  ["ki_25", "Extra", "der Fragen-Kapitän", "silver", 50, "kiQuestions", 25, "25 Fragen an den KI-Coach"],
-  ["dict_25", "Extra", "die Wörterbuch-Flanke", "silver", 40, "dictLookups", 25, "25 Wörter im Wörterbuch nachgeschlagen"],
-  ["dict_100", "Extra", "der Wörterbuch-Champion", "gold", 100, "dictLookups", 100, "100 Wörter im Wörterbuch nachgeschlagen"]
+  ["xp_3000", "Ligen", "der Liga-Anwärter", "bronze", 50, "xp", 30000, "30.000 Gesamt-XP erreicht"],
+  ["xp_10000", "Ligen", "der Aufstiegsjäger", "silver", 100, "xp", 100000, "100.000 Gesamt-XP erreicht"],
+  ["xp_25000", "Ligen", "der Liga-Stratege", "gold", 160, "xp", 250000, "250.000 Gesamt-XP erreicht"],
+  ["xp_40000", "Ligen", "der Meisterschaftsanwärter", "gold", 200, "xp", 400000, "400.000 Gesamt-XP erreicht"],
+  ["xp_60000", "Ligen", "die Liga-Legende", "platinum", 750, "xp", 600000, "600.000 Gesamt-XP erreicht"],
+  ["vocab_25", "Wortschatz", "der Wort-Pass", "bronze", 40, "vocab", 25, "25 Wörter gelernt"],
+  ["vocab_75", "Wortschatz", "die Wort-Flanke", "bronze", 60, "vocab", 75, "75 Wörter gelernt"],
+  ["vocab_150", "Wortschatz", "der Vokabel-Spielmacher", "silver", 100, "vocab", 150, "150 Wörter gelernt"],
+  ["vocab_200", "Wortschatz", "die Sprachstaffel", "silver", 120, "vocab", 200, "200 Wörter gelernt"],
+  ["vocab_350", "Wortschatz", "der Wort-Angreifer", "gold", 160, "vocab", 350, "350 Wörter gelernt"],
+  ["vocab_400", "Wortschatz", "die Vokabel-Elf", "gold", 180, "vocab", 400, "400 Wörter gelernt"],
+  ["vocab_750", "Wortschatz", "der Wort-Taktiker", "gold", 200, "vocab", 750, "750 Wörter gelernt"],
+  ["vocab_1000", "Wortschatz", "das Wörter-Tausend", "platinum", 600, "vocab", 1000, "1.000 Wörter gelernt"],
+  ["vocab_1250", "Wortschatz", "der Sprach-Regisseur", "platinum", 600, "vocab", 1250, "1.250 Wörter gelernt"],
+  ["vocab_1500", "Wortschatz", "die Wort-Gala", "platinum", 650, "vocab", 1500, "1.500 Wörter gelernt"],
+  ["vocab_1750", "Wortschatz", "der Vokabel-Stratege", "platinum", 650, "vocab", 1750, "1.750 Wörter gelernt"],
+  ["vocab_2000", "Wortschatz", "die Sprach-Meisterschaft", "platinum", 700, "vocab", 2000, "2.000 Wörter gelernt"],
+  ["vocab_3000", "Wortschatz", "der Wort-Rekordhalter", "platinum", 750, "vocab", 3000, "3.000 Wörter gelernt"],
+  ["subtopic_2", "Lernpfad", "der Doppelpass", "bronze", 40, "subtopics", 2, "2 Unterthemen gemeistert"],
+  ["subtopic_10", "Lernpfad", "die Taktiktafel", "silver", 100, "subtopics", 10, "10 Unterthemen gemeistert"],
+  ["subtopic_20", "Lernpfad", "der Themen-Kapitän", "silver", 140, "subtopics", 20, "20 Unterthemen gemeistert"],
+  ["subtopic_30", "Lernpfad", "die Lernpfad-Elf", "gold", 180, "subtopics", 30, "30 Unterthemen gemeistert"],
+  ["subtopic_40", "Lernpfad", "der Themen-Meister", "gold", 200, "subtopics", 40, "40 Unterthemen gemeistert"],
+  ["subtopic_50", "Lernpfad", "die Lernpfad-Krone", "platinum", 625, "subtopics", 50, "50 Unterthemen gemeistert"],
+  ["subtopic_60", "Lernpfad", "der Themen-Champion", "platinum", 750, "subtopics", 60, "60 Unterthemen gemeistert"],
+  ["module_2", "Lernpfad", "die Etappen-Serie", "silver", 100, "modules", 2, "2 Etappen komplett"],
+  ["module_3", "Lernpfad", "der Etappen-Kapitän", "silver", 120, "modules", 3, "3 Etappen komplett"],
+  ["module_7", "Lernpfad", "die Taktik-Meisterin", "gold", 200, "modules", 7, "7 Etappen komplett"],
+  ["round_5", "Training", "der Trainingspass", "bronze", 40, "roundsCompleted", 5, "5 Runden abgeschlossen"],
+  ["round_25", "Training", "die Trainingself", "silver", 100, "roundsCompleted", 25, "25 Runden abgeschlossen"],
+  ["round_200", "Training", "der Runden-Kapitän", "gold", 200, "roundsCompleted", 200, "200 Runden abgeschlossen"],
+  ["round_500", "Training", "die Trainingslegende", "platinum", 750, "roundsCompleted", 500, "500 Runden abgeschlossen"],
+  ["perfect_5", "Training", "der Präzisionspass", "bronze", 60, "perfectRounds", 5, "5 fehlerfreie Runden"],
+  ["perfect_25", "Training", "die Treffer-Serie", "gold", 180, "perfectRounds", 25, "25 fehlerfreie Runden"],
+  ["perfect_50", "Training", "der Volltreffer", "gold", 600, "perfectRounds", 50, "50 fehlerfreie Runden"],
+  ["perfect_100", "Training", "die Präzisionskrone", "platinum", 750, "perfectRounds", 100, "100 fehlerfreie Runden"],
+  ["grammatik_25", "Training", "der Grammatik-Kapitän", "silver", 120, "grammatikRounds", 25, "25 Grammatik-Runden abgeschlossen"],
+  ["grammatik_50", "Training", "die Grammatik-Elf", "gold", 180, "grammatikRounds", 50, "50 Grammatik-Runden abgeschlossen"],
+  ["grammatik_100", "Training", "der Grammatik-Champion", "platinum", 750, "grammatikRounds", 100, "100 Grammatik-Runden abgeschlossen"],
+  ["streak_5", "Streak", "der Serien-Pass", "bronze", 50, "streak", 5, "5 Tage Serie"],
+  ["streak_21", "Streak", "die Drei-Wochen-Serie", "gold", 200, "streak", 21, "21 Tage Serie"],
+  ["streak_45", "Streak", "der Ausdauer-Kapitän", "gold", 750, "streak", 45, "45 Tage Serie"],
+  ["streak_90", "Streak", "die Saison-Serie", "platinum", 1000, "streak", 90, "90 Tage Serie"],
+  ["daily_goal_30", "Streak", "der Missions-Kapitän", "gold", 200, "dailyGoals", 30, "30 Tagesmissionen erfüllt"],
+  ["daily_goal_100", "Streak", "die Missions-Legende", "platinum", 750, "dailyGoals", 100, "100 Tagesmissionen erfüllt"],
+  ["error_fix_5", "Fehler", "der Abwehr-Pass", "bronze", 40, "errorsFixed", 5, "5 Fehler behoben"],
+  ["error_fix_25", "Fehler", "die Abwehrreihe", "silver", 100, "errorsFixed", 25, "25 Fehler behoben"],
+  ["error_fix_200", "Fehler", "der Abwehr-Champion", "platinum", 750, "errorsFixed", 200, "200 Fehler behoben"],
+  ["rescue_1", "Fehler", "der Rettungspass", "bronze", 30, "rescueCompleted", 1, "1 Drei-Minuten-Rettung abgeschlossen"],
+  ["rescue_10", "Fehler", "die Rettungsserie", "gold", 160, "rescueCompleted", 10, "10 Drei-Minuten-Rettungen abgeschlossen"],
+  ["theorie_5", "Extra", "der Theorie-Pass", "bronze", 50, "theory", 5, "5 verschiedene Theorie-Einheiten gelesen"],
+  ["theorie_25", "Extra", "die Regelmeisterin", "gold", 160, "theory", 25, "25 verschiedene Theorie-Einheiten gelesen"],
+  ["ki_25", "Extra", "der Fragen-Kapitän", "silver", 100, "kiQuestions", 25, "25 Fragen an den KI-Coach"],
+  ["dict_25", "Extra", "die Wörterbuch-Flanke", "silver", 80, "dictLookups", 25, "25 Wörter im Wörterbuch nachgeschlagen"],
+  ["dict_100", "Extra", "der Wörterbuch-Champion", "gold", 200, "dictLookups", 100, "100 Wörter im Wörterbuch nachgeschlagen"]
 ].map(([id, category, title, rarity, bonusXP, metric, target, conditionText]) => ({
   id, category, title, rarity, bonusXP, metric, target, conditionText,
   congratsMessage: `Stark, Daniel! ${conditionText}!`
@@ -150,7 +158,7 @@ let appState = {
   gradeFocus: "kl7",
   xp: 0,
   streak: 1,
-  dailyGoalXp: 60,
+  dailyGoalXp: DEFAULT_DAILY_GOAL_XP,
   todayXp: 0,
   lastActiveDate: getTodayStr(),
   dailyStats: {},
@@ -1566,7 +1574,7 @@ window.awardXP = (amount, completedTraining = false, options = {}) => {
   appState.xp = (appState.xp || 0) + pts;
   if (countsForDailyGoal) {
     appState.todayXp = (appState.todayXp || 0) + pts;
-    if (appState.todayXp >= (appState.dailyGoalXp || 60)) {
+    if (appState.todayXp >= normalizeDailyGoalXp(appState.dailyGoalXp)) {
       appState.dino.stats.dailyGoalDates = [...new Set([...(appState.dino.stats.dailyGoalDates || []), getTodayStr()])];
     }
   }
@@ -2015,7 +2023,7 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
     gradeFocus: "kl7",
     xp: 0,
     streak: 1,
-    dailyGoalXp: 60,
+    dailyGoalXp: DEFAULT_DAILY_GOAL_XP,
     todayXp: 0,
     lastActiveDate: getTodayStr(),
     dailyStats: {},
@@ -2064,6 +2072,7 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
       studentName: profile?.displayName || parsed.studentName || "",
       syncConfig: { ...DEFAULT_SYNC_CONFIG, ...(parsed.syncConfig || {}) },
       subtopicStars: parsed.subtopicStars || {},
+      dailyGoalXp: normalizeDailyGoalXp(parsed.dailyGoalXp),
       claimedPathChests: [...new Set(Array.isArray(parsed.claimedPathChests)
         ? parsed.claimedPathChests.filter((id) => typeof id === "string" && /^(?:k[67]|b2c1):/.test(id))
         : [])],
@@ -2092,6 +2101,7 @@ function loadStateForProfile(profileKey, remoteState = null, legacyData = null) 
     appState.syncConfig = localConfig;
     appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
   }
+  appState.dailyGoalXp = normalizeDailyGoalXp(appState.dailyGoalXp);
   appState.gradeFocus = normalizeTrackKey(appState.gradeFocus);
 
   appState.resetAt = Math.max(0, Number(appState.resetAt) || 0);
@@ -2306,7 +2316,7 @@ function updateShellStats() {
     el.textContent = String(appState.streak);
   });
 
-  const goalXp = appState.dailyGoalXp || 60;
+  const goalXp = normalizeDailyGoalXp(appState.dailyGoalXp);
   const pct = Math.max(4, Math.min(100, Math.round((appState.todayXp / goalXp) * 100)));
   const goalPill = document.getElementById("daily-goal-pill");
   const goalBar = document.getElementById("daily-goal-bar");
@@ -6957,7 +6967,7 @@ function getAchievementStatuses() {
 
 function setDailyGoal(goal) {
   const value = Number(goal);
-  if (![30, 60, 90, 120].includes(value)) return;
+  if (!DAILY_GOAL_XP_OPTIONS.includes(value)) return;
   appState.dailyGoalXp = value;
   saveState(true);
   renderCurrentTab();
@@ -7048,10 +7058,10 @@ function replayTrophy(id) {
 
 function renderProfil(container) {
   const goalOptions = [
-    { xp: 30, label: "Locker" },
-    { xp: 60, label: "Standard" },
-    { xp: 90, label: "Gymnasium-Pro" },
-    { xp: 120, label: "Champions-Modus" }
+    { xp: 120, label: "Locker" },
+    { xp: 240, label: "Standard" },
+    { xp: 360, label: "Gymnasium-Pro" },
+    { xp: 480, label: "Champions-Modus" }
   ];
   const tier = DinoCore.currentLeagueTier(appState.xp);
   const league = FOOTBALL_LEAGUES[tier];
@@ -7272,7 +7282,7 @@ function validateProgressBackup(value) {
       (state.claimedPathChests !== undefined && (!Array.isArray(state.claimedPathChests) ||
         state.claimedPathChests.some((id) => typeof id !== "string" || !/^(?:k[67]|b2c1):[a-z0-9_-]+$/i.test(id)))) ||
       (state.dino !== undefined && !isRecord(state.dino)) ||
-      ![30, 60, 90, 120].includes(state.dailyGoalXp) ||
+      !DAILY_GOAL_XP_OPTIONS.includes(state.dailyGoalXp) ||
       (state.gradeFocus !== undefined && !["kl6", "kl7", "b2c1"].includes(state.gradeFocus)) ||
       (state.studentName !== undefined && typeof state.studentName !== "string") ||
       (state.lastActiveDate !== undefined && (typeof state.lastActiveDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(state.lastActiveDate))) ||
@@ -7699,6 +7709,7 @@ window.applyCloudStateUpdate = function (remoteState, schedule = false) {
     : sanitizeProfileCode(window.currentAuthProfile.displayName || window.currentAuthProfile.profileKey);
   appState.studentName = window.currentAuthProfile.displayName || appState.studentName || "";
   appState.syncConfig = localConfig;
+  appState.dailyGoalXp = normalizeDailyGoalXp(appState.dailyGoalXp);
   appState.dino = DinoCore.migrateDino(appState.xp, appState.dino, getAchievementMetricValues());
   checkAchievements();
   syncActiveTrackFromState();
@@ -7771,7 +7782,7 @@ window.deactivateEngineProfile = function () {
     gradeFocus: "kl7",
     xp: 0,
     streak: 1,
-    dailyGoalXp: 60,
+    dailyGoalXp: DEFAULT_DAILY_GOAL_XP,
     todayXp: 0,
     lastActiveDate: getTodayStr(),
     dailyStats: {},

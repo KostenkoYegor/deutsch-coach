@@ -8,58 +8,58 @@
   const DAY_MS = 86400000;
   const LEAGUES = [
     { tier: 0, name: "Kreisliga", xp: 0, trophy: null },
-    { tier: 1, name: "Bezirksliga", xp: 1200, trophy: "der Kreispokal" },
-    { tier: 2, name: "Landesliga", xp: 3200, trophy: "der Bezirkspokal" },
-    { tier: 3, name: "Oberliga", xp: 6400, trophy: "der Landespokal" },
-    { tier: 4, name: "Regionalliga", xp: 12000, trophy: "der Regionalpokal" },
-    { tier: 5, name: "2. Bundesliga", xp: 20000, trophy: "die Aufstiegs-Trophäe" },
-    { tier: 6, name: "1. Bundesliga", xp: 32000, trophy: "die Meisterschale" },
-    { tier: 7, name: "Champions League", xp: 48000, trophy: "die Champions-Trophäe" }
+    { tier: 1, name: "Bezirksliga", xp: 12000, trophy: "der Kreispokal" },
+    { tier: 2, name: "Landesliga", xp: 32000, trophy: "der Bezirkspokal" },
+    { tier: 3, name: "Oberliga", xp: 64000, trophy: "der Landespokal" },
+    { tier: 4, name: "Regionalliga", xp: 120000, trophy: "der Regionalpokal" },
+    { tier: 5, name: "2. Bundesliga", xp: 200000, trophy: "die Aufstiegs-Trophäe" },
+    { tier: 6, name: "1. Bundesliga", xp: 320000, trophy: "die Meisterschale" },
+    { tier: 7, name: "Champions League", xp: 480000, trophy: "die Champions-Trophäe" }
   ];
   const ACHIEVEMENT_TROPHIES = [
-    { id: "vocab_10", category: "Wortschatz", title: "der Wort-Starter", rarity: "bronze", bonusXP: 20, metric: "vocab", target: 10, conditionText: "10 Wörter gelernt", congratsMessage: "Stark, Daniel! Du hast deine ersten 10 Wörter gelernt!" },
-    { id: "vocab_50", category: "Wortschatz", title: "der Wort-Sammler", rarity: "bronze", bonusXP: 40, metric: "vocab", target: 50, conditionText: "50 Wörter gelernt", congratsMessage: "Klasse, Daniel! Schon 50 Wörter sitzen richtig gut!" },
-    { id: "vocab_100", category: "Wortschatz", title: "der Vokabel-Kapitän", rarity: "silver", bonusXP: 60, metric: "vocab", target: 100, conditionText: "100 Wörter gelernt", congratsMessage: "Mega, Daniel! Du hast die 100-Wörter-Marke geknackt!" },
-    { id: "vocab_250", category: "Wortschatz", title: "der Sprach-Torjäger", rarity: "gold", bonusXP: 100, metric: "vocab", target: 250, conditionText: "250 Wörter gelernt", congratsMessage: "Stark gespielt, Daniel! 250 Wörter im aktiven Wortschatz!" },
-    { id: "vocab_500", category: "Wortschatz", title: "das Wort-Genie", rarity: "platinum", bonusXP: 150, metric: "vocab", target: 500, conditionText: "500 Wörter gelernt", congratsMessage: "Unfassbar, Daniel! 500 Wörter gemeistert — absolutes Top-Niveau!" },
+    { id: "vocab_10", category: "Wortschatz", title: "der Wort-Starter", rarity: "bronze", bonusXP: 40, metric: "vocab", target: 10, conditionText: "10 Wörter gelernt", congratsMessage: "Stark, Daniel! Du hast deine ersten 10 Wörter gelernt!" },
+    { id: "vocab_50", category: "Wortschatz", title: "der Wort-Sammler", rarity: "bronze", bonusXP: 80, metric: "vocab", target: 50, conditionText: "50 Wörter gelernt", congratsMessage: "Klasse, Daniel! Schon 50 Wörter sitzen richtig gut!" },
+    { id: "vocab_100", category: "Wortschatz", title: "der Vokabel-Kapitän", rarity: "silver", bonusXP: 120, metric: "vocab", target: 100, conditionText: "100 Wörter gelernt", congratsMessage: "Mega, Daniel! Du hast die 100-Wörter-Marke geknackt!" },
+    { id: "vocab_250", category: "Wortschatz", title: "der Sprach-Torjäger", rarity: "gold", bonusXP: 200, metric: "vocab", target: 250, conditionText: "250 Wörter gelernt", congratsMessage: "Stark gespielt, Daniel! 250 Wörter im aktiven Wortschatz!" },
+    { id: "vocab_500", category: "Wortschatz", title: "das Wort-Genie", rarity: "platinum", bonusXP: 750, metric: "vocab", target: 500, conditionText: "500 Wörter gelernt", congratsMessage: "Unfassbar, Daniel! 500 Wörter gemeistert — absolutes Top-Niveau!" },
 
-    { id: "subtopic_1", category: "Lernpfad", title: "der erste Pass", rarity: "bronze", bonusXP: 15, metric: "subtopics", target: 1, conditionText: "1 Unterthema gemeistert", congratsMessage: "Sauber gespielt, Daniel! Dein erstes Unterthema ist gemeistert!" },
-    { id: "subtopic_5", category: "Lernpfad", title: "der Spielmacher", rarity: "bronze", bonusXP: 35, metric: "subtopics", target: 5, conditionText: "5 Unterthemen gemeistert", congratsMessage: "Stark, Daniel! Fünf Unterthemen sicher im Griff!" },
-    { id: "module_1", category: "Lernpfad", title: "der Etappen-Sieger", rarity: "silver", bonusXP: 50, metric: "modules", target: 1, conditionText: "1 Etappe komplett", congratsMessage: "Klasse, Daniel! Du hast deine erste Etappe gewonnen!" },
-    { id: "module_5", category: "Lernpfad", title: "der Taktik-Profi", rarity: "gold", bonusXP: 100, metric: "modules", target: 5, conditionText: "5 Etappen komplett", congratsMessage: "Taktisch stark, Daniel! Fünf Etappen sind komplett!" },
-    { id: "module_10", category: "Lernpfad", title: "der Saison-Star", rarity: "gold", bonusXP: 150, metric: "modules", target: 10, conditionText: "10 Etappen komplett", congratsMessage: "Saisonleistung, Daniel! Schon zehn Etappen komplett gemeistert!" },
-    { id: "class_complete", category: "Lernpfad", title: "der Klassen-Champion", rarity: "platinum", bonusXP: 250, metric: "classComplete", target: 1, conditionText: "Alle Etappen einer Klasse komplett", congratsMessage: "Meisterlich, Daniel! Eine ganze Klasse vollständig abgeschlossen!" },
-    { id: "chest_1", category: "Lernpfad", title: "der Bonus-Finder", rarity: "bronze", bonusXP: 15, metric: "chests", target: 1, conditionText: "1 Etappen-Bonus geöffnet", congratsMessage: "Gut entdeckt, Daniel! Dein erster Etappen-Bonus gehört dir!" },
-    { id: "chest_5", category: "Lernpfad", title: "der Schatzjäger", rarity: "silver", bonusXP: 40, metric: "chests", target: 5, conditionText: "5 Etappen-Boni geöffnet", congratsMessage: "Volle Schatzkiste, Daniel! Fünf Etappen-Boni gefunden!" },
+    { id: "subtopic_1", category: "Lernpfad", title: "der erste Pass", rarity: "bronze", bonusXP: 30, metric: "subtopics", target: 1, conditionText: "1 Unterthema gemeistert", congratsMessage: "Sauber gespielt, Daniel! Dein erstes Unterthema ist gemeistert!" },
+    { id: "subtopic_5", category: "Lernpfad", title: "der Spielmacher", rarity: "bronze", bonusXP: 70, metric: "subtopics", target: 5, conditionText: "5 Unterthemen gemeistert", congratsMessage: "Stark, Daniel! Fünf Unterthemen sicher im Griff!" },
+    { id: "module_1", category: "Lernpfad", title: "der Etappen-Sieger", rarity: "silver", bonusXP: 100, metric: "modules", target: 1, conditionText: "1 Etappe komplett", congratsMessage: "Klasse, Daniel! Du hast deine erste Etappe gewonnen!" },
+    { id: "module_5", category: "Lernpfad", title: "der Taktik-Profi", rarity: "gold", bonusXP: 200, metric: "modules", target: 5, conditionText: "5 Etappen komplett", congratsMessage: "Taktisch stark, Daniel! Fünf Etappen sind komplett!" },
+    { id: "module_10", category: "Lernpfad", title: "der Saison-Star", rarity: "gold", bonusXP: 750, metric: "modules", target: 10, conditionText: "10 Etappen komplett", congratsMessage: "Saisonleistung, Daniel! Schon zehn Etappen komplett gemeistert!" },
+    { id: "class_complete", category: "Lernpfad", title: "der Klassen-Champion", rarity: "platinum", bonusXP: 1250, metric: "classComplete", target: 1, conditionText: "Alle Etappen einer Klasse komplett", congratsMessage: "Meisterlich, Daniel! Eine ganze Klasse vollständig abgeschlossen!" },
+    { id: "chest_1", category: "Lernpfad", title: "der Bonus-Finder", rarity: "bronze", bonusXP: 30, metric: "chests", target: 1, conditionText: "1 Etappen-Bonus geöffnet", congratsMessage: "Gut entdeckt, Daniel! Dein erster Etappen-Bonus gehört dir!" },
+    { id: "chest_5", category: "Lernpfad", title: "der Schatzjäger", rarity: "silver", bonusXP: 80, metric: "chests", target: 5, conditionText: "5 Etappen-Boni geöffnet", congratsMessage: "Volle Schatzkiste, Daniel! Fünf Etappen-Boni gefunden!" },
 
-    { id: "round_1", category: "Training", title: "das Debüt", rarity: "bronze", bonusXP: 15, metric: "roundsCompleted", target: 1, conditionText: "1 Trainingsrunde abgeschlossen", congratsMessage: "Starker Auftakt, Daniel! Deine erste Trainingsrunde ist geschafft!" },
-    { id: "round_10", category: "Training", title: "der Stammspieler", rarity: "bronze", bonusXP: 35, metric: "roundsCompleted", target: 10, conditionText: "10 Runden abgeschlossen", congratsMessage: "Top Einsatz, Daniel! Zehn Trainingsrunden stehen auf deinem Konto!" },
-    { id: "round_50", category: "Training", title: "der Leistungsträger", rarity: "silver", bonusXP: 75, metric: "roundsCompleted", target: 50, conditionText: "50 Runden abgeschlossen", congratsMessage: "Beeindruckend, Daniel! Fünfzig Runden mit voller Leistung!" },
-    { id: "round_100", category: "Training", title: "der Klub 100", rarity: "gold", bonusXP: 125, metric: "roundsCompleted", target: 100, conditionText: "100 Runden abgeschlossen", congratsMessage: "Willkommen im Klub 100, Daniel! Eine echte Trainerleistung!" },
-    { id: "perfect_1", category: "Training", title: "die weiße Weste", rarity: "bronze", bonusXP: 20, metric: "perfectRounds", target: 1, conditionText: "1 fehlerfreie Runde", congratsMessage: "Weiße Weste, Daniel! Deine erste Runde ohne einen Fehler!" },
-    { id: "perfect_10", category: "Training", title: "der Präzisionsschütze", rarity: "silver", bonusXP: 60, metric: "perfectRounds", target: 10, conditionText: "10 fehlerfreie Runden", congratsMessage: "Treffsicher, Daniel! Schon zehn Runden ohne Fehler!" },
-    { id: "grammatik_10", category: "Training", title: "der Grammatik-Künstler", rarity: "silver", bonusXP: 40, metric: "grammatikRounds", target: 10, conditionText: "10 Grammatik-Runden abgeschlossen", congratsMessage: "Grammatik-Kunst, Daniel! Zehn starke Runden sind geschafft!" },
+    { id: "round_1", category: "Training", title: "das Debüt", rarity: "bronze", bonusXP: 30, metric: "roundsCompleted", target: 1, conditionText: "1 Trainingsrunde abgeschlossen", congratsMessage: "Starker Auftakt, Daniel! Deine erste Trainingsrunde ist geschafft!" },
+    { id: "round_10", category: "Training", title: "der Stammspieler", rarity: "bronze", bonusXP: 70, metric: "roundsCompleted", target: 10, conditionText: "10 Runden abgeschlossen", congratsMessage: "Top Einsatz, Daniel! Zehn Trainingsrunden stehen auf deinem Konto!" },
+    { id: "round_50", category: "Training", title: "der Leistungsträger", rarity: "silver", bonusXP: 150, metric: "roundsCompleted", target: 50, conditionText: "50 Runden abgeschlossen", congratsMessage: "Beeindruckend, Daniel! Fünfzig Runden mit voller Leistung!" },
+    { id: "round_100", category: "Training", title: "der Klub 100", rarity: "gold", bonusXP: 625, metric: "roundsCompleted", target: 100, conditionText: "100 Runden abgeschlossen", congratsMessage: "Willkommen im Klub 100, Daniel! Eine echte Trainerleistung!" },
+    { id: "perfect_1", category: "Training", title: "die weiße Weste", rarity: "bronze", bonusXP: 40, metric: "perfectRounds", target: 1, conditionText: "1 fehlerfreie Runde", congratsMessage: "Weiße Weste, Daniel! Deine erste Runde ohne einen Fehler!" },
+    { id: "perfect_10", category: "Training", title: "der Präzisionsschütze", rarity: "silver", bonusXP: 120, metric: "perfectRounds", target: 10, conditionText: "10 fehlerfreie Runden", congratsMessage: "Treffsicher, Daniel! Schon zehn Runden ohne Fehler!" },
+    { id: "grammatik_10", category: "Training", title: "der Grammatik-Künstler", rarity: "silver", bonusXP: 80, metric: "grammatikRounds", target: 10, conditionText: "10 Grammatik-Runden abgeschlossen", congratsMessage: "Grammatik-Kunst, Daniel! Zehn starke Runden sind geschafft!" },
 
-    { id: "streak_3", category: "Streak", title: "der Frühstarter", rarity: "bronze", bonusXP: 20, metric: "streak", target: 3, conditionText: "3 Tage Serie", congratsMessage: "Frühstart gelungen, Daniel! Drei Tage am Stück gelernt!" },
-    { id: "streak_7", category: "Streak", title: "die Wochen-Serie", rarity: "silver", bonusXP: 50, metric: "streak", target: 7, conditionText: "7 Tage Serie", congratsMessage: "Eine Woche Serie, Daniel! Das ist echte Disziplin!" },
-    { id: "streak_14", category: "Streak", title: "die Ausdauer-Medaille", rarity: "silver", bonusXP: 80, metric: "streak", target: 14, conditionText: "14 Tage Serie", congratsMessage: "Ausdauer pur, Daniel! Vierzehn Tage in starker Serie!" },
-    { id: "streak_30", category: "Streak", title: "der Monats-Champion", rarity: "gold", bonusXP: 150, metric: "streak", target: 30, conditionText: "30 Tage Serie", congratsMessage: "Monats-Champion, Daniel! Dreißig Tage starke Lernserie!" },
-    { id: "streak_60", category: "Streak", title: "der Dauerbrenner", rarity: "gold", bonusXP: 220, metric: "streak", target: 60, conditionText: "60 Tage Serie", congratsMessage: "Dauerbrenner, Daniel! Sechzig Tage bleiben dran — Weltklasse!" },
-    { id: "streak_100", category: "Streak", title: "die Serien-Legende", rarity: "platinum", bonusXP: 350, metric: "streak", target: 100, conditionText: "100 Tage Serie", congratsMessage: "Legenden-Status, Daniel! Hundert Tage Lernserie sind unfassbar!" },
-    { id: "daily_goal_1", category: "Streak", title: "das erste Tagesziel", rarity: "bronze", bonusXP: 15, metric: "dailyGoals", target: 1, conditionText: "1 Tagesmission erfüllt", congratsMessage: "Tagesziel getroffen, Daniel! Der erste Matchpunkt ist sicher!" },
-    { id: "daily_goal_7", category: "Streak", title: "der Tagesziel-Profi", rarity: "silver", bonusXP: 60, metric: "dailyGoals", target: 7, conditionText: "7 Tagesmissionen erfüllt", congratsMessage: "Tagesziel-Profi, Daniel! Sieben Missionen erfolgreich abgeschlossen!" },
+    { id: "streak_3", category: "Streak", title: "der Frühstarter", rarity: "bronze", bonusXP: 40, metric: "streak", target: 3, conditionText: "3 Tage Serie", congratsMessage: "Frühstart gelungen, Daniel! Drei Tage am Stück gelernt!" },
+    { id: "streak_7", category: "Streak", title: "die Wochen-Serie", rarity: "silver", bonusXP: 100, metric: "streak", target: 7, conditionText: "7 Tage Serie", congratsMessage: "Eine Woche Serie, Daniel! Das ist echte Disziplin!" },
+    { id: "streak_14", category: "Streak", title: "die Ausdauer-Medaille", rarity: "silver", bonusXP: 160, metric: "streak", target: 14, conditionText: "14 Tage Serie", congratsMessage: "Ausdauer pur, Daniel! Vierzehn Tage in starker Serie!" },
+    { id: "streak_30", category: "Streak", title: "der Monats-Champion", rarity: "gold", bonusXP: 750, metric: "streak", target: 30, conditionText: "30 Tage Serie", congratsMessage: "Monats-Champion, Daniel! Dreißig Tage starke Lernserie!" },
+    { id: "streak_60", category: "Streak", title: "der Dauerbrenner", rarity: "gold", bonusXP: 1100, metric: "streak", target: 60, conditionText: "60 Tage Serie", congratsMessage: "Dauerbrenner, Daniel! Sechzig Tage bleiben dran — Weltklasse!" },
+    { id: "streak_100", category: "Streak", title: "die Serien-Legende", rarity: "platinum", bonusXP: 1750, metric: "streak", target: 100, conditionText: "100 Tage Serie", congratsMessage: "Legenden-Status, Daniel! Hundert Tage Lernserie sind unfassbar!" },
+    { id: "daily_goal_1", category: "Streak", title: "das erste Tagesziel", rarity: "bronze", bonusXP: 30, metric: "dailyGoals", target: 1, conditionText: "1 Tagesmission erfüllt", congratsMessage: "Tagesziel getroffen, Daniel! Der erste Matchpunkt ist sicher!" },
+    { id: "daily_goal_7", category: "Streak", title: "der Tagesziel-Profi", rarity: "silver", bonusXP: 120, metric: "dailyGoals", target: 7, conditionText: "7 Tagesmissionen erfüllt", congratsMessage: "Tagesziel-Profi, Daniel! Sieben Missionen erfolgreich abgeschlossen!" },
 
-    { id: "error_fix_1", category: "Fehler", title: "die erste Parade", rarity: "bronze", bonusXP: 15, metric: "errorsFixed", target: 1, conditionText: "1 Fehler behoben", congratsMessage: "Starke Parade, Daniel! Dein erster Fehler ist sicher behoben!" },
-    { id: "error_fix_10", category: "Fehler", title: "der Fehlerjäger", rarity: "bronze", bonusXP: 35, metric: "errorsFixed", target: 10, conditionText: "10 Fehler behoben", congratsMessage: "Gute Jagd, Daniel! Zehn Fehler sind aus dem Spiel!" },
-    { id: "error_fix_50", category: "Fehler", title: "der Abwehrchef", rarity: "silver", bonusXP: 80, metric: "errorsFixed", target: 50, conditionText: "50 Fehler behoben", congratsMessage: "Abwehrchef, Daniel! Fünfzig Fehler sicher geklärt!" },
-    { id: "error_fix_100", category: "Fehler", title: "die Mauer", rarity: "gold", bonusXP: 140, metric: "errorsFixed", target: 100, conditionText: "100 Fehler behoben", congratsMessage: "Die Mauer steht, Daniel! Hundert Fehler behoben!" },
-    { id: "rescue_3", category: "Fehler", title: "der Retter", rarity: "silver", bonusXP: 35, metric: "rescueCompleted", target: 3, conditionText: "3× 3-Minuten-Rettung abgeschlossen", congratsMessage: "Rettung gelungen, Daniel! Drei starke Kurz-Einsätze!" },
+    { id: "error_fix_1", category: "Fehler", title: "die erste Parade", rarity: "bronze", bonusXP: 30, metric: "errorsFixed", target: 1, conditionText: "1 Fehler behoben", congratsMessage: "Starke Parade, Daniel! Dein erster Fehler ist sicher behoben!" },
+    { id: "error_fix_10", category: "Fehler", title: "der Fehlerjäger", rarity: "bronze", bonusXP: 70, metric: "errorsFixed", target: 10, conditionText: "10 Fehler behoben", congratsMessage: "Gute Jagd, Daniel! Zehn Fehler sind aus dem Spiel!" },
+    { id: "error_fix_50", category: "Fehler", title: "der Abwehrchef", rarity: "silver", bonusXP: 160, metric: "errorsFixed", target: 50, conditionText: "50 Fehler behoben", congratsMessage: "Abwehrchef, Daniel! Fünfzig Fehler sicher geklärt!" },
+    { id: "error_fix_100", category: "Fehler", title: "die Mauer", rarity: "gold", bonusXP: 700, metric: "errorsFixed", target: 100, conditionText: "100 Fehler behoben", congratsMessage: "Die Mauer steht, Daniel! Hundert Fehler behoben!" },
+    { id: "rescue_3", category: "Fehler", title: "der Retter", rarity: "silver", bonusXP: 70, metric: "rescueCompleted", target: 3, conditionText: "3× 3-Minuten-Rettung abgeschlossen", congratsMessage: "Rettung gelungen, Daniel! Drei starke Kurz-Einsätze!" },
 
-    { id: "theorie_1", category: "Extra", title: "der Taktik-Blick", rarity: "bronze", bonusXP: 15, metric: "theory", target: 1, conditionText: "1 Theorie-Einheit gelesen", congratsMessage: "Guter Taktik-Blick, Daniel! Deine erste Theorie-Einheit ist gelesen!" },
-    { id: "theorie_10", category: "Extra", title: "der Regelkenner", rarity: "silver", bonusXP: 45, metric: "theory", target: 10, conditionText: "10 verschiedene Theorie-Einheiten gelesen", congratsMessage: "Regelkenner, Daniel! Zehn verschiedene Einheiten im Blick!" },
-    { id: "ki_1", category: "Extra", title: "der Team-Talk", rarity: "bronze", bonusXP: 15, metric: "kiQuestions", target: 1, conditionText: "1 Frage an den KI-Coach", congratsMessage: "Team-Talk läuft, Daniel! Deine erste Frage an den Coach!" },
-    { id: "ki_10", category: "Extra", title: "der Co-Trainer", rarity: "silver", bonusXP: 40, metric: "kiQuestions", target: 10, conditionText: "10 Fragen an den KI-Coach", congratsMessage: "Co-Trainer-Niveau, Daniel! Zehn clevere Fragen gestellt!" },
-    { id: "dict_10", category: "Extra", title: "der Nachschlage-Profi", rarity: "bronze", bonusXP: 20, metric: "dictLookups", target: 10, conditionText: "10 Wörter im Wörterbuch nachgeschlagen", congratsMessage: "Nachschlage-Profi, Daniel! Zehn Wörter selbstständig geklärt!" }
+    { id: "theorie_1", category: "Extra", title: "der Taktik-Blick", rarity: "bronze", bonusXP: 30, metric: "theory", target: 1, conditionText: "1 Theorie-Einheit gelesen", congratsMessage: "Guter Taktik-Blick, Daniel! Deine erste Theorie-Einheit ist gelesen!" },
+    { id: "theorie_10", category: "Extra", title: "der Regelkenner", rarity: "silver", bonusXP: 90, metric: "theory", target: 10, conditionText: "10 verschiedene Theorie-Einheiten gelesen", congratsMessage: "Regelkenner, Daniel! Zehn verschiedene Einheiten im Blick!" },
+    { id: "ki_1", category: "Extra", title: "der Team-Talk", rarity: "bronze", bonusXP: 30, metric: "kiQuestions", target: 1, conditionText: "1 Frage an den KI-Coach", congratsMessage: "Team-Talk läuft, Daniel! Deine erste Frage an den Coach!" },
+    { id: "ki_10", category: "Extra", title: "der Co-Trainer", rarity: "silver", bonusXP: 80, metric: "kiQuestions", target: 10, conditionText: "10 Fragen an den KI-Coach", congratsMessage: "Co-Trainer-Niveau, Daniel! Zehn clevere Fragen gestellt!" },
+    { id: "dict_10", category: "Extra", title: "der Nachschlage-Profi", rarity: "bronze", bonusXP: 40, metric: "dictLookups", target: 10, conditionText: "10 Wörter im Wörterbuch nachgeschlagen", congratsMessage: "Nachschlage-Profi, Daniel! Zehn Wörter selbstständig geklärt!" }
   ];
   const SKILL_COSTS = [60, 100, 150, 220, 310, 420, 550, 700, 880];
   const STADIUMS = [
@@ -140,7 +140,7 @@
 
   function championStars(totalXP) {
     const xp = Math.max(0, numberOr(totalXP, 0));
-    return xp < 48000 ? 0 : Math.floor((xp - 48000) / 5000);
+    return xp < 480000 ? 0 : Math.floor((xp - 480000) / 50000);
   }
 
   function availableXP(totalXP, spentXP) {
