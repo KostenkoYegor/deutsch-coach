@@ -1,7 +1,7 @@
 {
   "id": "/deutsch-coach/",
   "name": "Daniels DeutschCoach",
-  "short_name": "DeutschCoach",
+  "short_name": "Deutsch Coach",
   "description": "Gymnasium Deutsch-Trainer (Klasse 6 & 7)",
   "lang": "de",
   "start_url": "./",
@@ -11,19 +11,19 @@
   "theme_color": "#131f24",
   "icons": [
     {
-      "src": "assets/icon-192.png",
+      "src": "assets/icon-192.png?v=2",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-512.png",
+      "src": "assets/icon-512.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icon-512-maskable.png",
+      "src": "assets/icon-512-maskable.png?v=2",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
