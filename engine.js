@@ -80,11 +80,11 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const EXTRA_TROPHIES = [
-  ["xp_3000", "Ligen", "der Liga-Anwärter", "bronze", 50, "xp", 30000, "30.000 Gesamt-XP erreicht"],
-  ["xp_10000", "Ligen", "der Aufstiegsjäger", "silver", 100, "xp", 100000, "100.000 Gesamt-XP erreicht"],
-  ["xp_25000", "Ligen", "der Liga-Stratege", "gold", 160, "xp", 250000, "250.000 Gesamt-XP erreicht"],
-  ["xp_40000", "Ligen", "der Meisterschaftsanwärter", "gold", 200, "xp", 400000, "400.000 Gesamt-XP erreicht"],
-  ["xp_60000", "Ligen", "die Liga-Legende", "platinum", 750, "xp", 600000, "600.000 Gesamt-XP erreicht"],
+  ["xp_3000", "Ligen", "der Liga-Anwärter", "bronze", 50, "xp", 60000, "60.000 Gesamt-XP erreicht"],
+  ["xp_10000", "Ligen", "der Aufstiegsjäger", "silver", 100, "xp", 210000, "210.000 Gesamt-XP erreicht"],
+  ["xp_25000", "Ligen", "der Liga-Stratege", "gold", 160, "xp", 520000, "520.000 Gesamt-XP erreicht"],
+  ["xp_40000", "Ligen", "der Meisterschaftsanwärter", "gold", 200, "xp", 830000, "830.000 Gesamt-XP erreicht"],
+  ["xp_60000", "Ligen", "die Liga-Legende", "platinum", 750, "xp", 1250000, "1.250.000 Gesamt-XP erreicht"],
   ["vocab_25", "Wortschatz", "der Wort-Pass", "bronze", 40, "vocab", 25, "25 Wörter gelernt"],
   ["vocab_75", "Wortschatz", "die Wort-Flanke", "bronze", 60, "vocab", 75, "75 Wörter gelernt"],
   ["vocab_150", "Wortschatz", "der Vokabel-Spielmacher", "silver", 100, "vocab", 150, "150 Wörter gelernt"],
