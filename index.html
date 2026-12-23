@@ -72,10 +72,30 @@
       height: 112px;
       display: grid;
       place-items: center;
+      position: relative;
       border-radius: 50%;
-      border: 5px solid rgba(28, 176, 246, 0.16);
-      border-top-color: #58cc02;
       box-shadow: 0 10px 30px rgba(31, 41, 55, 0.12);
+    }
+    #app-splash .app-splash-progress-ring {
+      position: absolute;
+      inset: 0;
+      width: 112px;
+      height: 112px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+    }
+    #app-splash .app-splash-progress-track,
+    #app-splash .app-splash-progress-value {
+      fill: none;
+      stroke-width: 5;
+    }
+    #app-splash .app-splash-progress-track {
+      stroke: rgba(28, 176, 246, 0.16);
+    }
+    #app-splash .app-splash-progress-value {
+      stroke: #58cc02;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 220ms ease-out;
     }
     #app-splash .app-splash-ball {
       width: 92px;
@@ -83,6 +103,8 @@
       border-radius: 50%;
       overflow: hidden;
       background: #ffffff;
+      position: relative;
+      z-index: 1;
     }
     #app-splash .app-splash-ball img {
       width: 100%;
@@ -91,6 +113,9 @@
       border-radius: 50%;
       object-fit: cover;
       animation: app-splash-ball-spin 4.8s linear infinite;
+    }
+    #app-splash[aria-hidden="true"] .app-splash-ball img {
+      animation-play-state: paused;
     }
     #app-splash .app-splash-caption {
       margin: 0;
@@ -158,11 +183,17 @@
   <div id="app-splash" role="presentation">
     <div class="app-splash-inner">
       <div class="app-splash-spinner" aria-hidden="true">
+        <svg class="app-splash-progress-ring" viewBox="0 0 112 112" aria-hidden="true">
+          <circle class="app-splash-progress-track" cx="56" cy="56" r="51"></circle>
+          <circle class="app-splash-progress-value" cx="56" cy="56" r="51"
+            stroke-dasharray="320.4424506661589"
+            stroke-dashoffset="288.398205599543"></circle>
+        </svg>
         <div class="app-splash-ball">
           <img src="assets/ball-classic.png" alt="" />
         </div>
       </div>
-      <p class="app-splash-caption" role="status" aria-live="polite">DeutschCoach wird geladen…</p>
+      <p class="app-splash-caption" role="status" aria-live="polite">DeutschCoach wird geladen...</p>
       <div class="app-splash-fallback" hidden>
         <p>Der Ladevorgang dauert ungewöhnlich lange. Prüfe deine Verbindung oder lade die Seite neu.</p>
         <button type="button" class="app-splash-reload" onclick="location.reload()">Seite neu laden</button>
@@ -170,16 +201,27 @@
     </div>
   </div>
   <script>
+    window.setSplashProgress = (percent) => {
+      const splash = document.getElementById("app-splash");
+      const circle = splash && splash.querySelector(".app-splash-progress-value");
+      if (!circle || !splash || splash.getAttribute("aria-hidden") === "true") return;
+      const numeric = Number(percent);
+      const clamped = Number.isFinite(numeric) ? Math.max(0, Math.min(100, numeric)) : 0;
+      const previous = Number.isFinite(window.__appSplashProgress) ? window.__appSplashProgress : 0;
+      const progress = Math.max(previous, clamped);
+      window.__appSplashProgress = progress;
+      const radius = Number(circle.getAttribute("r")) || 51;
+      const circumference = 2 * Math.PI * radius;
+      circle.setAttribute("stroke-dasharray", String(circumference));
+      circle.setAttribute("stroke-dashoffset", String(circumference * (1 - progress / 100)));
+    };
+  </script>
+  <script>window.setSplashProgress?.(10);</script>
+  <script>
     (function () {
       var splash = document.getElementById("app-splash");
-      var caption = splash && splash.querySelector(".app-splash-caption");
       var fallback = splash && splash.querySelector(".app-splash-fallback");
       var splashActive = true;
-      var slowTimer = window.setTimeout(function () {
-        if (splashActive && caption) {
-          caption.textContent = "Erster Start nach Cache-Leerung – bitte kurz warten…";
-        }
-      }, 18000);
       var fallbackTimer = window.setTimeout(function () {
         revealFallback();
       }, 120000);
@@ -204,7 +246,6 @@
       window.hideAppSplash = function () {
         if (!splashActive) return;
         splashActive = false;
-        window.clearTimeout(slowTimer);
         window.clearTimeout(fallbackTimer);
         window.removeEventListener("error", onError);
         window.removeEventListener("unhandledrejection", onRejection);
@@ -216,6 +257,7 @@
         var removeSplash = function () {
           if (removed) return;
           removed = true;
+          splash.style.display = "none";
           splash.remove();
         };
         splash.addEventListener("transitionend", removeSplash, { once: true });
@@ -617,12 +659,14 @@
   <script src="b2c1/p18-m13-m14-c82-88.js?v=1"></script>
   <script src="b2c1/p19-anhang-1-4.js?v=1"></script>
   <script src="b2c1/p20-anhang-5-8.js?v=2"></script>
+  <script>window.setSplashProgress?.(18);</script>
   <script>window.B2C1_PACKS = window.B2C1_PACKS || [];</script>
   <script src="training-bank-1.js?v=1"></script>
   <script src="training-bank-2.js?v=1"></script>
   <script src="training-bank-3.js?v=1"></script>
   <script src="training-bank-4.js?v=1"></script>
   <script src="training-data.js"></script>
+  <script>window.setSplashProgress?.(24);</script>
   <script src="wortschatz-part1.js?v=16"></script>
   <script src="wortschatz-part2.js?v=15"></script>
   <script src="wortschatz-part3.js?v=15"></script>
@@ -635,16 +679,19 @@
   <script src="wortschatz-part10.js?v=1"></script>
   <script src="wortschatz-part11.js?v=1"></script>
   <script src="wortschatz-part12.js?v=1"></script>
+  <script>window.setSplashProgress?.(34);</script>
   <script src="games.js?v=29"></script>
   <script src="vocab-trainers.js?v=21"></script>
   <script src="dino-core.js?v=6"></script>
   <script src="lernpfad-map.js?v=3"></script>
+  <script>window.setSplashProgress?.(40);</script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
-  <script src="auth.js?v=12"></script>
+  <script>window.setSplashProgress?.(45);</script>
+  <script src="auth.js?v=13"></script>
   <script src="activity.js?v=2"></script>
   <script src="team.js?v=3"></script>
-  <script src="engine.js?v=59"></script>
+  <script src="engine.js?v=60"></script>
 </body>
 </html>

@@ -7652,6 +7652,8 @@ window.activateEngineProfile = async function (profile, remoteState, options = {
   renderCurrentTab();
   window.setTimeout(() => autoscrollLernpfadOnEntry(), 0);
   window.setTimeout(() => showDailyGreeting(false), 350);
+  window.setSplashProgress?.(100);
+  if (typeof window.hideAppSplash === "function") window.hideAppSplash();
   return true;
 };
 

@@ -489,7 +489,10 @@
   }
 
   async function hydrateProfile(profile) {
-    if (!database) return;
+    if (!database) {
+      if (typeof window.hideAppSplash === "function") window.hideAppSplash();
+      return;
+    }
     const profileKey = profile.profileKey;
     const ref = database.ref(`/users/${profileKey}/state`);
     let snapshot;
@@ -502,6 +505,7 @@
       if (typeof window.hideAppSplash === "function") window.hideAppSplash();
       return;
     }
+    window.setSplashProgress?.(90);
 
     const remoteState = snapshot.val();
     let legacyData = null;
@@ -509,12 +513,21 @@
 
     if (typeof window.activateEngineProfile !== "function") {
       setLoginBanner("Die Lernoberfläche konnte nicht gestartet werden.");
+      if (typeof window.hideAppSplash === "function") window.hideAppSplash();
       return;
     }
-    const activated = await window.activateEngineProfile(profile, remoteState, {
-      legacyData,
-      profileKey
-    });
+    let activated = false;
+    try {
+      activated = await window.activateEngineProfile(profile, remoteState, {
+        legacyData,
+        profileKey
+      });
+    } catch (_) {
+      showLoginModal();
+      setLoginBanner("Der Profilstand konnte nicht geladen werden.");
+      if (typeof window.hideAppSplash === "function") window.hideAppSplash();
+      return;
+    }
     if (!activated) {
       showLoginModal();
       setLoginBanner("Der Profilstand konnte nicht geladen werden.");
@@ -584,7 +597,10 @@
 
   async function checkRoleForUser(user) {
     const requestVersion = ++roleRequestVersion;
-    if (!database) return;
+    if (!database) {
+      if (typeof window.hideAppSplash === "function") window.hideAppSplash();
+      return;
+    }
     let snapshot;
     try {
       snapshot = await withTimeout(database.ref(`/roles/${user.uid}`).once("value"), 12000, "role");
@@ -612,6 +628,7 @@
       if (typeof window.hideAppSplash === "function") window.hideAppSplash();
       return;
     }
+    window.setSplashProgress?.(75);
     const outgoingProfileKey = window.currentAuthProfile?.profileKey;
     if (outgoingProfileKey && outgoingProfileKey !== account.key) {
       window.VocabMastery?.abortAllRounds?.();
@@ -760,21 +777,29 @@
 
   try {
     if (!firebase.apps.length) firebase.initializeApp(config);
+    window.setSplashProgress?.(50);
     auth = firebase.auth();
     database = firebase.database();
     window.firebaseAuth = auth;
     window.firebaseDatabase = database;
 
     auth.onAuthStateChanged(async (user) => {
+      window.setSplashProgress?.(60);
       if (!user) {
         clearSessionState();
         clearProfileChrome();
         showLoginModal();
         setLoginBanner("");
+        window.setSplashProgress?.(100);
         if (typeof window.hideAppSplash === "function") window.hideAppSplash();
         return;
       }
-      await checkRoleForUser(user);
+      try {
+        await checkRoleForUser(user);
+      } catch (_) {
+        setRoleFallback("Rollenprüfung oder Profilstand konnte nicht geladen werden.");
+        if (typeof window.hideAppSplash === "function") window.hideAppSplash();
+      }
     });
   } catch (_) {
     window.addEventListener("DOMContentLoaded", () => {
