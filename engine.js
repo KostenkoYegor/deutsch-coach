@@ -5,8 +5,8 @@
 const STORAGE_PREFIX = "deutschcoach_v6_";
 const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
 const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
-const DAILY_GOAL_XP_OPTIONS = [120, 240, 360, 480];
-const DEFAULT_DAILY_GOAL_XP = 240;
+const DAILY_GOAL_XP_OPTIONS = [240, 480, 720, 960];
+const DEFAULT_DAILY_GOAL_XP = 480;
 
 function normalizeDailyGoalXp(value) {
   const numeric = Number(value);
@@ -7058,10 +7058,10 @@ function replayTrophy(id) {
 
 function renderProfil(container) {
   const goalOptions = [
-    { xp: 120, label: "Locker" },
-    { xp: 240, label: "Standard" },
-    { xp: 360, label: "Gymnasium-Pro" },
-    { xp: 480, label: "Champions-Modus" }
+    { xp: 240, label: "Locker" },
+    { xp: 480, label: "Standard" },
+    { xp: 720, label: "Gymnasium-Pro" },
+    { xp: 960, label: "Champions-Modus" }
   ];
   const tier = DinoCore.currentLeagueTier(appState.xp);
   const league = FOOTBALL_LEAGUES[tier];
