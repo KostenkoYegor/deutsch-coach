@@ -266,6 +266,7 @@
     inFlightLocalSignature = signature;
     let timeoutTimer = null;
     let setSucceeded = false;
+    let savedSignature = null;
     const generation = write.generation;
     const ref = database.ref(`/users/${write.profileKey}/state`);
     let operation;
@@ -297,7 +298,10 @@
     }).then((result) => {
         setSucceeded = Boolean(result?.committed);
         const saved = result?.snapshot?.val();
-        if (saved && setSucceeded) lastLocalWriteSignature = getCloudStateSignature(saved);
+        if (saved && setSucceeded) {
+          savedSignature = getCloudStateSignature(saved);
+          lastLocalWriteSignature = savedSignature;
+        }
         inFlightLocalSignature = null;
         if (setSucceeded) showCloudWarning("");
         return setSucceeded;
@@ -338,7 +342,7 @@
       return false;
     }
 
-    lastLocalWriteSignature = signature;
+    lastLocalWriteSignature = savedSignature || signature;
     showCloudWarning("");
     return true;
   }
