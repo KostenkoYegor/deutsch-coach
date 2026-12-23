@@ -546,11 +546,8 @@ function resetAppScrollTop(targetEl = null) {
     }
     document.documentElement.scrollTop = 0;
     document.body.scrollTop = 0;
-    document.querySelectorAll(".main-view, .main-stage, #exercise-modal, .modal-backdrop, .left-sidebar, .right-sidebar")
-      .forEach((node) => { node.scrollTop = 0; });
   };
   reset();
-  window.setTimeout(reset, 0);
 }
 
 function setTrainingFocusMode(active) {
@@ -1080,7 +1077,7 @@ function setActiveTrackGrade(raw, shouldSave = true) {
   activeTheoryGrade = key;
   activeInhaltGrade = key;
   activeTheoryModuleId = null;
-  if (shouldSave && window.isCloudHydrated) saveState(true);
+  if (shouldSave && window.isCloudHydrated) saveState(false);
   return key;
 }
 
@@ -2132,9 +2129,14 @@ function saveState(triggerCloud = true) {
   updateShellStats();
   document.dispatchEvent(new CustomEvent("DinoStateChanged"));
   if (triggerCloud && typeof window.scheduleProfileCloudSave === "function") {
-    window.scheduleProfileCloudSave(appState);
-    lastCloudQueuedSignature = getLocalCloudStateSignature();
-    activeSecondsAtLastCloudQueue = getDailyStats().activeSeconds || 0;
+    const currentSignature = getLocalCloudStateSignature();
+    const activeSeconds = getDailyStats().activeSeconds || 0;
+    if (currentSignature !== lastCloudQueuedSignature ||
+        activeSeconds !== activeSecondsAtLastCloudQueue) {
+      window.scheduleProfileCloudSave(appState);
+      lastCloudQueuedSignature = currentSignature;
+      activeSecondsAtLastCloudQueue = activeSeconds;
+    }
   }
 }
 

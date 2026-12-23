@@ -230,7 +230,16 @@
   function scheduleProfileCloudSave(state) {
     if (!window.currentAuthProfile || !window.isCloudHydrated || !database) return Promise.resolve(false);
     const profileKey = window.currentAuthProfile.profileKey;
-    pendingCloudWrite = { profileKey, state: cloneJson(state), startedAt: Date.now(), generation: cloudWriteGeneration };
+    const payload = cloneJson(state);
+    const signature = getCloudStateSignature(payload);
+    if (signature === lastLocalWriteSignature || signature === inFlightLocalSignature) {
+      return Promise.resolve(false);
+    }
+    if (pendingCloudWrite?.profileKey === profileKey &&
+        getCloudStateSignature(pendingCloudWrite.state) === signature) {
+      return Promise.resolve(true);
+    }
+    pendingCloudWrite = { profileKey, state: payload, startedAt: Date.now(), generation: cloudWriteGeneration };
     cancelPendingCloudWrite();
     pendingCloudTimer = setTimeout(() => {
       flushPendingCloudSave(2500).catch(() => {});
