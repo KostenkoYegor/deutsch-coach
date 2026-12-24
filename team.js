@@ -628,6 +628,19 @@
               <h1 class="page-heading">Team &amp; Wochen-Cup</h1>
               <p class="page-sub" id="team-header-subtitle">${escapeHtml(isoWeekInfo(new Date()).label)}</p>
             </div>
+            <svg class="team-header-trophy" viewBox="0 0 96 96" aria-hidden="true">
+              <defs>
+                <linearGradient id="team-trophy-gold" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0" stop-color="#d97706"/>
+                  <stop offset=".5" stop-color="#fbbf24"/>
+                  <stop offset="1" stop-color="#fde68a"/>
+                </linearGradient>
+              </defs>
+              <circle cx="48" cy="48" r="41" fill="rgba(255,255,255,.055)" stroke="rgba(253,230,138,.38)" stroke-width="1.5"/>
+              <path d="M31 25h34v9c0 13-7 22-17 22S31 47 31 34v-9Z" fill="url(#team-trophy-gold)" stroke="#fff7d6" stroke-width="1.4"/>
+              <path d="M31 31H21v5c0 9 6 14 15 14M65 31h10v5c0 9-6 14-15 14M48 56v12M39 70h18" fill="none" stroke="#facc15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="48" cy="40" r="7" fill="#fff7d6" opacity=".7"/>
+            </svg>
             <div class="team-header-actions">
               <span id="team-profile-badge" class="team-profile-badge team-profile-badge-spectator">Zuschauer</span>
               <button type="button" class="duo-btn btn-outline team-refresh-button" data-team-refresh>Aktualisieren</button>
@@ -796,6 +809,7 @@
         silver: 0,
         bronze: 0,
         seasonXp: 0,
+        bonusXp: 0,
         totalCups: 0
       }));
     const standingsByKey = new Map(standings.map((item) => [item.account.key, item]));
@@ -816,6 +830,7 @@
         if (placement.place === 3) standing.bronze += 1;
         standing.totalCups += 1;
         standing.seasonXp += placement.row.weeklyXp;
+        standing.bonusXp += placement.bonusXp;
       });
     });
 
@@ -893,11 +908,26 @@
         : item.shared
           ? `Gleichstand · #${item.rank}`
           : `#${item.rank}`;
-      const rankClass = topXp === 0 ? "is-neutral" : item.rank === 1 ? "is-first" : "";
       const gap = topXp - row.weeklyXp;
       const gapLabel = gap === 0
         ? (topXp > 0 ? "Führungsposition" : "Noch 0 XP")
         : `${gap.toLocaleString("de-DE")} XP Rückstand`;
+      const rankPodiumClass = topXp === 0
+        ? "is-neutral"
+        : item.rank === 1
+          ? "is-first"
+          : item.rank === 2
+            ? "is-second"
+            : item.rank === 3
+              ? "is-third"
+              : "is-neutral";
+      const badgePodiumClass = rankPodiumClass === "is-first"
+        ? "is-first"
+        : rankPodiumClass === "is-second"
+          ? "is-second"
+          : rankPodiumClass === "is-third"
+            ? "is-third"
+            : "";
       const maxDailyXp = Math.max(1, ...Object.values(row.dailyXp || {}).map((xp) => integerOrZero(xp)));
       const pills = week.dates.map((date, index) => {
         const xp = integerOrZero(row.dailyXp?.[date]);
@@ -912,9 +942,9 @@
         ? `<span><b>${row.roundsCount.toLocaleString("de-DE")}</b><small>Runden</small></span>`
         : "";
       return `
-        <article class="team-rank-card ${rankClass}">
+        <article class="team-rank-card ${rankPodiumClass}">
           <div class="team-rank-head">
-            <span class="team-rank-badge ${rankClass}">${escapeHtml(rankLabel)}</span>
+            <span class="team-rank-badge ${badgePodiumClass}">${escapeHtml(rankLabel)}</span>
             <div class="team-account">
               <span class="team-avatar" style="background:${escapeHtml(account.avatarColor)};color:${escapeHtml(account.avatarTextColor)}">${escapeHtml(account.avatarLetter)}</span>
               <div><strong>${escapeHtml(account.displayName)}</strong><small>${escapeHtml(account.subtitle)} · ${escapeHtml(account.badge)}</small></div>
@@ -943,7 +973,7 @@
       else challengeItems.push("Geteilte Spitzen-XP");
     }
     const challenges = challengeItems.length
-      ? challengeItems.map((label) => `<span class="team-challenge-pill">${escapeHtml(label)}</span>`).join("")
+      ? challengeItems.map((label, index) => `<span class="team-challenge-pill challenge-accent-${index % 3}">${escapeHtml(label)}</span>`).join("")
       : '<span class="team-challenge-empty">Noch keine Wochen-Challenge erreicht</span>';
 
     const historyKeys = Object.keys(rawWeeks)
@@ -956,17 +986,26 @@
       const weekMap = rawWeeks[weekKey] && typeof rawWeeks[weekKey] === "object" ? rawWeeks[weekKey] : {};
       const placements = getCupPlacements(weekMap);
       const memberCells = placements.length
-        ? placements.map((item) => `
+        ? placements.map((item) => {
+          const medalIcon = item.medal.key === "gold"
+            ? '<svg class="team-medal-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0V3Z" fill="#fbbf24" stroke="#fef3c7" stroke-width="1"/><path d="M12 13v4m-4 4h8M9 17h6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+            : item.medal.key === "silver"
+              ? '<svg class="team-medal-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="#cbd5e1" stroke="#f1f5f9" stroke-width="1"/><path d="M12 15v6l-3-2-3 2v-7M12 21l3-2 3 2v-7" fill="#94a3b8" stroke="#e2e8f0" stroke-width=".8"/></svg>'
+              : '<svg class="team-medal-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="#d48a4a" stroke="#fed7aa" stroke-width="1"/><path d="M12 15v6l-3-2-3 2v-7M12 21l3-2 3 2v-7" fill="#a16207" stroke="#fdba74" stroke-width=".8"/></svg>';
+          return `
           <div class="team-history-member team-history-${item.medal.key}">
+            <span class="team-history-place-medal">${medalIcon}<b>${item.place}.</b></span>
             <span class="team-history-avatar" style="background:${escapeHtml(item.account.avatarColor)};color:${escapeHtml(item.account.avatarTextColor)}">${escapeHtml(item.account.avatarLetter)}</span>
             <div>
-              <strong>${item.medal.shortLabel} ${escapeHtml(item.account.displayName)}</strong>
-              <small>${item.row.weeklyXp.toLocaleString("de-DE")} XP · +${item.bonusXp.toLocaleString("de-DE")} XP</small>
+              <strong>${escapeHtml(item.account.displayName)}</strong>
+              <small>${item.row.weeklyXp.toLocaleString("de-DE")} XP</small>
+              <span class="team-history-bonus">+${item.bonusXp.toLocaleString("de-DE")} XP</span>
             </div>
-          </div>`).join("")
+          </div>`;
+        }).join("")
         : '<div class="team-history-no-cups">Keine Runde · 0 XP</div>';
       const winnerBadge = placements.length
-        ? `<span class="team-cup-winner">🏆 ${escapeHtml(placements[0].account.displayName)}</span>`
+        ? `<span class="team-cup-winner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0V3Zm0 3H4v2c0 3 2 5 5 5m8-7h3v2c0 3-2 5-5 5M12 13v5m-4 3h8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>${escapeHtml(placements[0].account.displayName)}</span>`
         : '<span class="team-cup-winner team-cup-neutral">Keine Runde</span>';
       const label = weekInfo ? weekInfo.label : escapeHtml(weekKey);
       return `
@@ -985,7 +1024,7 @@
       .filter((key) => key !== week.weekKey && /^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(key))
       .length;
     const standingsRows = olympicStandings.map((item) => `
-      <tr>
+      <tr class="${item.rank <= 3 ? `team-olympic-rank-${item.rank}` : ""}">
         <td class="team-olympic-rank">${item.rank}</td>
         <td>
           <div class="team-olympic-member">
@@ -993,14 +1032,31 @@
             <strong>${escapeHtml(item.account.displayName)}</strong>
           </div>
         </td>
-        <td class="team-medal-gold">${item.gold}</td>
-        <td class="team-medal-silver">${item.silver}</td>
-        <td class="team-medal-bronze">${item.bronze}</td>
-        <td class="team-medal-total">${item.totalCups}</td>
+        <td class="team-medal-gold"><span class="team-cup-count team-cup-count-gold ${item.gold ? "" : "is-zero"}">${item.gold}</span></td>
+        <td class="team-medal-silver"><span class="team-cup-count team-cup-count-silver ${item.silver ? "" : "is-zero"}">${item.silver}</span></td>
+        <td class="team-medal-bronze"><span class="team-cup-count team-cup-count-bronze ${item.bronze ? "" : "is-zero"}">${item.bronze}</span></td>
+        <td class="team-medal-total"><span class="team-cup-total">${item.totalCups}</span>${item.bonusXp > 0 ? `<small class="team-cup-bonus">+${item.bonusXp.toLocaleString("de-DE")} XP</small>` : ""}</td>
       </tr>`).join("");
+    const podiumHolders = olympicStandings.filter((item) => item.totalCups > 0);
+    const podiumByPlace = new Map(podiumHolders.map((item) => [item.rank, item]));
+    const podiumStrip = completedWeekCount > 0 && podiumHolders.length
+      ? `<div class="team-olympic-podium" aria-label="Olympisches Podium">
+          ${[2, 1, 3].map((place) => {
+            const item = podiumByPlace.get(place);
+            if (!item) return '<div class="team-podium-slot is-empty"><span>–</span></div>';
+            const className = place === 1 ? "is-gold" : place === 2 ? "is-silver" : "is-bronze";
+            return `<div class="team-podium-slot ${className}">
+              <span class="team-podium-place">${place}</span>
+              <span class="team-podium-avatar" style="background:${escapeHtml(item.account.avatarColor)};color:${escapeHtml(item.account.avatarTextColor)}">${escapeHtml(item.account.avatarLetter)}</span>
+              <strong>${escapeHtml(item.account.displayName)}</strong>
+              <small>${item.totalCups} ${item.totalCups === 1 ? "Pokal" : "Pokale"}</small>
+            </div>`;
+          }).join("")}
+        </div>`
+      : "";
     const olympicHtml = standingsRows
-      ? `<div class="team-olympic-table-wrap"><table class="team-olympic-table">
-          <thead><tr><th>Rang</th><th>Mitglied</th><th title="Gold">1.</th><th title="Silber">2.</th><th title="Bronze">3.</th><th>Pokale</th></tr></thead>
+      ? `<div class="team-olympic-table-wrap">${podiumStrip}<table class="team-olympic-table">
+          <thead><tr><th>Rang</th><th>Mitglied</th><th title="Gold"><span class="team-medal-header team-medal-header-gold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v5a5 5 0 0 1-10 0V3Z" fill="currentColor"/><path d="M12 13v4m-4 4h8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>1.</span></th><th title="Silber"><span class="team-medal-header team-medal-header-silver"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="currentColor"/><path d="M12 15v6M8 21l-3-2v-7m11 9 3-2v-7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>2.</span></th><th title="Bronze"><span class="team-medal-header team-medal-header-bronze"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" fill="currentColor"/><path d="M12 15v6M8 21l-3-2v-7m11 9 3-2v-7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>3.</span></th><th>Pokale</th></tr></thead>
           <tbody>${standingsRows}</tbody>
         </table></div>`
       : '<div class="empty-state team-history-empty"><strong>Keine Olympischen Tabellenwerte</strong></div>';
@@ -1017,11 +1073,13 @@
     body.innerHTML = `
         ${inTeam ? "" : '<div class="team-spectator-note">Zuschauer-Modus: Du siehst das Team-Board, kannst aber keine Wochenwerte synchronisieren.</div>'}
 
-        <section class="widget-card team-goal-card">
-          <div class="team-card-heading"><div><span class="team-eyebrow">Gemeinsames Team-Ziel · 4 × 1.200 XP (480 XP/Tag)</span><h2>${teamXp.toLocaleString("de-DE")} / ${goal.toLocaleString("de-DE")} XP</h2></div><strong class="team-progress-percent">${percent}%</strong></div>
+        <section class="widget-card team-goal-card ${percent >= 100 ? "is-complete" : ""}">
+          <div class="team-card-heading"><div><span class="team-eyebrow">GEMEINSAMES TEAM-ZIEL · 4 × 1.200 XP (480 XP/Tag)</span><h2>${teamXp.toLocaleString("de-DE")} / ${goal.toLocaleString("de-DE")} XP</h2></div><strong class="team-progress-percent">${percent}%</strong></div>
           <div class="team-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(teamXp, goal)}">
             <span class="team-progress-fill" style="width:${percent}%"></span>
+            <span class="team-progress-tick is-25" aria-hidden="true"></span><span class="team-progress-tick is-50" aria-hidden="true"></span><span class="team-progress-tick is-75" aria-hidden="true"></span>
           </div>
+          <div class="team-progress-milestones" aria-hidden="true"><span>25%</span><span>50%</span><span>75%</span></div>
           <p class="team-goal-caption">${remaining > 0 ? `Noch ${remaining.toLocaleString("de-DE")} XP bis zum Team-Ziel!` : "Team-Ziel erreicht!"}</p>
         </section>
 
