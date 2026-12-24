@@ -14105,7 +14105,8 @@ body.dark-mode [class*="blank-highlight"] {
 }
 
 .team-ranking-section,
-.team-history-section {
+.team-history-section,
+.team-olympic-section {
   min-width: 0;
   max-width: 100%;
   overflow-x: hidden;
@@ -14455,6 +14456,128 @@ body.dark-mode [class*="blank-highlight"] {
   gap: 8px;
 }
 
+.team-history-member.team-history-gold,
+.team-history-member.team-history-silver,
+.team-history-member.team-history-bronze {
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.team-history-member.team-history-gold {
+  border-color: rgba(245, 158, 11, .55);
+  background: rgba(245, 158, 11, .12);
+}
+
+.team-history-member.team-history-silver {
+  border-color: rgba(148, 163, 184, .55);
+  background: rgba(148, 163, 184, .12);
+}
+
+.team-history-member.team-history-bronze {
+  border-color: rgba(205, 127, 50, .55);
+  background: rgba(205, 127, 50, .12);
+}
+
+.team-history-no-cups {
+  grid-column: 1 / -1;
+  color: var(--text-light);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.team-olympic-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.team-olympic-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.team-olympic-table th,
+.team-olympic-table td {
+  height: 48px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-olympic-table th {
+  color: var(--text-light);
+  background: var(--bg-subtle);
+  font-size: 11px;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+
+.team-olympic-table th:nth-child(1),
+.team-olympic-table td.team-olympic-rank {
+  width: 72px;
+}
+
+.team-olympic-table th:nth-child(2) {
+  text-align: left;
+}
+
+.team-olympic-table th:nth-last-child(-n + 4),
+.team-olympic-table td.team-medal-gold,
+.team-olympic-table td.team-medal-silver,
+.team-olympic-table td.team-medal-bronze,
+.team-olympic-table td.team-medal-total {
+  width: 88px;
+}
+
+.team-olympic-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.team-olympic-member {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.team-olympic-member strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-medal-gold {
+  color: #fbbf24;
+  font-weight: 900;
+}
+
+.team-medal-silver {
+  color: #cbd5e1;
+  font-weight: 900;
+}
+
+.team-medal-bronze {
+  color: #d48a4a;
+  font-weight: 900;
+}
+
+.team-medal-total {
+  color: var(--text-main);
+  font-weight: 900;
+}
+
 .team-history-avatar {
   width: 32px;
   height: 32px;
@@ -14517,6 +14640,34 @@ body.dark-mode [class*="blank-highlight"] {
 
   .team-history-members {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .team-olympic-table th,
+  .team-olympic-table td {
+    padding: 7px 4px;
+  }
+
+  .team-olympic-table th:nth-child(1),
+  .team-olympic-table td.team-olympic-rank {
+    width: 46px;
+  }
+
+  .team-olympic-table th:nth-last-child(-n + 4),
+  .team-olympic-table td.team-medal-gold,
+  .team-olympic-table td.team-medal-silver,
+  .team-olympic-table td.team-medal-bronze,
+  .team-olympic-table td.team-medal-total {
+    width: 42px;
+  }
+
+  .team-olympic-member {
+    gap: 5px;
+  }
+
+  .team-olympic-member .team-history-avatar {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
   }
 }
 

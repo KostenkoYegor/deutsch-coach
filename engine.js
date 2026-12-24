@@ -7,6 +7,7 @@ const THEME_PREF_KEY = "daniel_deutschcoach_theme_v1";
 const BACKUP_SIGNATURE = "daniel-deutschcoach-progress";
 const DAILY_GOAL_XP_OPTIONS = [240, 480, 720, 960];
 const DEFAULT_DAILY_GOAL_XP = 480;
+const WEEKLY_TEAM_GOAL_XP = 4800;
 
 function normalizeDailyGoalXp(value) {
   const numeric = Number(value);
@@ -1586,6 +1587,19 @@ window.awardXP = (amount, completedTraining = false, options = {}) => {
   if (skipAchievementCheck) processLeaguePromotion(countsForDailyGoal);
   else checkAchievements();
   if (!skipSave) saveState(true);
+};
+
+window.WEEKLY_TEAM_GOAL_XP = WEEKLY_TEAM_GOAL_XP;
+
+window.awardWeeklyCupXP = (amount) => {
+  const bonusXp = Number(amount);
+  if (![3000, 1500, 500].includes(bonusXp)) return false;
+  window.awardXP(bonusXp, false, {
+    countsForDailyGoal: false,
+    skipAchievementCheck: false,
+    skipSave: false
+  });
+  return true;
 };
 
 window.recordWeakness = (record = {}) => {

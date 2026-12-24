@@ -15,6 +15,17 @@
   const baselineLoadedByWeek = new Map();
   const baselineReadInFlightByWeek = new Map();
   const postResetZeroByWeek = new Map();
+  const CUP_BONUSES = Object.freeze({
+    1: 3000,
+    2: 1500,
+    3: 500
+  });
+  const CUP_MEDALS = Object.freeze({
+    1: { key: "gold", label: "Gold", shortLabel: "1." },
+    2: { key: "silver", label: "Silber", shortLabel: "2." },
+    3: { key: "bronze", label: "Bronze", shortLabel: "3." }
+  });
+  const WEEKLY_TEAM_GOAL_XP = 4800;
 
   function escapeHtml(value) {
     return String(value == null ? "" : value)
@@ -518,7 +529,7 @@
   function fetchTeamSnapshot(timeoutMs = 12000) {
     const database = getDatabase();
     if (!database) return Promise.reject(new Error("Keine Datenbankverbindung"));
-    const promise = database.ref("/team/weekly").orderByKey().limitToLast(8).once("value");
+    const promise = database.ref("/team/weekly").orderByKey().limitToLast(52).once("value");
     let timer = null;
     return Promise.race([
       promise,
@@ -680,12 +691,143 @@
     });
     rows.sort((left, right) =>
       right.row.weeklyXp - left.row.weeklyXp ||
-      right.row.activeSeconds - left.row.activeSeconds ||
       right.row.daysActive - left.row.daysActive ||
+      right.row.activeSeconds - left.row.activeSeconds ||
       right.row.streak - left.row.streak ||
       left.account.displayName.localeCompare(right.account.displayName, "de")
     );
     return rows;
+  }
+
+  function sortCupRows(rows) {
+    return rows.sort((left, right) =>
+      right.row.weeklyXp - left.row.weeklyXp ||
+      right.row.daysActive - left.row.daysActive ||
+      right.row.activeSeconds - left.row.activeSeconds ||
+      right.row.totalXp - left.row.totalXp ||
+      left.account.displayName.localeCompare(right.account.displayName, "de")
+    );
+  }
+
+  function getCupPlacements(weekMap) {
+    if (!weekMap || typeof weekMap !== "object") return [];
+    const accounts = window.PROFILE_ACCOUNTS && typeof window.PROFILE_ACCOUNTS === "object"
+      ? window.PROFILE_ACCOUNTS
+      : {};
+    const rows = Object.values(accounts)
+      .filter((account) => account.inTeam === true)
+      .map((account) => ({
+        account,
+        row: weekMap[account.key]
+          ? normalizeSnapshot(account.key, weekMap[account.key])
+          : normalizeSnapshot(account.key, null)
+      }))
+      .filter((item) => item.row.weeklyXp > 0);
+    return sortCupRows(rows).slice(0, 3).map((item, index) => ({
+      ...item,
+      place: index + 1,
+      medal: CUP_MEDALS[index + 1],
+      bonusXp: CUP_BONUSES[index + 1]
+    }));
+  }
+
+  async function processCupPayouts(rawWeeks) {
+    const profile = window.currentAuthProfile;
+    const database = getDatabase();
+    if (!database || !window.isCloudHydrated || profile?.inTeam !== true) return;
+    const currentWeekKey = isoWeekInfo(new Date()).weekKey;
+    const completedKeys = Object.keys(rawWeeks || {})
+      .filter((key) => key !== currentWeekKey && /^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(key))
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, 52);
+
+    for (const weekKey of completedKeys) {
+      const weekMap = rawWeeks[weekKey] && typeof rawWeeks[weekKey] === "object"
+        ? rawWeeks[weekKey]
+        : {};
+      const placements = getCupPlacements(weekMap);
+      const ownPlacement = placements.find((item) => item.account.key === profile.profileKey);
+      if (!ownPlacement) continue;
+
+      const payoutRef = database.ref(`/team/cups/${weekKey}/${profile.profileKey}`);
+      let result;
+      try {
+        result = await payoutRef.transaction((existing) => {
+          if (existing !== null && existing !== undefined) return;
+          return {
+            place: ownPlacement.place,
+            medal: ownPlacement.medal.key,
+            bonusXp: ownPlacement.bonusXp,
+            weeklyXp: ownPlacement.row.weeklyXp,
+            awardedAt: new Date().toISOString(),
+            status: "awarded"
+          };
+        });
+      } catch (_) {
+        continue;
+      }
+
+      if (!result?.committed) continue;
+      if (typeof window.awardWeeklyCupXP === "function") {
+        window.awardWeeklyCupXP(ownPlacement.bonusXp);
+      } else if (typeof window.awardXP === "function") {
+        window.awardXP(ownPlacement.bonusXp, false, {
+          countsForDailyGoal: false,
+          skipAchievementCheck: false,
+          skipSave: false
+        });
+      }
+      if (typeof syncIfChanged === "function") {
+        syncIfChanged({ force: true, timeoutMs: 2000 }).catch(() => {});
+      }
+    }
+  }
+
+  function buildOlympicStandings(rawWeeks) {
+    const currentWeekKey = isoWeekInfo(new Date()).weekKey;
+    const accounts = window.PROFILE_ACCOUNTS && typeof window.PROFILE_ACCOUNTS === "object"
+      ? window.PROFILE_ACCOUNTS
+      : {};
+    const standings = Object.values(accounts)
+      .filter((account) => account.inTeam === true)
+      .map((account) => ({
+        account,
+        gold: 0,
+        silver: 0,
+        bronze: 0,
+        seasonXp: 0,
+        totalCups: 0
+      }));
+    const standingsByKey = new Map(standings.map((item) => [item.account.key, item]));
+    const completedKeys = Object.keys(rawWeeks || {})
+      .filter((key) => key !== currentWeekKey && /^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(key))
+      .sort((a, b) => b.localeCompare(a))
+      .slice(0, 52);
+
+    completedKeys.forEach((weekKey) => {
+      const weekMap = rawWeeks[weekKey] && typeof rawWeeks[weekKey] === "object"
+        ? rawWeeks[weekKey]
+        : {};
+      getCupPlacements(weekMap).forEach((placement) => {
+        const standing = standingsByKey.get(placement.account.key);
+        if (!standing) return;
+        if (placement.place === 1) standing.gold += 1;
+        if (placement.place === 2) standing.silver += 1;
+        if (placement.place === 3) standing.bronze += 1;
+        standing.totalCups += 1;
+        standing.seasonXp += placement.row.weeklyXp;
+      });
+    });
+
+    standings.sort((left, right) =>
+      right.gold - left.gold ||
+      right.silver - left.silver ||
+      right.bronze - left.bronze ||
+      right.totalCups - left.totalCups ||
+      right.seasonXp - left.seasonXp ||
+      left.account.displayName.localeCompare(right.account.displayName, "de")
+    );
+    return standings.map((item, index) => ({ ...item, rank: index + 1 }));
   }
 
   function rankRows(rows) {
@@ -727,8 +869,9 @@
 
     const rows = rankRows(buildCurrentRows(currentMap, week.weekKey));
     const teamXp = rows.reduce((sum, item) => sum + item.row.weeklyXp, 0);
-    const memberCount = rows.length;
-    const goal = memberCount * 300;
+    const goal = Number.isFinite(Number(window.WEEKLY_TEAM_GOAL_XP))
+      ? integerOrZero(window.WEEKLY_TEAM_GOAL_XP, 100000)
+      : WEEKLY_TEAM_GOAL_XP;
     const percent = goal > 0 ? Math.max(0, Math.min(100, Math.round((teamXp / goal) * 100))) : 0;
     const remaining = Math.max(0, goal - teamXp);
     const inTeam = profile?.inTeam === true;
@@ -804,46 +947,27 @@
       : '<span class="team-challenge-empty">Noch keine Wochen-Challenge erreicht</span>';
 
     const historyKeys = Object.keys(rawWeeks)
-      .filter((key) => key !== week.weekKey)
+      .filter((key) => key !== week.weekKey && /^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(key))
       .sort((a, b) => b.localeCompare(a))
       .slice(0, 8);
 
     const historyCards = historyKeys.map((weekKey) => {
       const weekInfo = getPastWeekInfo(weekKey);
       const weekMap = rawWeeks[weekKey] && typeof rawWeeks[weekKey] === "object" ? rawWeeks[weekKey] : {};
-      const combinedKeys = new Set();
-      Object.values(window.PROFILE_ACCOUNTS || {}).filter((account) => account.inTeam === true).forEach((account) => combinedKeys.add(account.key));
-      Object.keys(weekMap).forEach((profileKey) => {
-        const row = normalizeSnapshot(profileKey, weekMap[profileKey]);
-        if (row.weeklyXp > 0) combinedKeys.add(profileKey);
-      });
-      const historyRows = Array.from(combinedKeys).map((profileKey) => {
-        const account = getProfileMetadata(profileKey);
-        const row = normalizeSnapshot(profileKey, weekMap[profileKey] || null);
-        return { account, row };
-      }).sort((left, right) => right.row.weeklyXp - left.row.weeklyXp ||
-        right.row.activeSeconds - left.row.activeSeconds ||
-        right.row.daysActive - left.row.daysActive ||
-        left.account.displayName.localeCompare(right.account.displayName, "de"));
-      const winnerXp = historyRows.length ? historyRows[0].row.weeklyXp : 0;
-      const winnerRows = winnerXp > 0
-        ? historyRows.filter((item) => item.row.weeklyXp === winnerXp)
-        : [];
-      const winnerLabel = winnerXp <= 0
-        ? "Keine aktive Runde"
-        : winnerRows.length > 1
-          ? "Unentschieden"
-          : winnerRows[0].account.displayName;
-      const winnerBadge = winnerXp <= 0
-        ? '<span class="team-cup-winner team-cup-neutral">Keine Runde</span>'
-        : winnerRows.length > 1
-          ? '<span class="team-cup-winner team-cup-tie">Unentschieden</span>'
-          : `<span class="team-cup-winner">🏆 ${escapeHtml(winnerRows[0].account.displayName)}</span>`;
-      const memberCells = historyRows.map((item) => `
-        <div class="team-history-member">
-          <span class="team-history-avatar" style="background:${escapeHtml(item.account.avatarColor)};color:${escapeHtml(item.account.avatarTextColor)}">${escapeHtml(item.account.avatarLetter)}</span>
-          <div><strong>${escapeHtml(item.account.displayName)}</strong><small>${item.row.weeklyXp.toLocaleString("de-DE")} XP</small></div>
-        </div>`).join("");
+      const placements = getCupPlacements(weekMap);
+      const memberCells = placements.length
+        ? placements.map((item) => `
+          <div class="team-history-member team-history-${item.medal.key}">
+            <span class="team-history-avatar" style="background:${escapeHtml(item.account.avatarColor)};color:${escapeHtml(item.account.avatarTextColor)}">${escapeHtml(item.account.avatarLetter)}</span>
+            <div>
+              <strong>${item.medal.shortLabel} ${escapeHtml(item.account.displayName)}</strong>
+              <small>${item.row.weeklyXp.toLocaleString("de-DE")} XP · +${item.bonusXp.toLocaleString("de-DE")} XP</small>
+            </div>
+          </div>`).join("")
+        : '<div class="team-history-no-cups">Keine Runde · 0 XP</div>';
+      const winnerBadge = placements.length
+        ? `<span class="team-cup-winner">🏆 ${escapeHtml(placements[0].account.displayName)}</span>`
+        : '<span class="team-cup-winner team-cup-neutral">Keine Runde</span>';
       const label = weekInfo ? weekInfo.label : escapeHtml(weekKey);
       return `
         <article class="team-history-card">
@@ -856,6 +980,33 @@
       ? `<div class="team-history-scroll"><div class="team-history-list">${historyCards}</div></div>`
       : '<div class="empty-state team-history-empty"><strong>Noch keine Vorwochen</strong><p>Abgeschlossene Wochen erscheinen hier.</p></div>';
 
+    const olympicStandings = buildOlympicStandings(rawWeeks);
+    const completedWeekCount = Object.keys(rawWeeks)
+      .filter((key) => key !== week.weekKey && /^[0-9]{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$/.test(key))
+      .length;
+    const standingsRows = olympicStandings.map((item) => `
+      <tr>
+        <td class="team-olympic-rank">${item.rank}</td>
+        <td>
+          <div class="team-olympic-member">
+            <span class="team-history-avatar" style="background:${escapeHtml(item.account.avatarColor)};color:${escapeHtml(item.account.avatarTextColor)}">${escapeHtml(item.account.avatarLetter)}</span>
+            <strong>${escapeHtml(item.account.displayName)}</strong>
+          </div>
+        </td>
+        <td class="team-medal-gold">${item.gold}</td>
+        <td class="team-medal-silver">${item.silver}</td>
+        <td class="team-medal-bronze">${item.bronze}</td>
+        <td class="team-medal-total">${item.totalCups}</td>
+      </tr>`).join("");
+    const olympicHtml = standingsRows
+      ? `<div class="team-olympic-table-wrap"><table class="team-olympic-table">
+          <thead><tr><th>Rang</th><th>Mitglied</th><th title="Gold">1.</th><th title="Silber">2.</th><th title="Bronze">3.</th><th>Pokale</th></tr></thead>
+          <tbody>${standingsRows}</tbody>
+        </table></div>`
+      : '<div class="empty-state team-history-empty"><strong>Keine Olympischen Tabellenwerte</strong></div>';
+
+    processCupPayouts(rawWeeks).catch(() => {});
+
     ensureTeamShell(container);
     updateTeamHeader(
       container,
@@ -867,7 +1018,7 @@
         ${inTeam ? "" : '<div class="team-spectator-note">Zuschauer-Modus: Du siehst das Team-Board, kannst aber keine Wochenwerte synchronisieren.</div>'}
 
         <section class="widget-card team-goal-card">
-          <div class="team-card-heading"><div><span class="team-eyebrow">Gemeinsames Team-Ziel</span><h2>${teamXp.toLocaleString("de-DE")} / ${goal.toLocaleString("de-DE")} XP</h2></div><strong class="team-progress-percent">${percent}%</strong></div>
+          <div class="team-card-heading"><div><span class="team-eyebrow">Gemeinsames Team-Ziel · 4 × 1.200 XP (480 XP/Tag)</span><h2>${teamXp.toLocaleString("de-DE")} / ${goal.toLocaleString("de-DE")} XP</h2></div><strong class="team-progress-percent">${percent}%</strong></div>
           <div class="team-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(teamXp, goal)}">
             <span class="team-progress-fill" style="width:${percent}%"></span>
           </div>
@@ -884,6 +1035,11 @@
         <section class="team-history-section">
           <div class="team-card-heading team-section-heading"><div><span class="team-eyebrow">Vorwochen-Pokal &amp; Verlauf</span><h2>Letzte Wochen</h2></div></div>
           ${historyHtml}
+        </section>
+
+        <section class="team-olympic-section">
+          <div class="team-card-heading team-section-heading"><div><span class="team-eyebrow">52-Wochen-Saison · ${Math.min(52, completedWeekCount)} abgeschlossene KW</span><h2>Olympische Gesamtwertung</h2></div></div>
+          ${olympicHtml}
         </section>`;
   }
 
