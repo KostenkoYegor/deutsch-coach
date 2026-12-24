@@ -69,7 +69,6 @@
     });
 
     question.type = "mc";
-    if (wasGap) question.tapSelect = true;
     question.answer = answer || options[0] || "";
     question.options = options;
     question.correct = options.findIndex((option) =>
@@ -557,11 +556,37 @@
     ["Wegen ___ (die Krankheit) fehlte Jonas drei Tage.", "der Krankheit", "Genitiv Femininum: der Krankheit."]
   ];
 
+  const GENITIVE_FULL_PHRASE_OPTIONS = {
+    "des Sturms": ["des Sturms", "dem Sturm", "den Sturm", "ein Sturm"],
+    "der Kälte": ["der Kälte", "die Kälte", "einer Kälte", "eine Kälte"],
+    "der Ferien": ["der Ferien", "die Ferien", "den langen Ferien", "viele Ferien"],
+    "des Gewitters": ["des Gewitters", "dem Gewitter", "das Gewitter", "ein Gewitter"],
+    "eines Fehlers": ["eines Fehlers", "einem Fehler", "einen Fehler", "ein Fehler"],
+    "großer Müdigkeit": ["großer Müdigkeit", "große Müdigkeit", "großer Mühe", "viel Mühe"],
+    "des Konzerts": ["des Konzerts", "dem Konzert", "das Konzert", "ein Konzert"],
+    "hoher Wellen": ["hoher Wellen", "hohe Wellen", "hohen Wellen", "starke Wellen"],
+    "der Verspätung": ["der Verspätung", "die Verspätung", "einer Verspätung", "eine Verspätung"],
+    "des Nebels": ["des Nebels", "dem Nebel", "den Nebel", "ein Nebel"],
+    "der Pause": ["der Pause", "die Pause", "einer Pause", "eine Pause"],
+    "eines Missverständnisses": ["eines Missverständnisses", "einem Missverständnis", "ein Missverständnis", "ein anderes Missverständnis"],
+    "einer Woche": ["einer Woche", "eine Woche", "einem Monat", "einen Tag"],
+    "der Stadt": ["der Stadt", "die Stadt", "einer Stadt", "eine Stadt"],
+    "des Lärms": ["des Lärms", "dem Lärm", "den Lärm", "ein Lärm"],
+    "vieler Arbeit": ["vieler Arbeit", "viele Arbeit", "viel Arbeit", "mehr Arbeit"],
+    "des Laufes": ["des Laufes", "dem Lauf", "den Lauf", "ein Lauf"],
+    "der Hitze": ["der Hitze", "die Hitze", "einer Hitze", "eine Hitze"],
+    "des Eises": ["des Eises", "dem Eis", "das Eis", "ein Eis"],
+    "des Gegenwinds": ["des Gegenwinds", "dem Gegenwind", "den Gegenwind", "ein Gegenwind"],
+    "der Prüfung": ["der Prüfung", "die Prüfung", "einer Prüfung", "eine Prüfung"],
+    "starken Schneefalls": ["starken Schneefalls", "starker Schneefall", "starke Schneefälle", "viel Schneefall"],
+    "der Krankheit": ["der Krankheit", "die Krankheit", "einer Krankheit", "eine Krankheit"]
+  };
+
   const K6_M02_S2_TEMPLATES = Array.from({ length: 10 }, (_, t) => (it) => ({
     type: t % 2 === 1 ? "gap" : "mc",
     topic: "Präpositionen mit Genitiv",
     prompt: `Ergänze standardsprachlich korrekt (Genitiv): „${it[0]}“`,
-    options: [it[1], it[1].replace("des ", "dem ").replace("eines ", "einem ").replace("der ", "den "), "den", "das"],
+    options: GENITIVE_FULL_PHRASE_OPTIONS[it[1]] || [it[1], "der richtige Kasus", "die passende Form", "ein vollständiger Ausdruck"],
     correct: 0,
     answer: it[1],
     rule: it[2]

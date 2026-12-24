@@ -69,7 +69,6 @@
     });
 
     question.type = "mc";
-    if (wasGap) question.tapSelect = true;
     question.answer = answer || options[0] || "";
     question.options = options;
     question.correct = options.findIndex((option) =>
@@ -140,7 +139,6 @@
             type,
             topic,
             level: level + 1,
-            ...(sourceType === "gap" ? { tapSelect: true } : {}),
             prompt: sourceType === "gap"
               ? `Welche vollständige Satzfassung passt? ${item.mcPrompt || item.focus}`
               : type === "words"

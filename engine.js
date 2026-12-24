@@ -562,6 +562,8 @@ function resetAppScrollTop(targetEl = null) {
 function setTrainingFocusMode(active) {
   document.body.classList.toggle("is-training-active", Boolean(active));
   document.documentElement.classList.toggle("is-training-active", Boolean(active));
+  document.body.style.overflow = active ? "hidden" : "";
+  document.documentElement.style.overflow = active ? "hidden" : "";
 }
 
 function resetTrainingRoundState(state) {
@@ -5356,8 +5358,7 @@ function buildQuickCheckQuestion(q, bank, index) {
     type: "mc",
     options: rotated,
     correct: rotated.indexOf(answer),
-    answer,
-    tapSelect: true
+    answer
   };
 }
 
@@ -5701,7 +5702,8 @@ function renderExerciseQuestion() {
     checkBtn.className = "duo-btn btn-green";
     checkBtn.title = "Taste Enter";
     checkBtn.onclick = handleExercisePrimaryAction;
-    checkBtn.classList.toggle("hidden", sessionState.mode === "schnell");
+    checkBtn.classList.remove("hidden");
+    updateExerciseCheckButtonState();
   }
   if (hintBtn) {
     hintBtn.classList.remove("hidden");
@@ -5797,9 +5799,27 @@ function selectMcOption(i) {
   document.querySelectorAll(".mc-option-btn").forEach((btn, idx) => {
     btn.classList.toggle("selected", idx === i);
   });
-  if (sessionState.mode === "schnell" || sessionState.questions[sessionState.index].tapSelect) {
+  updateExerciseCheckButtonState();
+  if (sessionState.mode === "schnell" || sessionState.isMicroRound ||
+      sessionState.questions[sessionState.index].tapSelect) {
     handleExercisePrimaryAction();
   }
+}
+
+function updateExerciseCheckButtonState() {
+  const checkBtn = document.getElementById("exercise-check-btn");
+  if (!checkBtn || !sessionState || sessionState.checked) return;
+  const q = sessionState.questions[sessionState.index];
+  const selected = q && q.type === "mc"
+    ? sessionState.selectedOption !== null
+    : q && q.type === "words"
+      ? sessionState.wordOrder.length > 0
+      : q && q.type === "detective"
+        ? sessionState.selectedErrorIndex !== null && sessionState.selectedOption !== null
+        : false;
+  checkBtn.classList.toggle("is-awaiting-selection", !selected);
+  checkBtn.classList.toggle("is-ready", selected);
+  checkBtn.setAttribute("aria-disabled", selected ? "false" : "false");
 }
 
 function selectDetectiveWord(index) {
@@ -5824,6 +5844,7 @@ function selectDetectiveCorrection(index) {
   document.querySelectorAll(".detective-options .mc-option-btn").forEach((button, buttonIndex) => {
     button.classList.toggle("selected", buttonIndex === index);
   });
+  updateExerciseCheckButtonState();
 }
 
 function placeBankWord(wIdx) {
@@ -5973,6 +5994,9 @@ function handleExercisePrimaryAction() {
     const hintBtn = document.getElementById("exercise-hint-btn");
     if (hintBtn) hintBtn.classList.add("hidden");
     if (checkBtn) checkBtn.classList.remove("hidden");
+    document.querySelectorAll("#exercise-body .mc-option-btn").forEach((button) => {
+      button.disabled = true;
+    });
 
     if (verdict) {
       sessionState.correctCount += 1;

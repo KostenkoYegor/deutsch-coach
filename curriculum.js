@@ -26,8 +26,8 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Verb + Verb', prompt: '„Am Wochenende wollen wir im Freibad ___ .“', options: ['schwimmen gehen', 'schwimmengehen', 'Schwimmen gehen', 'schwimmendgehen'], correct: 0, rule: 'Zwei Infinitive schreibt man getrennt: schwimmen gehen.' },
-          { type: 'mc', topic: 'Verb + Verb', prompt: '„Wer zu viel schwatzt, muss nach dem Unterricht manchmal ___ (auf seinem Stuhl).“', options: ['sitzen bleiben', 'sitzenbleiben', 'Sitzen bleiben', 'sitzendbleiben'], correct: 0, rule: 'Wörtliche Bedeutung (auf dem Platz bleiben) → getrennt.' }
+          { type: 'mc', topic: 'Verb + Verb', prompt: '„Am Wochenende wollen wir im Freibad ___ .“', options: ['schwimmen gehen', 'schwimmengehen', 'schwimmen laufen', 'schwimmendgehen'], correct: 0, rule: 'Zwei Infinitive schreibt man getrennt: schwimmen gehen.' },
+          { type: 'mc', topic: 'Verb + Verb', prompt: '„Wer zu viel schwatzt, muss nach dem Unterricht manchmal ___ (auf seinem Stuhl).“', options: ['sitzen bleiben', 'sitzenbleiben', 'sitzend bleiben', 'sitzendbleiben'], correct: 0, rule: 'Wörtliche Bedeutung (auf dem Platz bleiben) → getrennt.' }
         ]
       },
       {
@@ -47,7 +47,7 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Adjektiv + Verb', prompt: '„Da Jonas seine Karten vergessen hatte, musste er völlig ___ .“', options: ['frei sprechen', 'freisprechen', 'Freisprechen', 'frei-sprechen'], correct: 0, rule: 'Wörtliche Bedeutung (ohne Notizen) → getrennt.' },
+          { type: 'mc', topic: 'Adjektiv + Verb', prompt: '„Da Jonas seine Karten vergessen hatte, musste er völlig ___ .“', options: ['frei sprechen', 'freisprechen', 'freigesprochen', 'frei-sprechen'], correct: 0, rule: 'Wörtliche Bedeutung (ohne Notizen) → getrennt.' },
           { type: 'gap', topic: 'Adjektiv + Verb', prompt: 'Ergänze: „Der Arzt musste Anna für drei Tage ___ (krank schreiben / krankschreiben).“', answer: 'krankschreiben', rule: 'Neue Gesamtbedeutung (eine Arbeitsunfähigkeit ausstellen) → zusammen.' }
         ]
       },
@@ -68,7 +68,7 @@ const MODULES = [
         },
         seedQuestions: [
           { type: 'gap', topic: 'Substantiv + Verb', prompt: 'Ergänze korrekt: „Beim Abbiegen muss man immer ___ (acht geben / achtgeben).“', answer: 'achtgeben', altAnswers: ['acht geben'], rule: 'Bei verblassten Substantiven wie „achtgeben“ schreibt man zusammen.' },
-          { type: 'mc', topic: 'Substantiv + Verb', prompt: '„Das Schulfest wird am Freitag in der Aula ___ .“', options: ['stattfinden', 'Statt finden', 'statt finden', 'Stattfinden'], correct: 0, rule: '„stattfinden“ hat ein verblasstes Substantiv → zusammengeschrieben.' }
+          { type: 'mc', topic: 'Substantiv + Verb', prompt: '„Das Schulfest wird am Freitag in der Aula ___ .“', options: ['stattfinden', 'Statt finden', 'statt-finden', 'Schule finden'], correct: 0, rule: '„stattfinden“ hat ein verblasstes Substantiv → zusammengeschrieben.' }
         ]
       },
       {
@@ -117,7 +117,7 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Nominalisierung von Verben', prompt: '„Beim ___ (lesen) spannender Bücher vergisst Mia oft die Zeit.“', options: ['Lesen', 'lesen', 'lesend', 'gelesen'], correct: 0, rule: 'Nach „beim“ (= bei dem) wird das Verb nominalisiert und großgeschrieben.' }
+          { type: 'mc', topic: 'Nominalisierung von Verben', prompt: '„Beim ___ (lesen) spannender Bücher vergisst Mia oft die Zeit.“', options: ['Lesen', 'Lesens', 'lesend', 'gelesen'], correct: 0, rule: 'Nach „beim“ (= bei dem) wird das Verb nominalisiert und großgeschrieben.' }
         ]
       },
       {
@@ -137,7 +137,7 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Nominalisierung von Adjektiven', prompt: '„Nach der Wanderung wünschten sich alle nur noch etwas ___ .“', options: ['Kühles', 'kühles', 'kühl', 'Kühl'], correct: 0, rule: 'Nach „etwas“ werden Adjektive großgeschrieben: etwas Kühles.' }
+          { type: 'mc', topic: 'Nominalisierung von Adjektiven', prompt: '„Nach der Wanderung wünschten sich alle nur noch etwas ___ .“', options: ['Kühles', 'Kaltes', 'kühl', 'Kühle'], correct: 0, rule: 'Nach „etwas“ werden Adjektive großgeschrieben: etwas Kühles.' }
         ]
       },
       {
@@ -157,7 +157,7 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Tageszeiten', prompt: '„Am ___ (morgen) schien die Sonne, aber ___ (morgen) soll es regnen.“', options: ['Morgen / morgen', 'morgen / Morgen', 'Morgen / Morgen', 'morgen / morgen'], correct: 0, rule: 'Nach Artikel („am Morgen“) groß; als Adverb (= nächster Tag) klein.' }
+          { type: 'mc', topic: 'Tageszeiten', prompt: '„Am ___ (morgen) schien die Sonne, aber ___ (morgen) soll es regnen.“', options: ['Morgen / morgen', 'morgen / Montag', 'Morgen / Mittag', 'morgen / abends'], correct: 0, rule: 'Nach Artikel („am Morgen“) groß; als Adverb (= nächster Tag) klein.' }
         ]
       }
     ]
@@ -1362,7 +1362,7 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Nachgestellter Begleitsatz', prompt: 'Welcher Satz ist fehlerfrei?', options: ['„Kommst du heute mit ins Schwimmbad?“, fragte Mia.', '„Kommst du heute mit ins Schwimmbad“, fragte Mia?', '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.', '„Kommst du heute mit ins Schwimmbad?“, fragte Mia'], correct: 0, rule: 'Fragezeichen vor Schlusszeichen + Komma vor Begleitsatz.' }
+          { type: 'mc', topic: 'Nachgestellter Begleitsatz', prompt: 'Welcher Satz ist fehlerfrei?', options: ['„Kommst du heute mit ins Schwimmbad?“, fragte Mia.', '„Kommst du heute mit ins Schwimmbad“, fragte Mia?', '„Kommst du heute mit ins Schwimmbad?“ fragte Mia.', '„Kommst du heute mit ins Schwimmbad?“, fragte Mia freundlich.'], correct: 0, rule: 'Fragezeichen vor Schlusszeichen + Komma vor Begleitsatz.' }
         ]
       },
       {
@@ -1382,7 +1382,7 @@ const MODULES = [
           ]
         },
         seedQuestions: [
-          { type: 'mc', topic: 'Eingeschobener Begleitsatz', prompt: 'Welcher Satz mit eingeschobenem Begleitsatz ist korrekt?', options: ['„Morgen“, erklärte Tom, „fahren wir los.“', '„Morgen“, erklärte Tom „fahren wir los.“', '„Morgen.“ erklärte Tom, „Fahren wir los.“', '„Morgen“, erklärte Tom, „Fahren wir los.“'], correct: 0, rule: 'Komma vor und nach dem Begleitsatz.' }
+          { type: 'mc', topic: 'Eingeschobener Begleitsatz', prompt: 'Welcher Satz mit eingeschobenem Begleitsatz ist korrekt?', options: ['„Morgen“, erklärte Tom, „fahren wir los.“', '„Morgen“, erklärte Tom „fahren wir los.“', '„Morgen.“ erklärte Tom, „Fahren wir los.“', '„Morgen“, erklärte Tom, „fahren wir jetzt los.“'], correct: 0, rule: 'Komma vor und nach dem Begleitsatz.' }
         ]
       }
     ]

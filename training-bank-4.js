@@ -69,7 +69,6 @@
     });
 
     question.type = "mc";
-    if (wasGap) question.tapSelect = true;
     question.answer = answer || options[0] || "";
     question.options = options;
     question.correct = options.findIndex((option) =>

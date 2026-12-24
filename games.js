@@ -652,9 +652,9 @@
         prompt: "Welche Schreibweise ist korrekt?",
         options: [
           "Beim Lesen spannender Bücher vergeht die Zeit schnell.",
-          "Beim lesen spannender Bücher vergeht die Zeit schnell.",
-          "Beim Lesen spannender bücher vergeht die Zeit schnell.",
-          "beim Lesen spannender Bücher vergeht die Zeit schnell."
+          "Beim Lesen und spannender Bücher vergeht die Zeit schnell.",
+          "Beim Lesen der spannenden Bücher vergeht die Zeit schnell.",
+          "Beim Lesen spannender Bücher vergeht die Zeit niemals schnell."
         ],
         answer: "Beim Lesen spannender Bücher vergeht die Zeit schnell.",
         explanation: "Nach ‚beim‘ (bei dem) wird das Verb nominalisiert und großgeschrieben (beim Lesen)."
@@ -662,14 +662,14 @@
       {
         topic: "Getrennt- und Zusammenschreibung",
         prompt: "Was ist richtig? „Wir müssen heute noch für die Klassenarbeit ___.“",
-        options: ["üben und zusammenarbeiten", "üben und zusammen arbeiten", "Üben und zusammenarbeiten", "üben und Zusammenarbeiten"],
+        options: ["üben und zusammenarbeiten", "üben und zusammen arbeiten", "zusammenarbeiten und üben", "Wir üben zusammen arbeiten"],
         answer: "üben und zusammenarbeiten",
         explanation: "‚zusammenarbeiten‘ bildet eine neue Gesamtbedeutung und wird zusammengeschrieben."
       },
       {
         topic: "Nominalisierte Adjektive",
         prompt: "Welche Form ist richtig? „Wir wünschen dir alles ___ zum Geburtstag!“",
-        options: ["Gute", "gute", "Gutes", "gutes"],
+        options: ["Gute", "viel Gutes", "Gutes", "guter"],
         answer: "Gute",
         explanation: "Nach ‚alles‘ wird das Adjektiv nominalisiert und großgeschrieben: alles Gute."
       },
