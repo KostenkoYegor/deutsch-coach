@@ -573,6 +573,7 @@ function resetTrainingRoundState(state) {
   state.completed = false;
   state.returnToResults = false;
   state.answeredAt = 0;
+  state.checkedAt = 0;
   state.lastAdvanceAt = 0;
 }
 
@@ -585,16 +586,19 @@ function recordTrainingSnapshot(state, snapshot) {
   state.answersHistory[state.answersHistory.length] = entry;
   state.frontierIndex = state.answersHistory.length;
   state.answeredAt = Date.now();
+  state.checkedAt = Date.now();
   return entry;
 }
 
 function getTrainingAdvanceDelay(state) {
   const now = Date.now();
   return now - (state.answeredAt || 0) < 300 ||
+    now - (state.checkedAt || 0) < 300 ||
     now - (state.lastAdvanceAt || 0) < 300;
 }
 
 function markTrainingAdvanced(state) {
+  if (getTrainingAdvanceDelay(state)) return false;
   state.lastAdvanceAt = Date.now();
   return true;
 }
@@ -807,6 +811,14 @@ function normalizeAnswer(str) {
   return String(str ?? "")
     .toLowerCase()
     .replace(/[.,!?;:„“"']/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeDisplaySentence(str) {
+  return String(str ?? "")
+    .replace(/\s+([,.!?;:])/g, "$1")
+    .replace(/\.+$/g, ".")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -5133,8 +5145,8 @@ function createFallbackTrainingSession(subId, roundNumber) {
       id: `${subId}_fallback_r${roundNumber}_q${questions.length + 1}`,
       trainingIndex: roundNumber,
       topic: sub.title,
-      rule,
-      hint: question.hint || rule
+      rule: question.rule || question.why || rule,
+      hint: question.hint || question.rule || question.why || rule
     });
   };
 
@@ -5283,6 +5295,7 @@ function buildSentenceQuestion(q, subId, index) {
   }
   const blankMatch = prompt.match(/_{2,}/);
   let sentence = "";
+  let fallbackExample = null;
   if (blankMatch && answer) {
     const filledPrompt = prompt.replace(/_{2,}/, answer);
     sentence = cleanSentenceForBuilder(quotedSentence(filledPrompt) || filledPrompt);
@@ -5290,7 +5303,8 @@ function buildSentenceQuestion(q, subId, index) {
     sentence = cleanSentenceForBuilder(quotedSentence(prompt));
   }
   if (!isCompleteSentence(sentence)) {
-    sentence = examples.length ? cleanSentenceForBuilder(examples[index % examples.length].ok) : "";
+    fallbackExample = examples[index % examples.length] || null;
+    sentence = fallbackExample ? cleanSentenceForBuilder(fallbackExample.ok) : "";
   }
   if (!sentence) {
     sentence = cleanSentenceForBuilder(prompt.replace(/_{2,}/g, answer || "…"));
@@ -5300,7 +5314,8 @@ function buildSentenceQuestion(q, subId, index) {
     ...q,
     type: "words",
     prompt: "Ordne die Wörter zu einem grammatisch korrekten Satz. Achte auf die Satzklammer.",
-    answer: sentence,
+    answer: normalizeDisplaySentence(sentence),
+    rule: fallbackExample?.why || q.rule || q.why || "",
     words,
     scrambled: shuffledSentenceTokens(words, index + (q.trainingIndex || 1))
   };
@@ -5569,6 +5584,7 @@ function prepareQuestionState() {
   sessionState.selectedOption = null;
   sessionState.selectedErrorIndex = null;
   sessionState.checked = false;
+  sessionState.checkedAt = 0;
   sessionState.hintLevel = 0;
   sessionState.formulaOpen = false;
   if (q.type === "words") {
@@ -5820,6 +5836,7 @@ function renderExerciseQuestion() {
 function selectMcOption(i) {
   if (!sessionState) return;
   if (sessionState.checked) {
+    advanceExerciseSession();
     return;
   }
   const q = sessionState.questions[sessionState.index];
@@ -6002,8 +6019,8 @@ function getExpectedAnswerText(q) {
     const correctIndex = getMcCorrectIndex(q);
     return (q.options && correctIndex >= 0 ? q.options[correctIndex] : "") || "";
   }
-  if (q.type === "detective") return q.answer || "";
-  return q.answer || "";
+  if (q.type === "detective") return normalizeDisplaySentence(q.answer || "");
+  return normalizeDisplaySentence(q.answer || "");
 }
 
 function handleExercisePrimaryAction() {
@@ -6026,6 +6043,7 @@ function handleExercisePrimaryAction() {
     }
 
     sessionState.checked = true;
+    sessionState.checkedAt = Date.now();
     const topicForStats = findSubtopicById(sessionState.subId)?.sub.title || sessionState.title;
     recordTaskResult(verdict, topicForStats, sessionState.mode);
     const fb = document.getElementById("exercise-feedback");
@@ -6034,7 +6052,7 @@ function handleExercisePrimaryAction() {
     if (hintBtn) hintBtn.classList.add("hidden");
     if (checkBtn) checkBtn.classList.remove("hidden");
     document.querySelectorAll("#exercise-body .mc-option-btn").forEach((button) => {
-      button.disabled = true;
+      button.disabled = false;
     });
 
     if (verdict) {
@@ -6067,7 +6085,16 @@ function handleExercisePrimaryAction() {
             : ` · ${getMistakeStatusLabel(resolvedMistake)}`
           : "";
         fb.className = "exercise-feedback is-correct";
-        fb.innerHTML = `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}${reviewFeedback}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>`;
+        fb.innerHTML = q.type === "words"
+          ? `
+            <strong>Richtig!</strong>
+            <div class="exercise-solution-block">
+              <span class="exercise-solution-label">Richtige Lösung</span>
+              <strong class="exercise-solution-sentence">${escapeHtml(normalizeDisplaySentence(getExpectedAnswerText(q)))}</strong>
+            </div>
+            <span class="exercise-explanation">${escapeHtml(q.rule || "Sehr gut gemacht.")}${reviewFeedback}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>
+          `
+          : `<strong>Richtig!</strong> <span>${escapeHtml(q.rule || "Sehr gut gemacht.")}${reviewFeedback}${sessionState.mode === "schnell" ? ` · 🔥 Serie: ${sessionState.quickStreak}` : ""}</span>`;
       }
       if (checkBtn) {
         checkBtn.textContent = sessionState.index === sessionState.questions.length - 1 ? "Ergebnis ansehen" : "Weiter ▶";
@@ -6118,7 +6145,11 @@ function handleExercisePrimaryAction() {
         fb.className = "exercise-feedback is-wrong";
         fb.innerHTML = `
           <strong>Fast richtig!</strong>
-          <span>Richtige Lösung: <b>${escapeHtml(expected)}</b>. ${escapeHtml(q.rule || "")}${sessionState.mode === "schnell" ? " · Serie zurück auf 0." : ""}</span>
+          <div class="exercise-solution-block">
+            <span class="exercise-solution-label">Richtige Lösung</span>
+            <strong class="exercise-solution-sentence">${escapeHtml(normalizeDisplaySentence(expected))}</strong>
+          </div>
+          <span class="exercise-explanation">${escapeHtml(q.rule || q.why || "")}${sessionState.mode === "schnell" ? " · Serie zurück auf 0." : ""}</span>
         `;
       }
       if (checkBtn) {
@@ -6148,7 +6179,14 @@ function handleExercisePrimaryAction() {
       button.classList.add("is-answered");
       button.setAttribute("aria-label", `${button.getAttribute("aria-label") || button.textContent.trim()} – Weiter oder Antwort tippen`);
     });
-    if (fb) fb.insertAdjacentHTML("beforeend", `<span class="training-advance-hint">Weiter oder Antwort tippen</span>`);
+    if (fb) {
+      fb.classList.add("is-advanceable");
+      fb.setAttribute("role", "button");
+      fb.setAttribute("tabindex", "0");
+      fb.setAttribute("aria-label", "Rückmeldung. Tippe hier, um zur nächsten Aufgabe zu gelangen.");
+      fb.insertAdjacentHTML("beforeend", `<span class="training-advance-hint">Weiter oder Antwort tippen</span>`);
+      fb.onclick = () => advanceExerciseSession();
+    }
     saveState(true);
     return;
   }
@@ -7719,7 +7757,7 @@ function initModalKeyboardNavigation() {
       }
 
       // Tasten 1–4 und A–D (ohne Beachtung von Groß-/Kleinschreibung) für MC-Aufgaben
-      if (!isInputFocused && sessionState && !sessionState.checked) {
+      if (!isInputFocused && sessionState) {
         const q = sessionState.questions && sessionState.questions[sessionState.index];
         if (q && q.type === "mc" && Array.isArray(q.options)) {
           let targetIndex = -1;

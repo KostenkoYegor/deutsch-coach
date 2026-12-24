@@ -8216,7 +8216,77 @@ body.dark-mode .daily-greeting-scrim {
   margin-top: 9px;
   color: var(--text-muted);
   font-size: 12px;
-  font-weight: 700;
+}
+
+.exercise-feedback.is-advanceable {
+  cursor: pointer;
+}
+
+.exercise-solution-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 10px 0 8px;
+  padding: 12px 14px;
+  border: 2px solid #58cc02;
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: #166534;
+  box-shadow: 0 4px 12px rgba(22, 101, 52, 0.08);
+}
+
+.exercise-solution-label {
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 900;
+  color: #237a0b;
+}
+
+.exercise-solution-sentence {
+  font-size: 1.22rem;
+  line-height: 1.35;
+  font-weight: 800;
+  color: #14532d;
+}
+
+.exercise-explanation {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 650;
+  color: inherit;
+  opacity: 0.92;
+}
+
+html.dark .exercise-solution-block,
+body.dark-mode .exercise-solution-block {
+  border-color: #58cc02;
+  background: rgba(16, 185, 129, 0.18);
+  color: #dcfce7;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+html.dark .exercise-solution-label,
+body.dark-mode .exercise-solution-label {
+  color: #a7f3d0;
+}
+
+html.dark .exercise-solution-sentence,
+body.dark-mode .exercise-solution-sentence {
+  color: #ecfdf5;
+}
+
+@media (max-width: 480px) {
+  .exercise-solution-block {
+    padding: 10px 12px;
+  }
+
+  .exercise-solution-sentence {
+    font-size: 1.15rem;
+  }
 }
 
 .game-option-btn.is-answered,
@@ -15401,14 +15471,38 @@ body.dark-mode .training-mode-card.is-last-used::after {
 }
 
 .target-word-unit {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   max-width: 100%;
   white-space: nowrap;
+  vertical-align: baseline;
 }
 
 .target-word-unit .target-word-highlight {
-  max-width: calc(100% - 1.2em);
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
   margin-right: 2px;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+  vertical-align: baseline;
+}
+
+@media (max-width: 360px) {
+  .target-word-unit,
+  .target-word-unit .target-word-highlight {
+    max-width: 100%;
+  }
+
+  .target-word-unit {
+    white-space: normal;
+  }
+
+  .target-word-unit .target-word-highlight {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 .game-stage-box .game-option-btn,
