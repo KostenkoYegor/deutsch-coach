@@ -1043,7 +1043,7 @@
       ? `<div class="team-olympic-podium" aria-label="Olympisches Podium">
           ${[2, 1, 3].map((place) => {
             const item = podiumByPlace.get(place);
-            if (!item) return '<div class="team-podium-slot is-empty"><span>–</span></div>';
+            if (!item) return '<div class="team-podium-slot is-empty"><span>–</span><small>Noch frei</small></div>';
             const className = place === 1 ? "is-gold" : place === 2 ? "is-silver" : "is-bronze";
             return `<div class="team-podium-slot ${className}">
               <span class="team-podium-place">${place}</span>

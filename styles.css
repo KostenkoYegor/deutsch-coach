@@ -17514,3 +17514,473 @@ body.light-mode .mistake-card.is-near-mastered .mistake-review-badge { color: #0
     max-width: 72px;
   }
 }
+
+/* =========================================================
+   Final contrast and readability polish
+   ========================================================= */
+
+/* Profil */
+.profile-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 112px;
+  overflow: hidden;
+  border-color: rgba(129, 140, 248, .48);
+  background:
+    radial-gradient(circle at 82% 38%, rgba(34, 211, 238, .24), transparent 24%),
+    radial-gradient(circle at 64% 20%, rgba(129, 140, 248, .26), transparent 34%),
+    linear-gradient(118deg, #172554 0%, #1e3a8a 54%, #155e75 100%);
+  box-shadow: 0 14px 34px rgba(30, 64, 175, .20);
+  color: #f8fafc;
+}
+.profile-hero > div { max-width: calc(100% - 118px); }
+.profile-hero .page-heading,
+.profile-hero .page-sub { color: #f8fafc; text-shadow: 0 1px 12px rgba(15, 23, 42, .42); }
+.profile-hero-emblem {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  width: 82px;
+  height: 82px;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 10px 18px rgba(15, 23, 42, .28));
+}
+.profile-account-card {
+  border-color: rgba(129, 140, 248, .42);
+  background:
+    radial-gradient(circle at 100% 0, rgba(56, 189, 248, .12), transparent 32%),
+    linear-gradient(145deg, rgba(99, 102, 241, .10), var(--bg-card) 72%);
+  box-shadow: 0 12px 28px rgba(30, 64, 175, .10);
+}
+.profile-account-avatar {
+  border: 3px solid rgba(224, 242, 254, .82);
+  box-shadow: 0 0 0 5px rgba(99, 102, 241, .22), 0 8px 18px rgba(30, 64, 175, .22);
+}
+.profile-account-card .pill-badge {
+  border: 1px solid rgba(129, 140, 248, .38);
+  background: rgba(99, 102, 241, .18);
+  color: #c7d2fe;
+}
+.profile-account-card .gap-text-input {
+  border-color: rgba(129, 140, 248, .32);
+  background: rgba(15, 23, 42, .30);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, .12);
+}
+.profile-account-card .gap-text-input:focus {
+  border-color: #67e8f9;
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .16), 0 0 18px rgba(56, 189, 248, .12);
+}
+.profile-account-card .auth-password-form .duo-btn {
+  border: 0;
+  background: linear-gradient(135deg, #4f46e5, #2563eb 60%, #0891b2) !important;
+  color: #fff !important;
+  box-shadow: 0 9px 20px rgba(37, 99, 235, .24);
+}
+.profile-goal-card {
+  border-color: rgba(129, 140, 248, .30);
+  background:
+    radial-gradient(circle at 100% 0, rgba(56, 189, 248, .10), transparent 30%),
+    linear-gradient(145deg, rgba(99, 102, 241, .08), var(--bg-card) 70%);
+}
+.profile-goal-card .cat-chip {
+  min-height: 42px;
+  border: 1.5px solid rgba(129, 140, 248, .30);
+  background: var(--bg-subtle);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 900;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.profile-goal-card .cat-chip:hover {
+  border-color: #67e8f9;
+  transform: translateY(-1px);
+}
+.profile-goal-card .cat-chip.active {
+  border-color: #93c5fd;
+  background: linear-gradient(135deg, #4f46e5, #2563eb 65%, #0891b2);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, .22);
+}
+.profile-goal-card .goal-choice-row { gap: 9px; }
+.profile-league-row { color: var(--text-main); }
+.profile-b2c1-progress {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.player-profile-card {
+  border-color: #fbbf24;
+  box-shadow: 0 14px 34px rgba(245, 158, 11, .16), 0 0 0 1px rgba(254, 240, 138, .12);
+}
+.player-card-portrait {
+  border-right: 1px solid rgba(251, 191, 36, .48);
+  background: linear-gradient(155deg, #312e81, #2563eb 58%, #f59e0b);
+}
+.player-card-copy {
+  background: linear-gradient(135deg, rgba(255, 255, 255, .94), rgba(254, 243, 199, .82) 56%, rgba(220, 252, 231, .78));
+  color: #172033;
+}
+.player-rarity,
+.player-rating span {
+  color: #78350f;
+  font-size: 12.5px;
+  letter-spacing: .10em;
+}
+.player-rating strong { color: #1e1b4b; }
+.player-near-miss { color: #334155; font-size: 13px; }
+.league-section { border-color: rgba(129, 140, 248, .30); }
+.league-hero {
+  background: linear-gradient(118deg, #312e81 0%, #4338ca 58%, #155e75 100%);
+}
+.league-road article {
+  background: var(--bg-subtle);
+  color: var(--text-main);
+}
+.league-road article small { color: var(--text-muted); font-size: 12.5px; }
+.trophy-shelf article { color: var(--text-main); }
+.achievement-trophy-card { color: var(--text-main); }
+.achievement-rarity,
+.achievement-reward,
+.achievement-collected,
+.achievement-condition,
+.achievement-progress-copy {
+  font-size: 12px;
+}
+.achievement-condition { line-height: 1.4; }
+.achievement-progress-copy { color: var(--text-muted); }
+
+html[data-theme="light"] .profile-account-card,
+body.light-mode .profile-account-card {
+  background: linear-gradient(145deg, #eef2ff, #f8fafc 62%, #ecfeff);
+  border-color: #c7d2fe;
+  box-shadow: 0 12px 28px rgba(49, 46, 129, .10);
+}
+html[data-theme="light"] .profile-account-card .pill-badge,
+body.light-mode .profile-account-card .pill-badge {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+html[data-theme="light"] .profile-account-card .gap-text-input,
+body.light-mode .profile-account-card .gap-text-input {
+  background: #fff;
+  color: #0f172a;
+  border-color: #c7d2fe;
+}
+html[data-theme="light"] .profile-goal-card,
+body.light-mode .profile-goal-card {
+  background: linear-gradient(145deg, #f5f7ff, #fff 72%, #ecfeff);
+  border-color: #c7d2fe;
+}
+html[data-theme="light"] .profile-goal-card .cat-chip,
+body.light-mode .profile-goal-card .cat-chip {
+  background: #fff;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+/* Inhalt: CEFR, counters, status and action contrast */
+html.dark .inhalt-cefr-row .cefr-filter-all,
+html.dark-mode .inhalt-cefr-row .cefr-filter-all,
+body.dark-mode .inhalt-cefr-row .cefr-filter-all,
+html.dark .inhalt-cefr-row .cefr-filter-b2,
+html.dark-mode .inhalt-cefr-row .cefr-filter-b2,
+body.dark-mode .inhalt-cefr-row .cefr-filter-b2,
+html.dark .inhalt-cefr-row .cefr-filter-c1,
+html.dark-mode .inhalt-cefr-row .cefr-filter-c1,
+body.dark-mode .inhalt-cefr-row .cefr-filter-c1,
+html.dark .inhalt-cefr-row .cefr-filter-b2-c1,
+html.dark-mode .inhalt-cefr-row .cefr-filter-b2-c1,
+body.dark-mode .inhalt-cefr-row .cefr-filter-b2-c1 {
+  font-weight: 900;
+}
+html.dark .inhalt-cefr-row .cefr-filter-all,
+html.dark-mode .inhalt-cefr-row .cefr-filter-all,
+body.dark-mode .inhalt-cefr-row .cefr-filter-all { border-color: rgba(167, 243, 208, .48); background: rgba(16, 185, 129, .16); color: #d1fae5; }
+html.dark .inhalt-cefr-row .cefr-filter-b2,
+html.dark-mode .inhalt-cefr-row .cefr-filter-b2,
+body.dark-mode .inhalt-cefr-row .cefr-filter-b2 { border-color: rgba(103, 232, 249, .48); background: rgba(14, 116, 144, .22); color: #bae6fd; }
+html.dark .inhalt-cefr-row .cefr-filter-c1,
+html.dark-mode .inhalt-cefr-row .cefr-filter-c1,
+body.dark-mode .inhalt-cefr-row .cefr-filter-c1 { border-color: rgba(165, 180, 252, .48); background: rgba(79, 70, 229, .22); color: #e0e7ff; }
+html.dark .inhalt-cefr-row .cefr-filter-b2-c1,
+html.dark-mode .inhalt-cefr-row .cefr-filter-b2-c1,
+body.dark-mode .inhalt-cefr-row .cefr-filter-b2-c1 { border-color: rgba(125, 211, 252, .48); background: rgba(2, 132, 199, .22); color: #bfdbfe; }
+html.dark .inhalt-cefr-row .cefr-filter-all.is-active,
+html.dark-mode .inhalt-cefr-row .cefr-filter-all.is-active,
+body.dark-mode .inhalt-cefr-row .cefr-filter-all.is-active { border-color: #6ee7b7; background: linear-gradient(135deg, #047857, #0f766e); color: #d1fae5; box-shadow: 0 8px 18px rgba(16, 185, 129, .18); }
+html.dark .inhalt-cefr-row .cefr-filter-b2.is-active,
+html.dark-mode .inhalt-cefr-row .cefr-filter-b2.is-active,
+body.dark-mode .inhalt-cefr-row .cefr-filter-b2.is-active { border-color: #67e8f9; background: linear-gradient(135deg, #0369a1, #0891b2); color: #bae6fd; box-shadow: 0 8px 18px rgba(56, 189, 248, .18); }
+html.dark .inhalt-cefr-row .cefr-filter-c1.is-active,
+html.dark-mode .inhalt-cefr-row .cefr-filter-c1.is-active,
+body.dark-mode .inhalt-cefr-row .cefr-filter-c1.is-active { border-color: #a5b4fc; background: linear-gradient(135deg, #4338ca, #6366f1); color: #e0e7ff; box-shadow: 0 8px 18px rgba(99, 102, 241, .20); }
+html.dark .inhalt-cefr-row .cefr-filter-b2-c1.is-active,
+html.dark-mode .inhalt-cefr-row .cefr-filter-b2-c1.is-active,
+body.dark-mode .inhalt-cefr-row .cefr-filter-b2-c1.is-active { border-color: #7dd3fc; background: linear-gradient(135deg, #075985, #0369a1); color: #bfdbfe; box-shadow: 0 8px 18px rgba(56, 189, 248, .18); }
+
+html.dark .inhalt-status-row .status-filter-all.is-active,
+html.dark-mode .inhalt-status-row .status-filter-all.is-active,
+body.dark-mode .inhalt-status-row .status-filter-all.is-active { background: rgba(245, 158, 11, .20); color: #fde68a; border-color: #fbbf24; }
+html.dark .inhalt-status-row .status-filter-open.is-active,
+html.dark-mode .inhalt-status-row .status-filter-open.is-active,
+body.dark-mode .inhalt-status-row .status-filter-open.is-active { background: rgba(100, 116, 139, .24); color: #e2e8f0; border-color: #94a3b8; }
+html.dark .inhalt-status-row .status-filter-mistakes.is-active,
+html.dark-mode .inhalt-status-row .status-filter-mistakes.is-active,
+body.dark-mode .inhalt-status-row .status-filter-mistakes.is-active { background: rgba(225, 29, 72, .24); color: #fecdd3; border-color: #fb7185; }
+html.dark .inhalt-status-row .status-filter-practiced.is-active,
+html.dark-mode .inhalt-status-row .status-filter-practiced.is-active,
+body.dark-mode .inhalt-status-row .status-filter-practiced.is-active { background: rgba(16, 185, 129, .22); color: #a7f3d0; border-color: #34d399; }
+.inhalt-filter-chip span { font-size: 12px; }
+html.dark .inhalt-status-row .inhalt-filter-chip,
+html.dark-mode .inhalt-status-row .inhalt-filter-chip,
+body.dark-mode .inhalt-status-row .inhalt-filter-chip {
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, .42);
+  background: rgba(51, 65, 85, .38);
+}
+html.dark .inhalt-filter-chip span,
+html.dark-mode .inhalt-filter-chip span,
+body.dark-mode .inhalt-filter-chip span { background: rgba(15, 23, 42, .48); color: #e2e8f0; }
+.curriculum-card .pill-badge.tabular-nums { font-size: 12.5px; }
+html.dark .curriculum-card .pill-badge.tabular-nums,
+html.dark-mode .curriculum-card .pill-badge.tabular-nums,
+body.dark-mode .curriculum-card .pill-badge.tabular-nums { border-color: rgba(110, 231, 183, .38); background: linear-gradient(135deg, rgba(16, 185, 129, .28), rgba(56, 189, 248, .18)); color: #a7f3d0; }
+html.dark .curr-sub-row .pill-badge.pill-blue,
+html.dark-mode .curr-sub-row .pill-badge.pill-blue,
+body.dark-mode .curr-sub-row .pill-badge.pill-blue { border-color: rgba(125, 211, 252, .38); background: rgba(14, 116, 144, .26); color: #bae6fd; }
+.catalog-practice-btn,
+.catalog-error-link { font-size: 12.5px; }
+html.dark .catalog-practice-btn,
+html.dark-mode .catalog-practice-btn,
+body.dark-mode .catalog-practice-btn { border-color: rgba(110, 231, 183, .48); background: linear-gradient(135deg, #065f46, #0f766e) !important; color: #d1fae5 !important; }
+html.dark .catalog-error-link,
+html.dark-mode .catalog-error-link,
+body.dark-mode .catalog-error-link { border-color: rgba(253, 164, 175, .48) !important; background: rgba(225, 29, 72, .20) !important; color: #fecdd3 !important; }
+html.dark .catalog-error-link:disabled,
+html.dark-mode .catalog-error-link:disabled,
+body.dark-mode .catalog-error-link:disabled { color: #94a3b8 !important; }
+.curr-count-tag,
+.curr-chapter-label,
+.module-pill { font-size: 12.5px; }
+
+/* Fehlertraining and due-answer pills */
+.mistake-summary-pill { font-size: 12.5px; }
+html.dark .mistake-summary-pill.is-due,
+html.dark-mode .mistake-summary-pill.is-due,
+body.dark-mode .mistake-summary-pill.is-due { border-color: rgba(253, 230, 138, .38); background: rgba(180, 83, 9, .30); color: #fef3c7; }
+html.dark .mistake-summary-pill.is-overdue,
+html.dark-mode .mistake-summary-pill.is-overdue,
+body.dark-mode .mistake-summary-pill.is-overdue { border-color: rgba(253, 164, 175, .42); background: rgba(225, 29, 72, .28); color: #ffe4e6; }
+html.dark .mistake-summary-pill.is-mastered,
+html.dark-mode .mistake-summary-pill.is-mastered,
+body.dark-mode .mistake-summary-pill.is-mastered { border-color: rgba(110, 231, 183, .38); background: rgba(16, 185, 129, .22); color: #d1fae5; }
+.mistake-review-badge,
+.mistake-count,
+.mistake-solution,
+.mistake-user-answer,
+.mistake-explanation,
+.mistake-group-heading span { font-size: 12.5px; }
+html.dark .mistake-card.is-overdue .mistake-review-badge,
+html.dark-mode .mistake-card.is-overdue .mistake-review-badge,
+body.dark-mode .mistake-card.is-overdue .mistake-review-badge { border-color: rgba(253, 164, 175, .42); background: rgba(225, 29, 72, .28); color: #fecdd3; }
+html.dark .mistake-card.is-due .mistake-review-badge,
+html.dark-mode .mistake-card.is-due .mistake-review-badge,
+body.dark-mode .mistake-card.is-due .mistake-review-badge { border-color: rgba(253, 230, 138, .42); background: rgba(180, 83, 9, .24); color: #fef3c7; }
+html.dark .mistake-count,
+html.dark-mode .mistake-count,
+body.dark-mode .mistake-count { color: #fecaca; }
+html.dark .mistake-solution,
+html.dark-mode .mistake-solution,
+body.dark-mode .mistake-solution {
+  border: 1px solid rgba(110, 231, 183, .26);
+  border-left: 4px solid #34d399;
+  background: rgba(16, 185, 129, .18);
+  color: #dcfce7;
+}
+html.dark .mistake-solution strong,
+html.dark-mode .mistake-solution strong,
+body.dark-mode .mistake-solution strong { color: #bbf7d0; }
+html.dark .mistake-user-answer,
+html.dark-mode .mistake-user-answer,
+body.dark-mode .mistake-user-answer,
+html.dark .mistake-user-answer span,
+html.dark-mode .mistake-user-answer span,
+body.dark-mode .mistake-user-answer span { color: #fda4af; }
+html[data-theme="light"] .mistake-solution,
+body.light-mode .mistake-solution { background: #ecfdf5; border-color: #bbf7d0; color: #166534; }
+html[data-theme="light"] .mistake-user-answer,
+html[data-theme="light"] .mistake-user-answer span,
+body.light-mode .mistake-user-answer,
+body.light-mode .mistake-user-answer span { color: #9f1239; }
+
+/* Right rail, status chips and sidebar counters */
+#weakness-count-pill {
+  min-height: 26px;
+  border-width: 1.5px;
+  font-size: 12.5px;
+  font-weight: 900;
+}
+html.dark #weakness-count-pill.pill-orange,
+html.dark-mode #weakness-count-pill.pill-orange,
+body.dark-mode #weakness-count-pill.pill-orange {
+  border-color: rgba(251, 146, 60, .48);
+  background: rgba(154, 52, 18, .42);
+  color: #ffedd5;
+}
+html[data-theme="light"] #weakness-count-pill.pill-orange,
+body.light-mode #weakness-count-pill.pill-orange {
+  border-color: #fdba74;
+  background: #ffedd5;
+  color: #7c2d12;
+}
+.radar-topic-copy strong { font-size: 12.5px; }
+.radar-topic-copy span { font-size: 12px; }
+.radar-link-btn {
+  min-height: 30px;
+  padding: 6px 8px;
+  border-width: 1.5px;
+  font-size: 12px;
+  font-weight: 900;
+}
+html.dark .radar-link-btn,
+html.dark-mode .radar-link-btn,
+body.dark-mode .radar-link-btn { border-color: rgba(125, 211, 252, .48); background: rgba(14, 116, 144, .20); color: #bae6fd; }
+.nav-badge,
+.mobile-nav-badge {
+  font-size: 12px;
+  font-weight: 900;
+  border-width: 1.5px;
+}
+html.dark .nav-badge,
+html.dark-mode .nav-badge,
+body.dark-mode .nav-badge,
+html.dark .mobile-nav-badge,
+html.dark-mode .mobile-nav-badge,
+body.dark-mode .mobile-nav-badge {
+  border-color: rgba(253, 164, 175, .48);
+  background: rgba(225, 29, 72, .28);
+  color: #ffe4e6;
+}
+.top-stats-bar .stat-chip { border-width: 1.5px; font-size: 13px; }
+.top-stats-bar .chip-streak { border-color: rgba(251, 191, 36, .42); color: #fbbf24; }
+.top-stats-bar .chip-xp { border-color: rgba(56, 189, 248, .42); color: #67e8f9; }
+.top-stats-bar .league-chip { border-color: rgba(251, 191, 36, .42); color: #fde68a; }
+html[data-theme="light"] .top-stats-bar .chip-streak,
+body.light-mode .top-stats-bar .chip-streak { color: #9a3412; }
+html[data-theme="light"] .top-stats-bar .chip-xp,
+body.light-mode .top-stats-bar .chip-xp { color: #075985; }
+html[data-theme="light"] .top-stats-bar .league-chip,
+body.light-mode .top-stats-bar .league-chip { color: #854d0e; }
+
+/* Statistik: readability and true goal-tier bars */
+.statistics-period-tab .period-tab-label,
+.statistics-period-tab .period-tab-val,
+.chart-goal-legend,
+.activity-grid-line span,
+.activity-bar-value,
+.activity-axis-label,
+.statistics-metric span,
+.statistics-selected-day small,
+.statistics-accuracy-pill,
+.statistics-day-duration-track,
+.statistics-day-result > span {
+  font-size: 12.5px;
+}
+.activity-grid-line span { color: var(--text-muted); }
+.activity-axis-label { color: var(--text-muted); }
+.activity-bar-column .activity-bar.is-green {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, .18);
+}
+.activity-bar-column .activity-bar.is-cyan {
+  background: linear-gradient(180deg, #38bdf8 0%, #2563eb 100%);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, .16);
+}
+.activity-bar-column .activity-bar.is-amber {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  box-shadow: 0 6px 16px rgba(245, 158, 11, .14);
+}
+.activity-bar-column.is-selected .activity-bar {
+  border: 2px solid #e0f2fe;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, .28), 0 8px 20px rgba(14, 165, 233, .24);
+}
+html.dark .statistics-accuracy-pill.is-zero,
+html.dark-mode .statistics-accuracy-pill.is-zero,
+body.dark-mode .statistics-accuracy-pill.is-zero { border-color: rgba(253, 164, 175, .48); background: rgba(225, 29, 72, .20); color: #fca5a5; }
+
+/* Team & Wochen-Cup */
+.team-profile-badge,
+.team-challenge-pill,
+.team-cup-winner,
+.team-rank-badge,
+.team-rank-metrics small,
+.team-day-pill,
+.team-challenges,
+.team-olympic-table th,
+.team-podium-slot small,
+.team-cup-bonus,
+.team-history-bonus {
+  font-size: 12px;
+}
+html.dark .team-cup-winner,
+html.dark-mode .team-cup-winner,
+body.dark-mode .team-cup-winner {
+  border-color: rgba(253, 224, 71, .52);
+  background: rgba(180, 83, 9, .34);
+  color: #fde68a;
+}
+html[data-theme="light"] .team-cup-winner,
+body.light-mode .team-cup-winner { border-color: #fbbf24; background: #fff7ed; color: #92400e; }
+html.dark .team-history-bonus,
+html.dark-mode .team-history-bonus,
+body.dark-mode .team-history-bonus { border-color: rgba(253, 224, 71, .38); background: rgba(180, 83, 9, .28); color: #fef08a; }
+.team-podium-slot.is-gold {
+  min-height: 112px;
+  border-color: rgba(251, 191, 36, .78);
+  background: linear-gradient(145deg, rgba(251, 191, 36, .24), var(--bg-card) 68%);
+  box-shadow: 0 10px 22px rgba(245, 158, 11, .16);
+}
+.team-podium-slot strong { font-size: 13.5px; font-weight: 900; }
+.team-podium-slot small { color: var(--text-main); font-weight: 900; }
+.team-podium-slot.is-empty {
+  grid-template-rows: auto auto;
+  gap: 2px;
+}
+.team-podium-slot.is-empty small { grid-column: 1; font-size: 11.5px; }
+.team-olympic-table th { color: var(--text-muted); font-size: 12px; }
+.team-cup-bonus { color: var(--text-muted); }
+html.dark .team-cup-bonus,
+html.dark-mode .team-cup-bonus,
+body.dark-mode .team-cup-bonus { color: #fde68a; }
+
+/* Mobile and iPad overflow safeguards */
+@media (max-width: 900px) {
+  .profile-hero > div { max-width: calc(100% - 76px); }
+  .profile-hero-emblem { width: 66px; height: 66px; right: 10px; }
+  .player-profile-card { grid-template-columns: 122px minmax(0, 1fr); }
+  .player-card-copy { padding: 18px; }
+  .profile-goal-card .cat-chip { flex: 1 1 calc(50% - 9px); }
+  .radar-topic-row { grid-template-columns: minmax(0, 1fr); }
+  .radar-topic-actions { justify-content: flex-start; }
+  .team-rank-metrics { gap: 6px; }
+  .team-rank-metrics small { font-size: 12px; }
+  .team-cup-bonus { font-size: 11.5px; }
+}
+@media (max-width: 640px) {
+  .profile-hero { min-height: 126px; align-items: flex-start; }
+  .profile-hero > div { max-width: calc(100% - 68px); }
+  .profile-hero-emblem { width: 58px; height: 58px; top: 14px; right: 10px; transform: none; }
+  .profile-account-card { grid-template-columns: 1fr; }
+  .profile-account-card > .duo-btn { width: 100%; }
+  .player-profile-card { grid-template-columns: 1fr; }
+  .player-card-portrait { min-height: 180px; border-right: 0; border-bottom: 1px solid rgba(251, 191, 36, .48); }
+  .player-card-portrait img { height: 180px; }
+  .profile-goal-card .cat-chip { flex-basis: 100%; }
+  .team-podium-slot strong { max-width: 100%; font-size: 12.5px; }
+  .team-podium-slot small { font-size: 11.5px; }
+  .team-olympic-table th { font-size: 11.5px; }
+  .inhalt-filter-chip,
+  .catalog-practice-btn,
+  .catalog-error-link { min-height: 36px; }
+  .radar-link-btn { max-width: 100%; }
+}

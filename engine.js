@@ -7195,12 +7195,26 @@ function renderProfil(container) {
     : "";
 
   container.innerHTML = `
-    <div class="section-head-card">
+    <div class="section-head-card profile-hero">
       <div>
         <h1 class="page-heading">Profil</h1>
-        <p class="page-sub">Hallo, ${escapeHtml(displayName)}! ${appState.xp} XP · ${formatDayCount(appState.streak)} Serie</p>
+        <p class="page-sub">Hallo, ${escapeHtml(displayName)}! ${appState.xp.toLocaleString("de-DE")} XP · ${formatDayCount(appState.streak)} Serie</p>
       </div>
       ${adminButton}
+      <svg class="profile-hero-emblem" viewBox="0 0 96 96" aria-hidden="true">
+        <defs>
+          <linearGradient id="profile-emblem-gradient" x1="18" y1="12" x2="78" y2="84" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#67e8f9"/>
+            <stop offset=".55" stop-color="#818cf8"/>
+            <stop offset="1" stop-color="#fde68a"/>
+          </linearGradient>
+        </defs>
+        <circle cx="48" cy="48" r="41" fill="rgba(15,23,42,.38)" stroke="rgba(224,242,254,.72)" stroke-width="2"/>
+        <path d="M48 17l24 9v18c0 16-9.5 28-24 35-14.5-7-24-19-24-35V26l24-9Z" fill="rgba(30,64,175,.62)" stroke="url(#profile-emblem-gradient)" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="48" cy="40" r="9" fill="#e0f2fe" stroke="#a5b4fc" stroke-width="2"/>
+        <path d="M34 64c3-10 8-14 14-14s11 4 14 14" fill="#c4b5fd" stroke="#ede9fe" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M48 26v7M48 50v16" stroke="#fde68a" stroke-width="2" stroke-linecap="round"/>
+      </svg>
     </div>
 
     <section class="widget-card profile-account-card">
@@ -7243,9 +7257,9 @@ function renderProfil(container) {
       `).join("")}</div>
       <div class="profile-league-row"><strong>${tier === 7 ? "🏆" : "🛡️"} ${escapeHtml(league.name)}</strong>
         <span class="league-progress large" title="Aufstieg" style="--league-progress:${next ? Math.max(0, Math.min(100, Math.round(((appState.xp - league.xp) / (next.xp - league.xp)) * 100))) : 100}%"></span>
-        <span>${next ? `${Math.max(0, next.xp - appState.xp)} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} ★`}</span>
-        <span>${appState.todayXp} / ${appState.dailyGoalXp} XP heute · ${getMasteredTopicCount()} / ${getCurriculumSubtopicCount()} Themen gemeistert</span>
-        ${hasB2C1Progress ? `<span class="profile-b2c1-progress">B2/C1: ${b2c1Progress.completed} gemeistert · ${b2c1Progress.ready}/${b2c1Progress.total} Kapitel bereit</span>` : ""}
+        <span>${next ? `${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : `${DinoCore.championStars(appState.xp)} ★`}</span>
+        <span>${appState.todayXp.toLocaleString("de-DE")} / ${appState.dailyGoalXp.toLocaleString("de-DE")} XP heute · ${getMasteredTopicCount()} / ${getCurriculumSubtopicCount()} Themen gemeistert</span>
+        ${hasB2C1Progress ? `<span class="profile-b2c1-progress">· B2/C1: ${b2c1Progress.completed} gemeistert · ${b2c1Progress.ready}/${b2c1Progress.total} Kapitel bereit</span>` : ""}
       </div>
     </section>
 
