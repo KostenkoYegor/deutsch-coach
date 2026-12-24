@@ -471,7 +471,7 @@
       window.canViewProfile("daniel");
     if (!allowed) {
       container.innerHTML = `
-        <div class="section-head-card">
+        <div class="section-head-card activity-section-head activity-hero">
           <div><h1 class="page-heading">Daniels Aktivität</h1><p class="page-sub">Zugriff verweigert</p></div>
         </div>
         <div class="empty-state activity-empty"><strong>Nicht verfügbar</strong><p>Dieses Profil darf Daniels Aktivität nicht ansehen.</p></div>
@@ -480,12 +480,20 @@
     }
 
     container.innerHTML = `
-      <div class="section-head-card activity-section-head">
+      <div class="section-head-card activity-section-head activity-hero">
         <div>
           <h1 class="page-heading">Daniels Aktivität</h1>
           <p class="page-sub"><span class="pill-badge pill-gray">Nur lesen</span> <span id="activity-updated-at">Zuletzt aktualisiert: —</span></p>
         </div>
-        <button type="button" class="duo-btn btn-outline" id="activity-refresh-button">Aktualisieren</button>
+        <svg class="activity-hero-emblem" viewBox="0 0 96 96" aria-hidden="true">
+          <defs><linearGradient id="activity-clock-gradient" x1="12" y1="12" x2="84" y2="84" gradientUnits="userSpaceOnUse"><stop stop-color="#818cf8"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+          <circle cx="48" cy="48" r="39" fill="rgba(49,46,129,.38)" stroke="#c4b5fd" stroke-width="2"/>
+          <circle cx="48" cy="48" r="25" fill="#312e81" stroke="url(#activity-clock-gradient)" stroke-width="4"/>
+          <path d="M48 31v19l12 7" fill="none" stroke="#ecfeff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="48" cy="48" r="3" fill="#22d3ee"/>
+          <path d="m70 18 3 6 6 3-6 3-3 6-3-6-6-3 6-3Z" fill="#fbbf24"/>
+        </svg>
+        <button type="button" class="duo-btn btn-outline activity-refresh-button" id="activity-refresh-button">Aktualisieren</button>
       </div>
       <div id="activity-daniel-body" class="activity-view">
         <div class="empty-state activity-empty"><strong>Aktivität wird geladen…</strong></div>
@@ -521,7 +529,15 @@
       }
       if (!data.state && data.sessions.length === 0) {
         body.innerHTML = `
-          <div class="empty-state activity-empty">
+          <div class="empty-state activity-empty activity-empty-rich">
+            <div class="activity-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 96 96">
+                <defs><linearGradient id="activity-empty-gradient" x1="12" y1="12" x2="84" y2="84"><stop stop-color="#818cf8"/><stop offset=".55" stop-color="#a78bfa"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+                <circle cx="48" cy="48" r="38" fill="rgba(99,102,241,.12)" stroke="#c4b5fd" stroke-width="3"/>
+                <circle cx="48" cy="48" r="22" fill="#312e81" stroke="url(#activity-empty-gradient)" stroke-width="3"/>
+                <path d="M48 34v15l10 6" fill="none" stroke="#ecfeff" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+            </div>
             <strong>Noch keine Aktivität vorhanden</strong>
             <p>Für Daniel sind weder Fortschritt noch abgeschlossene Sitzungen gespeichert.</p>
           </div>

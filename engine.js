@@ -1450,6 +1450,7 @@ function renderDinoArena(container) {
   const league = FOOTBALL_LEAGUES[tier];
   const next = FOOTBALL_LEAGUES[tier + 1];
   const stars = DinoCore.championStars(appState.xp);
+  const clubName = String(window.currentAuthProfile?.displayName || appState.studentName || "").trim().toLocaleUpperCase("de");
   const allTrophyIds = new Set([
     ...FOOTBALL_LEAGUES.slice(1).map((entry) => entry.trophy),
     ...ALL_ACHIEVEMENT_TROPHIES.map((entry) => entry.id)
@@ -1462,33 +1463,44 @@ function renderDinoArena(container) {
     <section class="arena-shell">
       <div class="section-head-card arena-heading">
         <div>
-          <span class="arena-eyebrow">${escapeHtml(window.currentAuthProfile?.displayName || appState.studentName || "")}S CLUB</span>
+          <span class="arena-eyebrow">${escapeHtml(clubName)} CLUB</span>
           <h1 class="page-heading">Dino-Arena — in Entwicklung</h1>
           <p class="page-sub">Dein Lernfortschritt bleibt vollständig aktiv.</p>
         </div>
+        <svg class="arena-heading-emblem" viewBox="0 0 96 96" aria-hidden="true">
+          <defs>
+            <linearGradient id="arena-emblem-gradient" x1="10" y1="12" x2="86" y2="84" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#34d399"/><stop offset=".58" stop-color="#38bdf8"/><stop offset="1" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <circle cx="48" cy="48" r="38" fill="rgba(6,78,59,.72)" stroke="#86efac" stroke-width="3"/>
+          <path d="M48 16 78 48 48 80 18 48Z" fill="none" stroke="url(#arena-emblem-gradient)" stroke-width="3"/>
+          <circle cx="48" cy="48" r="19" fill="#0f766e" stroke="#a7f3d0" stroke-width="2"/>
+          <path d="m48 34 4.1 8.4 9.2 1.3-6.7 6.5 1.6 9.2-8.2-4.3-8.2 4.3 1.6-9.2-6.7-6.5 9.2-1.3Z" fill="#fbbf24"/>
+        </svg>
       </div>
       <article class="arena-placeholder">
         <div class="arena-placeholder-image">
           <img src="assets/dino-welcome.webp" alt="Dino begrüßt dich in der Dino-Arena" onerror="replaceDinoImage(this)">
         </div>
         <div class="arena-placeholder-copy">
-          <span class="arena-status-badge">In Entwicklung</span>
+          <span class="arena-status-badge"><i aria-hidden="true"></i> IN ENTWICKLUNG</span>
           <h2>Die Arena bekommt noch ihren Anstoß.</h2>
           <p>Hier entsteht bald dein eigenes Fußball-Stadion mit Trikots, Kabine und Minispielen. Alle deine XP, Ligen, Pokale und Streak-Boni werden schon jetzt sicher gespeichert.</p>
           <div class="arena-live-stats">
-            <div><span>Gesamt-XP</span><strong>${appState.xp.toLocaleString("de-DE")} XP</strong></div>
-            <div><span>Aktuelle Liga</span><strong>🛡 ${escapeHtml(league.name)}${stars ? ` ${"★".repeat(stars)}` : ""}</strong></div>
-            <div><span>Pokale</span><strong>🏆 ${trophies}</strong></div>
-            <div><span>Streak</span><strong>🔥 ${formatDayCount(appState.streak)}</strong></div>
+            <div class="arena-kpi arena-kpi-xp"><span class="arena-kpi-icon" aria-hidden="true">⚡</span><span>Gesamt-XP</span><strong>${appState.xp.toLocaleString("de-DE")} XP</strong></div>
+            <div class="arena-kpi arena-kpi-league"><span class="arena-kpi-icon" aria-hidden="true">🛡</span><span>Aktuelle Liga</span><strong>${escapeHtml(league.name)}${stars ? ` ${"★".repeat(stars)}` : ""}</strong></div>
+            <div class="arena-kpi arena-kpi-cups"><span class="arena-kpi-icon" aria-hidden="true">🏆</span><span>Pokale</span><strong>${trophies}</strong></div>
+            <div class="arena-kpi arena-kpi-streak"><span class="arena-kpi-icon" aria-hidden="true">🔥</span><span>Streak</span><strong>${formatDayCount(appState.streak)}</strong></div>
           </div>
           <div class="arena-progress">
             <span>${next ? `${Math.max(0, next.xp - appState.xp).toLocaleString("de-DE")} XP bis ${escapeHtml(next.name)}` : "Höchste Liga erreicht"}</span>
             <div class="league-progress large" style="--league-progress:${progress}%"></div>
           </div>
-          ${appState.dino.bonusPenalties > 0 ? `<p class="arena-safe-bonus">🏟 ${appState.dino.bonusPenalties} Bonus-Versuche sind sicher gespeichert und warten auf den Release.</p>` : ""}
+          ${appState.dino.bonusPenalties > 0 ? `<p class="arena-safe-bonus"><span aria-hidden="true">🏟</span><b>${appState.dino.bonusPenalties} Bonus-Versuche</b> sind sicher gespeichert und warten auf den Release.</p>` : ""}
           <div class="arena-placeholder-actions">
-            <button type="button" class="duo-btn btn-green" onclick="switchTab('lernpfad')">Weiter lernen (Lernpfad)</button>
-            <button type="button" class="duo-btn btn-blue" onclick="openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
+            <button type="button" class="duo-btn btn-green arena-primary-cta" onclick="switchTab('lernpfad')">Weiter lernen (Lernpfad)</button>
+            <button type="button" class="duo-btn btn-blue arena-secondary-cta" onclick="openProfileLeagues()">Ligen &amp; Pokale ansehen</button>
           </div>
         </div>
       </article>
@@ -3378,25 +3390,32 @@ function renderInhalt(container) {
   })).filter((mod) => mod.subtopics.length);
 
   const html = `
-    <div class="section-head-card">
+    <div class="section-head-card inhalt-hero">
       <div>
         <h1 class="page-heading">Inhalt · ${escapeHtml(track.label)}</h1>
         <p class="page-sub">${modules.length} Module · ${topicCount} Unterthemen${activeInhaltGrade === "b2c1" ? ` · ${modules.flatMap((mod) => mod.subtopics).filter((sub) => !isSubtopicPlanned(sub)).length} bereit` : ""}.</p>
       </div>
-      <div class="grade-switch-row compact">
+      <svg class="inhalt-hero-emblem" viewBox="0 0 96 96" aria-hidden="true">
+        <defs><linearGradient id="inhalt-book-gradient" x1="12" y1="10" x2="84" y2="86" gradientUnits="userSpaceOnUse"><stop stop-color="#2dd4bf"/><stop offset=".55" stop-color="#38bdf8"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>
+        <circle cx="48" cy="48" r="39" fill="rgba(15,118,110,.28)" stroke="#fde68a" stroke-width="2"/>
+        <path d="M20 28c10-5 20-3 28 4v42c-8-7-18-9-28-4Z" fill="#164e63" stroke="url(#inhalt-book-gradient)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M76 28c-10-5-20-3-28 4v42c8-7 18-9 28-4Z" fill="#0f766e" stroke="#a7f3d0" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M48 32v42" stroke="#fef3c7" stroke-width="2"/>
+      </svg>
+      <div class="grade-switch-row compact inhalt-grade-switch">
         <button type="button" class="grade-pill ${activeInhaltGrade === "kl7" ? "active" : ""}" onclick="setInhaltGrade('kl7')">Klasse 7</button>
         <button type="button" class="grade-pill ${activeInhaltGrade === "kl6" ? "active" : ""}" onclick="setInhaltGrade('kl6')">Klasse 6</button>
         <button type="button" class="grade-pill ${activeInhaltGrade === "b2c1" ? "active" : ""}" onclick="setInhaltGrade('b2c1')">B2/C1</button>
       </div>
     </div>
 
-    ${activeInhaltGrade === "b2c1" ? `<div class="inhalt-filter-row" aria-label="Sprachniveau filtern">
-      ${["all", "B2", "C1", "B2/C1"].map((cefr) => `<button type="button" class="inhalt-filter-chip ${activeInhaltCefr === cefr ? "is-active" : ""}" onclick="activeInhaltCefr='${cefr}';renderCurrentTab()">${cefr === "all" ? "Alle" : cefr}</button>`).join("")}
+    ${activeInhaltGrade === "b2c1" ? `<div class="inhalt-filter-row inhalt-cefr-row" aria-label="Sprachniveau filtern">
+      ${["all", "B2", "C1", "B2/C1"].map((cefr) => `<button type="button" class="inhalt-filter-chip cefr-filter-${cefr === "all" ? "all" : cefr.toLowerCase().replace("/", "-")} ${activeInhaltCefr === cefr ? "is-active" : ""}" onclick="activeInhaltCefr='${cefr}';renderCurrentTab()">${cefr === "all" ? "Alle" : cefr}</button>`).join("")}
     </div>` : ""}
 
-    <div class="inhalt-filter-row" aria-label="Unterthemen filtern">
+    <div class="inhalt-filter-row inhalt-status-row" aria-label="Unterthemen filtern">
       ${statusOptions.map((option) => `
-        <button type="button" class="inhalt-filter-chip ${activeInhaltStatus === option.id ? "is-active" : ""}" onclick="setInhaltStatus('${option.id}')">
+        <button type="button" class="inhalt-filter-chip status-filter-${option.id} ${activeInhaltStatus === option.id ? "is-active" : ""}" onclick="setInhaltStatus('${option.id}')">
           ${option.label}<span>${getInhaltStatusCount(modules, option.id)}</span>
         </button>
       `).join("")}
@@ -3415,6 +3434,7 @@ function renderInhalt(container) {
               <span class="module-pill">Modul ${String(idx + 1).padStart(2, "0")}</span>
               <span class="pill-badge tabular-nums ${cup ? "pill-green" : "pill-blue"}">${modDone}/${modMax} ${cup ? "🏆" : ""}</span>
             </div>
+            <div class="module-card-progress" aria-label="${modDone}/${modMax} abgeschlossen"><i style="width:${modMax ? Math.round((modDone / modMax) * 100) : 0}%"></i></div>
             <h3 class="curr-card-title">${escapeHtml(mod.title)}</h3>
             <p class="curr-card-desc">${escapeHtml(mod.goal)}</p>
             <ul class="curr-sub-list">
@@ -6288,21 +6308,44 @@ function renderFehlertraining(container) {
   const items = getActiveMistakes();
   const dueItems = items.filter((mistake) => mistake.nextReviewAt <= getTodayStr());
   const groups = groupMistakesByRoot(items);
+  const overdueItems = items.filter((mistake) => mistake.nextReviewAt < getTodayStr());
+  const masteredItems = items.filter((mistake) => mistake.stage === 3);
 
   container.innerHTML = `
-    <div class="section-head-card">
+    <div class="section-head-card mistake-hero">
       <div>
         <h1 class="page-heading">Fehlertraining</h1>
         <p class="page-sub">${items.length === 0 ? "Dein Wiederholungsplan ist frei." : `${dueItems.length} heute fällig · ${items.length - dueItems.length} auf dem Weg.`}</p>
+        <div class="mistake-summary-pills" aria-label="Fehlertraining-Übersicht">
+          <span class="mistake-summary-pill is-due"><i aria-hidden="true"></i><b>${dueItems.length}</b> fällig</span>
+          <span class="mistake-summary-pill is-overdue"><i aria-hidden="true"></i><b>${overdueItems.length}</b> überfällig</span>
+          <span class="mistake-summary-pill is-mastered"><i aria-hidden="true"></i><b>${masteredItems.length}</b> gemeistert</span>
+        </div>
       </div>
+      <svg class="mistake-hero-emblem" viewBox="0 0 96 96" aria-hidden="true">
+        <defs><linearGradient id="mistake-radar-gradient" x1="12" y1="12" x2="84" y2="84" gradientUnits="userSpaceOnUse"><stop stop-color="#fb7185"/><stop offset=".55" stop-color="#f43f5e"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>
+        <circle cx="48" cy="48" r="39" fill="rgba(127,29,29,.32)" stroke="#fecaca" stroke-width="2"/>
+        <circle cx="48" cy="48" r="27" fill="none" stroke="#fb7185" stroke-width="3"/>
+        <circle cx="48" cy="48" r="16" fill="rgba(244,63,94,.16)" stroke="#fecdd3" stroke-width="2"/>
+        <circle cx="48" cy="48" r="5" fill="#fbbf24"/>
+        <path d="M48 48l25-14" stroke="url(#mistake-radar-gradient)" stroke-width="4" stroke-linecap="round"/>
+        <path d="M48 48l-16 22" stroke="#fecaca" stroke-width="2" stroke-linecap="round"/>
+      </svg>
       ${dueItems.length > 0 ? `
-        <button type="button" class="duo-btn btn-green" onclick="startWeaknessDrill(null, true)">⚽ 3-Minuten-Rettung (${Math.min(dueItems.length, 5)}) ▶</button>
+        <button type="button" class="duo-btn btn-green mistake-rescue-button" onclick="startWeaknessDrill(null, true)">⚽ 3-Minuten-Rettung (${Math.min(dueItems.length, 5)}) ▶</button>
       ` : ""}
     </div>
 
     ${dueItems.length === 0 ? `
-      <div class="empty-card">
-        <div class="empty-icon">⚽</div>
+      <div class="empty-card mistake-empty-card">
+        <div class="empty-icon mistake-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 96 96">
+            <defs><linearGradient id="mistake-empty-gradient" x1="12" y1="12" x2="84" y2="84"><stop stop-color="#34d399"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>
+            <circle cx="48" cy="48" r="38" fill="rgba(16,185,129,.12)" stroke="#86efac" stroke-width="3"/>
+            <circle cx="48" cy="48" r="22" fill="#0f766e" stroke="url(#mistake-empty-gradient)" stroke-width="3"/>
+            <path d="m36 49 8 8 17-20" fill="none" stroke="#ecfeff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <h3>Alles für heute gesichert!</h3>
         <p>${items.length ? `Deine ${items.length} ${items.length === 1 ? "Karte wartet" : "Karten warten"} nach dem Lernplan auf den nächsten Termin.` : "Deine Fehlerkarten erscheinen hier und helfen dir, Regeln dauerhaft zu festigen."}</p>
         <button type="button" class="duo-btn btn-blue" onclick="switchTab('lernpfad')">Zum Matchplan</button>
@@ -6318,7 +6361,7 @@ function renderFehlertraining(container) {
             </header>
             <div class="mistakes-list">
               ${group.items.map((m) => `
-                <article class="mistake-card">
+                <article class="mistake-card ${m.nextReviewAt < getTodayStr() ? "is-overdue" : (m.stage === 3 ? "is-near-mastered" : "is-due")}">
                   <div class="mistake-top">
                     <span class="pill-badge ${m.classLevel === "vocab" || String(m.subId || "").startsWith("vocab:") ? "pill-blue" : "pill-green"}">${escapeHtml(getMistakeSourceLabel(m))}</span>
                     <div class="mistake-badges">
@@ -6782,23 +6825,30 @@ function renderKiCoach(container) {
   );
 
   container.innerHTML = `
-    <div class="section-head-card">
+    <div class="section-head-card coach-hero">
       <div>
         <h1 class="page-heading">KI-Grammatik-Coach</h1>
         <p class="page-sub">Sofortige Hilfe zu Rechtschreibung, Zeichensetzung, Grammatik und Textsorten.</p>
       </div>
-      <button type="button" class="duo-btn btn-outline sm" onclick="appState.chatHistory=[]; saveState(true); renderCurrentTab();">Chat leeren</button>
+      <svg class="coach-hero-emblem" viewBox="0 0 96 96" aria-hidden="true">
+        <defs><linearGradient id="coach-spark-gradient" x1="12" y1="12" x2="84" y2="84" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset=".55" stop-color="#22d3ee"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>
+        <circle cx="48" cy="48" r="39" fill="rgba(6,95,70,.38)" stroke="#99f6e4" stroke-width="2"/>
+        <path d="M24 27h48v35H43L31 71V62h-7Z" fill="#0f766e" stroke="url(#coach-spark-gradient)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M70 16l3.4 7.6L81 27l-7.6 3.4L70 38l-3.4-7.6L59 27l7.6-3.4Z" fill="#fbbf24"/>
+        <path d="M35 43h26M35 51h18" stroke="#ecfeff" stroke-width="4" stroke-linecap="round"/>
+      </svg>
+      <button type="button" class="duo-btn btn-outline sm coach-clear-button" onclick="appState.chatHistory=[]; saveState(true); renderCurrentTab();">Chat leeren</button>
     </div>
 
-    <section class="coach-navigator">
+    <section class="coach-navigator coach-navigator-grammar">
       <h2>Grammatik-Navigator</h2>
-      <input type="search" class="vocab-search-input" placeholder="Thema, Regel, Merksatz, Signalwort oder Beispiel suchen..." value="${escapeHtml(activeCoachGrammarSearch)}" oninput="renderCoachGrammarResults(this.value)" />
+      <div class="coach-search-wrap"><span class="coach-search-icon" aria-hidden="true">⌕</span><input type="search" class="vocab-search-input" placeholder="Thema, Regel, Merksatz, Signalwort oder Beispiel suchen..." value="${escapeHtml(activeCoachGrammarSearch)}" oninput="renderCoachGrammarResults(this.value)" /></div>
       <div id="coach-grammar-results" class="coach-results-list"></div>
     </section>
 
-    <section class="coach-navigator">
+    <section class="coach-navigator coach-navigator-vocab">
       <h2>Wörterbuch-Schnellsuche</h2>
-      <input type="search" class="vocab-search-input" placeholder="Deutsches Wort oder russische Übersetzung suchen..." value="${escapeHtml(activeCoachVocabSearch)}" oninput="updateCoachVocabSearch(this.value)" />
+      <div class="coach-search-wrap"><span class="coach-search-icon" aria-hidden="true">⌕</span><input type="search" class="vocab-search-input" placeholder="Deutsches Wort oder russische Übersetzung suchen..." value="${escapeHtml(activeCoachVocabSearch)}" oninput="updateCoachVocabSearch(this.value)" /></div>
       ${hasRussianGlosses ? "" : '<p class="page-sub">Im vorhandenen Wörterbuch sind noch keine russischen Übersetzungen hinterlegt; aktuell wird nach deutschen Wörtern und Bedeutungen gesucht.</p>'}
       <div class="coach-quick-row coach-vocab-categories">
         <button type="button" class="cat-chip coach-vocab-category ${activeCoachVocabCategory === "all" ? "active" : ""}" data-category="all" onclick="setCoachVocabCategory('all')">Alle</button>
