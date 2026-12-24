@@ -595,7 +595,6 @@ function getTrainingAdvanceDelay(state) {
 }
 
 function markTrainingAdvanced(state) {
-  if (getTrainingAdvanceDelay(state)) return false;
   state.lastAdvanceAt = Date.now();
   return true;
 }
@@ -5577,6 +5576,34 @@ function prepareQuestionState() {
   }
 }
 
+function getMcCorrectIndex(q) {
+  if (!q || q.type !== "mc" || !Array.isArray(q.options) || !q.options.length) return -1;
+  if (Number.isInteger(q.correct)) {
+    const index = Number(q.correct);
+    if (index >= 0 && index < q.options.length) return index;
+  }
+  if (typeof q.correct === "string" && q.correct.trim()) {
+    const numericIndex = Number(q.correct);
+    if (Number.isInteger(numericIndex) && numericIndex >= 0 && numericIndex < q.options.length) {
+      return numericIndex;
+    }
+  }
+  const answerCandidates = [q.answer, q.correct, q.correctAnswer, q.expected, q.solution]
+    .filter((value) => typeof value === "string" && value.trim());
+  for (const candidate of answerCandidates) {
+    const optionIndex = q.options.findIndex((option) => normalizeAnswer(option) === normalizeAnswer(candidate));
+    if (optionIndex >= 0) return optionIndex;
+  }
+  return -1;
+}
+
+function normalizeMcQuestionForSession(q) {
+  if (!q || q.type !== "mc" || !Array.isArray(q.options) || !q.options.length) return q;
+  const correctIndex = getMcCorrectIndex(q);
+  if (correctIndex >= 0) q.correct = correctIndex;
+  return q;
+}
+
 function renderExerciseChrome() {
   const top = document.querySelector("#exercise-modal .exercise-top-bar");
   if (!top || !sessionState) return;
@@ -5681,6 +5708,7 @@ function renderExerciseQuestion() {
   const total = sessionState.questions.length;
   const idx = sessionState.index;
   let q = sessionState.questions[idx];
+  if (q.type === "mc") q = normalizeMcQuestionForSession(q);
   if (q.type === "gap") {
     q = buildQuickCheckQuestion(q, window.TRAINING_BANKS && window.TRAINING_BANKS[q.subId || sessionState.subId], idx);
     sessionState.questions[idx] = q;
@@ -5790,20 +5818,19 @@ function renderExerciseQuestion() {
 }
 
 function selectMcOption(i) {
+  if (!sessionState) return;
   if (sessionState.checked) {
-    advanceExerciseSession();
     return;
   }
+  const q = sessionState.questions[sessionState.index];
+  if (!q || q.type !== "mc" || !Array.isArray(q.options) || i < 0 || i >= q.options.length) return;
   playUiSound("click");
   sessionState.selectedOption = i;
   document.querySelectorAll(".mc-option-btn").forEach((btn, idx) => {
     btn.classList.toggle("selected", idx === i);
   });
   updateExerciseCheckButtonState();
-  if (sessionState.mode === "schnell" || sessionState.isMicroRound ||
-      sessionState.questions[sessionState.index].tapSelect) {
-    handleExercisePrimaryAction();
-  }
+  handleExercisePrimaryAction();
 }
 
 function updateExerciseCheckButtonState() {
@@ -5819,7 +5846,8 @@ function updateExerciseCheckButtonState() {
         : false;
   checkBtn.classList.toggle("is-awaiting-selection", !selected);
   checkBtn.classList.toggle("is-ready", selected);
-  checkBtn.setAttribute("aria-disabled", selected ? "false" : "false");
+  checkBtn.textContent = "Prüfen";
+  checkBtn.setAttribute("aria-disabled", "false");
 }
 
 function selectDetectiveWord(index) {
@@ -5949,7 +5977,11 @@ function getExerciseHintText(q, level) {
 
 function isAnswerCorrect(q) {
   if (q.type === "mc") {
-    return sessionState.selectedOption === q.correct;
+    if (sessionState.selectedOption === null) return null;
+    const correctIndex = getMcCorrectIndex(q);
+    if (correctIndex < 0) return false;
+    q.correct = correctIndex;
+    return sessionState.selectedOption === correctIndex;
   }
   if (q.type === "words") {
     const bankWords = q.scrambled || q.words || [];
@@ -5966,7 +5998,10 @@ function isAnswerCorrect(q) {
 }
 
 function getExpectedAnswerText(q) {
-  if (q.type === "mc") return (q.options && q.options[q.correct]) || "";
+  if (q.type === "mc") {
+    const correctIndex = getMcCorrectIndex(q);
+    return (q.options && correctIndex >= 0 ? q.options[correctIndex] : "") || "";
+  }
   if (q.type === "detective") return q.answer || "";
   return q.answer || "";
 }
@@ -5977,7 +6012,11 @@ function handleExercisePrimaryAction() {
   if (!sessionState.checked) {
     const q = sessionState.questions[sessionState.index];
     if (q.type === "mc" && sessionState.selectedOption === null) {
-      showToast("Bitte wähle zuerst eine Antwort aus.", "info");
+      const fb = document.getElementById("exercise-feedback");
+      if (fb) {
+        fb.className = "exercise-feedback";
+        fb.innerHTML = "<strong>Wähle zuerst eine Antwort</strong>";
+      }
       return;
     }
     const verdict = isAnswerCorrect(q);
@@ -6118,6 +6157,7 @@ function handleExercisePrimaryAction() {
 }
 
 function advanceExerciseSession() {
+  if (!sessionState || sessionState.completed) return;
   if (!sessionState || !sessionState.checked || !markTrainingAdvanced(sessionState)) return;
   sessionState.reviewIndex = null;
   if (sessionState.index < sessionState.questions.length - 1) {
@@ -6131,7 +6171,7 @@ function advanceExerciseSession() {
 }
 
 function finishExerciseSession() {
-  if (!sessionState) return;
+  if (!sessionState || sessionState.completed) return;
   playUiSound("complete");
   sessionState.completed = true;
   setTrainingFocusMode(false);
