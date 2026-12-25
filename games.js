@@ -318,6 +318,27 @@
     return html;
   }
 
+  function collectDcVocabPartArrays() {
+    const root = typeof window !== "undefined" ? window : globalThis;
+    const registry = root.__DC_VOCAB__;
+
+    if (registry?.parts && typeof registry.parts === "object") {
+      const registryParts = Object.keys(registry.parts)
+        .sort((a, b) => Number(a) - Number(b))
+        .filter((key) => Array.isArray(registry.parts[key]))
+        .map((key) => registry.parts[key]);
+      if (registryParts.length) return registryParts;
+    }
+
+    if (Array.isArray(root.ALL_VOCAB)) return [root.ALL_VOCAB];
+
+    return Object.keys(root)
+      .filter((key) => /^VOCAB_PART\d+$/.test(key))
+      .sort((a, b) => Number(a.match(/^VOCAB_PART(\d+)$/)[1]) - Number(b.match(/^VOCAB_PART(\d+)$/)[1]))
+      .map((key) => root[key])
+      .filter((source) => Array.isArray(source));
+  }
+
   function getFullVocabPool() {
     if (typeof window.getVocabularyTrainingPool === "function") {
       return window.getVocabularyTrainingPool().map((item) => ({
@@ -330,30 +351,7 @@
 
     const seen = new Set();
     const out = [];
-    const sources = [
-      typeof VOCAB_PART1 !== "undefined" ? VOCAB_PART1 : window.VOCAB_PART1,
-      typeof VOCAB_PART2 !== "undefined" ? VOCAB_PART2 : window.VOCAB_PART2,
-      typeof VOCAB_PART3 !== "undefined" ? VOCAB_PART3 : window.VOCAB_PART3,
-      typeof VOCAB_PART4 !== "undefined" ? VOCAB_PART4 : window.VOCAB_PART4,
-      typeof VOCAB_PART5 !== "undefined" ? VOCAB_PART5 : window.VOCAB_PART5,
-      typeof VOCAB_PART6 !== "undefined" ? VOCAB_PART6 : window.VOCAB_PART6,
-      typeof VOCAB_PART7 !== "undefined" ? VOCAB_PART7 : window.VOCAB_PART7,
-      typeof VOCAB_PART8 !== "undefined" ? VOCAB_PART8 : window.VOCAB_PART8,
-      typeof VOCAB_PART9 !== "undefined" ? VOCAB_PART9 : window.VOCAB_PART9,
-      typeof VOCAB_PART10 !== "undefined" ? VOCAB_PART10 : window.VOCAB_PART10,
-      typeof VOCAB_PART11 !== "undefined" ? VOCAB_PART11 : window.VOCAB_PART11,
-      typeof VOCAB_PART12 !== "undefined" ? VOCAB_PART12 : window.VOCAB_PART12,
-      typeof VOCAB_PART13 !== "undefined" ? VOCAB_PART13 : window.VOCAB_PART13,
-      typeof VOCAB_PART14 !== "undefined" ? VOCAB_PART14 : window.VOCAB_PART14,
-      typeof VOCAB_PART15 !== "undefined" ? VOCAB_PART15 : window.VOCAB_PART15,
-      typeof WORTSCHATZ_PART1 !== "undefined" ? WORTSCHATZ_PART1 : window.WORTSCHATZ_PART1,
-      typeof WORTSCHATZ_PART2 !== "undefined" ? WORTSCHATZ_PART2 : window.WORTSCHATZ_PART2,
-      typeof WORTSCHATZ_PART3 !== "undefined" ? WORTSCHATZ_PART3 : window.WORTSCHATZ_PART3,
-      typeof WORTSCHATZ_PART4 !== "undefined" ? WORTSCHATZ_PART4 : window.WORTSCHATZ_PART4,
-      typeof WORTSCHATZ_PART5 !== "undefined" ? WORTSCHATZ_PART5 : window.WORTSCHATZ_PART5,
-      typeof WORTSCHATZ_PART6 !== "undefined" ? WORTSCHATZ_PART6 : window.WORTSCHATZ_PART6,
-      typeof ALL_VOCAB !== "undefined" ? ALL_VOCAB : window.ALL_VOCAB
-    ];
+    const sources = collectDcVocabPartArrays();
     sources.forEach((src) => {
       if (!Array.isArray(src)) return;
       src.forEach((item) => {
