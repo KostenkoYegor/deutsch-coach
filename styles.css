@@ -1892,7 +1892,8 @@ html:not(.dark) body:not(.dark-mode) .vocab-pos-badge.pos-ADJ {
 
 .vocab-pos-badge.pos-PRAEP,
 .vocab-pos-badge.pos-PRÄP,
-.vocab-pos-badge.pos-KONJ {
+.vocab-pos-badge.pos-KONJ,
+.vocab-pos-badge.pos-PRON {
   background: var(--duo-red-bg);
   color: var(--duo-red);
 }

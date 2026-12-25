@@ -31,7 +31,8 @@
     history: "Geschichte & Zeitgeschichte",
     law: "Recht, Justiz & Grundrechte",
     mechanics: "Werkstoffkunde & Mechanik",
-    career: "Bewerbung & Karriere"
+    career: "Bewerbung & Karriere",
+    pronouns: "Pronomen & Begleiter"
   };
 
   const PREPOSITION_VERBS = [

@@ -44,7 +44,8 @@ const VOCAB_THEME_CATEGORIES = [
   "Geschichte & Zeitgeschichte",
   "Recht, Justiz & Grundrechte",
   "Werkstoffkunde & Mechanik",
-  "Bewerbung & Karriere"
+  "Bewerbung & Karriere",
+  "Pronomen & Begleiter"
 ];
 const VOCAB_THEME_CATEGORY_ALIASES = {
   schule: "Schule & Lernen",
@@ -77,7 +78,8 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
   geschichte: "Geschichte & Zeitgeschichte",
   recht: "Recht, Justiz & Grundrechte",
   mechanik: "Werkstoffkunde & Mechanik",
-  karriere: "Bewerbung & Karriere"
+  karriere: "Bewerbung & Karriere",
+  pronomen: "Pronomen & Begleiter"
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const EXTRA_TROPHIES = [
@@ -3515,10 +3517,11 @@ const POS_METADATA = {
   ADJ: { code: "ADJ", label: "Adjektiv", badgeClass: "pos-ADJ" },
   ADV: { code: "ADV", label: "Adverb", badgeClass: "pos-ADV" },
   PRAEP: { code: "PRAEP", label: "Präposition", badgeClass: "pos-PRAEP" },
-  KONJ: { code: "KONJ", label: "Konjunktion", badgeClass: "pos-KONJ" }
+  KONJ: { code: "KONJ", label: "Konjunktion", badgeClass: "pos-KONJ" },
+  PRON: { code: "PRON", label: "Pronomen", badgeClass: "pos-PRON" }
 };
 
-const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ"];
+const POS_ORDER = ["N", "V", "ADJ", "ADV", "PRAEP", "KONJ", "PRON"];
 const VOCAB_MASTERY_MODES = Object.freeze([
   { id: "ab", gameId: "artikel-blitz", label: "Artikel-Blitz" },
   { id: "wj", gameId: "wortarten-jaeger", label: "Wortarten-Jäger" },
@@ -3543,8 +3546,8 @@ let vocabRoundBuffers = new Map();
 let vocabMasteryPopover = null;
 let vocabCardsDelegationInstalled = false;
 let vocabPointerType = "mouse";
-const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗" };
-const VOCAB_THEME_ICONS = ["🎓", "💬", "🧠", "💛", "🗳️", "📈", "🌿", "📰", "🩺", "🏠", "🧭", "🎭", "⏳", "🔗", "🏡", "🏛️", "💼", "🏦", "⚙️", "🌟", "🔬", "📖", "🎯", "🌍", "💻", "🏃", "🏛️", "⚖️", "📐", "🗂️"];
+const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗", PRON: "🧩" };
+const VOCAB_THEME_ICONS = ["🎓", "💬", "🧠", "💛", "🗳️", "📈", "🌿", "📰", "🩺", "🏠", "🧭", "🎭", "⏳", "🔗", "🏡", "🏛️", "💼", "🏦", "⚙️", "🌟", "🔬", "📖", "🎯", "🌍", "💻", "🏃", "🏛️", "⚖️", "📐", "🗂️", "🧩"];
 let vocabFavorites = null;
 
 function getVocabFavorites() {
@@ -3593,6 +3596,7 @@ function normalizePosCode(rawPos) {
     return "PRAEP";
   }
   if (key === "KONJ" || key === "KONJUNKTION" || key === "KONJUNKTIONEN") return "KONJ";
+  if (key === "PRON" || key === "PRONOMEN" || key === "DETERMINATIV" || key === "DET") return "PRON";
   return "OTHER";
 }
 
@@ -3628,7 +3632,8 @@ function getAllVocabItems() {
     typeof VOCAB_PART10 !== "undefined" ? VOCAB_PART10 : window.VOCAB_PART10,
     typeof VOCAB_PART11 !== "undefined" ? VOCAB_PART11 : window.VOCAB_PART11,
     typeof VOCAB_PART12 !== "undefined" ? VOCAB_PART12 : window.VOCAB_PART12,
-    typeof VOCAB_PART13 !== "undefined" ? VOCAB_PART13 : window.VOCAB_PART13
+    typeof VOCAB_PART13 !== "undefined" ? VOCAB_PART13 : window.VOCAB_PART13,
+    typeof VOCAB_PART14 !== "undefined" ? VOCAB_PART14 : window.VOCAB_PART14
   ];
   const seen = new Set();
   const list = [];
