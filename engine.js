@@ -46,7 +46,8 @@ const VOCAB_THEME_CATEGORIES = [
   "Werkstoffkunde & Mechanik",
   "Bewerbung & Karriere",
   "Pronomen & Begleiter",
-  "Redewendungen & Sprichwörter"
+  "Redewendungen & Sprichwörter",
+  "Mathematik & Logik"
 ];
 const VOCAB_THEME_CATEGORY_ALIASES = {
   schule: "Schule & Lernen",
@@ -81,7 +82,8 @@ const VOCAB_THEME_CATEGORY_ALIASES = {
   mechanik: "Werkstoffkunde & Mechanik",
   karriere: "Bewerbung & Karriere",
   pronomen: "Pronomen & Begleiter",
-  redewendungen: "Redewendungen & Sprichwörter"
+  redewendungen: "Redewendungen & Sprichwörter",
+  mathematik: "Mathematik & Logik"
 };
 const FOOTBALL_LEAGUES = DinoCore.LEAGUES;
 const EXTRA_TROPHIES = [
@@ -3550,7 +3552,7 @@ let vocabMasteryPopover = null;
 let vocabCardsDelegationInstalled = false;
 let vocabPointerType = "mouse";
 const VOCAB_POS_ICONS = { N: "📚", V: "⚡", ADJ: "🎨", ADV: "🪄", PRAEP: "🧭", KONJ: "🔗", PRON: "🧩", PHR: "🪶" };
-const VOCAB_THEME_ICONS = ["🎓", "💬", "🧠", "💛", "🗳️", "📈", "🌿", "📰", "🩺", "🏠", "🧭", "🎭", "⏳", "🔗", "🏡", "🏛️", "💼", "🏦", "⚙️", "🌟", "🔬", "📖", "🎯", "🌍", "💻", "🏃", "🏛️", "⚖️", "📐", "🗂️", "🧩", "📜"];
+const VOCAB_THEME_ICONS = ["🎓", "💬", "🧠", "💛", "🗳️", "📈", "🌿", "📰", "🩺", "🏠", "🧭", "🎭", "⏳", "🔗", "🏡", "🏛️", "💼", "🏦", "⚙️", "🌟", "🔬", "📖", "🎯", "🌍", "💻", "🏃", "🏛️", "⚖️", "📐", "🗂️", "🧩", "📜", "📊"];
 let vocabFavorites = null;
 
 function getVocabFavorites() {
