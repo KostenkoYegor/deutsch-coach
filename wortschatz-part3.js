@@ -10,7 +10,7 @@ var __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCA
       "reisen", "kultur", "zeit", "konnektoren", "wohnen", "behoerden",
       "arbeit", "finanzen", "industrie", "charakter"
     ],
-    posNorm: { N: "N", V: "V", A: "ADJ", ADJ: "ADJ", D: "ADV", ADV: "ADV", P: "PRÄP", PRÄP: "PRÄP", KONJ: "KONJ", PHR: "V" },
+    posNorm: { N: "N", V: "V", A: "ADJ", ADJ: "ADJ", D: "ADV", ADV: "ADV", P: "PRÄP", PRÄP: "PRÄP", KONJ: "KONJ", PHR: "PHR" },
     register(partNum, klasse, rows) {
       const isP1 = partNum === 1;
       this.parts[partNum] = rows.map((r, i) => {

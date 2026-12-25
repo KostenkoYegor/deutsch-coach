@@ -345,6 +345,7 @@
       typeof VOCAB_PART12 !== "undefined" ? VOCAB_PART12 : window.VOCAB_PART12,
       typeof VOCAB_PART13 !== "undefined" ? VOCAB_PART13 : window.VOCAB_PART13,
       typeof VOCAB_PART14 !== "undefined" ? VOCAB_PART14 : window.VOCAB_PART14,
+      typeof VOCAB_PART15 !== "undefined" ? VOCAB_PART15 : window.VOCAB_PART15,
       typeof WORTSCHATZ_PART1 !== "undefined" ? WORTSCHATZ_PART1 : window.WORTSCHATZ_PART1,
       typeof WORTSCHATZ_PART2 !== "undefined" ? WORTSCHATZ_PART2 : window.WORTSCHATZ_PART2,
       typeof WORTSCHATZ_PART3 !== "undefined" ? WORTSCHATZ_PART3 : window.WORTSCHATZ_PART3,
@@ -435,8 +436,8 @@
       PRONOMEN: "Pronomen",
       DET: "Pronomen",
       DETERMINATIV: "Pronomen",
-      PHR: "Verb",
-      REDEWENDUNG: "Verb"
+      PHR: "Wendung",
+      REDEWENDUNG: "Wendung"
     };
     return map[String(pos || "").trim().toUpperCase()] || "Nomen";
   }
@@ -1688,7 +1689,7 @@
           };
         });
     } else if (gameId === "wortarten-jaeger") {
-      const allPos = ["Nomen", "Verb", "Adjektiv", "Adverb", "Konjunktion", "Präposition"];
+      const allPos = ["Nomen", "Verb", "Adjektiv", "Adverb", "Konjunktion", "Präposition", "Pronomen", "Wendung"];
       rounds = drawShuffleBag("wortarten-jaeger", vocab, 8, (item) => item.word)
         .map((v) => {
           const correctPos = normalizePosName(v.pos);

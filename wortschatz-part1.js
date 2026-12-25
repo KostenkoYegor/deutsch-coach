@@ -52,7 +52,7 @@ var __DC_REG__ = (typeof window !== "undefined" ? window : globalThis).__DC_VOCA
     catIds: [
       "schule", "sprache", "denken", "gefuehle", "gesellschaft", "wirtschaft", "natur", "medien", "gesundheit", "alltag", "reisen", "kultur", "zeit", "konnektoren", "wohnen", "behoerden", "arbeit", "finanzen", "industrie", "charakter", "wissenschaft", "literatur", "planung", "umwelt", "digital", "sport", "geschichte", "recht", "mechanik", "karriere"
     ],
-    posNorm: { N: "N", V: "V", A: "ADJ", ADJ: "ADJ", D: "ADV", ADV: "ADV", P: "PRÄP", PRÄP: "PRÄP", KONJ: "KONJ", PHR: "V" },
+    posNorm: { N: "N", V: "V", A: "ADJ", ADJ: "ADJ", D: "ADV", ADV: "ADV", P: "PRÄP", PRÄP: "PRÄP", KONJ: "KONJ", PHR: "PHR" },
     prepositionForms: {
       "im Gegensatz zu": "+ Dativ",
       anstatt: "+ Genitiv (auch von + Dativ)",

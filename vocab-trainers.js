@@ -32,7 +32,8 @@
     law: "Recht, Justiz & Grundrechte",
     mechanics: "Werkstoffkunde & Mechanik",
     career: "Bewerbung & Karriere",
-    pronouns: "Pronomen & Begleiter"
+    pronouns: "Pronomen & Begleiter",
+    idioms: "Redewendungen & Sprichwörter"
   };
 
   const PREPOSITION_VERBS = [

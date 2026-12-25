@@ -1898,6 +1898,11 @@ html:not(.dark) body:not(.dark-mode) .vocab-pos-badge.pos-ADJ {
   color: var(--duo-red);
 }
 
+.vocab-pos-badge.pos-PHR {
+  background: var(--duo-purple-bg);
+  color: var(--duo-purple-dark);
+}
+
 .vocab-pos-badge.pos-OTHER {
   background: var(--bg-subtle);
   color: var(--text-muted);
