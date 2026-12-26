@@ -634,7 +634,9 @@
           exitAction: "openVocabTrainerMenu"
         }) || ""}
         <h2 class="training-module-title">${trainerTitle}</h2>
-        ${isPrep ? renderPrepositionQuestion(question) : renderIrregularQuestion(question)}
+        <div class="vocab-trainer-scroll-body">
+          ${isPrep ? renderPrepositionQuestion(question) : renderIrregularQuestion(question)}
+        </div>
         <div class="trainer-feedback ${answered ? "is-visible" : ""}" id="vocab-trainer-feedback" aria-live="polite"></div>
         <div class="training-stage-actions">
           <button type="button" class="duo-btn btn-green${answered ? " hidden" : ""}" onclick="submitVocabTrainerAnswer()">Prüfen</button>
@@ -1218,6 +1220,64 @@
       const question = tetrisQuestions[tetrisIndex];
       resolveVerbTetris(normalized(question.options[tetrisSelectedColumn]) === normalized(question.correct), tetrisSelectedColumn);
     }
+  function applyVocabTrainerAnswerStates(question, expected, supplied) {
+    document.querySelectorAll(".trainer-option").forEach((button) => {
+      button.classList.remove("is-selected", "selected", "is-correct", "is-wrong", "correct", "wrong");
+    });
+
+    if (activeTrainer === "prepositions") {
+      document.querySelectorAll(".trainer-option").forEach((button) => {
+        const answer = button.dataset.answer || "";
+        const isChosen = normalized(answer) === normalized(supplied);
+        const isCorrectAnswer = normalized(answer) === normalized(expected);
+        if (isCorrectAnswer) button.classList.add("is-correct");
+        if (isChosen && !isCorrectAnswer) button.classList.add("is-wrong");
+      });
+      return;
+    }
+
+    if (trainerMode === "irregular-drill") {
+      const fields = [
+        ["irregular-praeteritum", [question.praeteritum, ...(question.praeteritumAlternativen || [])]],
+        ["irregular-partizip", [question.partizip2]],
+        ["irregular-auxiliary", [question.hilfsverb]]
+      ];
+      fields.forEach(([field, accepted]) => {
+        const selected = selectedTrainerAnswers[field] || "";
+        document.querySelectorAll(`.trainer-option[data-field="${field}"]`).forEach((button) => {
+          const answer = button.dataset.answer || "";
+          const isChosen = normalized(answer) === normalized(selected);
+          const isCorrectAnswer = accepted.some((form) => normalized(answer) === normalized(form));
+          if (isCorrectAnswer) button.classList.add("is-correct");
+          if (isChosen && !isCorrectAnswer) button.classList.add("is-wrong");
+        });
+      });
+      return;
+    }
+
+    if (trainerMode === "irregular-tempus") {
+      const fields = [
+        ["tempus-praeteritum", (() => {
+          const forms = getTempusSentences(question);
+          return [forms.praeteritum, ...(question.praeteritumAlternativen || []).map((form) =>
+            forms.praeteritum.replace(question.praeteritum, form)
+          )];
+        })()],
+        ["tempus-perfekt", [getTempusSentences(question).perfekt]]
+      ];
+      fields.forEach(([field, accepted]) => {
+        const selected = selectedTrainerAnswers[field] || "";
+        document.querySelectorAll(`.trainer-option[data-field="${field}"]`).forEach((button) => {
+          const answer = button.dataset.answer || "";
+          const isChosen = normalized(answer) === normalized(selected);
+          const isCorrectAnswer = accepted.some((form) => normalized(answer) === normalized(form));
+          if (isCorrectAnswer) button.classList.add("is-correct");
+          if (isChosen && !isCorrectAnswer) button.classList.add("is-wrong");
+        });
+      });
+    }
+  }
+
   function submitAnswer() {
     if (answered) return;
     const question = questions[currentIndex];
@@ -1264,6 +1324,7 @@
       explanation = `Präteritum: ${expectedPreterite}. Perfekt: ${expectedPerfect}.`;
     }
     answered = true;
+    applyVocabTrainerAnswerStates(question, expected, supplied);
     if (correct) {
       correctCount += 1;
       const modeId = trainerModeId(activeTrainer, trainerMode);

@@ -13935,6 +13935,163 @@ body.dark-mode .theory-check-option.is-wrong {
   border-bottom-color: #A82732 !important;
 }
 
+.mc-option-btn.selected.is-correct,
+.mc-option-btn.selected.correct,
+.game-option-btn.selected.is-correct,
+.game-option-btn.selected.correct,
+.trainer-option.selected.is-correct,
+.trainer-option.selected.correct,
+.theory-check-option.selected.is-correct {
+  border-color: var(--training-correct-dark) !important;
+  border-bottom-color: #245B00 !important;
+  background: #DCFCE7 !important;
+  color: #235700 !important;
+  box-shadow: 0 4px 0 var(--training-correct-dark) !important;
+}
+
+.mc-option-btn.selected.is-wrong,
+.mc-option-btn.selected.wrong,
+.game-option-btn.selected.is-wrong,
+.game-option-btn.selected.wrong,
+.trainer-option.selected.is-wrong,
+.trainer-option.selected.wrong,
+.theory-check-option.selected.is-wrong {
+  border-color: var(--training-wrong) !important;
+  border-bottom-color: var(--training-wrong-dark) !important;
+  background: #FFE1E1 !important;
+  color: #9F1239 !important;
+  box-shadow: 0 4px 0 var(--training-wrong-dark) !important;
+}
+
+html.dark .mc-option-btn.selected.is-correct,
+html.dark .mc-option-btn.selected.correct,
+html.dark .game-option-btn.selected.is-correct,
+html.dark .game-option-btn.selected.correct,
+html.dark .trainer-option.selected.is-correct,
+html.dark .trainer-option.selected.correct,
+body.dark-mode .mc-option-btn.selected.is-correct,
+body.dark-mode .mc-option-btn.selected.correct,
+body.dark-mode .game-option-btn.selected.is-correct,
+body.dark-mode .game-option-btn.selected.correct,
+body.dark-mode .trainer-option.selected.is-correct,
+body.dark-mode .trainer-option.selected.correct {
+  background: rgba(88, 204, 2, 0.18) !important;
+  color: #B7F397 !important;
+  border-color: #58CC02 !important;
+  border-bottom-color: #2E8500 !important;
+}
+
+html.dark .mc-option-btn.selected.is-wrong,
+html.dark .mc-option-btn.selected.wrong,
+html.dark .game-option-btn.selected.is-wrong,
+html.dark .game-option-btn.selected.wrong,
+html.dark .trainer-option.selected.is-wrong,
+html.dark .trainer-option.selected.wrong,
+body.dark-mode .mc-option-btn.selected.is-wrong,
+body.dark-mode .mc-option-btn.selected.wrong,
+body.dark-mode .game-option-btn.selected.is-wrong,
+body.dark-mode .game-option-btn.selected.wrong,
+body.dark-mode .trainer-option.selected.is-wrong,
+body.dark-mode .trainer-option.selected.wrong {
+  background: rgba(255, 90, 101, 0.18) !important;
+  color: #FFB4B4 !important;
+  border-color: #FF6B75 !important;
+  border-bottom-color: #A82732 !important;
+}
+
+.mc-option-btn.is-correct .mc-key,
+.mc-option-btn.correct .mc-key {
+  border-color: var(--duo-green) !important;
+  color: #357a00 !important;
+}
+
+.mc-option-btn.is-wrong .mc-key,
+.mc-option-btn.wrong .mc-key {
+  border-color: var(--duo-red) !important;
+  color: #b91c1c !important;
+}
+
+html.dark .mc-option-btn.is-correct .mc-key,
+html.dark .mc-option-btn.correct .mc-key,
+body.dark-mode .mc-option-btn.is-correct .mc-key,
+body.dark-mode .mc-option-btn.correct .mc-key {
+  border-color: #58CC02 !important;
+  color: #B7F397 !important;
+}
+
+html.dark .mc-option-btn.is-wrong .mc-key,
+html.dark .mc-option-btn.wrong .mc-key,
+body.dark-mode .mc-option-btn.is-wrong .mc-key,
+body.dark-mode .mc-option-btn.wrong .mc-key {
+  border-color: #FF6B75 !important;
+  color: #FFB4B4 !important;
+}
+
+.mc-option-btn.is-correct:hover,
+.mc-option-btn.is-correct:focus,
+.mc-option-btn.is-correct:focus-visible,
+.mc-option-btn.correct:hover,
+.mc-option-btn.correct:focus,
+.mc-option-btn.correct:focus-visible,
+.game-option-btn.is-correct:hover,
+.game-option-btn.is-correct:focus-visible,
+.trainer-option.is-correct:hover,
+.trainer-option.is-correct:focus,
+.trainer-option.is-correct:focus-visible,
+.trainer-option.correct:hover,
+.trainer-option.correct:focus-visible {
+  border-color: var(--training-correct-dark) !important;
+  border-bottom-color: #245B00 !important;
+  background: #DCFCE7 !important;
+  color: #235700 !important;
+  box-shadow: 0 4px 0 var(--training-correct-dark) !important;
+}
+
+.mc-option-btn.is-wrong:hover,
+.mc-option-btn.is-wrong:focus,
+.mc-option-btn.is-wrong:focus-visible,
+.mc-option-btn.wrong:hover,
+.mc-option-btn.wrong:focus-visible,
+.game-option-btn.is-wrong:hover,
+.game-option-btn.is-wrong:focus-visible,
+.trainer-option.is-wrong:hover,
+.trainer-option.is-wrong:focus,
+.trainer-option.is-wrong:focus-visible,
+.trainer-option.wrong:hover,
+.trainer-option.wrong:focus-visible {
+  border-color: var(--training-wrong) !important;
+  border-bottom-color: var(--training-wrong-dark) !important;
+  background: #FFE1E1 !important;
+  color: #9F1239 !important;
+  box-shadow: 0 4px 0 var(--training-wrong-dark) !important;
+}
+
+html.dark .mc-option-btn.is-correct:hover,
+html.dark .mc-option-btn.is-correct:focus-visible,
+html.dark .trainer-option.is-correct:hover,
+html.dark .trainer-option.is-correct:focus-visible,
+body.dark-mode .mc-option-btn.is-correct:hover,
+body.dark-mode .mc-option-btn.is-correct:focus-visible,
+body.dark-mode .trainer-option.is-correct:hover,
+body.dark-mode .trainer-option.is-correct:focus-visible {
+  background: rgba(88, 204, 2, 0.18) !important;
+  color: #B7F397 !important;
+  border-color: #58CC02 !important;
+}
+
+html.dark .mc-option-btn.is-wrong:hover,
+html.dark .mc-option-btn.is-wrong:focus-visible,
+html.dark .trainer-option.is-wrong:hover,
+html.dark .trainer-option.is-wrong:focus-visible,
+body.dark-mode .mc-option-btn.is-wrong:hover,
+body.dark-mode .mc-option-btn.is-wrong:focus-visible,
+body.dark-mode .trainer-option.is-wrong:hover,
+body.dark-mode .trainer-option.is-wrong:focus-visible {
+  background: rgba(255, 90, 101, 0.18) !important;
+  color: #FFB4B4 !important;
+  border-color: #FF6B75 !important;
+}
+
 .mc-key,
 .trainer-choice-label {
   border: 2px solid var(--border-strong);
@@ -14982,7 +15139,12 @@ body.dark-mode .training-audio-button:active {
   overscroll-behavior-inline: contain;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
+  body.is-training-active .mobile-bottom-nav,
+  html.is-training-active body .mobile-bottom-nav {
+    display: none !important;
+  }
+
   #mode-selection-modal,
   #exercise-modal,
   #theory-modal {
@@ -14991,6 +15153,12 @@ body.dark-mode .training-audio-button:active {
       max(8px, env(safe-area-inset-top))
       8px
       max(8px, env(safe-area-inset-bottom));
+  }
+
+  #exercise-modal {
+    z-index: 2200;
+    padding: 0;
+    background: var(--bg-page);
   }
 
   #mode-selection-modal .modal-card,
@@ -15021,21 +15189,111 @@ body.dark-mode .training-audio-button:active {
   }
 
   #exercise-modal .modal-card {
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
     max-height: none;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      12px
+      0;
     overflow: hidden;
     -webkit-overflow-scrolling: touch;
   }
 
+  #exercise-modal .exercise-top-bar {
+    flex: 0 0 auto;
+  }
+
   #exercise-modal .exercise-footer {
+    flex: 0 0 auto;
     padding:
       8px 0
       calc(8px + env(safe-area-inset-bottom));
   }
 
   #exercise-modal .exercise-body {
+    flex: 1 1 auto;
     min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  body.is-training-active .vocab-trainer-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 2200;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      12px
+      calc(8px + env(safe-area-inset-bottom));
+  }
+
+  body.is-training-active .vocab-trainer-stage .training-compact-header,
+  body.is-training-active .vocab-trainer-stage .training-module-title {
+    flex: 0 0 auto;
+  }
+
+  body.is-training-active .vocab-trainer-stage .vocab-trainer-scroll-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+
+  body.is-training-active .vocab-trainer-stage .trainer-feedback,
+  body.is-training-active .vocab-trainer-stage .training-stage-actions {
+    flex: 0 0 auto;
+  }
+
+  body.is-training-active .vocab-trainer-stage .trainer-feedback {
+    max-height: 35dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.is-training-active .vocab-trainer-stage .training-stage-actions {
+    padding-top: 8px;
+  }
+
+  body.is-training-active .verb-tetris-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 2200;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      12px
+      calc(8px + env(safe-area-inset-bottom));
   }
 
   #theory-modal .theory-card-block {

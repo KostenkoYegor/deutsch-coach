@@ -6065,6 +6065,7 @@ function handleExercisePrimaryAction() {
     if (hintBtn) hintBtn.classList.add("hidden");
     if (checkBtn) checkBtn.classList.remove("hidden");
     document.querySelectorAll("#exercise-body .mc-option-btn").forEach((button) => {
+      button.classList.remove("selected", "is-selected");
       button.disabled = false;
     });
 
